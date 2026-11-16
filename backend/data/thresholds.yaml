@@ -1,0 +1,32 @@
+version: "1.0.0"
+coordinate:
+  row_tolerance_ratio: 0.005
+  row_tolerance_min_px: 10
+  column_gap_ratio: 0.02
+consent_block:
+  header_keywords: ["필수", "선택", "개인정보 수집", "제3자 제공", "마케팅", "동의"]
+  horizontal_separator_min_width_ratio: 0.55
+  separator_line_thickness_px: 2
+  checkbox_search_padding_px: 12
+stitching:
+  duplicate_match_region_ratio: 0.15
+  template_match_threshold: 0.88
+  keep_original_asset_coordinates: true
+  mapping_mode: virtual_offset
+emphasis:
+  font_scale_ratio_min: 1.20
+  stroke_density_ratio_min: 1.25
+  color_distance_min: 65
+  underline_enabled: true
+  background_contrast_min: 0.20
+checkbox:
+  min_area_px: 36
+  max_area_px: 10000
+  checked_fill_density_min: 0.18
+  checked_saturation_min: 0.28
+  unchecked_saturation_max: 0.20
+  ambiguous_margin: 0.08
+  unknown_value: null
+ocr:
+  minimum_confidence_for_auto_pattern: 0.55
+  low_confidence_requires_review: true

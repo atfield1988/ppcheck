@@ -1,0 +1,545 @@
+openapi: 3.1.0
+info:
+  title: Privacy Consent Audit API
+  version: 0.2.1
+  license:
+    name: Internal Use
+    identifier: internal
+  description: Internal API for screenshot-based privacy consent auditing.
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+tags:
+  - name: Projects
+    description: Project management
+  - name: Assets
+    description: Screenshot assets
+  - name: Analyses
+    description: OCR and rule analyses
+  - name: Findings
+    description: Findings and corrections
+  - name: Html
+    description: Remediation HTML
+paths:
+  /projects:
+    post:
+      tags: [Projects]
+      summary: Create a project
+      operationId: createProject
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProjectCreate' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Project' }
+        '400': { $ref: '#/components/responses/Problem' }
+    get:
+      tags: [Projects]
+      summary: List projects
+      operationId: listProjects
+      parameters:
+        - { $ref: '#/components/parameters/Cursor' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200':
+          description: Project page
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PageProjects' }
+        '400': { $ref: '#/components/responses/Problem' }
+  /projects/{project_id}/assets:
+    post:
+      tags: [Assets]
+      summary: Upload a screenshot
+      operationId: uploadAsset
+      parameters:
+        - { $ref: '#/components/parameters/ProjectId' }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, sort_order]
+              properties:
+                file: { type: string, format: binary }
+                sort_order: { type: integer, minimum: 0 }
+      responses:
+        '201':
+          description: Asset created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Asset' }
+        '413': { $ref: '#/components/responses/Problem' }
+  /projects/{project_id}/analyses:
+    post:
+      tags: [Analyses]
+      summary: Start asynchronous analysis
+      operationId: startAnalysis
+      parameters:
+        - { $ref: '#/components/parameters/ProjectId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rule_version, pattern_version, threshold_version]
+              properties:
+                rule_version: { type: string, example: '1.0.0' }
+                pattern_version: { type: string, example: '1.0.0' }
+                threshold_version: { type: string, example: '1.0.0' }
+                stitch_images: { type: boolean, default: true }
+      responses:
+        '202':
+          description: Analysis queued
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Analysis' }
+        '400': { $ref: '#/components/responses/Problem' }
+  /analyses/{analysis_id}:
+    get:
+      tags: [Analyses]
+      summary: Get analysis status
+      operationId: getAnalysis
+      parameters:
+        - { $ref: '#/components/parameters/AnalysisId' }
+      responses:
+        '200':
+          description: Analysis
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Analysis' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /analyses/{analysis_id}/regions:
+    get:
+      tags: [Analyses]
+      summary: List OCR regions and visual features
+      operationId: listRegions
+      parameters:
+        - { $ref: '#/components/parameters/AnalysisId' }
+        - { $ref: '#/components/parameters/Cursor' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200':
+          description: Region page
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PageRegions' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /analyses/{analysis_id}/consent-blocks:
+    get:
+      tags: [Analyses]
+      summary: List consent blocks
+      operationId: listConsentBlocks
+      parameters:
+        - { $ref: '#/components/parameters/AnalysisId' }
+      responses:
+        '200':
+          description: Consent block list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ConsentBlock' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /analyses/{analysis_id}/slots:
+    post:
+      tags: [Analyses]
+      summary: Create or update a manually tagged semantic slot
+      operationId: createSlot
+      parameters:
+        - { $ref: '#/components/parameters/AnalysisId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SlotCreate' }
+      responses:
+        '201':
+          description: Slot saved
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SemanticSlot' }
+        '400': { $ref: '#/components/responses/Problem' }
+  /analyses/{analysis_id}/isms-p-summary:
+    get:
+      tags: [Findings]
+      summary: Get ISMS-P control roll-up summary
+      operationId: getIsmsPSummary
+      parameters:
+        - { $ref: '#/components/parameters/AnalysisId' }
+      responses:
+        '200':
+          description: ISMS-P summary
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IsmsPSummary' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /analyses/{analysis_id}/findings:
+    get:
+      tags: [Findings]
+      summary: List findings
+      operationId: listFindings
+      parameters:
+        - { $ref: '#/components/parameters/AnalysisId' }
+        - { $ref: '#/components/parameters/Cursor' }
+        - { $ref: '#/components/parameters/Limit' }
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [violation, deficient, needs_review, conforming, not_applicable]
+      responses:
+        '200':
+          description: Finding page
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PageFindings' }
+        '400': { $ref: '#/components/responses/Problem' }
+  /analyses/{analysis_id}/corrections:
+    post:
+      tags: [Findings]
+      summary: Save human correction and optionally rerun rules
+      operationId: createCorrection
+      parameters:
+        - { $ref: '#/components/parameters/AnalysisId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CorrectionCreate' }
+      responses:
+        '202':
+          description: Correction saved and rerun queued
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Analysis' }
+        '400': { $ref: '#/components/responses/Problem' }
+  /analyses/{analysis_id}/html:
+    post:
+      tags: [Html]
+      summary: Generate remediation HTML
+      operationId: generateHtml
+      parameters:
+        - { $ref: '#/components/parameters/AnalysisId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [template_version, fields]
+              properties:
+                template_version: { type: string, example: 'consent-v1' }
+                consent_block_id:
+                  type: [string, 'null']
+                  format: uuid
+                target_case_id: { type: [string, 'null'] }
+                fields:
+                  type: object
+                  additionalProperties: { type: string }
+      responses:
+        '201':
+          description: HTML artifact
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HtmlArtifact' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /html/{artifact_id}/download:
+    get:
+      tags: [Html]
+      summary: Download generated HTML
+      operationId: downloadHtml
+      parameters:
+        - name: artifact_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: HTML file
+          content:
+            text/html:
+              schema: { type: string }
+        '404': { $ref: '#/components/responses/Problem' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    ProjectId:
+      name: project_id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    AnalysisId:
+      name: analysis_id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Cursor:
+      name: cursor
+      in: query
+      schema: { type: string }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+  responses:
+    Problem:
+      description: RFC 7807 Problem Details
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    ProjectCreate:
+      type: object
+      required: [name, service_name, document_type]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        service_name: { type: string, maxLength: 200 }
+        document_type:
+          type: string
+          enum: [collection_use, third_party, marketing, sensitive, child, notice, overseas, consignment, auto]
+        actor_role:
+          type: string
+          enum: [controller, processor, third_party, unknown]
+        age_group:
+          type: string
+          enum: [adult, includes_under_14, unknown]
+    Project:
+      allOf:
+        - $ref: '#/components/schemas/ProjectCreate'
+        - type: object
+          required: [id, created_at]
+          properties:
+            id: { type: string, format: uuid }
+            created_at: { type: string, format: date-time }
+    Asset:
+      type: object
+      required: [id, project_id, sha256, mime_type, sort_order]
+      properties:
+        id: { type: string, format: uuid }
+        project_id: { type: string, format: uuid }
+        sha256: { type: string, pattern: '^[a-f0-9]{64}$' }
+        mime_type: { type: string, enum: [image/png, image/jpeg] }
+        sort_order: { type: integer, minimum: 0 }
+        width: { type: integer }
+        height: { type: integer }
+    Analysis:
+      type: object
+      required: [id, project_id, status, rule_version, pattern_version, threshold_version]
+      properties:
+        id: { type: string, format: uuid }
+        project_id: { type: string, format: uuid }
+        status: { type: string, enum: [queued, running, needs_review, completed, failed] }
+        rule_version: { type: string }
+        pattern_version: { type: string }
+        threshold_version: { type: string }
+        error_code:
+          type: [string, 'null']
+        created_at: { type: string, format: date-time }
+    CorrectionCreate:
+      type: object
+      required: [region_id, patch]
+      properties:
+        region_id: { type: string, format: uuid }
+        patch:
+          type: object
+          properties:
+            text: { type: string }
+            is_bold: { type: boolean }
+            is_larger: { type: boolean }
+            has_underline: { type: boolean }
+            color_highlight: { type: boolean }
+            checked:
+              type: [boolean, 'null']
+            case_id: { type: string }
+            consent_block_id:
+              type: [string, 'null']
+              format: uuid
+        rerun_rules: { type: boolean, default: true }
+    Region:
+      type: object
+      required: [id, asset_id, page_index, bbox, text, confidence, visual_features]
+      properties:
+        id: { type: string, format: uuid }
+        asset_id: { type: string, format: uuid }
+        consent_block_id:
+          type: [string, 'null']
+          format: uuid
+        page_index: { type: integer, minimum: 0 }
+        bbox:
+          type: array
+          minItems: 4
+          maxItems: 4
+          items: { type: number }
+        text: { type: string }
+        confidence: { type: number, minimum: 0, maximum: 1 }
+        visual_features:
+          type: object
+          properties:
+            font_height_px: { type: number }
+            font_scale_ratio: { type: number }
+            stroke_density: { type: number }
+            color_distance: { type: number }
+            has_underline: { type: boolean }
+            is_larger: { type: boolean }
+            is_bold: { type: boolean }
+            color_highlight: { type: boolean }
+            is_emphasized: { type: boolean }
+            checked:
+              type: [boolean, 'null']
+    ConsentBlock:
+      type: object
+      required: [id, analysis_id, region_ids, document_type]
+      properties:
+        id: { type: string, format: uuid }
+        analysis_id: { type: string, format: uuid }
+        region_ids:
+          type: array
+          items: { type: string, format: uuid }
+        document_type: { type: string }
+        header_text: { type: string }
+        checkbox_region_ids:
+          type: array
+          items: { type: string, format: uuid }
+    PageRegions:
+      type: object
+      required: [data, pagination]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Region' } }
+        pagination: { $ref: '#/components/schemas/Pagination' }
+    SlotCreate:
+      type: object
+      required: [slot_type, region_ids]
+      properties:
+        slot_type:
+          type: string
+          enum: [purpose, items, retention_period, recipient, provision_purpose, refusal_right, disadvantage, legal_basis, overseas_country, overseas_method, consent_scope]
+        region_ids:
+          type: array
+          minItems: 1
+          items: { type: string, format: uuid }
+        value: { type: string }
+        source: { type: string, enum: [automatic, manual] }
+        consent_block_id:
+          type: [string, 'null']
+          format: uuid
+    SemanticSlot:
+      allOf:
+        - $ref: '#/components/schemas/SlotCreate'
+        - type: object
+          required: [id, analysis_id]
+          properties:
+            id: { type: string, format: uuid }
+            analysis_id: { type: string, format: uuid }
+    IsmsPSummary:
+      type: object
+      required: [analysis_id, items]
+      properties:
+        analysis_id: { type: string, format: uuid }
+        items:
+          type: array
+          items:
+            type: object
+            required: [control_id, status, finding_count]
+            properties:
+              control_id: { type: string, example: '3.1.1-2' }
+              title: { type: string }
+              status:
+                type: string
+                enum: [violation, deficient, needs_review, conforming, not_applicable]
+              finding_count: { type: integer, minimum: 0 }
+              rule_ids:
+                type: array
+                items: { type: string }
+    Finding:
+      type: object
+      required: [id, rule_id, status, evidence]
+      properties:
+        id: { type: string, format: uuid }
+        rule_id: { type: string }
+        isms_p_controls:
+          type: array
+          items: { type: string }
+        status:
+          type: string
+          enum: [violation, deficient, needs_review, conforming, not_applicable]
+        reason: { type: string }
+        recommendation: { type: string }
+        evidence:
+          type: array
+          items:
+            type: object
+            required: [asset_id, bbox]
+            properties:
+              asset_id: { type: string, format: uuid }
+              bbox:
+                type: array
+                minItems: 4
+                maxItems: 4
+                items: { type: number }
+              quote: { type: string }
+        audit_questions:
+          type: array
+          items: { type: string }
+        evidence_required:
+          type: array
+          items: { type: string }
+    HtmlArtifact:
+      type: object
+      required: [id, analysis_id, template_version, download_url, placeholders]
+      properties:
+        id: { type: string, format: uuid }
+        analysis_id: { type: string, format: uuid }
+        template_version: { type: string }
+        download_url: { type: string, format: uri-reference }
+        placeholders:
+          type: array
+          items: { type: string }
+    PageProjects:
+      type: object
+      required: [data, pagination]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Project' } }
+        pagination: { $ref: '#/components/schemas/Pagination' }
+    PageFindings:
+      type: object
+      required: [data, pagination]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Finding' } }
+        pagination: { $ref: '#/components/schemas/Pagination' }
+    Pagination:
+      type: object
+      required: [has_more]
+      properties:
+        next_cursor:
+          type: [string, 'null']
+        has_more: { type: boolean }
+    Problem:
+      description: RFC 7807 Problem Details
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field: { type: string }
+              message: { type: string }
