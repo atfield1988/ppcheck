@@ -1,0 +1,91 @@
+# CLAUDE.md — 개인정보 동의문 패턴 감지 자동 점검 도구
+
+## 1. 프로젝트 정체성 및 절대 금지 사항
+- **목적:** 모바일·웹 개인정보 동의 화면 캡처(PNG/JPG)를 분석해 「개인정보 보호법」 제22조·시행령 제17조·「개인정보 처리 방법에 관한 고시」 제4조 준수 여부와 ISMS-P 인증기준 세부점검항목(2023.10.31) 충족 상태를 점검하고, 표준 양호 HTML을 생성하는 내부 컨설팅·심사 도구.
+- **절대 금지 (STRICT NO-LLM):**
+  - OpenAI, Anthropic, Gemini, Ollama, vLLM, HuggingFace VLM, 임베딩 모델, 외부 클라우드 OCR API를 **절대 사용하지 않는다.**
+  - 모든 분류·슬롯 탐지·법령 판정·HTML 생성은 `RapidOCR(ONNX)` + `OpenCV` + `PyYAML` 정규식/키워드 + 결정론적 Python 규칙 엔진 + `Jinja2` 템플릿으로만 구현한다.
+  - **런타임 네트워크 호출 금지:** OCR 모델은 `backend/models/`에 미리 내려받아 두고 경로를 고정한다. 분석 실행 중 모델 자동 다운로드·텔레메트리·CDN 요청이 발생하면 안 된다.
+  - `tests/test_no_llm.py`가 `requirements.txt`·`package.json`·소스 import에서 금지 패키지(`openai`, `anthropic`, `google.generativeai`, `ollama`, `transformers`, `torch`, `sentence_transformers`, `langchain` 등)를 검사한다.
+- **결정론 계약:** 동일 입력 바이트 + 동일 버전(`rule_version`, `pattern_version`, `threshold_version`, `ocr_model_version`)에서 **정규화 결과 JSON**이 100% 동일해야 한다.
+  - 정규화 결과 JSON = 응답에서 `id`·`*_id`·`created_at`·`updated_at`·`duration_ms`를 제외하고 키 정렬한 것. 이 값의 SHA-256을 `result_hash`로 저장한다.
+  - 모든 목록은 `(page_index, y, x)` 등 명시적 키로 정렬한다. `dict`/`set` 순회 순서, 현재 시각, 난수에 의존하지 않는다.
+  - 부동소수 측정값(신뢰도·비율·밀도)은 소수 4자리로 반올림해 저장하고, 임계값 비교는 반올림한 값으로 한다.
+  - 보장 범위는 **같은 PC·같은 패키지 버전**이다. CPU/onnxruntime 버전이 다른 PC 간 비트 단위 동일성은 보장하지 않으며, 결과에 `ocr_model_version`과 `onnxruntime` 버전을 기록한다.
+
+## 2. 실행 환경 및 기술 스택
+- **OS / 하드웨어:** Windows 11 · CPU 전용(외장 GPU 없음) · RAM 16GB 로컬 환경 (`127.0.0.1` 바인딩).
+- **Backend:** Python **3.11 또는 3.12** (버전 고정), FastAPI, Pydantic v2, SQLAlchemy 2.x (SQLite `backend/storage/app.db`), `BackgroundTasks` 비동기 처리(Redis/Celery 사용 금지), `python-multipart`, `openpyxl`.
+- **Vision / OCR:** `rapidocr`(v3 계열, onnxruntime 엔진) — `OcrProvider` 추상 클래스로 래핑, `opencv-python-headless`, `numpy`, `pillow`.
+  - **한국어 인식 모델을 명시적으로 지정한다.** RapidOCR 기본 인식 모델은 중국어·영어용이라 한글을 읽지 못한다(빈 문자열 반환). `Rec.lang_type=KOREAN`, `Rec.ocr_version=PP-OCRv5`, `Rec.model_type=mobile` 조합을 사용한다. PP-OCRv4 한국어 모델은 띄어쓰기를 제거하고, PP-OCRv6·server 계열은 한국어를 지원하지 않는다.
+  - 구 패키지 `rapidocr_onnxruntime`는 사용하지 않는다(Python 3.13에서 구버전 1.2.3으로 설치되고, 한국어 모델·사전 파일을 수동 배치해야 함).
+  - 모델 파일은 `scripts/fetch_ocr_models.py`로 1회 내려받아 `backend/models/`에 두고 `model_path`로 고정한다. 파일별 SHA-256을 `ocr_model_version`에 포함한다.
+  - 정확한 파라미터 키는 설치된 `rapidocr` 버전의 설정을 확인해 맞춘다. `requirements.txt`의 모든 패키지는 `==`로 버전을 고정한다.
+- **Template:** `Jinja2` (`autoescape=select_autoescape(["html", "xml"])` 필수).
+- **Frontend:** React 18, TypeScript, Vite, Tailwind CSS **v3**(`tailwind.config.js` + PostCSS 방식), Zustand, Axios, Lucide-react. `package.json`에 `react`/`react-dom`을 `^18`로 명시한다(최신 Vite 템플릿은 React 19를 설치함). 개발 서버는 `/api`·`/uploads`를 `http://127.0.0.1:8000`으로 프록시한다.
+
+## 3. 핵심 도메인 및 파이프라인 규칙
+0. **단일 진실 원천:** 규칙 ID·Case 코드·패턴·임계값의 실제 값은 `seed_data/`의 카탈로그와 `backend/data/regex_patterns.yaml`·`thresholds.yaml`이 기준이다. 이 문서의 수치·코드와 데이터 파일이 다르면 **데이터 파일을 따르고**, 차이를 작업 보고에 적는다. 데이터 파일에 없는 규칙·패턴·임계값을 임의로 지어내지 않는다.
+1. **데이터 빌드 (`scripts/import_isms_p_xlsx.py`):**
+   - `seed_data/privacy_compliance_rule_catalog_v1.0.json`의 72개 규칙(`common_rules` 12 + `case_rules` 57 + `cross_cutting_rules` 3)에 ISMS-P 세부점검항목 코드(`3.1.1-1` 등)를 N:M 매핑하고 `seed_data/ISMS-P_인증기준_세부점검항목(2023.10.31).xlsx`의 제목·확인사항을 결합해 `backend/data/privacy_compliance_rule_catalog_v1.1.json`을 생성한다.
+   - 규칙→ISMS-P 코드 매핑은 `seed_data/rule_isms_p_mapping.yaml`(사람이 검토하는 파일)에서 읽는다. 매핑 파일이 없거나 규칙이 빠져 있으면 추정으로 채우지 말고 실패시킨다.
+   - 엑셀은 병합 셀을 위에서 아래로 채워(forward-fill) 읽고, 시트명·헤더 행은 문자열로 탐색한다(행 번호 하드코딩 금지). 출력은 키 정렬·`ensure_ascii=False`로 써서 재실행 시 바이트 단위로 동일해야 한다.
+2. **다중 이미지 및 좌표 추적:**
+   - 물리적 이미지 재인코딩 대신 `page_index` + 가상 Y좌표 오프셋(`virtual_offset`)을 유지하며, 모든 `Finding.evidence`는 원본 `{asset_id, bbox, quote}`로 역추적 가능해야 한다.
+   - 로드 시 EXIF 회전을 적용(`ImageOps.exif_transpose`)하고, 좌표는 회전 적용 후 원본 픽셀 기준으로 통일한다.
+   - 세로로 긴 스크롤 캡처(높이 > 폭×3)는 겹침(overlap)을 둔 타일로 나눠 OCR한 뒤 원본 좌표로 되돌리고 겹친 영역의 중복 행을 제거한다. 통째로 넣으면 검출기가 축소해 작은 글씨를 놓친다.
+3. **4대 시각 강조 속성 및 체크박스 판정 (`backend/data/thresholds.yaml` 기준):**
+   - 텍스트 강조: `font_scale_ratio >= 1.20` (`is_larger`), `stroke_density >= median * 1.25` (`is_bold`), `color_distance >= 65` (`color_highlight`), 하단 15% 가로선 검출 (`has_underline`). 4개 중 1개 이상 참이면 `is_emphasized = true`.
+   - 기준선(baseline) 정의: 비교 대상은 **같은 `ConsentBlock`의 본문 행 중앙값**이다(블록 행이 3개 미만이면 페이지 중앙값). 제목·버튼 행은 기준선 계산에서 제외한다. `is_bold`는 글자 높이가 비슷한(±15%) 행끼리만 비교한다.
+   - `color_distance`는 CIE Lab ΔE76(글자색 vs 블록 본문 글자색)로 계산한다. 글자색은 행 bbox 안에서 배경 최빈색을 뺀 전경 픽셀의 중앙값이다. 다크 모드(배경 명도 < 전경 명도)에서는 전경/배경을 뒤집어 계산한다.
+   - `has_underline`은 가로선 길이가 행 bbox 폭의 80% 이상이고 글자 기준선 **아래**에 있을 때만 참이다(`으`, `그`, `ㅡ` 같은 글자 획과 표 테두리·구분선 오탐 방지).
+   - **이 수치들은 법정 기준이 아니라 도구의 탐지 휴리스틱이다.** 현행 고시 제4조는 "글씨의 크기, 색깔, 굵기 또는 밑줄 등을 통하여 명확히 표시"를 요구할 뿐 수치를 정하지 않는다. 보고서·UI 문구에 "20% 이상이어야 적법"처럼 쓰지 않는다.
+   - 강조 판정 대상은 시행령 제17조제3항의 **중요한 내용**이 들어 있는 행이다: ① 홍보·판매 권유 목적으로 연락할 수 있다는 사실, ② 민감정보·여권번호·운전면허번호·외국인등록번호 항목, ③ 보유 및 이용 기간(제공 시 제공받는 자의 기간), ④ 제공받는 자 및 그 이용 목적. 블록 안 아무 텍스트나 강조돼 있다고 적합으로 보지 않는다.
+   - 체크박스 상태: 내부 픽셀 밀도와 HSV 채도를 결합하여 `true`(선택됨), `false`(미선택), `null`(판정불가·확인필요) 3가지 상태로 저장한다. 사각 체크박스 외에 원형 체크 아이콘·토글 스위치·라디오 버튼도 `control_type`으로 구분해 탐지하고, 판정 신뢰가 낮으면 `null`로 둔다.
+   - 캡처에서 `true`로 보이는 것만으로는 "기본값 사전 선택"인지 사용자가 누른 것인지 알 수 없다. `true`이면 사전 선택 **의심**으로 기록하고 `audit_questions`에 "최초 진입 상태의 캡처인지"를 넣는다. 위반 확정은 카탈로그 규칙이 정한 조건을 따른다.
+   - "전체 동의" 컨트롤은 별도 `ConsentBlock`이 아닌 `master_toggle`로 표시하고 개별 블록 규칙 평가에서 제외한다(교차 규칙에서만 사용).
+4. **독립 동의 블록 분할 (`ConsentBlock`):**
+   - `[필수]`·`[선택]` 헤더, 체크박스 위치, 수평 구분선(이미지 폭 55% 이상)을 기준으로 화면을 독립된 `ConsentBlock`으로 분할하고, 슬롯 탐지·Case 라우팅·규칙 평가를 블록별로 독립 실행한다.
+5. **특수 범주 우선 라우팅 (`backend/data/regex_patterns.yaml`):**
+   - 우선순위: ① 주민등록번호(`A-3`) → ② 민감·고유식별(`A-2, B-1, C-2`, 단 `'건강한 서비스'` 등 일반 수식어 오탐 제외) → ③ 국외이전(`B-3, C-6`) → ④ 제3자 제공(`B-2, C-3`) → ⑤ 처리위탁(`A-6`) → ⑥ 14세 미만 아동(`B-4, C-7`) → ⑦ 마케팅·광고(`C-5, A-7, A-8, C-8`) → ⑧ 일반 수집·이용(`B-1, C-1`) → ⑨ 비동의 고지(`A-1`).
+   - 위 Case 코드 목록은 요약이며 `B-1`이 ②와 ⑧에 중복되는 등 모호한 부분이 있다. 실제 Case 코드와 소속 규칙은 카탈로그를 따른다(3-0항).
+   - 한 블록이 여러 범주에 해당할 수 있다(예: 제3자 제공 + 국외이전). 우선순위가 가장 높은 것을 `primary_case`로, 나머지 매칭을 `secondary_cases`로 모두 저장하고, **두 목록의 Case 규칙을 모두 평가한다.** 우선순위는 표시·HTML 템플릿 선택에만 쓰고 규칙을 탈락시키는 데 쓰지 않는다.
+   - 유형(A 고지 / B 필수 / C 선택)은 헤더 텍스트와 체크박스 유무로 범주와 별개로 판정한다.
+6. **판정 상태 및 ISMS-P Roll-up:**
+   - 우선순위: `violation(위반) > deficient(미흡) > needs_review(확인필요) > conforming(적합) > not_applicable(해당없음)`.
+   - `automation_level == "manual"` 규칙은 캡처만으로 적합 판정하지 않고 `needs_review`로 분류해 `audit_questions`와 `evidence_required`를 반환한다.
+   - OCR 신뢰도가 임계값 미만인 행에만 근거한 `violation`/`deficient`는 `needs_review`로 낮추고 사유를 남긴다(오인식으로 인한 위반 오판 방지).
+   - "패턴이 없음"을 근거로 하는 판정(`required_patterns` 누락)은 캡처가 화면 전체를 담지 못했을 수 있으므로 evidence에 탐색 범위(블록 bbox)를 기록한다.
+7. **결정론적 HTML 생성 (`Jinja2`):**
+   - A형(`type_a_notice.html`), B형(`type_b_mandatory.html`), C형(`type_c_optional.html`) 템플릿 사용.
+   - 모든 체크박스는 `unchecked` 강제, 법정 중요 고지사항은 `.legal-emphasis`(`font-size: 1.2em; font-weight: 700; color: #0052cc; text-decoration: underline`) 적용, 누락 슬롯은 `[입력 필요: ...]` 플레이스홀더 유지, 하단에 버전 및 `"검토 후 사용"` 문구 포함.
+   - 생성 HTML에는 `<script>`·외부 리소스(`http`/`https` 링크, 웹폰트, 이미지)를 넣지 않고 CSS는 인라인 `<style>`로만 넣는다. 생성 시각은 본문에 넣지 않는다(결정론 유지). 사용자 입력값은 autoescape로만 출력하고 `|safe`를 쓰지 않는다.
+
+## 4. API 계약 (`docs/openapi.yaml` v0.2.1 준수)
+- Prefix: `/api/v1`, 에러 응답: RFC 7807 `application/problem+json` (검증 오류 422 포함 — FastAPI 기본 `RequestValidationError`·`HTTPException` 핸들러를 모두 교체).
+- 필수 엔드포인트:
+  - `POST /projects`, `GET /projects`
+  - `POST /projects/{project_id}/assets`, `GET /projects/{project_id}/assets`
+  - `POST /projects/{project_id}/analyses` (202 Accepted + `BackgroundTasks`), `GET /analyses/{analysis_id}`
+  - `GET /analyses/{analysis_id}/consent-blocks`
+  - `GET /analyses/{analysis_id}/regions`
+  - `POST /analyses/{analysis_id}/slots`
+  - `GET /analyses/{analysis_id}/isms-p-summary`
+  - `GET /analyses/{analysis_id}/findings`
+  - `POST /analyses/{analysis_id}/corrections` (수정 이력 `corrections` 저장 후 `rerun_rules=true` 시 규칙만 재평가)
+  - `POST /analyses/{analysis_id}/html`, `GET /html/{artifact_id}/download`
+- `docs/openapi.yaml`과 이 목록이 다르면 `openapi.yaml`을 따른다. `tests/test_openapi_contract.py`가 앱의 `app.openapi()` 경로·메서드 집합을 `docs/openapi.yaml`과 비교한다.
+- **백그라운드 작업 규칙:**
+  - 작업 함수는 요청 세션을 넘겨받지 않고 **자체 DB 세션**을 연다. SQLite는 `check_same_thread=False` + `PRAGMA journal_mode=WAL` + `PRAGMA foreign_keys=ON`.
+  - 분석 함수는 `def`(동기)로 작성해 스레드풀에서 돌리고, 전역 락으로 **동시 OCR 1건**만 허용한다(16GB RAM·CPU 전용).
+  - 상태는 `queued → running → succeeded | failed`. 예외는 잡아 `failed` + `error` 필드에 기록한다. 서버 시작 시 `running`/`queued`로 남은 분석은 `failed(interrupted)`로 정리한다.
+- **업로드 보안:** 확장자가 아닌 매직 바이트로 PNG/JPEG 확인, 파일 20MB·픽셀 수 상한(`Image.MAX_IMAGE_PIXELS`) 적용, 저장 파일명은 서버가 생성한 ID(원본 파일명은 DB 컬럼에만 저장 — 경로 조작 방지). CORS는 `http://127.0.0.1:5173`·`http://localhost:5173`만 허용. 다운로드의 한글 파일명은 `Content-Disposition: filename*=UTF-8''...`로 인코딩한다.
+- 캡처에는 실제 개인정보가 찍혀 있을 수 있다. `backend/storage/`는 `.gitignore`에 넣고 외부로 전송하지 않는다.
+
+## 5. 코딩 및 검증 규칙
+- 모든 파일 입출력은 `encoding="utf-8"`을 명시한다 (Windows CP949 인코딩 오류 방지). 경로는 `pathlib.Path`로 다루고 저장소 루트 기준 상대 경로를 쓴다(작업 디렉터리 의존 금지).
+- 테스트는 저장소 루트의 `tests/`에 두고 루트 `pyproject.toml`에 `[tool.pytest.ini_options] pythonpath = ["backend"]`, `testpaths = ["tests"]`를 설정한다. 루트에서 `pytest` 한 번으로 전체가 돈다.
+- 단위 테스트는 `FakeOcrProvider`(고정 결과 반환)를 써서 OCR 모델 없이도 통과해야 한다. 실제 모델을 쓰는 테스트는 `@pytest.mark.ocr`로 표시하고, 모델 파일이 없으면 skip이 아니라 **실패**시킨다(조용히 건너뛰어 통과한 것으로 보이면 안 됨).
+- 합성 테스트 이미지는 저장소에 포함한 한글 글꼴(`tests/fixtures/fonts/NanumGothic-Regular.ttf`, OFL)로 그린다. 시스템 글꼴(`malgun.ttf` 등)에 의존하지 않는다.
+- 각 마일스톤 완료 시 반드시 테스트 스크립트 또는 빌드 명령을 실행해 에러 0건을 확인한 뒤 다음 단계로 넘어간다. 테스트를 통과시키려고 테스트를 skip·삭제·완화하지 않는다.
+- 필요한 입력 파일이 없으면 내용을 지어내 대체하지 말고 멈춰서 무엇이 없는지 보고한다.

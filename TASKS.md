@@ -1,0 +1,83 @@
+# TASKS.md — 단계별 구현 및 검증 계획
+
+## Phase -1: 입력 파일 점검 (없으면 여기서 중단)
+- [ ] 아래 파일이 모두 있는지 확인한다. 하나라도 없으면 **대체 내용을 만들지 말고** 없는 파일 목록을 보고하고 멈춘다.
+  - `docs/openapi.yaml` (v0.2.1), `docs/dev_plan.md` (v1.1)
+  - `seed_data/privacy_compliance_rule_catalog_v1.0.json`
+  - `seed_data/ISMS-P_인증기준_세부점검항목(2023.10.31).xlsx`
+  - `seed_data/rule_isms_p_mapping.yaml` (규칙 ID → ISMS-P 세부점검항목 코드 목록)
+  - `backend/data/regex_patterns.yaml` (v1.0.1), `backend/data/thresholds.yaml` (v1.0.0)
+- [ ] 카탈로그 구조 확인: `common_rules` 12 + `case_rules` 57 + `cross_cutting_rules` 3 = 72, 규칙 ID 중복 없음.
+- [ ] `CLAUDE.md` 3-5항의 Case 코드·3-3항의 임계값이 데이터 파일과 일치하는지 대조하고, 다르면 차이를 표로 보고한다(데이터 파일 우선).
+- [ ] `docs/openapi.yaml`의 경로·메서드가 `CLAUDE.md` 4항 목록과 일치하는지 대조한다.
+
+## Phase 0: 환경 구성 및 ISMS-P 마스터 카탈로그 빌드
+- [ ] `.gitignore`, 루트 `pyproject.toml`(pytest 설정) 확인
+- [ ] `backend/requirements.txt` 생성(모든 패키지 `==` 고정) 및 Python 3.11/3.12 가상환경(`.venv`) 패키지 설치 확인
+- [ ] `scripts/fetch_ocr_models.py` 작성 및 실행: 검출·방향분류·한국어 인식(PP-OCRv5 mobile) 모델을 `backend/models/`에 내려받고 SHA-256 목록(`backend/models/manifest.json`) 기록
+- [ ] `tests/fixtures/fonts/NanumGothic-Regular.ttf` 배치(OFL 라이선스 파일 포함)
+- [ ] `scripts/import_isms_p_xlsx.py` 작성 및 실행:
+  - `seed_data/privacy_compliance_rule_catalog_v1.0.json` + `seed_data/rule_isms_p_mapping.yaml` + `seed_data/ISMS-P_인증기준_세부점검항목(2023.10.31).xlsx` 병합
+  - `backend/data/privacy_compliance_rule_catalog_v1.1.json` 생성
+- [ ] **검증:** `tests/test_catalog_build.py` —
+  - 72개 규칙 모두 `isms_p_controls`가 비어있지 않고, `isms_p_definitions`에 모든 매핑 코드의 `title`과 `check_item`이 정상 로드됨
+  - 매핑된 코드가 모두 엑셀에 실제로 존재함(오타 코드 0건)
+  - 빌드 스크립트를 2회 실행한 출력 파일의 SHA-256이 동일함
+- [ ] **검증:** `tests/test_no_llm.py` — 금지 패키지·import 0건
+- [ ] **검증(`@pytest.mark.ocr`):** 한글 합성 이미지 1장을 실제 `RapidOcrProvider`로 읽어 `개인정보`, `동의` 문자열이 인식되고, 소켓을 막은 상태(네트워크 차단 픽스처)에서도 동작함
+
+## Phase 1: Vision/OCR & 레이아웃 분할 엔진 구현
+- [ ] `backend/app/services/ocr_provider.py`: `OcrProvider` 추상 인터페이스, `RapidOcrProvider`(한국어 모델·로컬 경로 고정·긴 이미지 타일링), `FakeOcrProvider`(테스트용)
+- [ ] `backend/app/services/image_features.py`: 4대 시각 강조 속성 정량 측정(블록 본문 기준선, Lab ΔE, 다크 모드 처리) 및 HSV+밀도 기반 컨트롤 탐지기(사각 체크박스·원형 체크·토글, 3상태)
+- [ ] `backend/app/services/layout_cluster.py`: 행(Row) 클러스터링 및 수평선·체크박스·헤더 기반 `ConsentBlock` 분할기, "전체 동의" `master_toggle` 분리
+- [ ] **검증:** `tests/test_vision_pipeline.py` — 번들 글꼴로 합성한 테스트 동의서 이미지(큰 파란색 강조 텍스트, 체크된 박스 1개, 미선택 박스 1개, 가로 구분선 포함)를 입력해 `ConsentBlock` 2개 분할, 강조 속성 `is_emphasized=True`, 체크박스 `checked=True/False` 판정을 `pytest`로 통과. 추가 케이스:
+  - 강조 없는 본문 행은 `is_emphasized=False` (오탐 검사)
+  - `으`·`그`가 포함된 일반 행과 표 테두리 바로 위 행은 `has_underline=False`
+  - 흐릿하게 그린 박스는 `checked=None`
+  - 다크 모드(검은 배경·흰 글씨) 이미지에서도 체크 상태 판정 동일
+  - 2장 입력 시 두 번째 장의 evidence가 `page_index=1`과 해당 장 원본 좌표로 역추적됨
+  - 높이 6000px 이상 합성 이미지에서 하단 텍스트가 인식됨(`@pytest.mark.ocr`)
+
+## Phase 2: 슬롯·Case 라우터·72개 규칙 엔진·Jinja2 HTML 생성기
+- [ ] `backend/app/services/slot_detector.py`: 텍스트 정규화(NFC, 공백 통합, 동의어 치환 — 원문 `quote`는 정규화 전 문자열 보존), 표 Key-Value 매핑, 수동 슬롯 우선 병합
+- [ ] `backend/app/services/case_router.py`: 특수 범주 1~9순위 라우터(`primary_case` + `secondary_cases`) 및 오탐 필터(`건강한 서비스` 제외 등)
+- [ ] `backend/app/services/rule_engine.py`: 72개 규칙 평가기(`CMN-05-02`, `A3-02`, `CMN-04-01`, `anti_patterns`, `required_patterns`, `manual` 규칙 분기, 저신뢰 OCR 근거 강등) 및 ISMS-P 우선순위 Roll-up 집계기
+- [ ] `backend/templates/{base,type_a_notice,type_b_mandatory,type_c_optional}.html` 및 `backend/app/services/html_remediator.py` 구현
+- [ ] **검증:** `tests/test_rule_and_html.py` —
+  - ① 주민번호+체크박스 입력 시 `A3-02` `violation` 판정
+  - ② `'제휴사 등'` 입력 시 `C3-02` `deficient` 판정
+  - ③ 결정론적 재현성: 2회 실행한 정규화 결과 JSON과 `result_hash`가 동일, 생성 HTML 바이트도 동일
+  - ④ 생성된 HTML 내 `checked` 속성 부재 및 `.legal-emphasis` 클래스 존재, `<script>`·외부 URL 부재
+  - ⑤ 72개 규칙 전부가 평가기에 등록됨(카탈로그 ID 집합 == 엔진이 처리한 ID 집합, 미구현 규칙 0건)
+  - ⑥ `manual` 규칙은 어떤 입력에서도 `conforming`이 나오지 않고 `audit_questions`·`evidence_required`가 비어있지 않음
+  - ⑦ `'건강한 서비스'`만 있는 블록은 민감정보 Case로 라우팅되지 않음
+  - ⑧ 제3자 제공 + 국외이전 문구가 함께 있는 블록에서 두 Case의 규칙이 모두 평가됨
+  - ⑨ 슬롯 값에 `<script>alert(1)</script>`를 넣어도 HTML에 이스케이프되어 출력됨
+  - ⑩ Roll-up: 같은 ISMS-P 코드에 `conforming`과 `deficient`가 섞이면 `deficient`
+
+## Phase 3: FastAPI 백엔드 및 SQLite 영속성 계층
+- [ ] `backend/app/database.py`(WAL, 외래키, 세션 팩토리), `backend/app/models/domain.py`, `backend/app/schemas/dto.py` 구현
+- [ ] `backend/app/services/pipeline.py`: `run_full_analysis`(자체 세션, 전역 락, 실패 기록) 및 `rerun_rules_only` 구현
+- [ ] `backend/app/main.py`: `docs/openapi.yaml` v0.2.1의 모든 REST 엔드포인트, `/uploads` 정적 서빙, RFC 7807 에러 핸들러, CORS, 시작 시 중단된 분석 정리
+- [ ] **검증:** `tests/test_api_e2e.py` — FastAPI `TestClient`로 프로젝트 생성 → 이미지 업로드 → 분석 실행 → 상태가 `succeeded`가 될 때까지 폴링 → `consent-blocks`/`regions`/`isms-p-summary`/`findings` 조회 → `slots` 수동 태깅 및 `corrections` 재점검 → `html` 생성 및 다운로드까지 전체 E2E 흐름을 `pytest`로 통과. 추가 케이스:
+  - `corrections`로 OCR 텍스트를 고친 뒤 `rerun_rules=true` 하면 해당 finding 상태가 바뀌고, OCR은 다시 호출되지 않음(호출 횟수 검사)
+  - 없는 ID 404, 잘못된 본문 422, PNG가 아닌 파일 업로드 거부 — 모두 `application/problem+json`
+  - 파이프라인에서 예외가 나면 분석이 `failed`로 끝나고 `error`가 채워짐
+  - 파일명 `../../x.png` 업로드 시 저장 경로가 업로드 폴더 밖으로 나가지 않음
+- [ ] **검증:** `tests/test_openapi_contract.py` — `app.openapi()`의 경로·메서드 집합이 `docs/openapi.yaml`과 일치
+
+## Phase 4: React 18 + TypeScript 프론트엔드 구현
+- [ ] `frontend/` Vite + React 18 + TypeScript + Tailwind CSS v3 프로젝트 초기화, `vite.config.ts`에 `/api`·`/uploads` 프록시
+- [ ] `frontend/src/types/audit.ts`(`docs/openapi.yaml` 스키마와 필드명 일치), `frontend/src/api/client.ts`, `frontend/src/store/useAuditStore.ts` 구현
+- [ ] `frontend/src/components/editor/ImageOverlayCanvas.tsx`: 반응형 BBox 오버레이(원본 픽셀 좌표 → 표시 좌표 변환은 `ResizeObserver` 기반), `Shift+클릭` 다중 선택, 증거 좌표 하이라이트 펄스, 다중 페이지 전환
+- [ ] `frontend/src/components/editor/BlockInspectorList.tsx`: `ConsentBlock` 전환, 슬롯 태깅 툴바, OCR 텍스트 인라인 수정, 4대 강조 토글, 체크박스 상태 수정(선택/미선택/판정불가)
+- [ ] `frontend/src/components/audit/IsmsMatrixTable.tsx`: ISMS-P Roll-up 테이블, 개별 규칙 필터, 현장 인터뷰 질의서 뷰, `[좌표 근거 보기]` 연동
+- [ ] `frontend/src/components/remediation/HtmlRemediationPanel.tsx`: 누락 슬롯 보완 입력 폼, `sandbox=""` `iframe`(`srcDoc`) 미리보기, `.html` 다운로드
+- [ ] `frontend/src/App.tsx`: 4단계 탭 통합 워크스페이스 및 분석 상태 폴링(`succeeded`/`failed`에서 중단, 언마운트 시 타이머 해제, `failed`면 오류 표시)
+- [ ] **검증:** `cd frontend && npm run build` 실행하여 TypeScript 타입 오류(`tsc --noEmit`, `strict: true`) 및 Vite 번들링 오류 0건 확인.
+- [ ] **검증:** 백엔드를 띄운 상태에서 합성 이미지 1장으로 업로드 → 분석 → 결과 표 표시 → HTML 다운로드까지 브라우저에서 1회 수동 확인하고 결과를 보고한다(빌드 통과만으로는 화면 동작이 확인되지 않음).
+
+## 완료 보고
+- [ ] 루트에서 `pytest` 전체 실행 결과(통과·실패·skip 개수)와 `npm run build` 결과
+- [ ] Windows PowerShell 실행 명령(백엔드: `uvicorn app.main:app --host 127.0.0.1 --port 8000`, 프론트엔드: `npm run dev`)
+- [ ] 데이터 파일과 `CLAUDE.md`가 달랐던 항목, 구현하지 못했거나 `needs_review`로만 처리한 규칙 목록
