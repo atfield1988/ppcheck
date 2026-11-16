@@ -1,0 +1,4 @@
+{% extends "base.html" %}
+{% block badge %}<span class="badge">선택</span>{% endblock %}
+{% block refusal %}<p class="notice">{% if refusal %}{{ refusal }}{% else %}귀하는 위 동의를 거부할 권리가 있으며, 동의하지 않아도 기본 서비스는 이용할 수 있습니다. 다만 동의하지 않으실 경우 <span class="placeholder">[입력 필요: 거부 시 제한되는 부가 서비스]</span>{% endif %}</p>{% endblock %}
+{% block control %}<label class="consent-control"><input type="checkbox" name="consent_{{ case_slug }}" value="agree"> [선택] {{ title }}에 동의합니다.</label>{% endblock %}

@@ -1,0 +1,294 @@
+"""픽셀 계측: 4대 시각 강조 속성, 체크박스·토글 상태, 수평 구분선.
+
+모든 수치는 thresholds.yaml 을 따른다. 측정값은 소수 4자리로 반올림해 결정론을 유지한다.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from statistics import median
+from typing import Any, Sequence
+
+import cv2
+import numpy as np
+
+BBox = tuple[float, float, float, float]
+
+
+def r4(value: float) -> float:
+    return round(float(value), 4)
+
+
+def to_lab(bgr: np.ndarray) -> np.ndarray:
+    """실제 CIE Lab 단위(L 0~100)."""
+    return cv2.cvtColor(np.ascontiguousarray(bgr).astype(np.float32) / 255.0, cv2.COLOR_BGR2Lab)
+
+
+def delta_e(a: Sequence[float], b: Sequence[float]) -> float:
+    return float(np.sqrt(sum((float(x) - float(y)) ** 2 for x, y in zip(a, b))))
+
+
+def _border_median(lab: np.ndarray) -> np.ndarray:
+    border = np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]])
+    return np.median(border, axis=0)
+
+
+def _foreground(lab: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """배경(테두리 최빈 계열)과의 색 거리로 전경 마스크를 만든다. 다크 모드에서도 같은 식이 성립한다."""
+    background = _border_median(lab)
+    distance = np.sqrt(((lab - background) ** 2).sum(axis=2))
+    peak = float(distance.max())
+    if peak < 12.0:
+        return np.zeros(distance.shape, dtype=bool), distance, background
+    scaled = np.clip(distance / peak * 255.0, 0, 255).astype(np.uint8)
+    level, _ = cv2.threshold(scaled, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    return distance >= max(12.0, level / 255.0 * peak), distance, background
+
+
+@dataclass
+class LineMetrics:
+    font_height_px: float = 0.0
+    stroke_ratio: float = 0.0  # 획 두께 / 글자 높이
+    text_lab: tuple[float, float, float] = (0.0, 0.0, 0.0)
+    background_lab: tuple[float, float, float] = (100.0, 0.0, 0.0)
+    has_underline: bool = False
+
+
+SCALE = 3  # 획 두께를 안정적으로 재기 위한 확대 배율(양자화 오차 감소)
+
+
+def measure_line(image: np.ndarray, bbox: BBox, cfg: dict[str, Any]) -> LineMetrics:
+    height, width = image.shape[:2]
+    x1, y1, x2, y2 = (int(round(v)) for v in bbox)
+    box_h = max(1, y2 - y1)
+    pad_x = int(box_h * 0.25) + 4
+    ex1, ex2 = max(0, x1 - pad_x), min(width, x2 + pad_x)
+    ey1, ey2 = max(0, y1 - 2), min(height, y2 + int(box_h * 0.35) + 2)
+    if ex2 - ex1 < 4 or ey2 - ey1 < 4:
+        return LineMetrics()
+    crop = cv2.resize(np.ascontiguousarray(image[ey1:ey2, ex1:ex2]), None, fx=SCALE, fy=SCALE, interpolation=cv2.INTER_CUBIC)
+    lab = to_lab(crop)
+    mask, distance, background = _foreground(lab)
+    metrics = LineMetrics(background_lab=tuple(r4(v) for v in background))
+    if not mask.any():
+        return metrics
+
+    left, right = (x1 - ex1) * SCALE, (x2 - ex1) * SCALE
+    columns = np.flatnonzero(mask[:, left:right].any(axis=0))
+    if columns.size == 0:
+        return metrics
+    ink_left, ink_right = left + int(columns[0]), left + int(columns[-1]) + 1
+    ink_width = max(1, ink_right - ink_left)
+
+    # 밑줄: 행 bbox 하단 15% 이하 영역에서, 글자 폭의 80% 이상을 덮고 글자 폭 밖으로는 이어지지 않는 가로선.
+    glyph_bottom = mask.shape[0]
+    if cfg.get("underline_enabled", True):
+        row_fill = mask[:, ink_left:ink_right].sum(axis=1) / ink_width
+        zone_top = ((y2 - ey1) - int(round(box_h * cfg["underline_bottom_ratio"]))) * SCALE
+        gap = 3 * SCALE
+        outside = np.concatenate([mask[:, :max(0, ink_left - gap)], mask[:, min(mask.shape[1], ink_right + gap):]], axis=1)
+        for row in range(max(0, zone_top), mask.shape[0]):
+            if row_fill[row] >= cfg["underline_min_width_ratio"]:
+                spill = outside[row].mean() if outside.shape[1] else 0.0
+                if spill < 0.2:
+                    metrics.has_underline = True
+                    glyph_bottom = min(glyph_bottom, row)
+                    break
+
+    glyph = mask[:glyph_bottom, ink_left:ink_right]
+    rows = np.flatnonzero(glyph.any(axis=1))
+    if rows.size == 0:
+        return metrics
+    top = int(rows[0])
+    glyph = glyph[top:int(rows[-1]) + 1]
+    font_height = glyph.shape[0]
+    contours, _ = cv2.findContours(glyph.astype(np.uint8), cv2.RETR_LIST, cv2.CHAIN_APPROX_NONE)
+    perimeter = sum(cv2.arcLength(contour, True) for contour in contours)
+    stroke_width = 2.0 * float(glyph.sum()) / perimeter if perimeter > 0 else 0.0
+
+    core_distance = distance[top:top + font_height, ink_left:ink_right]
+    core_lab = lab[top:top + font_height, ink_left:ink_right]
+    cutoff = np.percentile(core_distance[glyph], 60)
+    core = core_lab[glyph & (core_distance >= cutoff)]
+    metrics.font_height_px = r4(font_height / SCALE)
+    metrics.stroke_ratio = r4(stroke_width / font_height)
+    metrics.text_lab = tuple(r4(v) for v in np.median(core, axis=0))
+    return metrics
+
+
+def emphasis_features(metrics: LineMetrics, baseline: dict[str, Any], cfg: dict[str, Any]) -> dict[str, Any]:
+    """블록 본문 기준선(baseline)에 대한 상대값으로 4대 강조 속성을 판정한다."""
+    scale = metrics.font_height_px / baseline["font_height"] if baseline["font_height"] else 1.0
+    stroke = metrics.stroke_ratio / baseline["stroke_ratio"] if baseline["stroke_ratio"] else 1.0
+    color = delta_e(metrics.text_lab, baseline["text_lab"]) if metrics.font_height_px else 0.0
+    background = delta_e(metrics.background_lab, baseline["background_lab"]) / 100.0
+    is_larger = scale >= cfg["font_scale_ratio_min"]
+    is_bold = stroke >= cfg["stroke_density_ratio_min"]
+    color_highlight = color >= cfg["color_distance_min"] or background >= cfg["background_contrast_min"]
+    has_underline = bool(metrics.has_underline)
+    return {
+        "font_height_px": r4(metrics.font_height_px),
+        "font_scale_ratio": r4(scale),
+        "stroke_density": r4(stroke),
+        "color_distance": r4(color),
+        "has_underline": has_underline,
+        "is_larger": bool(is_larger),
+        "is_bold": bool(is_bold),
+        "color_highlight": bool(color_highlight),
+        "is_emphasized": bool(is_larger or is_bold or color_highlight or has_underline),
+    }
+
+
+def baseline_of(metrics: Sequence[LineMetrics]) -> dict[str, Any]:
+    valid = [item for item in metrics if item.font_height_px > 0]
+    if not valid:
+        return {"font_height": 0.0, "stroke_ratio": 0.0, "text_lab": (0.0, 0.0, 0.0), "background_lab": (100.0, 0.0, 0.0)}
+    return {
+        "font_height": median(item.font_height_px for item in valid),
+        "stroke_ratio": median(item.stroke_ratio for item in valid),
+        "text_lab": tuple(median(item.text_lab[i] for item in valid) for i in range(3)),
+        "background_lab": tuple(median(item.background_lab[i] for item in valid) for i in range(3)),
+    }
+
+
+@dataclass
+class Control:
+    bbox: BBox
+    control_type: str  # checkbox | round | toggle
+    checked: bool | None
+    fill_density: float
+    saturation: float
+    extra: dict[str, Any] = field(default_factory=dict)
+
+
+def _contains(outer: BBox, inner: BBox, margin: float = 2.0) -> bool:
+    return outer[0] - margin <= inner[0] and outer[1] - margin <= inner[1] and outer[2] + margin >= inner[2] and outer[3] + margin >= inner[3]
+
+
+def _is_separate_from_text(image: np.ndarray, candidate: BBox, text_box: BBox) -> bool:
+    """텍스트 bbox 안에 들어온 후보가 글자의 일부(ㅇ, ㅁ, O, 0)가 아니라 떨어져 있는 컨트롤인지 확인한다."""
+    cx1, cy1, cx2, cy2 = (int(round(v)) for v in candidate)
+    tx1, _, tx2, _ = (int(round(v)) for v in text_box)
+    side = max(1, cx2 - cx1)
+    need = max(3, int(side * 0.4))
+    center = (cx1 + cx2) / 2
+    at_left = center < tx1 + (text_box[3] - text_box[1]) * 1.3
+    at_right = center > tx2 - (text_box[3] - text_box[1]) * 1.3
+    if not (at_left or at_right):
+        return False
+    strip = image[cy1:cy2, cx2 + 1:cx2 + 1 + need] if at_left else image[cy1:cy2, max(0, cx1 - 1 - need):max(0, cx1 - 1)]
+    if strip.size == 0:
+        return True
+    lab = to_lab(strip)
+    background = to_lab(image[max(0, cy1 - 3):cy1, cx1:cx2]) if cy1 >= 3 else lab
+    reference = np.median(background.reshape(-1, 3), axis=0)
+    return float((np.sqrt(((lab - reference) ** 2).sum(axis=2)) > 25).mean()) < 0.03
+
+
+def classify_control(image: np.ndarray, bbox: BBox, control_type: str, cfg: dict[str, Any]) -> Control:
+    height, width = image.shape[:2]
+    x1, y1, x2, y2 = (int(round(v)) for v in bbox)
+    w, h = x2 - x1, y2 - y1
+    ring = 3
+    outer = image[max(0, y1 - ring):min(height, y2 + ring), max(0, x1 - ring):min(width, x2 + ring)]
+    reference = _border_median(to_lab(outer))
+    shrink_x, shrink_y = max(2, int(w * 0.24)), max(2, int(h * 0.24))
+    interior = image[y1 + shrink_y:y2 - shrink_y, x1 + shrink_x:x2 - shrink_x]
+    if interior.size == 0:
+        return Control(bbox, control_type, None, 0.0, 0.0)
+    lab = to_lab(interior)
+    ink = np.sqrt(((lab - reference) ** 2).sum(axis=2)) > 10.0
+    density = float(ink.mean())
+    hsv = cv2.cvtColor(np.ascontiguousarray(interior), cv2.COLOR_BGR2HSV)
+    saturation = float(hsv[:, :, 1][ink].mean() / 255.0) if ink.any() else 0.0
+    contrast = float(abs(lab[:, :, 0][ink].mean() - reference[0]) / 100.0) if ink.any() else 0.0
+
+    filled_min, margin = cfg["checked_fill_density_min"], cfg["ambiguous_margin"]
+    if control_type == "toggle":
+        whole = cv2.cvtColor(np.ascontiguousarray(image[y1:y2, x1:x2]), cv2.COLOR_BGR2HSV)
+        saturation = float(whole[:, :, 1].mean() / 255.0)
+        checked = True if saturation >= cfg["checked_saturation_min"] else False if saturation <= cfg["unchecked_saturation_max"] else None
+    elif density < filled_min - margin:
+        checked = False
+    elif density < filled_min:
+        checked = None
+    elif saturation >= cfg["checked_saturation_min"]:
+        checked = True
+    elif saturation <= cfg["unchecked_saturation_max"] and contrast >= cfg["achromatic_checked_contrast_min"]:
+        checked = True  # 무채색 진한 체크 표시
+    else:
+        checked = None  # 옅은 회색 채움 등: 선택/비활성 구분 불가
+    return Control(bbox, control_type, checked, r4(density), r4(saturation), {"contrast": r4(contrast)})
+
+
+def detect_controls(image: np.ndarray, text_boxes: Sequence[BBox], line_height: float, cfg: dict[str, Any]) -> list[Control]:
+    """사각 체크박스·원형 체크·토글 후보를 윤곽선으로 찾고 상태를 판정한다."""
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    edges = cv2.dilate(cv2.Canny(gray, 40, 120), np.ones((2, 2), np.uint8))
+    contours, _ = cv2.findContours(edges, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
+    line_height = line_height or 20.0
+    side_min = max(6.0, line_height * cfg["min_side_ratio_to_line_height"])
+    side_max = line_height * cfg["max_side_ratio_to_line_height"]
+    candidates: list[tuple[BBox, str]] = []
+    for contour in contours:
+        x, y, w, h = cv2.boundingRect(contour)
+        area = w * h
+        if not (cfg["min_area_px"] <= area <= cfg["max_area_px"]) or h < side_min or h > side_max:
+            continue
+        aspect = w / h
+        if cfg["square_aspect_min"] <= aspect <= cfg["square_aspect_max"]:
+            extent = cv2.contourArea(contour) / area
+            if extent < cfg["shape_extent_min"]:
+                continue
+            corners = len(cv2.approxPolyDP(contour, 0.04 * cv2.arcLength(contour, True), True))
+            kind = "checkbox" if corners == 4 and extent >= 0.75 else "round"
+        elif cfg["toggle_aspect_min"] <= aspect <= cfg["toggle_aspect_max"]:
+            if cv2.contourArea(contour) / area < 0.75:
+                continue
+            kind = "toggle"
+        else:
+            continue
+        candidates.append(((float(x), float(y), float(x + w), float(y + h)), kind))
+
+    candidates.sort(key=lambda item: (-(item[0][2] - item[0][0]) * (item[0][3] - item[0][1]), item[0][1], item[0][0]))
+    kept: list[tuple[BBox, str]] = []
+    for bbox, kind in candidates:
+        if any(_contains(other, bbox) for other, _ in kept):
+            continue  # 테두리 안쪽 윤곽·체크 표시
+        center = ((bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2)
+        host = next((box for box in text_boxes if box[0] <= center[0] <= box[2] and box[1] <= center[1] <= box[3]), None)
+        if host is not None:
+            # 글자의 일부(ㅇ, ㅁ 등)는 행 높이보다 뚜렷이 작다. 라벨 옆 컨트롤은 글자 높이와 비슷하거나 크다.
+            if (bbox[3] - bbox[1]) < (host[3] - host[1]) * 0.6 or kind == "toggle" or not _is_separate_from_text(image, bbox, host):
+                continue
+        kept.append((bbox, kind))
+    controls = [classify_control(image, bbox, kind, cfg) for bbox, kind in kept]
+    return sorted(controls, key=lambda item: (item.bbox[1], item.bbox[0]))
+
+
+def detect_separators(image: np.ndarray, text_boxes: Sequence[BBox], cfg: dict[str, Any]) -> list[float]:
+    """이미지 폭의 일정 비율 이상을 가로지르는 얇은 수평선의 y 좌표."""
+    height, width = image.shape[:2]
+    lab = to_lab(image)
+    background = np.median(lab.reshape(-1, 3)[:: max(1, (height * width) // 20000)], axis=0)
+    binary = (np.sqrt(((lab - background) ** 2).sum(axis=2)) > 8.0).astype(np.uint8)
+    min_width = int(width * cfg["horizontal_separator_min_width_ratio"])
+    opened = cv2.morphologyEx(binary, cv2.MORPH_OPEN, np.ones((1, max(3, min_width)), np.uint8))
+    count, _, stats, _ = cv2.connectedComponentsWithStats(opened, connectivity=8)
+    max_thickness = max(6, cfg["separator_line_thickness_px"] * 3)
+    lines: list[float] = []
+    for index in range(1, count):
+        x, y, w, h, _ = stats[index]
+        if w < min_width or h > max_thickness:
+            continue
+        center = y + h / 2
+        underline = any(
+            box[3] - (box[3] - box[1]) * 0.25 <= center <= box[3] + (box[3] - box[1]) * 0.45 and x >= box[0] - (box[3] - box[1]) and x + w <= box[2] + (box[3] - box[1])
+            for box in text_boxes
+        )
+        if not underline:
+            lines.append(round(float(center), 1))
+    merged: list[float] = []
+    for value in sorted(lines):
+        if not merged or value - merged[-1] > max_thickness:
+            merged.append(value)
+    return merged

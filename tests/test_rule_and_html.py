@@ -1,0 +1,222 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+
+import pytest
+
+from app import config
+from app.services import case_router, html_remediator, rule_engine, slot_detector
+from app.services.case_router import BlockView
+from app.services.textnorm import compact, phrase
+
+
+def make_block(lines, checked=..., index=0, features=None, confidence=0.99):
+    """lines: 문자열 목록. checked: 체크박스 상태(생략하면 컨트롤 없음)."""
+    features = features or {}
+    texts = []
+    for row, text in enumerate(lines):
+        texts.append({
+            "id": f"b{index}-t{row}", "asset_id": "asset-0", "page_index": 0, "kind": "text", "text": text, "confidence": confidence,
+            "bbox": [80.0, 40.0 + row * 50, 80.0 + len(text) * 24, 70.0 + row * 50], "vy1": 40.0 + row * 50, "vy2": 70.0 + row * 50,
+            "visual_features": {"is_emphasized": False, "font_scale_ratio": 1.0, **features.get(row, {})},
+        })
+    controls = []
+    if checked is not ...:
+        controls.append({"id": f"b{index}-c0", "asset_id": "asset-0", "page_index": 0, "kind": "control", "text": "", "confidence": 1.0, "bbox": [40.0, 40.0, 70.0, 70.0], "vy1": 40.0, "vy2": 70.0, "visual_features": {"checked": checked, "control_type": "checkbox"}})
+    view = BlockView(id=f"block-{index}", index=index, texts=texts, controls=controls, header=texts[0])
+    view.slots = slot_detector.merge_manual(slot_detector.detect_slots(texts, 1000), [])
+    return case_router.route(view)
+
+
+def status_of(findings, rule_id, block_id=None):
+    matches = [f for f in findings if f["rule_id"] == rule_id and (block_id is None or f["consent_block_id"] == block_id)]
+    assert matches, rule_id
+    return rule_engine.worst([f["status"] for f in matches])
+
+
+THIRD_PARTY = ["[선택] 개인정보 제3자 제공 동의", "제공받는 자: 제휴사 등", "제공 목적: 제휴 서비스 안내", "제공 항목: 이름, 휴대전화번호", "보유 및 이용 기간: 제공일로부터 1년", "동의를 거부할 권리가 있으며 거부하셔도 서비스 이용이 가능합니다."]
+
+
+def test_rrn_with_checkbox_is_violation():
+    block = make_block(["[필수] 주민등록번호 수집·이용 동의", "수집 항목: 주민등록번호", "수집 목적: 본인 확인"], checked=False)
+    assert block.case_ids[0] == "A-3" and block.areas[0] == "rrn"
+    findings = rule_engine.evaluate([block])
+    finding = next(f for f in findings if f["rule_id"] == "A3-02")
+    assert finding["status"] == "violation" and finding["isms_p_controls"] == ["3.1.3-1"]
+    assert any(item["quote"].startswith("수집 항목") for item in finding["evidence"])
+    assert status_of(findings, "A3-01") == "needs_review"
+
+
+def test_vague_recipient_is_deficient_with_traceable_evidence():
+    block = make_block(THIRD_PARTY, checked=False)
+    assert block.type == "C" and block.case_ids == ["C-3"]
+    assert block.slots["recipient"]["value"] == "제휴사 등"
+    finding = next(f for f in rule_engine.evaluate([block]) if f["rule_id"] == "C3-02")
+    assert finding["status"] == "deficient"
+    assert finding["evidence"][0] == {"asset_id": "asset-0", "page_index": 0, "bbox": block.texts[1]["bbox"], "quote": "제공받는 자: 제휴사 등", "region_id": "b0-t1"}
+    specific = make_block([line.replace("제휴사 등", "주식회사 가나다페이") for line in THIRD_PARTY], checked=False)
+    assert status_of(rule_engine.evaluate([specific]), "C3-02") == "conforming"
+    assert not phrase("vague_recipient").search(compact("제휴사 등록 절차 안내"))
+
+
+def test_results_are_deterministic():
+    def run():
+        blocks = [make_block(THIRD_PARTY, checked=False), make_block(["[필수] 개인정보 수집·이용 동의", "수집 목적: 회원 관리"], checked=True, index=1)]
+        findings = rule_engine.evaluate(blocks)
+        return json.dumps({"findings": findings, "summary": rule_engine.rollup(findings)}, ensure_ascii=False, sort_keys=True)
+
+    first, second = run(), run()
+    assert first == second and hashlib.sha256(first.encode()).hexdigest() == hashlib.sha256(second.encode()).hexdigest()
+    html = [html_remediator.render("C-3", {"recipient": "주식회사 가나다"})["html"] for _ in range(2)]
+    assert html[0].encode("utf-8") == html[1].encode("utf-8")
+
+
+@pytest.mark.parametrize("case_id, template, has_checkbox", [("A-1", "type_a_notice.html", False), ("B-2", "type_b_mandatory.html", True), ("C-3", "type_c_optional.html", True), ("A-3", "type_a_notice.html", False), ("C-5", "type_c_optional.html", True)])
+def test_generated_html(case_id, template, has_checkbox):
+    result = html_remediator.render(case_id, {"retention_period": "회원 탈퇴 시까지", "items": "<script>alert(1)</script>", "purpose": "회원 관리"})
+    html = result["html"]
+    assert result["template"] == template
+    assert not re.search(r"<input[^>]*\bchecked\b", html) and ("type=\"checkbox\"" in html) == has_checkbox
+    assert "<script" not in html and "&lt;script&gt;alert(1)&lt;/script&gt;" in html
+    assert "검토 후 사용" in html and f"rule {config.RULE_VERSION}" in html and "http" not in html
+    if case_id != "A-3" and case_id[0] != "A":
+        assert 'class="legal-emphasis"' in html
+    for key in result["placeholders"]:
+        assert "[입력 필요:" in html
+    if case_id == "C-3":
+        assert set(result["placeholders"]) == {"recipient", "provision_purpose", "refusal_right"}
+        assert "[입력 필요: 제공받는 자]" in html
+
+
+def test_every_rule_is_evaluated_and_manual_rules_never_conform():
+    rules = config.catalog_rules()
+    specs = config.patterns()["rule_checks"]
+    manual = {rule["rule_id"] for rule in rules if rule["automation_level"] == "manual"}
+    assert len(rules) == 72 and len(manual) == 22
+    assert set(specs) == {rule["rule_id"] for rule in rules} - manual
+    assert {check["type"] for spec in specs.values() for check in spec["checks"]} <= set(rule_engine.CHECKS)
+    used_phrases = {name for spec in specs.values() for check in spec["checks"] for key in ("patterns", "require") for name in check.get(key, [])}
+    assert used_phrases <= set(config.patterns()["phrases"])
+
+    screens = [
+        [make_block(THIRD_PARTY, checked=False)],
+        [make_block(["[선택] 마케팅 정보 수신 동의", "문자, 전자우편으로 광고성 정보를 수신합니다."], checked=False)],
+        [make_block(["개인정보 처리 위탁 안내", "수탁자: 주식회사 배송", "위탁 업무: 상품 배송"])],
+        [make_block(["[필수] 개인정보 국외 이전 동의", "이전되는 국가: 미국"], checked=False)],
+        [],
+    ]
+    for blocks in screens:
+        findings = rule_engine.evaluate(blocks)
+        assert {f["rule_id"] for f in findings} == {rule["rule_id"] for rule in rules}
+        for finding in findings:
+            assert finding["status"] in rule_engine.STATUS_PRIORITY and finding["reason"]
+            if finding["rule_id"] in manual:
+                assert finding["status"] in ("needs_review", "not_applicable")
+                if finding["status"] == "needs_review":
+                    assert finding["audit_questions"] and finding["evidence_required"]
+    assert all(f["status"] == "not_applicable" for f in rule_engine.evaluate([]))
+
+
+def test_case_matrix_matches_catalog():
+    catalog_matrix = {}
+    for row in config.catalog()["classification_matrix"]:
+        for kind in "ABC":
+            catalog_matrix.setdefault(row["area"], {}).setdefault(kind, set()).update(row[kind])
+    ours = {}
+    areas = config.patterns()["areas"]
+    for name, row in config.patterns()["case_matrix"].items():
+        for kind in "ABC":
+            ours.setdefault(areas[name]["area"], {}).setdefault(kind, set()).update(row[kind])
+    assert ours == catalog_matrix
+    all_cases = {case["case_id"] for case in config.catalog()["cases"]}
+    assert {c for row in config.patterns()["case_matrix"].values() for kind in "ABC" for c in row[kind]} == all_cases
+    for case_id in all_cases:
+        assert html_remediator.field_plan(case_id)
+
+
+def test_routing_false_positives_and_multiple_cases():
+    healthy = make_block(["[선택] 건강한 서비스 이용을 위한 개인정보 수집·이용 동의", "수집 목적: 건강한 커뮤니티 운영"], checked=False)
+    assert "sensitive" not in healthy.areas and healthy.case_ids == ["C-1"]
+    real = make_block(["[선택] 민감정보 수집·이용 동의", "수집 항목: 건강정보, 병력"], checked=False)
+    assert real.areas[0] == "sensitive" and real.case_ids[0] == "C-2"
+
+    both = make_block(["[선택] 개인정보 제3자 제공 및 국외 이전 동의", "제공받는 자: ABC Inc.", "이전되는 국가: 미국"], checked=False)
+    assert both.primary_case == "C-6" and both.case_ids == ["C-6", "C-3"]
+    findings = rule_engine.evaluate([both])
+    assert status_of(findings, "C6-01") == "deficient" and status_of(findings, "C3-01") == "deficient"
+    assert status_of(findings, "CMN-05-03") == "deficient"
+
+    mandatory_general = make_block(["[필수] 개인정보 수집·이용 동의", "수집 목적: 회원 관리", "수집 항목: 이름", "보유 및 이용 기간: 탈퇴 시까지"], checked=False)
+    assert mandatory_general.case_ids == ["A-1"] and mandatory_general.routing_notes
+    assert status_of(rule_engine.evaluate([mandatory_general]), "CMN-01-01") == "needs_review"
+
+    notice = make_block(["개인정보 처리 위탁 안내", "수탁자: 주식회사 배송", "위탁 업무: 상품 배송"])
+    assert notice.type == "A" and notice.case_ids == ["A-6"]
+    assert status_of(rule_engine.evaluate([notice]), "CMN-04-01") == "not_applicable"
+
+
+def test_checkbox_emphasis_coercion_marketing_and_low_confidence():
+    checked = make_block(THIRD_PARTY, checked=True)
+    finding = next(f for f in rule_engine.evaluate([checked]) if f["rule_id"] == "CMN-05-02")
+    assert finding["status"] == "violation" and any("최초 진입" in q for q in finding["audit_questions"])
+    assert finding["evidence"][0]["region_id"] == "b0-c0"
+    assert status_of(rule_engine.evaluate([make_block(THIRD_PARTY, checked=None)]), "CMN-05-02") == "needs_review"
+    assert status_of(rule_engine.evaluate([make_block(THIRD_PARTY, checked=False)]), "CMN-05-02") == "conforming"
+    assert status_of(rule_engine.evaluate([make_block(THIRD_PARTY)]), "CMN-05-02") == "not_applicable"
+
+    plain = make_block(THIRD_PARTY, checked=False)
+    assert status_of(rule_engine.evaluate([plain]), "CMN-04-01") == "deficient"
+    emphasized = make_block(THIRD_PARTY, checked=False, features={1: {"is_emphasized": True}, 2: {"is_emphasized": True}, 4: {"is_emphasized": True}})
+    assert status_of(rule_engine.evaluate([emphasized]), "CMN-04-01") == "conforming"
+    small = make_block(THIRD_PARTY, checked=False, features={4: {"font_scale_ratio": 0.7}})
+    assert status_of(rule_engine.evaluate([small]), "CMN-03-02") == "deficient"
+
+    coerced = make_block(["[선택] 개인정보 수집·이용 동의", "수집 목적: 이벤트", "동의하지 않으면 회원가입이 불가합니다."], checked=False)
+    findings = rule_engine.evaluate([coerced])
+    assert status_of(findings, "C1-02") == "violation" and status_of(findings, "CMN-02-01") == "violation"
+    assert status_of(findings, "C1-01") == "deficient"
+
+    marketing = make_block(["[필수] 마케팅 활용 및 광고성 정보 수신 동의", "마케팅 활용을 위해 문자, 전자우편으로 광고성 정보를 전송합니다."], checked=False)
+    findings = rule_engine.evaluate([marketing])
+    assert marketing.case_ids == ["C-5"]
+    assert status_of(findings, "C5-08") == "violation" and status_of(findings, "C5-01") == "deficient" and status_of(findings, "C5-03") == "needs_review"
+    unlabeled = make_block(["[선택] 혜택 알림 수신 동의", "문자 수신에 동의합니다."], checked=False)
+    assert status_of(rule_engine.evaluate([unlabeled]), "C5-02") == "deficient"
+
+    blurry = make_block(THIRD_PARTY, checked=False, confidence=0.4)
+    finding = next(f for f in rule_engine.evaluate([blurry]) if f["rule_id"] == "C3-02")
+    assert finding["status"] == "needs_review" and "OCR 신뢰도" in finding["reason"]
+
+
+def test_slots_table_layouts_and_manual_priority():
+    def cell(identifier, text, x, y):
+        return {"id": identifier, "asset_id": "a", "page_index": 0, "kind": "text", "text": text, "confidence": 0.99, "bbox": [x, y, x + len(text) * 22, y + 30], "vy1": y, "vy2": y + 30, "visual_features": {}}
+
+    header_table = [cell("h1", "수집 목적", 40, 100), cell("h2", "수집 항목", 320, 100), cell("h3", "보유 및 이용 기간", 600, 100),
+                    cell("v1", "회원 관리", 40, 150), cell("v2", "이름, 연락처", 320, 150), cell("v3", "탈퇴 시까지", 600, 150)]
+    slots = {slot["slot_type"]: slot for slot in slot_detector.detect_slots(header_table, 1000)}
+    assert slots["purpose"]["value"] == "회원 관리" and slots["items"]["value"] == "이름, 연락처" and slots["retention_period"]["value"] == "탈퇴 시까지"
+    assert slots["retention_period"]["region_ids"] == ["h3", "v3"]
+
+    key_value = [cell("k1", "제공받는 자", 40, 100), cell("w1", "주식회사 가나다", 320, 100), cell("k2", "이전되는 국가", 40, 150), cell("w2", "미국", 320, 150),
+                 cell("k3", "보유기간 3년", 40, 200), cell("s1", "귀하는 동의를 거부할 권리가 있습니다.", 40, 250)]
+    slots = {slot["slot_type"]: slot for slot in slot_detector.detect_slots(key_value, 1000)}
+    assert slots["recipient"]["value"] == "주식회사 가나다" and slots["overseas_country"]["value"] == "미국"
+    assert slots["retention_period"]["value"] == "3년" and "refusal_right" in slots
+    assert "purpose" not in {slot["slot_type"] for slot in slot_detector.detect_slots([cell("x", "수집 목적 달성 후 지체 없이 파기합니다", 40, 100)], 1000)}
+
+    merged = slot_detector.merge_manual(list(slots.values()), [{"slot_type": "recipient", "value": "주식회사 다라마", "region_ids": ["w1"], "source": "manual"}])
+    assert merged["recipient"]["value"] == "주식회사 다라마" and merged["recipient"]["source"] == "manual"
+
+
+def test_rollup_uses_priority():
+    block = make_block(THIRD_PARTY, checked=False)
+    findings = rule_engine.evaluate([block])
+    summary = {item["control_id"]: item for item in rule_engine.rollup(findings)}
+    assert len(summary) == 36 and list(summary) == sorted(summary, key=lambda code: [int(p) for p in code.replace("-", ".").split(".")])
+    statuses = {f["status"] for f in findings if "3.3.1-2" in f["isms_p_controls"]}
+    assert {"deficient", "conforming"} <= statuses and summary["3.3.1-2"]["status"] == "deficient"
+    assert summary["3.3.1-2"]["title"] == "개인정보 제3자 제공" and summary["3.3.1-2"]["check_item"]
+    assert summary["3.1.3-1"]["status"] == "not_applicable" and summary["3.1.3-1"]["finding_count"] == 0

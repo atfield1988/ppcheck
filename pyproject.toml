@@ -1,3 +1,4 @@
 [tool.pytest.ini_options]
-pythonpath = ["backend", "scripts"]
+pythonpath = ["backend", "scripts", "tests"]
 testpaths = ["tests"]
+markers = ["ocr: 실제 RapidOCR 모델(backend/models)이 필요한 테스트. 모델이 없으면 실패한다."]

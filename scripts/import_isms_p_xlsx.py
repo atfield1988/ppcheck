@@ -93,6 +93,7 @@ def parse_workbook(source: Path) -> dict[str, dict[str, str]]:
         header_row, check_col = header
         counters: dict[str, int] = {}
         seen_cells: set[tuple[str, str]] = set()
+        last_control = last_title = ""
         for row_number, row in enumerate(rows[header_row + 1:], start=header_row + 2):
             control_id = title = ""
             explicit_code = ""
@@ -109,6 +110,10 @@ def parse_workbook(source: Path) -> dict[str, dict[str, str]]:
                     title = one_line(match.group(2))
                     if not title:
                         title = next((one_line(other) for other in row[col_index + 1:check_col] if other and not CONTROL_RE.match(other) and not ITEM_CODE_RE.match(other)), "")
+            # 공식 엑셀은 인증기준 번호를 첫 확인사항 행에만 적고 아래 행은 비워 둔다(병합 아님).
+            if control_id:
+                last_control, last_title = control_id, title or (last_title if control_id == last_control else "")
+            control_id, title = last_control, last_title
             check_cell = row[check_col] if check_col < len(row) else ""
             if not control_id or not check_cell or (control_id, check_cell) in seen_cells:
                 continue
@@ -166,6 +171,7 @@ def build_catalog(catalog_path: Path, mapping_path: Path, xlsx_path: Path) -> di
 
     catalog = copy.deepcopy(json.loads(catalog_path.read_text(encoding="utf-8")))
     mapping = yaml.safe_load(mapping_path.read_text(encoding="utf-8")) or {}
+    mapping_meta = {key: mapping[key] for key in ("version", "status") if key in mapping}
     mapping = mapping.get("rules", mapping)
     definitions = parse_workbook(xlsx_path)
     errors: list[str] = []
@@ -201,6 +207,7 @@ def build_catalog(catalog_path: Path, mapping_path: Path, xlsx_path: Path) -> di
         raise SystemExit("catalog build failed:\n  - " + "\n  - ".join(errors))
 
     catalog["catalog_version"] = "1.1.0"
+    catalog["isms_p_mapping"] = mapping_meta
     catalog["isms_p_definitions"] = {code: {key: definitions[code][key] for key in ("control_id", "title", "check_item")} for code in sorted(used, key=code_sort_key)}
     catalog["build_info"] = {
         "sources": {path.name: sha256(path) for path in (catalog_path, mapping_path, xlsx_path)},

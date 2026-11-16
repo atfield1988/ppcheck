@@ -3,30 +3,37 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>개인정보 처리 동의</title>
+<title>{{ title }}</title>
 <style>
-body { font-family: sans-serif; line-height: 1.6; max-width: 720px; margin: 0 auto; padding: 16px; color: #1a1a1a; }
-section { margin: 0 0 16px; }
-h2 { font-size: 1em; margin: 0 0 4px; }
-p { margin: 0; white-space: pre-wrap; }
+body { font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; line-height: 1.6; max-width: 720px; margin: 0 auto; padding: 16px; color: #1a1a1a; background: #fff; }
+h1 { font-size: 1.25em; margin: 0 0 12px; }
+table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+th, td { border: 1px solid #c7c7c7; padding: 8px 10px; text-align: left; vertical-align: top; }
+th { width: 32%; background: #f4f5f7; font-weight: 600; }
+td { white-space: pre-wrap; }
 .legal-emphasis { font-size: 1.2em; font-weight: 700; color: #0052cc; text-decoration: underline; }
 .placeholder { color: #b42318; }
+.notice { margin: 12px 0; }
+.consent-control { display: block; margin: 16px 0; font-weight: 600; }
+.badge { display: inline-block; padding: 0 6px; border: 1px solid currentColor; border-radius: 3px; font-size: 0.85em; margin-right: 6px; }
 footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-size: 0.8em; color: #555; }
 </style>
 </head>
 <body>
-<h1>개인정보 처리 동의</h1>
+<h1>{% block badge %}{% endblock %}{{ title }}</h1>
+{% block intro %}{% endblock %}
+<table>
+<tbody>
 {% for row in rows %}
-<section>
-<h2>{{ row.label }}</h2>
-{% if row.value %}
-<p{% if row.emphasis %} class="legal-emphasis"{% endif %}>{{ row.value }}</p>
-{% else %}
-<p class="placeholder{% if row.emphasis %} legal-emphasis{% endif %}">[입력 필요: {{ row.label }}]</p>
-{% endif %}
-</section>
+<tr>
+<th scope="row">{{ row.label }}</th>
+<td>{% if row.value %}<span{% if row.emphasis %} class="legal-emphasis"{% endif %}>{{ row.value }}</span>{% else %}<span class="placeholder{% if row.emphasis %} legal-emphasis{% endif %}">[입력 필요: {{ row.label }}]</span>{% endif %}</td>
+</tr>
 {% endfor %}
-<label><input type="checkbox" name="consent"> 동의합니다</label>
-<footer>검토 후 사용 · template {{ template_version }} · rule {{ rule_version }} · pattern {{ pattern_version }} · threshold {{ threshold_version }}</footer>
+</tbody>
+</table>
+{% block refusal %}{% endblock %}
+{% block control %}{% endblock %}
+<footer>검토 후 사용 · 이 문서는 규칙 기반 도구가 만든 초안이며 법무·개인정보 보호책임자의 검토 전에는 운영 화면에 쓰지 않는다. · Case {{ case_id }} · template {{ template_version }} · rule {{ rule_version }} · pattern {{ pattern_version }} · threshold {{ threshold_version }}</footer>
 </body>
 </html>

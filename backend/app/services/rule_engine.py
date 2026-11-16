@@ -1,0 +1,325 @@
+"""72개 규칙 평가기와 ISMS-P Roll-up 집계기.
+
+규칙의 법적 내용(제목·근거·질의·증빙)은 카탈로그가, 화면에서 자동으로 볼 수 있는 점검은
+regex_patterns.yaml 의 rule_checks 가 정한다. manual 규칙은 적용되면 항상 needs_review 다.
+"""
+from __future__ import annotations
+
+from typing import Any, Callable, Sequence
+
+from app import config
+from app.services.case_router import BlockView
+from app.services.textnorm import compact, phrase
+
+Region = dict[str, Any]
+STATUS_PRIORITY = ["violation", "deficient", "needs_review", "conforming", "not_applicable"]
+SEPARATE_AREAS = {"sensitive", "third_party", "overseas", "marketing"}
+PURPOSE_ALIAS_AREAS = {"third_party", "overseas"}
+MEDIA = ["media_sms", "media_email", "media_push", "media_phone", "media_messenger"]
+
+
+def worst(statuses: Sequence[str]) -> str:
+    return min(statuses, key=STATUS_PRIORITY.index)
+
+
+def as_list(value: Any) -> list[str]:
+    if value is None:
+        return []
+    return [str(item) for item in value] if isinstance(value, list) else [str(value)]
+
+
+def evidence_of(regions: Sequence[Region]) -> list[dict[str, Any]]:
+    items, seen = [], set()
+    for region in regions:
+        if region is None or region["id"] in seen:
+            continue
+        seen.add(region["id"])
+        items.append({"asset_id": region["asset_id"], "page_index": region["page_index"], "bbox": list(region["bbox"]), "quote": region["text"], "region_id": region["id"]})
+    return items
+
+
+def _slot_regions(view: BlockView, name: str) -> list[Region]:
+    slot = view.slots.get(name)
+    if not slot:
+        return []
+    by_id = {region["id"]: region for region in [*view.texts, *view.controls]}
+    return [by_id[region_id] for region_id in slot.get("region_ids", []) if region_id in by_id]
+
+
+def has_slot(view: BlockView, name: str) -> bool:
+    if name in view.slots:
+        return True
+    # 제3자 제공·국외 이전 블록의 '이용 목적'은 제공받는 자의 이용 목적으로 본다.
+    return name == "provision_purpose" and "purpose" in view.slots and bool(PURPOSE_ALIAS_AREAS & set(view.areas))
+
+
+def _issue(status: str, reason: str, regions: Sequence[Region] = (), question: str | None = None) -> dict[str, Any]:
+    return {"status": status, "reason": reason, "regions": list(regions), "question": question}
+
+
+def important_regions(view: BlockView) -> list[tuple[str, list[Region]]]:
+    """시행령 제17조제3항의 중요한 내용이 적힌 영역(슬롯 단위·문구 단위)."""
+    cfg = config.patterns()
+    labels = cfg["slot_labels"]
+    groups: list[tuple[str, list[Region]]] = []
+    for name in cfg["important_content"]["slots"]:
+        regions = _slot_regions(view, name)
+        if regions:
+            groups.append((labels[name], regions))
+    used = {region["id"] for _, regions in groups for region in regions}
+    names = {"important_marketing": "홍보·판매 권유 목적의 연락", "important_identifiers": "민감정보·고유식별정보 항목"}
+    for key in cfg["important_content"]["phrases"]:
+        regions = [region for region in view.find(phrase(key)) if region["id"] not in used and region is not view.header]
+        if regions:
+            groups.append((names[key], regions))
+    return groups
+
+
+def _check_require_slots(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    labels = config.patterns()["slot_labels"]
+    missing = [labels[name] for name in check["slots"] if not has_slot(view, name)]
+    if not missing:
+        return []
+    return [_issue(check["status"], "필수 고지사항을 화면에서 찾지 못했습니다: " + ", ".join(missing), [view.header] if view.header else [])]
+
+
+def _check_forbid(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    if check.get("types") and view.type not in check["types"]:
+        return []
+    hits: list[Region] = []
+    for name in check["patterns"]:
+        pattern = phrase(name)
+        if check.get("in_slots"):
+            for slot_name in check["in_slots"]:
+                slot = view.slots.get(slot_name)
+                if slot and pattern.search(compact(slot.get("value", ""))):
+                    hits.extend(_slot_regions(view, slot_name) or ([view.header] if view.header else []))
+        else:
+            hits.extend(view.find(pattern))
+    return [_issue(check["status"], check["reason"], hits)] if hits else []
+
+
+def _check_require(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    present = [bool(view.find(phrase(name))) for name in check["patterns"]]
+    satisfied = all(present) if check.get("all") else any(present)
+    return [] if satisfied else [_issue(check["status"], check["reason"], [view.header] if view.header else [])]
+
+
+def _check_emphasis(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    groups = important_regions(view)
+    if not groups:
+        return [_issue(check.get("none_status", "needs_review"), "강조 대상인 중요한 내용(보유기간, 제공받는 자 등) 영역을 찾지 못했습니다. 슬롯을 수동으로 지정한 뒤 다시 점검하세요.", [view.header] if view.header else [])]
+    plain = [(label, regions) for label, regions in groups if not any(region.get("visual_features", {}).get("is_emphasized") for region in regions)]
+    if not plain:
+        return []
+    return [_issue(check["status"], "중요한 내용이 다른 내용과 구분되도록 강조(크기·색·굵기·밑줄)되어 있지 않습니다: " + ", ".join(label for label, _ in plain), [region for _, regions in plain for region in regions])]
+
+
+def _check_small_text(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    limit = config.thresholds()["readability"]["small_text_ratio_max"]
+    small = [(label, regions) for label, regions in important_regions(view) if all(0 < region.get("visual_features", {}).get("font_scale_ratio", 1.0) < limit for region in regions)]
+    if not small:
+        return []
+    return [_issue(check["status"], "중요한 내용이 본문보다 작은 글씨로 표시되어 있습니다: " + ", ".join(label for label, _ in small), [region for _, regions in small for region in regions])]
+
+
+def _check_checkbox(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    checked = [control for control in view.controls if control["visual_features"].get("checked") is True]
+    unknown = [control for control in view.controls if control["visual_features"].get("checked") is None]
+    issues = []
+    if checked:
+        issues.append(_issue(check["checked_status"], "동의 체크박스가 선택된 상태로 표시되어 있습니다.", checked, "이 캡처는 사용자가 조작하기 전의 최초 진입 화면입니까? (사용자가 직접 선택한 뒤의 화면이면 이 판정은 해당하지 않습니다)"))
+    if unknown:
+        issues.append(_issue(check["unknown_status"], "체크박스의 선택 상태를 픽셀로 판정할 수 없습니다. 상태를 직접 지정해 주세요.", unknown))
+    return issues
+
+
+def _has_consent_means(view: BlockView) -> bool:
+    from app.services.textnorm import marker
+
+    return bool(view.controls) or any(marker("agree_statement").search(text) for _, text in view.lines) or bool(marker("consent_word").search(compact(view.header_text)))
+
+
+def _check_consent_control(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    if not _has_consent_means(view):
+        return []
+    return [_issue(check["status"], check["reason"], [*view.area_regions.get("rrn", []), *view.controls])]
+
+
+def _check_no_control(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    if view.controls:
+        return []
+    return [_issue(check["status"], "동의 여부를 표시하는 수단(체크박스 등)을 화면에서 찾지 못했습니다.", [view.header] if view.header else [])]
+
+
+def _check_multi_area(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    names = {"general": "일반 수집·이용", "sensitive": "민감·고유식별정보", "third_party": "제3자 제공", "overseas": "국외 이전", "marketing": "마케팅·광고"}
+    if len(view.controls) > 1:
+        return []
+    in_title = [name for name in view.header_areas if name in SEPARATE_AREAS or name == "general"]
+    if len(in_title) >= 2:
+        return [_issue(check["status"], "별도로 동의받아야 하는 사항이 하나의 동의로 묶여 있습니다: " + ", ".join(names[name] for name in in_title), [view.header])]
+    if "sensitive" in view.areas and "sensitive" not in view.header_areas and "general" in view.header_areas:
+        return [_issue(check["status"], "민감정보·고유식별정보 항목이 일반 개인정보 수집·이용 동의 안에 포함되어 별도 동의로 구분되지 않습니다.", view.area_regions["sensitive"])]
+    return []
+
+
+def _check_mandatory_type(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    return [_issue(check["status"], check["reason"], [view.header] if view.header else [])] if view.type == "B" and view.type_source != "assumed" else []
+
+
+def _check_both(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    hits = [view.find(phrase(name)) for name in check["patterns"]]
+    if all(hits) and len(view.controls) <= 1:
+        return [_issue(check["status"], check["reason"], [region for group in hits for region in group])]
+    return []
+
+
+def _check_multi_media(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    hits = [regions for regions in (view.find(phrase(name)) for name in MEDIA) if regions]
+    if len(hits) >= 2 and len(view.controls) <= 1:
+        return [_issue(check["status"], check["reason"], [region for group in hits for region in group])]
+    return []
+
+
+def _check_if_present(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    hits = [region for name in check["patterns"] for region in view.find(phrase(name))]
+    if not hits:
+        return []
+    if check.get("require") and any(view.find(phrase(name)) for name in check["require"]):
+        return []
+    if check.get("require_separate_control") and len(view.controls) > 1:
+        return []
+    return [_issue(check["status"], check["reason"], hits)]
+
+
+CHECKS: dict[str, Callable[[BlockView, dict[str, Any]], list[dict[str, Any]]]] = {
+    "require_slots": _check_require_slots,
+    "forbid": _check_forbid,
+    "require": _check_require,
+    "emphasis": _check_emphasis,
+    "small_text": _check_small_text,
+    "checkbox": _check_checkbox,
+    "consent_control": _check_consent_control,
+    "no_control": _check_no_control,
+    "multi_area": _check_multi_area,
+    "mandatory_type": _check_mandatory_type,
+    "both": _check_both,
+    "multi_media": _check_multi_media,
+    "if_present": _check_if_present,
+}
+
+
+def _applicable(rule: dict[str, Any], spec: dict[str, Any] | None, views: Sequence[BlockView], case_ids: set[str]) -> tuple[list[BlockView], str]:
+    """규칙이 적용되는 블록과, 적용 대상이 없을 때의 사유."""
+    candidates = [view for view in views if not view.is_master]
+    when = (spec or {}).get("when", {})
+    parent = rule["parent_id"]
+    if parent in case_ids:
+        selected = [view for view in candidates if parent in view.case_ids]
+        reason = f"{parent} Case 에 해당하는 동의·고지 블록이 화면에 없습니다."
+    elif parent.startswith("SPAM"):
+        if when.get("ad_message"):
+            selected = [view for view in candidates if view.is_ad_message]
+            reason = "광고성 정보 전송 메시지(‘(광고)’ 표기 문구)가 화면에 없습니다."
+        else:
+            selected = [view for view in candidates if "marketing" in view.areas or view.is_ad_message]
+            reason = "마케팅·광고성 정보와 관련된 블록이 화면에 없습니다."
+    else:
+        selected = candidates
+        reason = "적용 조건에 해당하는 블록이 화면에 없습니다."
+    if when.get("types"):
+        selected = [view for view in selected if view.type in when["types"]]
+        reason = f"{'/'.join(when['types'])}형 블록이 화면에 없습니다."
+    if when.get("only_areas"):
+        selected = [view for view in selected if view.areas and set(view.areas) <= set(when["only_areas"])]
+    if when.get("requires_control"):
+        selected = [view for view in selected if view.controls]
+        reason = "체크박스 등 동의 컨트롤이 화면에서 탐지되지 않았습니다."
+    return selected, reason
+
+
+def _downgrade_low_confidence(issue: dict[str, Any]) -> dict[str, Any]:
+    cfg = config.thresholds()["ocr"]
+    texts = [region for region in issue["regions"] if region.get("kind", "text") == "text"]
+    if not cfg["low_confidence_requires_review"] or issue["status"] not in ("violation", "deficient") or not texts:
+        return issue
+    if all(region.get("confidence", 1.0) < cfg["minimum_confidence_for_auto_pattern"] and not region.get("corrected") for region in texts):
+        return {**issue, "status": "needs_review", "reason": issue["reason"] + " (근거 문구의 OCR 신뢰도가 낮아 확인필요로 낮췄습니다. 텍스트를 확인·수정한 뒤 다시 점검하세요.)"}
+    return issue
+
+
+def _base(rule: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "rule_id": rule["rule_id"],
+        "parent_id": rule["parent_id"],
+        "title": rule["title"],
+        "rule_class": rule["rule_class"],
+        "legal_basis": rule["legal_basis"],
+        "automation_level": rule["automation_level"],
+        "isms_p_controls": list(rule.get("isms_p_controls", [])),
+        "audit_questions": as_list(rule.get("audit_questions")),
+        "evidence_required": as_list(rule.get("evidence_required")),
+    }
+
+
+def evaluate(views: Sequence[BlockView]) -> list[dict[str, Any]]:
+    """모든 규칙을 평가한다. 자동 규칙은 (규칙, 블록)마다, manual 규칙과 미적용 규칙은 규칙마다 finding 하나를 만든다."""
+    specs = config.patterns()["rule_checks"]
+    case_ids = {case["case_id"] for case in config.catalog()["cases"]}
+    findings: list[dict[str, Any]] = []
+    for rule in config.catalog_rules():
+        spec = specs.get(rule["rule_id"])
+        manual = rule["automation_level"] == "manual"
+        base = _base(rule)
+        selected, why_not = _applicable(rule, spec, views, case_ids)
+        recommendation = "; ".join(as_list(rule.get("pass_conditions")))
+        if not selected:
+            findings.append({**base, "status": "not_applicable", "reason": why_not, "recommendation": "", "evidence": [], "consent_block_id": None, "case_id": None})
+            continue
+        if manual or spec is None:
+            headers = [view.header for view in selected if view.header]
+            findings.append({
+                **base, "status": "needs_review",
+                "reason": "화면 캡처만으로 판단할 수 없는 규칙입니다. 아래 질의와 증빙으로 확인하세요. (대상 블록 " + ", ".join(f"#{view.index + 1}" for view in selected) + ")",
+                "recommendation": recommendation, "evidence": evidence_of(headers), "consent_block_id": selected[0].id if len(selected) == 1 else None,
+                "case_id": rule["parent_id"] if rule["parent_id"] in case_ids else None,
+            })
+            continue
+        for view in selected:
+            issues = [_downgrade_low_confidence(issue) for check in spec.get("checks", []) for issue in CHECKS[check["type"]](view, check)]
+            if issues:
+                status = worst([issue["status"] for issue in issues])
+                reason = " ".join(issue["reason"] for issue in issues)
+                regions = [region for issue in issues for region in issue["regions"]]
+            else:
+                status = spec.get("pass", "needs_review")
+                reason = "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정)." if status == "conforming" else "화면에서 문제 문구는 발견되지 않았으나, 이 규칙은 운영 사실 확인이 필요합니다."
+                regions = [view.header] if view.header else []
+            questions = base["audit_questions"] + [issue["question"] for issue in issues if issue.get("question")]
+            findings.append({
+                **base, "audit_questions": questions, "status": status, "reason": reason,
+                "recommendation": recommendation if status in ("violation", "deficient", "needs_review") else "",
+                "evidence": evidence_of(regions), "consent_block_id": view.id,
+                "case_id": rule["parent_id"] if rule["parent_id"] in case_ids else view.primary_case,
+            })
+    return findings
+
+
+def rollup(findings: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+    """ISMS-P 세부점검항목별 집계. 상태는 위반 > 미흡 > 확인필요 > 적합 > 해당없음 우선순위로 정한다."""
+    definitions = config.catalog()["isms_p_definitions"]
+    items: dict[str, dict[str, Any]] = {}
+    for finding in findings:
+        for code in finding.get("isms_p_controls", []):
+            definition = definitions.get(code, {})
+            entry = items.setdefault(code, {"control_id": code, "title": definition.get("title", ""), "check_item": definition.get("check_item", ""), "status": "not_applicable", "finding_count": 0, "rule_ids": [], "status_counts": {}})
+            entry["status"] = worst([entry["status"], finding["status"]])
+            entry["status_counts"][finding["status"]] = entry["status_counts"].get(finding["status"], 0) + 1
+            if finding["status"] != "not_applicable":
+                entry["finding_count"] += 1
+            if finding["rule_id"] not in entry["rule_ids"]:
+                entry["rule_ids"].append(finding["rule_id"])
+    for entry in items.values():
+        entry["rule_ids"].sort()
+    return [items[code] for code in sorted(items, key=lambda code: [int(part) for part in code.replace("-", ".").split(".")])]

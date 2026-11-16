@@ -1,0 +1,446 @@
+# 패턴 사전. 모든 정규식은 "압축 텍스트"(NFC, 기호 통일, 공백 제거)에 적용한다.
+# 증거의 quote 는 정규화 전 원문을 보존한다.
+version: "1.0.1"
+
+normalize:
+  char_map:
+    "∙": "·"
+    "ㆍ": "·"
+    "・": "·"
+    "•": "·"
+    "‧": "·"
+    "［": "["
+    "］": "]"
+    "【": "["
+    "】": "]"
+    "〔": "["
+    "〕": "]"
+    "（": "("
+    "）": ")"
+    "：": ":"
+    "‘": "'"
+    "’": "'"
+    "“": '"'
+    "”": '"'
+    "□": ""
+    "☐": ""
+    "☑": ""
+    "✓": ""
+    "✔": ""
+  synonyms:
+    - ['제삼자', '제3자']
+    - ['해외', '국외']
+    - ['e-?mail|E-?mail|이메일', '전자우편']
+    - ['핸드폰|휴대폰', '휴대전화']
+    - ['주민번호', '주민등록번호']
+
+markers:
+  mandatory: '[\[\(<]필수[\]\)>]|^필수(?![가-힣])|필수동의|\(필수\)'
+  optional: '[\[\(<]선택[\]\)>]|^선택(?![가-힣])|선택동의|\(선택\)'
+  consent_title: '동의(서|문|사항)?$|동의[\[\(]|에대한동의|수신동의|동의안내'
+  agree_statement: '^(위(의)?(내용|사항)(을)?(확인하였으며)?(에)?)?동의(합니다|함)\.?$|동의하지않(습니다|음)|^(예|아니오)$|^동의$|^미동의$'
+  master_toggle: '(전체|모두|일괄)(약관)?(에)?(동의|선택)|약관전체동의|아래(내용|약관)에모두동의'
+  consent_word: '동의'
+  notice_word: '안내|고지|동의없이|처리방침|알려드립니다'
+  ad_message: '^[\(\[]광고[\)\]]'
+
+# 슬롯 라벨. label 은 라벨 셀 전체(또는 "라벨: 값"의 라벨 부분)에 일치해야 한다. sentence 는 문장 어디서든 찾는다.
+# 위에서부터 먼저 일치한 슬롯이 채택된다(구체적인 것을 앞에 둔다).
+slots:
+  provision_purpose:
+    label: '(제공받는자|제공받는기관|이전받는자|수령자)(의)?(개인정보)?(이용|처리)?목적|(개인정보)?(의)?제공(하는)?목적|이전받는자의(개인정보)?이용목적'
+  overseas_country:
+    label: '(개인정보(가|를)?)?이전(되는|하는|받는|될)?국가|이전국'
+  overseas_method:
+    label: '이전(의)?(일시|시기|시점)?[·및/,]?(이전)?방법|이전일시'
+  recipient:
+    label: '(개인정보(를)?)?(제공받는|이전받는)(자|기관|업체|곳|회사)(의)?(명칭|성명|상호)?(및연락처)?|제공처|제공대상|수령자|수탁자|이전받는법인'
+  retention_period:
+    label: '(제공받는자의|이전받는자의)?(개인정보)?(의)?((보유|보관|이용)[·및/,]?)+기간'
+  items:
+    label: '((수집|이용|처리|제공|이전)[·및/,]?)*(하는|되는|할)?(개인정보)?(의)?항목|수집정보|개인정보항목'
+  legal_basis:
+    label: '((처리|수집|제공|이용)[·및/,]?)*(의)?(법적|법령상)?근거|근거법령|관련법령|근거규정'
+    sentence: '(법|법률|시행령)제\d+조|에따라(수집|처리|보관|보존)'
+  purpose:
+    label: '(개인정보)?(의)?((수집|이용|처리)[·및/,]?)*(하는)?목적'
+  refusal_right:
+    label: '(동의)?(를)?거부(할)?(권리|권)?[·및/,]?(거부(시|에따른))?(의)?(불이익)?(안내|내용)?'
+    sentence: '동의(를)?거부(할|하실)(수|권리)|거부할권리|동의하지않(을|으실)수있|동의를거부'
+  disadvantage:
+    sentence: '불이익|(이용|제공|가입|혜택|참여|수신)(이|을|에|가)?(제한|불가)|제한(될|됩|받)|받(으실|을)수없'
+
+# 처리 영역(카탈로그 classification_matrix 의 area). priority 가 작은 것이 primary.
+areas:
+  rrn:
+    area: 3
+    priority: 1
+    patterns: ['주민등록번호']
+  sensitive:
+    area: 2
+    priority: 2
+    patterns:
+      - '민감정보|고유식별정보'
+      - '건강(정보|상태|검진|기록|보험)|병력|진료(기록|정보|내역)|질병|장애(여부|등급|정보|유형)'
+      - '사상|신념|노동조합|정당(의)?(가입|탈퇴)|정치적견해|성생활|성적지향|유전(자)?정보|범죄경력'
+      - '생체(인식)?정보|지문정보|홍채|안면인식|인종|민족정보'
+      - '여권번호|운전면허(증)?번호|외국인등록번호'
+    exclude: ['건강한', '건강하게', '건강기능식품', '건강을기원', '신념을가지고', '민족대명절']
+  overseas:
+    area: 6
+    priority: 3
+    patterns: ['국외(로)?(의)?이전|국외(에)?(제공|보관|위탁|처리)|이전(되는|하는|받는)?국가|국외법인|국외소재']
+  third_party:
+    area: 4
+    priority: 4
+    patterns: ['제3자(에게)?(의)?제공|제3자에게|제공받는(자|기관|업체)']
+  out_of_purpose:
+    area: 4
+    priority: 4
+    patterns: ['목적외(의)?(이용|제공|용도)|목적이외의?(이용|제공|용도)']
+  additional_use:
+    area: 4
+    priority: 4
+    patterns: ['추가적인?(이용|제공)|당초수집목적과(합리적으로)?관련']
+  consignment:
+    area: 4
+    priority: 5
+    patterns: ['처리(업무)?(의)?위탁|수탁(자|업체|사|기관)|위탁(하는)?업무|영업(의)?(전부또는일부의)?양도|합병(등)?(으로|에따른)']
+  child:
+    area: 7
+    priority: 6
+    patterns: ['만?14세미만|법정대리인|보호자(의)?동의']
+  marketing:
+    area: 5
+    priority: 7
+    patterns:
+      - '마케팅|광고성정보|홍보|판매권유|프로모션'
+      - '(이벤트|혜택|할인|쿠폰)(및|·)?(정보|알림|안내|소식)'
+      - '(SMS|문자|전자우편|푸시|알림톡|앱푸시)(등)?(을통한)?(광고|정보)?(의)?수신'
+  special_media:
+    area: 8
+    priority: 8
+    patterns: ['(광고성)?프로그램(을|의)?설치|애드웨어|게시판(에)?(광고|게시)']
+  general:
+    area: 1
+    priority: 9
+    patterns: ['개인정보(의)?(수집|이용)|수집[·및]이용|개인정보(의)?처리(?!업무|의?위탁|방침)']
+
+# 영역×유형 -> Case. 카탈로그 classification_matrix 와 같아야 한다(tests 가 대조한다).
+# fallback 은 매트릭스에 해당 유형 칸이 비어 있을 때 대신 심사하는 Case 다.
+case_matrix:
+  general: {A: [A-1], B: [], C: [C-1], fallback: {B: [A-1]}}
+  sensitive: {A: [A-2], B: [B-1], C: [C-2]}
+  rrn: {A: [A-3], B: [], C: [], fallback: {B: [A-3], C: [A-3]}}
+  third_party: {A: [A-4], B: [B-2], C: [C-3]}
+  out_of_purpose: {A: [], B: [], C: [C-4], fallback: {A: [C-4], B: [C-4]}}
+  additional_use: {A: [A-5], B: [], C: [], fallback: {B: [A-5], C: [A-5]}}
+  consignment: {A: [A-6], B: [], C: [], fallback: {B: [A-6], C: [A-6]}}
+  marketing: {A: [A-7, A-8], B: [], C: [C-5], fallback: {B: [C-5]}}
+  overseas: {A: [], B: [B-3], C: [C-6], fallback: {A: [B-3]}}
+  child: {A: [A-9], B: [B-4], C: [C-7]}
+  special_media: {A: [], B: [], C: [C-8], fallback: {A: [C-8], B: [C-8]}}
+
+# 프로젝트 document_type 힌트 -> 영역(블록에서 영역을 하나도 찾지 못했을 때만 쓴다).
+document_type_areas:
+  collection_use: general
+  third_party: third_party
+  marketing: marketing
+  sensitive: sensitive
+  child: child
+  notice: general
+  overseas: overseas
+  consignment: consignment
+
+# 시행령 제17조제3항의 "중요한 내용". 슬롯과 문구로 해당 행을 찾는다.
+important_content:
+  slots: [retention_period, recipient, provision_purpose]
+  phrases: [important_marketing, important_identifiers]
+
+phrases:
+  coercion_hard: '(동의하지않|미동의|동의를?거부).{0,20}(회원가입|가입|서비스(의)?이용|서비스제공|본서비스|기본서비스).{0,6}(불가|할수없|하실수없|거부|거절)'
+  coercion_soft: '(동의하지않|미동의|동의를?거부).{0,20}(회원가입|가입|서비스(의)?이용|서비스제공|본서비스|기본서비스).{0,6}제한'
+  deemed_consent: '동의(한|하는|하신)것으로(간주|봅니다|본다|처리)|동의로간주|(계속|다음|가입).{0,8}(하시면|하면|누르시면|누르면).{0,12}동의(한|하는|하게)'
+  vague_recipient: '(제휴사|협력사|계열사|파트너사|관계사|그룹사|자회사|가맹점|제휴업체|협력업체|제휴처)(등(?![록급장기])|및기타)|기타제휴|등제3자|제3자등(?![록급장기])|패밀리사이트'
+  vague_purpose: '등(의)?(목적)?$|기타(서비스|목적|업무|부가)|회사가정(한|하는)|필요한경우|제반(서비스|업무)'
+  vague_items: '(등|기타)$|기타(개인)?정보|등의정보|일체|서비스이용과정에서(생성|수집)되는정보등'
+  vague_retention: '필요(한|시)(기간|까지)|별도(통지|고지|안내)시까지|회사(가)?정(한|하는)|영구|반영구|무기한|준영구'
+  mixed_nonconsent: '동의없이(수집|처리|이용)|계약(의)?(체결|이행)(을)?위(해|하여)(필요한|수집)|법령에따(라|른)(수집|처리|보관)'
+  marketing_use: '마케팅(및광고)?(에)?(의)?(활용|이용)|(홍보|판매권유|마케팅)(을)?(위한|목적)|맞춤(형)?(광고|서비스|혜택)'
+  ad_reception: '광고성정보(의)?수신|수신(에)?동의|(SMS|문자|전자우편|푸시|알림톡|전화)(등)?(을통한)?(광고|정보|혜택)?(의)?수신'
+  ad_label: '광고성정보|광고(성)?.{0,4}수신|\(광고\)'
+  night: '야간|21시|오후9시|밤9시|오전8시'
+  unsubscribe: '수신(을)?거부|수신동의(의|를)?철회|철회(방법|할수|하실수)|무료수신거부|080'
+  legal_guardian: '법정대리인|보호자(의)?동의'
+  guardian_verify: '휴대전화|문자메시지|신용카드|직불카드|서명|날인|전자우편|전화(통화|확인)|아이핀|본인(확인|인증)|공동인증|전자서명'
+  guardian_excess: '법정대리인.{0,40}(주민등록번호|주소|직업|직장|계좌)'
+  consignee: '수탁(자|업체|사|기관)|위탁받는(자|업체)'
+  consign_task: '위탁(하는)?(업무|내용|사항)'
+  transferee: '(이전|양수)받는자|양수인|양수회사|영업양수|(존속|신설)(법인|회사)'
+  transfer_optout: '이전을원(하지|치)않|동의(를)?철회|처리정지|회원탈퇴'
+  existing_relation: '6개월|기존거래|거래관계'
+  consent_date: '(수신)?(동의|거부|철회)(한)?(일자|일시|날짜|날|일)(?![가-힣])'
+  process_result: '처리결과|처리(가)?(완료|되었)|(수신동의|수신거부|철회)(가|이)?(처리|완료)'
+  sender_name: '전송자|발신자|\(주\)|㈜|주식회사'
+  keep_or_withdraw: '(유지|철회|수신거부)(하시려면|하려면|방법|의사)'
+  program_purpose: '(프로그램|소프트웨어|앱)(의)?(용도|기능|목적)|설치(되는)?프로그램의용도'
+  program_removal: '삭제(방법|하는방법|절차)|제거방법'
+  alt_means: '대체(수단|방법)|다른(방법|수단)(으로|을)'
+  ad_mark: '[\(\[]광고[\)\]]'
+  important_marketing: '(홍보|판매권유|마케팅|광고).{0,24}(연락|전화|문자|전송|발송|안내|활용|이용)'
+  important_identifiers: '민감정보|건강(정보|상태|검진)|병력|여권번호|운전면허(증)?번호|외국인등록번호|생체(인식)?정보'
+  media_sms: 'SMS|LMS|MMS|문자'
+  media_email: '전자우편|메일'
+  media_push: '푸시|PUSH|앱알림'
+  media_phone: '전화|TM|텔레마케팅'
+  media_messenger: '알림톡|카카오톡|메신저'
+
+# 규칙별 자동 점검 정의. automation_level 이 manual 인 22개 규칙은 여기에 없으며 적용 시 항상 needs_review 다.
+#   when.types / when.areas / when.ad_message : 적용 조건(Case 규칙은 parent_id Case 가 블록에 매핑되면 적용)
+#   pass : 점검에서 문제가 없을 때의 상태. conforming 은 "화면에서 확인 가능한 요건 충족"을 뜻한다.
+# 점검 type
+#   require_slots   슬롯 누락 시 status
+#   forbid          금지 문구(in_slots 지정 시 해당 슬롯 값에서만) 발견 시 status
+#   require         문구가 하나도 없으면 status (all: true 면 모두 있어야 함)
+#   emphasis        중요한 내용 행이 강조되지 않으면 status
+#   small_text      중요한 내용 행이 본문보다 작으면 status
+#   checkbox        체크 상태가 true 면 checked_status, null 이면 unknown_status
+#   consent_control 동의 수단(체크박스·동의 문구)이 있으면 status
+#   no_control      동의 수단을 찾지 못하면 status
+#   multi_area      별도 동의 대상 영역이 한 블록·한 체크박스에 묶여 있으면 status
+#   mandatory_type  블록 유형이 B(필수)면 status
+#   both            두 문구가 한 블록·한 체크박스에 함께 있으면 status
+#   multi_media     전송매체 2개 이상이 한 체크박스에 묶여 있으면 status
+#   if_present      문구가 있을 때만 status
+rule_checks:
+  CMN-01-01:
+    when: {types: [B], only_areas: [general]}
+    pass: needs_review
+    checks:
+      - {type: mandatory_type, status: needs_review, reason: "일반 개인정보를 '필수 동의'로 받고 있습니다. 계약 이행 등 동의 외 적법근거(법 제15조제1항제2호~제7호)로 처리할 항목인지 확인이 필요합니다."}
+  CMN-01-02:
+    when: {types: [B, C]}
+    pass: needs_review
+    checks:
+      - {type: forbid, patterns: [mixed_nonconsent], status: deficient, reason: "동의 없이 처리하는 항목과 동의 대상 항목이 한 동의문에 섞여 있습니다."}
+  CMN-02-01:
+    when: {types: [B, C]}
+    pass: needs_review
+    checks:
+      - {type: forbid, patterns: [coercion_hard], types: [C], status: violation, reason: "선택 동의인데 동의하지 않으면 서비스를 이용할 수 없다고 안내합니다."}
+      - {type: forbid, patterns: [deemed_consent], status: violation, reason: "별도 의사표시 없이 동의한 것으로 간주하는 문구가 있습니다."}
+  CMN-02-02:
+    when: {types: [B, C]}
+    pass: needs_review
+    checks:
+      - {type: require_slots, slots: [refusal_right], status: deficient}
+  CMN-03-01:
+    when: {types: [A, B, C]}
+    pass: conforming
+    checks:
+      - {type: forbid, patterns: [vague_purpose], in_slots: [purpose, provision_purpose], status: deficient, reason: "처리 목적이 포괄적으로 적혀 있습니다."}
+      - {type: forbid, patterns: [vague_items], in_slots: [items], status: deficient, reason: "개인정보 항목이 '등'·'기타'로 포괄 기재되어 있습니다."}
+      - {type: forbid, patterns: [vague_retention], in_slots: [retention_period], status: deficient, reason: "보유·이용 기간이 구체적이지 않습니다."}
+  CMN-03-02:
+    when: {types: [A, B, C]}
+    pass: conforming
+    checks:
+      - {type: small_text, status: deficient}
+  CMN-04-01:
+    when: {types: [B, C]}
+    pass: conforming
+    checks:
+      - {type: emphasis, status: deficient, none_status: needs_review}
+  CMN-05-01:
+    when: {types: [B, C]}
+    pass: conforming
+    checks:
+      - {type: forbid, patterns: [deemed_consent], status: violation, reason: "명시적 의사표시 없이 동의로 간주하는 문구가 있습니다."}
+      - {type: no_control, status: needs_review}
+  CMN-05-02:
+    when: {types: [A, B, C], requires_control: true}
+    pass: conforming
+    checks:
+      - {type: checkbox, checked_status: violation, unknown_status: needs_review}
+  CMN-05-03:
+    when: {types: [B, C]}
+    pass: conforming
+    checks:
+      - {type: multi_area, status: deficient}
+  A1-02:
+    pass: conforming
+    checks:
+      - {type: require_slots, slots: [items, purpose, retention_period, legal_basis], status: deficient}
+  A2-02:
+    pass: needs_review
+    checks:
+      - {type: require_slots, slots: [purpose, items, retention_period, legal_basis], status: deficient}
+  A3-02:
+    pass: needs_review
+    checks:
+      - {type: consent_control, status: violation, reason: "주민등록번호를 동의(체크박스·동의 문구)를 근거로 처리하고 있습니다. 주민등록번호는 동의로 적법화할 수 없습니다(법 제24조의2제1항)."}
+  A4-02:
+    pass: conforming
+    checks:
+      - {type: require_slots, slots: [recipient, provision_purpose, legal_basis], status: deficient}
+  A6-02:
+    pass: needs_review
+    checks:
+      - {type: require, patterns: [consignee, consign_task], all: true, status: deficient, reason: "수탁자 또는 위탁 업무 내용이 표시되지 않았습니다."}
+  A6-04:
+    pass: needs_review
+    checks:
+      - {type: require, patterns: [transferee, transfer_optout], all: true, status: deficient, reason: "이전받는 자 또는 이전을 원하지 않는 경우의 조치 방법이 표시되지 않았습니다."}
+  A7-01:
+    pass: needs_review
+    checks: []
+  A7-02:
+    pass: needs_review
+    checks:
+      - {type: require, patterns: [existing_relation], status: needs_review, reason: "기존 거래관계(거래 종료 후 6개월) 예외의 적용 근거가 화면에 없습니다."}
+  A8-01:
+    pass: needs_review
+    checks:
+      - {type: require, patterns: [sender_name, consent_date, process_result], all: true, status: deficient, reason: "처리결과 통지의 필수 사항(전송자 명칭, 동의·거부 일자, 처리결과) 중 일부가 없습니다."}
+  A8-02:
+    pass: needs_review
+    checks:
+      - {type: require, patterns: [sender_name, consent_date, keep_or_withdraw], all: true, status: deficient, reason: "수신동의 여부 확인 안내의 필수 사항(전송자 명칭, 수신동의 날짜, 유지·철회 방법) 중 일부가 없습니다."}
+  A9-01:
+    pass: needs_review
+    checks: []
+  B1-01:
+    pass: needs_review
+    checks:
+      - {type: multi_area, status: deficient}
+  B1-02:
+    pass: conforming
+    checks:
+      - {type: require_slots, slots: [purpose, items, retention_period, refusal_right], status: deficient}
+      - {type: emphasis, status: deficient, none_status: needs_review}
+  B2-01:
+    pass: conforming
+    checks:
+      - {type: require_slots, slots: [recipient, provision_purpose, items, retention_period, refusal_right], status: deficient}
+  B3-02:
+    pass: conforming
+    checks:
+      - {type: require_slots, slots: [items, overseas_country, overseas_method, recipient, provision_purpose, retention_period, refusal_right], status: deficient}
+  B4-01:
+    pass: needs_review
+    checks:
+      - {type: require, patterns: [legal_guardian], status: deficient, reason: "법정대리인 동의 절차가 화면에 표시되지 않았습니다."}
+  B4-02:
+    pass: needs_review
+    checks:
+      - {type: require, patterns: [guardian_verify], status: needs_review, reason: "법정대리인의 동의를 확인하는 방법(시행령 제17조의2제1항)이 화면에 없습니다."}
+  B4-03:
+    pass: needs_review
+    checks:
+      - {type: forbid, patterns: [guardian_excess], status: deficient, reason: "법정대리인 동의 확인에 필요한 최소 정보(성명·연락처)를 넘는 항목을 수집합니다."}
+  C1-01:
+    pass: conforming
+    checks:
+      - {type: require_slots, slots: [purpose, items, retention_period, refusal_right], status: deficient}
+  C1-02:
+    pass: needs_review
+    checks:
+      - {type: forbid, patterns: [coercion_hard], status: violation, reason: "선택 동의를 거부하면 본래 서비스를 이용할 수 없다고 안내합니다."}
+      - {type: forbid, patterns: [coercion_soft], status: deficient, reason: "선택 동의 거부 시 본래 서비스가 제한된다고 안내합니다."}
+  C2-01:
+    pass: conforming
+    checks:
+      - {type: multi_area, status: deficient}
+      - {type: require_slots, slots: [purpose, items, retention_period, refusal_right], status: deficient}
+  C2-02:
+    pass: needs_review
+    checks:
+      - {type: forbid, patterns: [coercion_hard], status: violation, reason: "선택 동의를 거부하면 본래 서비스를 이용할 수 없다고 안내합니다."}
+      - {type: require, patterns: [alt_means], status: needs_review, reason: "대체수단 안내가 화면에 없습니다."}
+  C3-01:
+    pass: conforming
+    checks:
+      - {type: require_slots, slots: [recipient, provision_purpose, items, retention_period, refusal_right], status: deficient}
+  C3-02:
+    pass: conforming
+    checks:
+      - {type: forbid, patterns: [vague_recipient], status: deficient, reason: "제공받는 자가 '제휴사 등'과 같은 포괄 표현으로 적혀 있어 수령 법인을 식별할 수 없습니다."}
+  C3-03:
+    pass: needs_review
+    checks:
+      - {type: forbid, patterns: [coercion_hard], status: violation, reason: "제3자 제공 선택 동의를 거부하면 본래 서비스를 이용할 수 없다고 안내합니다."}
+      - {type: forbid, patterns: [coercion_soft], status: deficient, reason: "제3자 제공 선택 동의 거부 시 본래 서비스가 제한된다고 안내합니다."}
+  C4-01:
+    pass: conforming
+    checks:
+      - {type: require_slots, slots: [purpose, items, retention_period, refusal_right], status: deficient}
+  C4-04:
+    pass: needs_review
+    checks:
+      - {type: forbid, patterns: [coercion_hard], status: violation, reason: "목적 외 처리 동의를 거부하면 본래 서비스를 이용할 수 없다고 안내합니다."}
+  C5-01:
+    pass: conforming
+    checks:
+      - {type: both, patterns: [marketing_use, ad_reception], status: deficient, reason: "개인정보의 마케팅 활용 동의와 광고성 정보 수신 동의가 하나의 동의로 묶여 있습니다."}
+  C5-02:
+    pass: conforming
+    checks:
+      - {type: if_present, patterns: [ad_reception], require: [ad_label], status: deficient, reason: "수신 동의 명칭에 '광고성 정보'임이 드러나지 않습니다."}
+  C5-03:
+    pass: conforming
+    checks:
+      - {type: multi_media, status: needs_review, reason: "여러 전송매체가 하나의 동의로 묶여 있습니다. 매체별 선택은 안내서 권고사항입니다."}
+  C5-04:
+    pass: needs_review
+    checks:
+      - {type: if_present, patterns: [night], require_separate_control: true, status: deficient, reason: "야간(21시~익일 8시) 광고 전송에 대한 별도 동의 수단이 없습니다."}
+  C5-05:
+    pass: needs_review
+    checks:
+      - {type: require, patterns: [unsubscribe], status: needs_review, reason: "수신거부·동의 철회 방법이 화면에 없습니다."}
+  C5-08:
+    pass: needs_review
+    checks:
+      - {type: mandatory_type, status: violation, reason: "홍보·판매 권유 목적 처리 또는 광고 수신을 '필수' 동의로 받고 있습니다."}
+      - {type: forbid, patterns: [coercion_hard], status: violation, reason: "마케팅 동의를 거부하면 본래 서비스를 이용할 수 없다고 안내합니다."}
+  C6-01:
+    pass: conforming
+    checks:
+      - {type: require_slots, slots: [items, overseas_country, overseas_method, recipient, provision_purpose, retention_period, refusal_right], status: deficient}
+  C6-02:
+    pass: needs_review
+    checks:
+      - {type: forbid, patterns: [coercion_hard], status: violation, reason: "국외 이전 선택 동의를 거부하면 본래 서비스를 이용할 수 없다고 안내합니다."}
+  C7-01:
+    pass: needs_review
+    checks:
+      - {type: require, patterns: [legal_guardian], status: deficient, reason: "법정대리인 동의 절차가 화면에 표시되지 않았습니다."}
+  C7-02:
+    pass: needs_review
+    checks:
+      - {type: forbid, patterns: [guardian_excess], status: deficient, reason: "법정대리인 동의 확인에 필요한 최소 정보를 넘는 항목을 수집합니다."}
+  C8-01:
+    pass: needs_review
+    checks:
+      - {type: require, patterns: [program_purpose, program_removal], all: true, status: deficient, reason: "프로그램의 용도 또는 삭제 방법 고지가 없습니다."}
+  C8-02:
+    pass: needs_review
+    checks: []
+  SPAM-OUT-02:
+    when: {ad_message: true}
+    pass: needs_review
+    checks:
+      - {type: require, patterns: [sender_name, unsubscribe], all: true, status: deficient, reason: "광고 메시지에 전송자 명칭 또는 수신거부 방법이 없습니다."}
+
+slot_labels:
+  purpose: 수집·이용 목적
+  items: 개인정보 항목
+  retention_period: 보유 및 이용 기간
+  recipient: 제공받는 자
+  provision_purpose: 제공받는 자의 이용 목적
+  refusal_right: 동의 거부권
+  disadvantage: 거부 시 불이익
+  legal_basis: 법적 근거
+  overseas_country: 이전되는 국가
+  overseas_method: 이전 일시 및 방법
+  consent_scope: 동의 범위

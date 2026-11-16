@@ -1,0 +1,216 @@
+"""행 클러스터링, 다중 이미지 가상 좌표(virtual_offset), ConsentBlock 분할, 블록 기준선 대비 강조 판정."""
+from __future__ import annotations
+
+from bisect import bisect_right
+from typing import Any, Sequence
+
+import cv2
+import numpy as np
+
+from app import config
+from app.services import image_features as features
+from app.services.ocr_provider import OcrLine
+from app.services.textnorm import compact, marker
+
+Region = dict[str, Any]
+
+
+def extract_page(image: np.ndarray, lines: Sequence[OcrLine], asset_id: str, page_index: int) -> tuple[list[Region], list[float]]:
+    """한 장의 이미지에서 텍스트 행·컨트롤 영역과 수평 구분선을 뽑는다. 좌표는 해당 이미지의 원본 픽셀이다."""
+    cfg = config.thresholds()
+    regions: list[Region] = []
+    for line in lines:
+        metrics = features.measure_line(image, line.bbox, cfg["emphasis"])
+        regions.append({
+            "asset_id": asset_id, "page_index": page_index, "kind": "text", "bbox": [round(float(v), 1) for v in line.bbox],
+            "text": line.text, "confidence": round(float(line.confidence), 4), "visual_features": {}, "_metrics": metrics,
+        })
+    text_boxes = [tuple(region["bbox"]) for region in regions]
+    heights = sorted(region["_metrics"].font_height_px for region in regions if region["_metrics"].font_height_px > 0)
+    line_height = heights[len(heights) // 2] if heights else 0.0
+    for control in features.detect_controls(image, text_boxes, line_height, cfg["checkbox"]):
+        regions.append({
+            "asset_id": asset_id, "page_index": page_index, "kind": "control", "bbox": [round(float(v), 1) for v in control.bbox],
+            "text": "", "confidence": 1.0,
+            "visual_features": {"checked": control.checked, "control_type": control.control_type, "fill_density": control.fill_density, "saturation": control.saturation},
+        })
+    return regions, features.detect_separators(image, text_boxes, cfg["consent_block"])
+
+
+def stitch_offsets(images: Sequence[np.ndarray]) -> list[tuple[float, float]]:
+    """각 장의 (virtual_offset, 앞 장과 겹쳐 중복되는 상단 높이). 이미지를 다시 인코딩하지 않고 좌표만 잇는다."""
+    cfg = config.thresholds()["stitching"]
+    result: list[tuple[float, float]] = []
+    offset = 0.0
+    for index, image in enumerate(images):
+        overlap = 0.0
+        if index > 0:
+            previous = images[index - 1]
+            if previous.shape[1] == image.shape[1]:
+                strip_height = max(8, int(previous.shape[0] * cfg["duplicate_match_region_ratio"]))
+                strip = cv2.cvtColor(previous[-strip_height:], cv2.COLOR_BGR2GRAY)
+                search = cv2.cvtColor(image[: max(strip_height + 1, image.shape[0] // 2)], cv2.COLOR_BGR2GRAY)
+                if strip.std() > 2.0 and search.shape[0] > strip.shape[0]:
+                    scores = cv2.matchTemplate(search, strip, cv2.TM_CCOEFF_NORMED)
+                    _, best, _, location = cv2.minMaxLoc(scores)
+                    if best >= cfg["template_match_threshold"]:
+                        overlap = float(location[1] + strip_height)
+            offset -= overlap
+        result.append((offset, overlap))
+        offset += image.shape[0]
+    return result
+
+
+def apply_virtual_coordinates(pages: Sequence[list[Region]], offsets: Sequence[tuple[float, float]]) -> list[Region]:
+    """가상 Y좌표(vy1, vy2)를 붙이고, 겹친 영역에서 중복으로 읽힌 뒷장 상단 영역은 버린다."""
+    merged: list[Region] = []
+    for regions, (offset, overlap) in zip(pages, offsets):
+        for region in regions:
+            if overlap and region["bbox"][3] <= overlap + 1:
+                continue
+            region["vy1"], region["vy2"] = round(region["bbox"][1] + offset, 1), round(region["bbox"][3] + offset, 1)
+            merged.append(region)
+    merged.sort(key=lambda region: (region["vy1"], region["bbox"][0], region["kind"], region["text"]))
+    return merged
+
+
+def cluster_rows(regions: Sequence[Region], image_height: float) -> list[list[Region]]:
+    cfg = config.thresholds()["coordinate"]
+    tolerance = max(cfg["row_tolerance_min_px"], image_height * cfg["row_tolerance_ratio"])
+    rows: list[list[Region]] = []
+    for region in sorted(regions, key=lambda item: ((item["vy1"] + item["vy2"]) / 2, item["bbox"][0])):
+        center = (region["vy1"] + region["vy2"]) / 2
+        if rows and abs(center - sum((r["vy1"] + r["vy2"]) / 2 for r in rows[-1]) / len(rows[-1])) <= tolerance:
+            rows[-1].append(region)
+        else:
+            rows.append([region])
+    for row in rows:
+        row.sort(key=lambda item: item["bbox"][0])
+    return rows
+
+
+def attach_controls(regions: Sequence[Region]) -> None:
+    """컨트롤을 같은 행의 가장 가까운 텍스트(라벨)에 연결한다."""
+    padding = config.thresholds()["consent_block"]["checkbox_search_padding_px"]
+    texts = [region for region in regions if region["kind"] == "text"]
+    for control in (region for region in regions if region["kind"] == "control"):
+        cx1, _, cx2, _ = control["bbox"]
+        side = control["vy2"] - control["vy1"]
+        best, best_distance = None, None
+        for text in texts:
+            overlap = min(control["vy2"], text["vy2"]) - max(control["vy1"], text["vy1"])
+            if overlap < side * 0.4:
+                continue
+            tx1, _, tx2, _ = text["bbox"]
+            gap = tx1 - cx2 if tx1 >= cx1 else cx1 - tx2
+            distance = max(0.0, gap) + (0 if tx1 >= cx1 else side)  # 오른쪽 라벨 우선
+            if gap <= max(padding, side * 4) and (best_distance is None or distance < best_distance):
+                best, best_distance = text, distance
+        control["_label"] = best
+        if best is not None:
+            best.setdefault("_controls", []).append(control)
+
+
+def _flags(region: Region) -> dict[str, bool]:
+    text = compact(region["text"])
+    has_control = bool(region.get("_controls"))
+    master = bool(marker("master_toggle").search(text))
+    agree = bool(marker("agree_statement").search(text))
+    labelled = bool(marker("mandatory").search(text) or marker("optional").search(text))
+    titled = bool(marker("consent_title").search(text)) and has_control and not agree
+    return {"master": master, "agree": agree and not master, "header": (labelled or titled) and not master and not agree}
+
+
+def build_blocks(regions: list[Region], separators: Sequence[float], total_height: float, page_starts: Sequence[float] = ()) -> list[dict[str, Any]]:
+    """[필수]/[선택] 헤더, 체크박스 위치, 수평 구분선으로 화면을 독립 동의 블록으로 나눈다.
+
+    regions 는 vy1/vy2 가 붙은 전체 영역 목록이다. 각 영역에 `_block`(블록 순번 또는 None)을 기록한다.
+    """
+    cfg = config.thresholds()["consent_block"]
+    attach_controls(regions)
+    texts = [region for region in regions if region["kind"] == "text"]
+    rows = cluster_rows(texts, total_height)
+    cuts: list[float] = [float(value) for value in separators] + [float(value) for value in page_starts if value > 0]
+    for row in rows:
+        row_regions = row + [control for text in row for control in text.get("_controls", [])]
+        top, bottom = min(r["vy1"] for r in row_regions), max(r["vy2"] for r in row_regions)
+        flags = [_flags(text) for text in row]
+        for text, flag in zip(row, flags):
+            text["_flags"] = flag
+        if any(flag["header"] or flag["master"] for flag in flags):
+            cuts.append(top - 0.5)
+        if any(flag["master"] or (flag["agree"] and text.get("_controls")) for text, flag in zip(row, flags)):
+            cuts.append(bottom + 0.5)
+    cuts = sorted(set(cuts))
+
+    def anchor(region: Region) -> float:
+        label = region.get("_label")
+        source = label if region["kind"] == "control" and label is not None else region
+        return (source["vy1"] + source["vy2"]) / 2
+
+    segments: dict[int, list[Region]] = {}
+    for region in regions:
+        segments.setdefault(bisect_right(cuts, anchor(region)), []).append(region)
+
+    ordered: list[dict[str, Any]] = []
+    for key in sorted(segments):
+        members = segments[key]
+        member_texts = [region for region in members if region["kind"] == "text"]
+        if not member_texts:
+            if ordered:
+                ordered[-1]["regions"].extend(members)
+            continue
+        header = next((region for region in member_texts if region["_flags"]["header"]), None)
+        ordered.append({
+            "regions": members,
+            "header": header,
+            "is_master": any(region["_flags"]["master"] for region in member_texts),
+            "has_control": any(region["kind"] == "control" for region in members),
+            "text_count": len(member_texts),
+        })
+
+    # 헤더만 있는 조각 뒤의 헤더 없는 조각(헤더 / 구분선 / 본문 배치)은 한 블록으로 합친다.
+    merged: list[dict[str, Any]] = []
+    for segment in ordered:
+        previous = merged[-1] if merged else None
+        if previous and segment["header"] is None and not segment["is_master"] and previous["header"] is not None and previous["text_count"] <= 1 and not previous["is_master"]:
+            previous["regions"].extend(segment["regions"])
+            previous["text_count"] += segment["text_count"]
+            previous["has_control"] = previous["has_control"] or segment["has_control"]
+        else:
+            merged.append(segment)
+
+    # 제목·버튼처럼 헤더도 컨트롤도 없는 짧은 조각은 동의 블록으로 보지 않는다(다른 블록이 있을 때만).
+    substantial = [s for s in merged if s["header"] is not None or s["has_control"] or s["text_count"] > cfg["preamble_max_lines"]]
+    keep = substantial if substantial else merged
+    blocks: list[dict[str, Any]] = []
+    for region in regions:
+        region["_block"] = None
+    for segment in merged:
+        if not any(segment is kept for kept in keep):
+            continue
+        index = len(blocks)
+        members = sorted(segment["regions"], key=lambda region: (region["vy1"], region["bbox"][0], region["kind"]))
+        for region in members:
+            region["_block"] = index
+        header = segment["header"] or next(region for region in members if region["kind"] == "text")
+        blocks.append({"index": index, "regions": members, "header": header, "is_master": segment["is_master"]})
+    return blocks
+
+
+def apply_emphasis(regions: Sequence[Region], blocks: Sequence[dict[str, Any]]) -> None:
+    """블록 본문 행의 중앙값을 기준선으로 4대 강조 속성을 채운다(본문 행이 적으면 화면 전체 기준)."""
+    cfg = config.thresholds()["emphasis"]
+    texts = [region for region in regions if region["kind"] == "text"]
+    page_baseline = features.baseline_of([region["_metrics"] for region in texts])
+    assigned: set[int] = set()
+    for block in blocks:
+        block_texts = [region for region in block["regions"] if region["kind"] == "text"]
+        body = [region for region in block_texts if region is not block["header"]]
+        baseline = features.baseline_of([region["_metrics"] for region in body]) if len(body) >= cfg["baseline_min_rows"] else page_baseline
+        for region in block_texts:
+            region["visual_features"].update(features.emphasis_features(region["_metrics"], baseline, cfg))
+            assigned.add(id(region))
+    for region in texts:
+        if id(region) not in assigned:
+            region["visual_features"].update(features.emphasis_features(region["_metrics"], page_baseline, cfg))
