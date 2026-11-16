@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { ArrowUpRight, Check, ChevronRight, FileImage, Flag, FolderOpen, Info, Layers3, ScanLine, ShieldCheck, Upload, WandSparkles } from 'lucide-react'
+import { ArrowUpRight, Check, ChevronRight, FileImage, Flag, FolderOpen, Info, Layers3, ScanLine, Upload, WandSparkles } from 'lucide-react'
 
 type Finding = { id: string; label: string; code: string; status: '미흡' | '확인필요' | '양호'; detail: string }
 type Block = { id: string; title: string; type: string; status: string; regions: number }

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>개인정보 처리 동의</title>
+<style>
+body { font-family: sans-serif; line-height: 1.6; max-width: 720px; margin: 0 auto; padding: 16px; color: #1a1a1a; }
+section { margin: 0 0 16px; }
+h2 { font-size: 1em; margin: 0 0 4px; }
+p { margin: 0; white-space: pre-wrap; }
+.legal-emphasis { font-size: 1.2em; font-weight: 700; color: #0052cc; text-decoration: underline; }
+.placeholder { color: #b42318; }
+footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-size: 0.8em; color: #555; }
+</style>
+</head>
+<body>
+<h1>개인정보 처리 동의</h1>
+{% for row in rows %}
+<section>
+<h2>{{ row.label }}</h2>
+{% if row.value %}
+<p{% if row.emphasis %} class="legal-emphasis"{% endif %}>{{ row.value }}</p>
+{% else %}
+<p class="placeholder{% if row.emphasis %} legal-emphasis{% endif %}">[입력 필요: {{ row.label }}]</p>
+{% endif %}
+</section>
+{% endfor %}
+<label><input type="checkbox" name="consent"> 동의합니다</label>
+<footer>검토 후 사용 · template {{ template_version }} · rule {{ rule_version }} · pattern {{ pattern_version }} · threshold {{ threshold_version }}</footer>
+</body>
+</html>

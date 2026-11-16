@@ -1,104 +1,233 @@
 #!/usr/bin/env python3
-"""Build a stable rule catalog from the official ISMS-P workbook.
+"""72개 규칙 카탈로그(v1.0)에 ISMS-P 세부점검항목을 결합해 v1.1 카탈로그를 만든다.
 
-The importer intentionally keeps source columns and does not infer legal meaning.
-Column aliases can be adjusted when a workbook revision changes its headers.
+입력
+  - seed_data/privacy_compliance_rule_catalog_v1.0.json  (common/case/cross_cutting 규칙)
+  - seed_data/rule_isms_p_mapping.yaml                   (규칙 ID -> ISMS-P 세부점검항목 코드 목록)
+  - seed_data/ISMS-P_인증기준_세부점검항목(2023.10.31).xlsx  (제목·확인사항 원문)
+
+법적 의미를 추정하지 않는다. 매핑이 없는 규칙, 엑셀에 없는 코드가 있으면 파일을 쓰지 않고 실패한다.
+같은 입력으로 다시 실행하면 출력 파일은 바이트 단위로 동일하다.
 """
 from __future__ import annotations
 
 import argparse
+import copy
+import hashlib
 import json
 import re
+import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
-ALIASES = {
-    "control_id": ["인증기준", "통제항목", "관리체계", "점검항목", "ISMS-P"],
-    "rule_id": ["규칙ID", "Rule ID", "세부점검항목ID", "점검항목ID", "번호"],
-    "title": ["세부점검항목", "점검항목", "항목명", "제목"],
-    "detail": ["세부내용", "점검내용", "확인사항", "설명"],
-}
+ROOT = Path(__file__).resolve().parent.parent
+SEED = ROOT / "seed_data"
+RULE_SECTIONS = {"common_rules": 12, "case_rules": 57, "cross_cutting_rules": 3}
+CONTROL_RE = re.compile(r"^(\d\.\d{1,2}\.\d{1,2})(?!\d|-|\.)\s*(.*)$", re.S)
+ITEM_CODE_RE = re.compile(r"^(\d\.\d{1,2}\.\d{1,2})-(\d{1,2})$")
+BULLET_RE = re.compile(r"^\s*(?:[-•·ㆍ○▪■□*]|\d{1,2}[.)]|[①-⑳])\s*")
+CHECK_HEADERS = ("세부점검항목", "주요확인사항", "확인사항", "점검항목", "점검내용")
+HEADER_SCAN_ROWS = 20
 
 
 def normalize(value: Any) -> str:
-    return re.sub(r"\s+", " ", str(value or "")).strip()
+    return re.sub(r"[ \t ]+", " ", str(value if value is not None else "")).strip()
 
 
-def choose_column(headers: list[str], candidates: list[str]) -> int | None:
-    normalized = [normalize(header).lower() for header in headers]
-    for candidate in candidates:
-        candidate = candidate.lower()
-        for index, header in enumerate(normalized):
-            if candidate == header or candidate in header:
-                return index
+def one_line(value: str) -> str:
+    return re.sub(r"\s+", " ", value).strip()
+
+
+def sheet_rows(sheet: Any) -> list[list[str]]:
+    """병합 셀을 병합 영역의 왼쪽 위 값으로 채운 행 목록."""
+    grid = [[normalize(cell) for cell in row] for row in sheet.iter_rows(values_only=True)]
+    for merged in sheet.merged_cells.ranges:
+        value = grid[merged.min_row - 1][merged.min_col - 1]
+        for row in range(merged.min_row, merged.max_row + 1):
+            for col in range(merged.min_col, merged.max_col + 1):
+                grid[row - 1][col - 1] = value
+    return grid
+
+
+def find_check_column(rows: list[list[str]]) -> tuple[int, int] | None:
+    """(헤더 행 번호, 확인사항 열 번호). 더 구체적인 헤더 이름을 먼저 찾는다."""
+    for wanted in CHECK_HEADERS:
+        for row_index, row in enumerate(rows[:HEADER_SCAN_ROWS]):
+            for col_index, cell in enumerate(row):
+                if cell.replace(" ", "") == wanted:
+                    return row_index, col_index
+    for wanted in CHECK_HEADERS:
+        for row_index, row in enumerate(rows[:HEADER_SCAN_ROWS]):
+            for col_index, cell in enumerate(row):
+                if wanted in cell.replace(" ", "") and not CONTROL_RE.match(cell):
+                    return row_index, col_index
     return None
 
 
-def build_catalog(source: Path) -> dict[str, Any]:
+def split_items(cell: str) -> list[str]:
+    lines = [line for line in cell.splitlines() if line.strip()]
+    if sum(1 for line in lines if BULLET_RE.match(line)) < 2:
+        return [one_line(BULLET_RE.sub("", cell, count=1))] if cell.strip() else []
+    items: list[str] = []
+    for line in lines:
+        if BULLET_RE.match(line) or not items:
+            items.append(one_line(BULLET_RE.sub("", line, count=1)))
+        else:
+            items[-1] = f"{items[-1]} {one_line(line)}"
+    return items
+
+
+def parse_workbook(source: Path) -> dict[str, dict[str, str]]:
     try:
         from openpyxl import load_workbook
     except ImportError as exc:
         raise SystemExit("openpyxl is required: pip install openpyxl") from exc
 
-    workbook = load_workbook(source, read_only=True, data_only=True)
-    rules: list[dict[str, Any]] = []
-    sheet_reports: list[dict[str, Any]] = []
+    definitions: dict[str, dict[str, str]] = {}
+    workbook = load_workbook(source, data_only=True)
     for sheet in workbook.worksheets:
-        rows = sheet.iter_rows(values_only=True)
-        try:
-            headers = [normalize(value) for value in next(rows)]
-        except StopIteration:
+        rows = sheet_rows(sheet)
+        header = find_check_column(rows)
+        if header is None:
             continue
-        indexes = {key: choose_column(headers, values) for key, values in ALIASES.items()}
-        if indexes["rule_id"] is None or indexes["title"] is None:
-            sheet_reports.append({"sheet": sheet.title, "status": "skipped", "headers": headers})
-            continue
-        count = 0
-        for row_number, row in enumerate(rows, start=2):
-            rule_id = normalize(row[indexes["rule_id"]])
-            title = normalize(row[indexes["title"]])
-            if not rule_id or not title:
+        header_row, check_col = header
+        counters: dict[str, int] = {}
+        seen_cells: set[tuple[str, str]] = set()
+        for row_number, row in enumerate(rows[header_row + 1:], start=header_row + 2):
+            control_id = title = ""
+            explicit_code = ""
+            for col_index, cell in enumerate(row):
+                if col_index == check_col:
+                    continue
+                item_match = ITEM_CODE_RE.match(cell)
+                if item_match:
+                    explicit_code, control_id = cell, control_id or item_match.group(1)
+                    continue
+                match = CONTROL_RE.match(cell)
+                if match and not title:
+                    control_id = match.group(1)
+                    title = one_line(match.group(2))
+                    if not title:
+                        title = next((one_line(other) for other in row[col_index + 1:check_col] if other and not CONTROL_RE.match(other) and not ITEM_CODE_RE.match(other)), "")
+            check_cell = row[check_col] if check_col < len(row) else ""
+            if not control_id or not check_cell or (control_id, check_cell) in seen_cells:
                 continue
-            control_id = normalize(row[indexes["control_id"]]) if indexes["control_id"] is not None else ""
-            detail = normalize(row[indexes["detail"]]) if indexes["detail"] is not None else ""
-            rules.append({
-                "rule_id": rule_id,
-                "title": title,
-                "detail": detail,
-                "isms_p_control": control_id,
-                "source_sheet": sheet.title,
-                "source_row": row_number,
-                "case_ids": [],
-                "required_slots": [],
-            })
-            count += 1
-        sheet_reports.append({"sheet": sheet.title, "status": "imported", "count": count, "headers": headers})
-    unique: dict[str, dict[str, Any]] = {}
-    duplicates: list[str] = []
+            seen_cells.add((control_id, check_cell))
+            items = [check_cell and one_line(check_cell)] if explicit_code else split_items(check_cell)
+            for item in items:
+                if explicit_code:
+                    code = explicit_code
+                else:
+                    counters[control_id] = counters.get(control_id, 0) + 1
+                    code = f"{control_id}-{counters[control_id]}"
+                if code in definitions:
+                    raise SystemExit(f"duplicate ISMS-P code {code} at {sheet.title}!{row_number}")
+                definitions[code] = {"control_id": control_id, "title": title, "check_item": item, "source_sheet": sheet.title, "source_row": str(row_number)}
+    if not definitions:
+        raise SystemExit(f"no ISMS-P check items found in {source.name}; check the header names {CHECK_HEADERS}")
+    untitled = sorted(code for code, item in definitions.items() if not item["title"])
+    if untitled:
+        raise SystemExit(f"ISMS-P title not found for: {', '.join(untitled[:10])}")
+    return definitions
+
+
+def rule_id_of(rule: dict[str, Any]) -> str | None:
+    value = rule.get("rule_id", rule.get("id"))
+    return value if isinstance(value, str) and value else None
+
+
+def walk_rules(node: Any, key: str) -> Iterator[dict[str, Any]]:
+    if isinstance(node, list):
+        for item in node:
+            yield from walk_rules(item, key)
+    elif isinstance(node, dict):
+        if isinstance(node.get(key), str) and node[key]:
+            yield node  # 규칙 안쪽(anti_patterns 등)의 id는 규칙으로 보지 않는다.
+        else:
+            for value in node.values():
+                yield from walk_rules(value, key)
+
+
+def iter_rules(node: Any) -> list[dict[str, Any]]:
+    """섹션 안의 규칙 객체. `rule_id` 키를 가진 가장 바깥 dict, 하나도 없으면 `id` 키 기준."""
+    return list(walk_rules(node, "rule_id")) or list(walk_rules(node, "id"))
+
+
+def code_sort_key(code: str) -> list[int]:
+    return [int(part) for part in re.split(r"[.-]", code)]
+
+
+def sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def build_catalog(catalog_path: Path, mapping_path: Path, xlsx_path: Path) -> dict[str, Any]:
+    import yaml
+
+    catalog = copy.deepcopy(json.loads(catalog_path.read_text(encoding="utf-8")))
+    mapping = yaml.safe_load(mapping_path.read_text(encoding="utf-8")) or {}
+    mapping = mapping.get("rules", mapping)
+    definitions = parse_workbook(xlsx_path)
+    errors: list[str] = []
+
+    rules: list[dict[str, Any]] = []
+    for section, expected in RULE_SECTIONS.items():
+        found = list(iter_rules(catalog.get(section, [])))
+        if len(found) != expected:
+            errors.append(f"{section}: expected {expected} rules, found {len(found)}")
+        rules.extend(found)
+    ids = [rule_id_of(rule) for rule in rules]
+    duplicates = sorted({rule_id for rule_id in ids if ids.count(rule_id) > 1})
+    if duplicates:
+        errors.append(f"duplicate rule IDs: {', '.join(duplicates)}")
+    unknown_rules = sorted(set(mapping) - set(ids))
+    if unknown_rules:
+        errors.append(f"mapping has rule IDs not in the catalog: {', '.join(unknown_rules)}")
+
+    used: set[str] = set()
     for rule in rules:
-        if rule["rule_id"] in unique:
-            duplicates.append(rule["rule_id"])
-        unique[rule["rule_id"]] = rule
-    return {
-        "catalog_version": "1.1.0",
-        "source_file": source.name,
-        "rules": sorted(unique.values(), key=lambda item: item["rule_id"]),
-        "import_report": {"source_sheets": sheet_reports, "duplicate_rule_ids": sorted(set(duplicates)), "rule_count": len(unique)},
+        rule_id = rule_id_of(rule)
+        codes = sorted({str(code).strip() for code in [*(rule.get("isms_p_controls") or []), *(mapping.get(rule_id) or [])]}, key=lambda code: (not ITEM_CODE_RE.match(code), code))
+        if not codes:
+            errors.append(f"{rule_id}: no ISMS-P mapping")
+        missing = [code for code in codes if code not in definitions]
+        if missing:
+            errors.append(f"{rule_id}: codes not in the workbook: {', '.join(missing)}")
+        else:
+            codes.sort(key=code_sort_key)
+        rule["isms_p_controls"] = codes
+        used.update(code for code in codes if code in definitions)
+    if errors:
+        raise SystemExit("catalog build failed:\n  - " + "\n  - ".join(errors))
+
+    catalog["catalog_version"] = "1.1.0"
+    catalog["isms_p_definitions"] = {code: {key: definitions[code][key] for key in ("control_id", "title", "check_item")} for code in sorted(used, key=code_sort_key)}
+    catalog["build_info"] = {
+        "sources": {path.name: sha256(path) for path in (catalog_path, mapping_path, xlsx_path)},
+        "rule_count": len(rules),
+        "mapped_code_count": len(used),
+        "workbook_check_item_count": len(definitions),
+        "workbook_control_count": len({item["control_id"] for item in definitions.values()}),
     }
+    return catalog
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("source", type=Path)
-    parser.add_argument("--output", type=Path, default=Path("backend/data/rule_catalog_v1.1.json"))
-    args = parser.parse_args()
-    catalog = build_catalog(args.source)
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--catalog", type=Path, default=SEED / "privacy_compliance_rule_catalog_v1.0.json")
+    parser.add_argument("--mapping", type=Path, default=SEED / "rule_isms_p_mapping.yaml")
+    parser.add_argument("--xlsx", type=Path, default=SEED / "ISMS-P_인증기준_세부점검항목(2023.10.31).xlsx")
+    parser.add_argument("--output", type=Path, default=ROOT / "backend" / "data" / "privacy_compliance_rule_catalog_v1.1.json")
+    args = parser.parse_args(argv)
+    missing = [str(path) for path in (args.catalog, args.mapping, args.xlsx) if not path.is_file()]
+    if missing:
+        raise SystemExit("missing input files:\n  - " + "\n  - ".join(missing))
+    catalog = build_catalog(args.catalog, args.mapping, args.xlsx)
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    report = catalog["import_report"]
-    print(f"rules={report['rule_count']} duplicates={len(report['duplicate_rule_ids'])} output={args.output}")
-    if report["duplicate_rule_ids"]:
-        raise SystemExit("duplicate rule IDs found; resolve before analysis")
+    args.output.write_text(json.dumps(catalog, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+    info = catalog["build_info"]
+    sys.stdout.reconfigure(encoding="utf-8")
+    print(f"rules={info['rule_count']} mapped_codes={info['mapped_code_count']} workbook_controls={info['workbook_control_count']} workbook_check_items={info['workbook_check_item_count']} output={args.output}")
 
 
 if __name__ == "__main__":

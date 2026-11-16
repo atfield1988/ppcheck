@@ -59,10 +59,10 @@
 - [ ] `backend/app/database.py`(WAL, 외래키, 세션 팩토리), `backend/app/models/domain.py`, `backend/app/schemas/dto.py` 구현
 - [ ] `backend/app/services/pipeline.py`: `run_full_analysis`(자체 세션, 전역 락, 실패 기록) 및 `rerun_rules_only` 구현
 - [ ] `backend/app/main.py`: `docs/openapi.yaml` v0.2.1의 모든 REST 엔드포인트, `/uploads` 정적 서빙, RFC 7807 에러 핸들러, CORS, 시작 시 중단된 분석 정리
-- [ ] **검증:** `tests/test_api_e2e.py` — FastAPI `TestClient`로 프로젝트 생성 → 이미지 업로드 → 분석 실행 → 상태가 `succeeded`가 될 때까지 폴링 → `consent-blocks`/`regions`/`isms-p-summary`/`findings` 조회 → `slots` 수동 태깅 및 `corrections` 재점검 → `html` 생성 및 다운로드까지 전체 E2E 흐름을 `pytest`로 통과. 추가 케이스:
+- [ ] **검증:** `tests/test_api_e2e.py` — FastAPI `TestClient`로 프로젝트 생성 → 이미지 업로드 → 분석 실행 → 상태가 `needs_review`/`completed`가 될 때까지 폴링 → `consent-blocks`/`regions`/`isms-p-summary`/`findings` 조회 → `slots` 수동 태깅 및 `corrections` 재점검 → `html` 생성 및 다운로드까지 전체 E2E 흐름을 `pytest`로 통과. 추가 케이스:
   - `corrections`로 OCR 텍스트를 고친 뒤 `rerun_rules=true` 하면 해당 finding 상태가 바뀌고, OCR은 다시 호출되지 않음(호출 횟수 검사)
   - 없는 ID 404, 잘못된 본문 422, PNG가 아닌 파일 업로드 거부 — 모두 `application/problem+json`
-  - 파이프라인에서 예외가 나면 분석이 `failed`로 끝나고 `error`가 채워짐
+  - 파이프라인에서 예외가 나면 분석이 `failed`로 끝나고 `error_code`가 채워짐
   - 파일명 `../../x.png` 업로드 시 저장 경로가 업로드 폴더 밖으로 나가지 않음
 - [ ] **검증:** `tests/test_openapi_contract.py` — `app.openapi()`의 경로·메서드 집합이 `docs/openapi.yaml`과 일치
 
@@ -73,7 +73,7 @@
 - [ ] `frontend/src/components/editor/BlockInspectorList.tsx`: `ConsentBlock` 전환, 슬롯 태깅 툴바, OCR 텍스트 인라인 수정, 4대 강조 토글, 체크박스 상태 수정(선택/미선택/판정불가)
 - [ ] `frontend/src/components/audit/IsmsMatrixTable.tsx`: ISMS-P Roll-up 테이블, 개별 규칙 필터, 현장 인터뷰 질의서 뷰, `[좌표 근거 보기]` 연동
 - [ ] `frontend/src/components/remediation/HtmlRemediationPanel.tsx`: 누락 슬롯 보완 입력 폼, `sandbox=""` `iframe`(`srcDoc`) 미리보기, `.html` 다운로드
-- [ ] `frontend/src/App.tsx`: 4단계 탭 통합 워크스페이스 및 분석 상태 폴링(`succeeded`/`failed`에서 중단, 언마운트 시 타이머 해제, `failed`면 오류 표시)
+- [ ] `frontend/src/App.tsx`: 4단계 탭 통합 워크스페이스 및 분석 상태 폴링(`needs_review`/`completed`/`failed`에서 중단, 언마운트 시 타이머 해제, `failed`면 오류 표시)
 - [ ] **검증:** `cd frontend && npm run build` 실행하여 TypeScript 타입 오류(`tsc --noEmit`, `strict: true`) 및 Vite 번들링 오류 0건 확인.
 - [ ] **검증:** 백엔드를 띄운 상태에서 합성 이미지 1장으로 업로드 → 분석 → 결과 표 표시 → HTML 다운로드까지 브라우저에서 1회 수동 확인하고 결과를 보고한다(빌드 통과만으로는 화면 동작이 확인되지 않음).
 

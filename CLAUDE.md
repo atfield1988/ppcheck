@@ -65,7 +65,7 @@
 - Prefix: `/api/v1`, 에러 응답: RFC 7807 `application/problem+json` (검증 오류 422 포함 — FastAPI 기본 `RequestValidationError`·`HTTPException` 핸들러를 모두 교체).
 - 필수 엔드포인트:
   - `POST /projects`, `GET /projects`
-  - `POST /projects/{project_id}/assets`, `GET /projects/{project_id}/assets`
+  - `POST /projects/{project_id}/assets` (`GET /projects/{project_id}/assets`는 v0.2.1 명세에 없음 — 명세에 추가되기 전에는 구현하지 않는다)
   - `POST /projects/{project_id}/analyses` (202 Accepted + `BackgroundTasks`), `GET /analyses/{analysis_id}`
   - `GET /analyses/{analysis_id}/consent-blocks`
   - `GET /analyses/{analysis_id}/regions`
@@ -78,7 +78,7 @@
 - **백그라운드 작업 규칙:**
   - 작업 함수는 요청 세션을 넘겨받지 않고 **자체 DB 세션**을 연다. SQLite는 `check_same_thread=False` + `PRAGMA journal_mode=WAL` + `PRAGMA foreign_keys=ON`.
   - 분석 함수는 `def`(동기)로 작성해 스레드풀에서 돌리고, 전역 락으로 **동시 OCR 1건**만 허용한다(16GB RAM·CPU 전용).
-  - 상태는 `queued → running → succeeded | failed`. 예외는 잡아 `failed` + `error` 필드에 기록한다. 서버 시작 시 `running`/`queued`로 남은 분석은 `failed(interrupted)`로 정리한다.
+  - 상태는 `docs/openapi.yaml`의 `Analysis.status`를 따른다: `queued → running → needs_review | completed | failed`. `needs_review`는 확인필요 finding이 있거나 OCR 영역이 0개일 때다. 예외는 잡아 `failed` + `error_code`(예외 클래스명·오류 코드만, 내부 메시지·경로 노출 금지)에 기록한다. 서버 시작 시 `running`/`queued`로 남은 분석은 `failed`(`error_code=interrupted`)로 정리한다.
 - **업로드 보안:** 확장자가 아닌 매직 바이트로 PNG/JPEG 확인, 파일 20MB·픽셀 수 상한(`Image.MAX_IMAGE_PIXELS`) 적용, 저장 파일명은 서버가 생성한 ID(원본 파일명은 DB 컬럼에만 저장 — 경로 조작 방지). CORS는 `http://127.0.0.1:5173`·`http://localhost:5173`만 허용. 다운로드의 한글 파일명은 `Content-Disposition: filename*=UTF-8''...`로 인코딩한다.
 - 캡처에는 실제 개인정보가 찍혀 있을 수 있다. `backend/storage/`는 `.gitignore`에 넣고 외부로 전송하지 않는다.
 
