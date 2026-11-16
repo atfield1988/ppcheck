@@ -1,0 +1,199 @@
+// docs/openapi.yaml (v0.3.0) 의 스키마와 필드명을 맞춘다.
+export type FindingStatus = 'violation' | 'deficient' | 'needs_review' | 'conforming' | 'not_applicable'
+export type AnalysisStatus = 'queued' | 'running' | 'needs_review' | 'completed' | 'failed'
+export type SlotType = 'purpose' | 'items' | 'retention_period' | 'recipient' | 'provision_purpose' | 'refusal_right' | 'disadvantage' | 'legal_basis' | 'overseas_country' | 'overseas_method' | 'consent_scope'
+export type DocumentType = 'collection_use' | 'third_party' | 'marketing' | 'sensitive' | 'child' | 'notice' | 'overseas' | 'consignment' | 'auto'
+export type EmphasisFlag = 'is_bold' | 'is_larger' | 'has_underline' | 'color_highlight'
+
+export interface Meta {
+  rule_version: string
+  pattern_version: string
+  threshold_version: string
+  template_version: string
+  catalog_status: string
+  status_labels: Record<FindingStatus, string>
+  status_priority: FindingStatus[]
+  slot_labels: Record<SlotType, string>
+  cases: { case_id: string; type: 'A' | 'B' | 'C'; title: string }[]
+  isms_p_mapping: { status?: string; version?: string }
+}
+
+export interface Project {
+  id: string
+  name: string
+  service_name: string
+  document_type: DocumentType
+  actor_role: string
+  age_group: 'adult' | 'includes_under_14' | 'unknown'
+  created_at: string
+}
+
+export interface Asset {
+  id: string
+  project_id: string
+  filename: string
+  sha256: string
+  mime_type: string
+  sort_order: number
+  width: number
+  height: number
+  url: string
+}
+
+export interface AnalysisPage {
+  asset_id: string
+  page_index: number
+  width: number
+  height: number
+  virtual_offset: number
+  overlap: number
+}
+
+export interface Analysis {
+  id: string
+  project_id: string
+  status: AnalysisStatus
+  rule_version: string
+  pattern_version: string
+  threshold_version: string
+  error_code: string | null
+  created_at: string
+  finished_at: string | null
+  result_hash: string | null
+  ocr_model_version: string | null
+  pages: AnalysisPage[]
+  finding_counts: Record<FindingStatus, number>
+}
+
+export interface VisualFeatures {
+  font_height_px?: number
+  font_scale_ratio?: number
+  stroke_density?: number
+  color_distance?: number
+  has_underline?: boolean
+  is_larger?: boolean
+  is_bold?: boolean
+  color_highlight?: boolean
+  is_emphasized?: boolean
+  checked?: boolean | null
+  control_type?: 'checkbox' | 'round' | 'toggle'
+  manual_case_id?: string
+}
+
+export interface Region {
+  id: string
+  asset_id: string
+  consent_block_id: string | null
+  page_index: number
+  kind: 'text' | 'control'
+  bbox: [number, number, number, number]
+  text: string
+  original_text: string
+  confidence: number
+  visual_features: VisualFeatures
+  corrected: boolean
+}
+
+export interface ConsentBlock {
+  id: string
+  analysis_id: string
+  order_index: number
+  is_master: boolean
+  region_ids: string[]
+  document_type: string
+  block_type: 'A' | 'B' | 'C' | null
+  header_text: string
+  checkbox_region_ids: string[]
+  areas: string[]
+  case_ids: string[]
+  primary_case: string | null
+  routing_notes: string[]
+}
+
+export interface SemanticSlot {
+  id: string
+  analysis_id: string
+  slot_type: SlotType
+  region_ids: string[]
+  value: string
+  source: 'automatic' | 'manual'
+  consent_block_id: string | null
+}
+
+export interface Evidence {
+  asset_id: string
+  page_index: number
+  bbox: [number, number, number, number]
+  quote: string
+  region_id: string
+}
+
+export interface Finding {
+  id: string
+  rule_id: string
+  parent_id: string
+  title: string
+  rule_class: string
+  legal_basis: string
+  automation_level: 'manual' | 'partial' | 'dom'
+  status: FindingStatus
+  status_label: string
+  reason: string
+  recommendation: string
+  isms_p_controls: string[]
+  evidence: Evidence[]
+  audit_questions: string[]
+  evidence_required: string[]
+  consent_block_id: string | null
+  case_id: string | null
+}
+
+export interface IsmsItem {
+  control_id: string
+  title: string
+  check_item: string
+  status: FindingStatus
+  finding_count: number
+  rule_ids: string[]
+  status_counts: Partial<Record<FindingStatus, number>>
+}
+
+export interface HtmlField {
+  key: string
+  label: string
+  emphasis: boolean
+  detected_value: string
+}
+
+export interface HtmlFieldPlan {
+  case_id: string
+  consent_block_id: string | null
+  template_version: string
+  fields: HtmlField[]
+}
+
+export interface HtmlArtifact {
+  id: string
+  analysis_id: string
+  template_version: string
+  case_id: string
+  template: string
+  download_url: string
+  placeholders: string[]
+}
+
+export interface Page<T> {
+  data: T[]
+  pagination: { next_cursor: string | null; has_more: boolean }
+}
+
+export interface CorrectionPatch {
+  text?: string
+  is_bold?: boolean
+  is_larger?: boolean
+  has_underline?: boolean
+  color_highlight?: boolean
+  checked?: boolean | null
+  case_id?: string
+  consent_block_id?: string | null
+}

@@ -73,7 +73,8 @@ def measure_line(image: np.ndarray, bbox: BBox, cfg: dict[str, Any]) -> LineMetr
         return metrics
 
     left, right = (x1 - ex1) * SCALE, (x2 - ex1) * SCALE
-    columns = np.flatnonzero(mask[:, left:right].any(axis=0))
+    body = mask[: (y2 - ey1) * SCALE, left:right]
+    columns = np.flatnonzero(body.any(axis=0) & (body.mean(axis=0) < 0.9)) if body.size else np.array([], dtype=int)
     if columns.size == 0:
         return metrics
     ink_left, ink_right = left + int(columns[0]), left + int(columns[-1]) + 1
@@ -94,7 +95,12 @@ def measure_line(image: np.ndarray, bbox: BBox, cfg: dict[str, Any]) -> LineMetr
                     glyph_bottom = min(glyph_bottom, row)
                     break
 
-    glyph = mask[:glyph_bottom, ink_left:ink_right]
+    # 글자 계측은 OCR bbox 의 세로 범위 안에서만 한다(아래로 넓힌 영역은 밑줄 탐지 전용: 다음 줄이 섞이지 않게).
+    glyph_bottom = min(glyph_bottom, (y2 - ey1) * SCALE)
+    glyph = mask[:glyph_bottom, ink_left:ink_right].copy()
+    if glyph.size:
+        glyph[glyph.mean(axis=1) >= 0.9, :] = False  # 표의 가로 테두리
+        glyph[:, glyph.mean(axis=0) >= 0.9] = False  # 표의 세로 테두리
     rows = np.flatnonzero(glyph.any(axis=1))
     if rows.size == 0:
         return metrics
@@ -220,9 +226,32 @@ def classify_control(image: np.ndarray, bbox: BBox, control_type: str, cfg: dict
     return Control(bbox, control_type, checked, r4(density), r4(saturation), {"contrast": r4(contrast)})
 
 
+def _frame_shape(lab: np.ndarray, box: tuple[int, int, int, int], cfg: dict[str, Any]) -> str | None:
+    """컨트롤의 테두리는 네 변 모두에서 끊기지 않는다(외곽선이든 채움이든). 글자 덩어리는 어느 변에서든 끊긴다.
+
+    각 변의 가운데 절반 구간에서, 안쪽으로 변 길이의 15% 깊이 안에 잉크가 있는 위치의 비율을 본다.
+    네 변 모두 기준 이상이면 컨트롤이고, 모서리에도 잉크가 있으면 사각형(checkbox), 없으면 원형(round)이다.
+    """
+    x1, y1, x2, y2 = box
+    height, width = lab.shape[:2]
+    ring = lab[max(0, y1 - 3):min(height, y2 + 3), max(0, x1 - 3):min(width, x2 + 3)]
+    reference = _border_median(ring)
+    ink = np.sqrt(((lab[y1:y2, x1:x2] - reference) ** 2).sum(axis=2)) > 10.0
+    h, w = ink.shape
+    depth_y, depth_x = max(2, int(round(h * 0.15))), max(2, int(round(w * 0.15)))
+    mid_x, mid_y = slice(w // 4, w - w // 4), slice(h // 4, h - h // 4)
+    sides = [ink[:depth_y, mid_x].any(axis=0), ink[h - depth_y:, mid_x].any(axis=0), ink[mid_y, :depth_x].any(axis=1), ink[mid_y, w - depth_x:].any(axis=1)]
+    if any(side.size == 0 or side.mean() < cfg["frame_coverage_min"] for side in sides):
+        return None
+    corner_y, corner_x = max(2, h // 8), max(2, w // 8)
+    corners = [ink[:corner_y, :corner_x], ink[:corner_y, w - corner_x:], ink[h - corner_y:, :corner_x], ink[h - corner_y:, w - corner_x:]]
+    return "checkbox" if sum(bool(corner.mean() >= 0.25) for corner in corners) >= 3 else "round"
+
+
 def detect_controls(image: np.ndarray, text_boxes: Sequence[BBox], line_height: float, cfg: dict[str, Any]) -> list[Control]:
     """사각 체크박스·원형 체크·토글 후보를 윤곽선으로 찾고 상태를 판정한다."""
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    lab_image = to_lab(image)
     edges = cv2.dilate(cv2.Canny(gray, 40, 120), np.ones((2, 2), np.uint8))
     contours, _ = cv2.findContours(edges, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
     line_height = line_height or 20.0
@@ -236,11 +265,12 @@ def detect_controls(image: np.ndarray, text_boxes: Sequence[BBox], line_height: 
             continue
         aspect = w / h
         if cfg["square_aspect_min"] <= aspect <= cfg["square_aspect_max"]:
-            extent = cv2.contourArea(contour) / area
-            if extent < cfg["shape_extent_min"]:
+            if cv2.contourArea(contour) / area < cfg["shape_extent_min"]:
                 continue
-            corners = len(cv2.approxPolyDP(contour, 0.04 * cv2.arcLength(contour, True), True))
-            kind = "checkbox" if corners == 4 and extent >= 0.75 else "round"
+            shape = _frame_shape(lab_image, (x, y, x + w, y + h), cfg)
+            if shape is None:
+                continue  # 네 변이 이어져 있지 않다 = 글자 획이 뭉친 덩어리
+            kind = shape
         elif cfg["toggle_aspect_min"] <= aspect <= cfg["toggle_aspect_max"]:
             if cv2.contourArea(contour) / area < 0.75:
                 continue
@@ -275,12 +305,16 @@ def detect_separators(image: np.ndarray, text_boxes: Sequence[BBox], cfg: dict[s
     opened = cv2.morphologyEx(binary, cv2.MORPH_OPEN, np.ones((1, max(3, min_width)), np.uint8))
     count, _, stats, _ = cv2.connectedComponentsWithStats(opened, connectivity=8)
     max_thickness = max(6, cfg["separator_line_thickness_px"] * 3)
+    vertical_length = max(16, int(height * 0.01))
+    vertical = cv2.morphologyEx(binary, cv2.MORPH_OPEN, np.ones((vertical_length, 1), np.uint8))
     lines: list[float] = []
     for index in range(1, count):
         x, y, w, h, _ = stats[index]
         if w < min_width or h > max_thickness:
             continue
         center = y + h / 2
+        if vertical[max(0, y - 3):y + h + 3, x:x + w].any():
+            continue  # 세로선과 맞닿은 가로선 = 표·상자 테두리
         underline = any(
             box[3] - (box[3] - box[1]) * 0.25 <= center <= box[3] + (box[3] - box[1]) * 0.45 and x >= box[0] - (box[3] - box[1]) and x + w <= box[2] + (box[3] - box[1])
             for box in text_boxes

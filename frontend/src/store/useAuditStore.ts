@@ -1,0 +1,158 @@
+import { create } from 'zustand'
+import { api, errorMessage } from '../api/client'
+import type { Analysis, Asset, ConsentBlock, CorrectionPatch, Evidence, Finding, IsmsItem, Meta, Project, Region, SemanticSlot, SlotType } from '../types/audit'
+
+export type Tab = 'overview' | 'editor' | 'results' | 'html'
+
+interface AuditState {
+  meta: Meta | null
+  projects: Project[]
+  project: Project | null
+  assets: Asset[]
+  analysis: Analysis | null
+  regions: Region[]
+  blocks: ConsentBlock[]
+  slots: SemanticSlot[]
+  findings: Finding[]
+  summary: IsmsItem[]
+  tab: Tab
+  selectedBlockId: string | null
+  selectedRegionIds: string[]
+  highlightRegionIds: string[]
+  pageIndex: number
+  busy: string | null
+  error: string | null
+
+  setTab: (tab: Tab) => void
+  setPage: (pageIndex: number) => void
+  clearError: () => void
+  init: () => Promise<void>
+  createProject: (body: Pick<Project, 'name' | 'service_name' | 'document_type' | 'age_group'>) => Promise<void>
+  openProject: (project: Project) => Promise<void>
+  deleteProject: (project: Project) => Promise<void>
+  uploadFiles: (files: File[]) => Promise<void>
+  startAnalysis: () => Promise<void>
+  refreshAnalysis: () => Promise<void>
+  loadResults: () => Promise<void>
+  selectBlock: (blockId: string | null) => void
+  selectRegion: (regionId: string, additive: boolean) => void
+  clearSelection: () => void
+  saveCorrection: (regionId: string, patch: CorrectionPatch) => Promise<void>
+  tagSlot: (slotType: SlotType) => Promise<void>
+  showEvidence: (evidence: Evidence[]) => void
+}
+
+const emptyResults = { regions: [], blocks: [], slots: [], findings: [], summary: [], selectedBlockId: null, selectedRegionIds: [], highlightRegionIds: [], pageIndex: 0 }
+
+export const useAuditStore = create<AuditState>((set, get) => {
+  const run = async (label: string, task: () => Promise<void>) => {
+    set({ busy: label, error: null })
+    try {
+      await task()
+    } catch (error) {
+      set({ error: errorMessage(error) })
+    } finally {
+      set({ busy: null })
+    }
+  }
+
+  return {
+    meta: null, projects: [], project: null, assets: [], analysis: null, ...emptyResults, tab: 'overview', busy: null, error: null,
+
+    setTab: (tab) => set({ tab }),
+    setPage: (pageIndex) => set({ pageIndex }),
+    clearError: () => set({ error: null }),
+
+    init: () => run('불러오는 중', async () => {
+      const [meta, projects] = await Promise.all([api.meta(), api.listProjects()])
+      set({ meta, projects })
+    }),
+
+    createProject: (body) => run('프로젝트 생성', async () => {
+      const project = await api.createProject(body)
+      set({ projects: [project, ...get().projects], project, assets: [], analysis: null, ...emptyResults })
+    }),
+
+    openProject: (project) => run('프로젝트 여는 중', async () => {
+      const [assets, analyses] = await Promise.all([api.listAssets(project.id), api.listAnalyses(project.id)])
+      set({ project, assets, analysis: analyses[0] ?? null, ...emptyResults })
+      if (analyses[0] && (analyses[0].status === 'needs_review' || analyses[0].status === 'completed')) await get().loadResults()
+    }),
+
+    deleteProject: (project) => run('프로젝트 삭제', async () => {
+      await api.deleteProject(project.id)
+      const current = get().project?.id === project.id
+      set({ projects: get().projects.filter((item) => item.id !== project.id), ...(current ? { project: null, assets: [], analysis: null, ...emptyResults } : {}) })
+    }),
+
+    uploadFiles: (files) => run('업로드 중', async () => {
+      const project = get().project
+      if (!project) return
+      let order = get().assets.reduce((max, asset) => Math.max(max, asset.sort_order + 1), 0)
+      for (const file of files) {
+        const asset = await api.uploadAsset(project.id, file, order++)
+        set({ assets: [...get().assets, asset] })
+      }
+    }),
+
+    startAnalysis: () => run('분석 요청', async () => {
+      const { project, meta } = get()
+      if (!project || !meta) return
+      const analysis = await api.startAnalysis(project.id, meta)
+      set({ analysis, ...emptyResults })
+    }),
+
+    refreshAnalysis: async () => {
+      const current = get().analysis
+      if (!current) return
+      try {
+        const analysis = await api.getAnalysis(current.id)
+        if (get().analysis?.id !== analysis.id) return
+        set({ analysis })
+        if (analysis.status === 'needs_review' || analysis.status === 'completed') await get().loadResults()
+      } catch (error) {
+        set({ error: errorMessage(error) })
+      }
+    },
+
+    loadResults: async () => {
+      const analysis = get().analysis
+      if (!analysis) return
+      const [regions, blocks, slots, findings, summary, fresh] = await Promise.all([api.listRegions(analysis.id), api.listBlocks(analysis.id), api.listSlots(analysis.id), api.listFindings(analysis.id), api.summary(analysis.id), api.getAnalysis(analysis.id)])
+      if (get().analysis?.id !== analysis.id) return
+      const selected = get().selectedBlockId
+      set({ regions, blocks, slots, findings, summary, analysis: fresh, selectedBlockId: blocks.some((block) => block.id === selected) ? selected : blocks.find((block) => !block.is_master)?.id ?? null })
+    },
+
+    selectBlock: (blockId) => set({ selectedBlockId: blockId, selectedRegionIds: [], highlightRegionIds: [] }),
+
+    selectRegion: (regionId, additive) => {
+      const region = get().regions.find((item) => item.id === regionId)
+      const current = get().selectedRegionIds
+      const next = additive ? (current.includes(regionId) ? current.filter((id) => id !== regionId) : [...current, regionId]) : [regionId]
+      set({ selectedRegionIds: next, highlightRegionIds: [], ...(region?.consent_block_id && !additive ? { selectedBlockId: region.consent_block_id } : {}) })
+    },
+
+    clearSelection: () => set({ selectedRegionIds: [], highlightRegionIds: [] }),
+
+    saveCorrection: (regionId, patch) => run('수정 저장 및 재점검', async () => {
+      const analysis = get().analysis
+      if (!analysis) return
+      await api.saveCorrection(analysis.id, regionId, patch)
+      await get().loadResults()
+    }),
+
+    tagSlot: (slotType) => run('슬롯 지정 및 재점검', async () => {
+      const { analysis, selectedRegionIds, selectedBlockId } = get()
+      if (!analysis || selectedRegionIds.length === 0) return
+      await api.tagSlot(analysis.id, slotType, selectedRegionIds, selectedBlockId)
+      await get().loadResults()
+    }),
+
+    showEvidence: (evidence) => {
+      if (evidence.length === 0) return
+      const first = get().regions.find((region) => region.id === evidence[0].region_id)
+      set({ tab: 'editor', highlightRegionIds: evidence.map((item) => item.region_id), selectedRegionIds: [], pageIndex: evidence[0].page_index, ...(first?.consent_block_id ? { selectedBlockId: first.consent_block_id } : {}) })
+    },
+  }
+})

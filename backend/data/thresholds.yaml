@@ -41,6 +41,7 @@ checkbox:
   toggle_aspect_min: 1.50
   toggle_aspect_max: 2.30
   shape_extent_min: 0.60
+  frame_coverage_min: 0.90
   checked_fill_density_min: 0.18
   checked_saturation_min: 0.28
   unchecked_saturation_max: 0.20

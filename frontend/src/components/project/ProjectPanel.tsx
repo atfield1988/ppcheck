@@ -1,0 +1,96 @@
+import { useRef, useState } from 'react'
+import { FolderOpen, Play, Plus, Trash2, Upload } from 'lucide-react'
+import { useAuditStore } from '../../store/useAuditStore'
+import type { DocumentType, Project } from '../../types/audit'
+import { ANALYSIS_LABEL, STATUS_LABEL } from '../StatusBadge'
+
+const DOCUMENT_TYPES: [DocumentType, string][] = [['auto', '자동 판별'], ['collection_use', '수집·이용'], ['third_party', '제3자 제공'], ['marketing', '마케팅·광고'], ['sensitive', '민감·고유식별'], ['child', '아동'], ['notice', '안내·고지'], ['overseas', '국외 이전'], ['consignment', '처리 위탁']]
+
+export function ProjectPanel() {
+  const { meta, projects, project, assets, analysis, busy, createProject, openProject, deleteProject, uploadFiles, startAnalysis, setTab } = useAuditStore()
+  const [form, setForm] = useState<Pick<Project, 'name' | 'service_name' | 'document_type' | 'age_group'>>({ name: '', service_name: '', document_type: 'auto', age_group: 'unknown' })
+  const input = useRef<HTMLInputElement>(null)
+  const running = analysis?.status === 'queued' || analysis?.status === 'running'
+  const finished = analysis?.status === 'needs_review' || analysis?.status === 'completed'
+
+  const accept = (list: FileList | null) => {
+    const files = Array.from(list ?? []).filter((file) => file.type === 'image/png' || file.type === 'image/jpeg')
+    if (files.length) void uploadFiles(files)
+  }
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[340px_1fr]">
+      <section className="panel">
+        <div className="panel-head"><div><p className="kicker">01 / Project</p><h3 className="font-semibold">프로젝트</h3></div></div>
+        <form className="space-y-2 border-b border-line p-4" onSubmit={(event) => { event.preventDefault(); if (form.name.trim()) void createProject({ ...form, name: form.name.trim() }).then(() => setForm({ ...form, name: '', service_name: '' })) }}>
+          <input className="field" placeholder="프로젝트 이름 (예: 커머스 회원가입)" value={form.name} maxLength={200} onChange={(event) => setForm({ ...form, name: event.target.value })} />
+          <input className="field" placeholder="서비스 이름" value={form.service_name} maxLength={200} onChange={(event) => setForm({ ...form, service_name: event.target.value })} />
+          <div className="grid grid-cols-2 gap-2">
+            <select className="field" value={form.document_type} onChange={(event) => setForm({ ...form, document_type: event.target.value as DocumentType })} aria-label="문서 유형">
+              {DOCUMENT_TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+            <select className="field" value={form.age_group} onChange={(event) => setForm({ ...form, age_group: event.target.value as Project['age_group'] })} aria-label="이용자 연령">
+              <option value="unknown">연령 미확인</option><option value="adult">성인만</option><option value="includes_under_14">만 14세 미만 포함</option>
+            </select>
+          </div>
+          <button className="btn-primary w-full justify-center" disabled={!form.name.trim() || busy !== null}><Plus size={15} />새 프로젝트</button>
+        </form>
+        <ul className="max-h-[420px] divide-y divide-line overflow-auto">
+          {projects.length === 0 && <li className="p-4 text-neutral-500">프로젝트가 없습니다. 위에서 만들어 주세요.</li>}
+          {projects.map((item) => (
+            <li key={item.id} className={`flex items-center gap-2 px-4 py-2.5 ${project?.id === item.id ? 'bg-blue-50' : ''}`}>
+              <button className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => void openProject(item)}>
+                <FolderOpen size={15} className="shrink-0 text-neutral-500" />
+                <span className="min-w-0"><span className="block truncate font-medium">{item.name}</span><span className="block truncate text-xs text-neutral-500">{item.service_name || '서비스명 없음'} · {new Date(item.created_at).toLocaleDateString('ko-KR')}</span></span>
+              </button>
+              <button className="rounded p-1 text-neutral-400 hover:bg-red-50 hover:text-red-600" title="프로젝트와 업로드 이미지 삭제" onClick={() => { if (window.confirm(`'${item.name}' 프로젝트와 업로드한 이미지·생성 HTML을 모두 삭제합니다.`)) void deleteProject(item) }}><Trash2 size={15} /></button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="panel">
+        <div className="panel-head">
+          <div><p className="kicker">02 / Capture input</p><h3 className="font-semibold">{project ? project.name : '프로젝트를 선택하세요'}</h3></div>
+          {project && <button className="btn-primary" disabled={assets.length === 0 || running || busy !== null} onClick={() => void startAnalysis()}><Play size={15} />{finished ? '다시 분석' : '분석 시작'}</button>}
+        </div>
+        {project && (
+          <div className="space-y-4 p-4">
+            <div className="flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed border-line bg-paper px-4 py-8 text-center hover:border-accent" onClick={() => input.current?.click()} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); accept(event.dataTransfer.files) }}>
+              <Upload size={22} className="text-neutral-500" />
+              <strong>동의 화면 캡처를 놓거나 눌러서 선택하세요</strong>
+              <span className="text-xs text-neutral-500">PNG · JPG / 여러 장 가능(위에서 아래 순서로 이어 붙여 분석) / 파일당 20MB 이하</span>
+              <input ref={input} type="file" accept="image/png,image/jpeg" multiple hidden onChange={(event) => { accept(event.target.files); event.target.value = '' }} />
+            </div>
+            {assets.length > 0 && (
+              <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                {assets.map((asset) => (
+                  <li key={asset.id} className="overflow-hidden rounded-md border border-line">
+                    <img src={asset.url} alt={asset.filename} className="h-36 w-full bg-neutral-100 object-cover object-top" />
+                    <div className="px-2 py-1.5 text-xs"><span className="block truncate font-medium">{asset.sort_order + 1}. {asset.filename}</span><span className="text-neutral-500">{asset.width} × {asset.height}px</span></div>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {analysis && (
+              <div className="rounded-md border border-line p-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <strong>분석 상태: {ANALYSIS_LABEL[analysis.status]}</strong>
+                  {running && <span className="h-2 w-2 animate-ping rounded-full bg-accent" />}
+                  {finished && <button className="btn ml-auto" onClick={() => setTab('editor')}>검수 작업면 열기</button>}
+                </div>
+                {analysis.status === 'failed' && <p className="mt-2 text-red-700">분석에 실패했습니다 (오류 코드: {analysis.error_code}). {analysis.error_code === 'OcrModelMissingError' ? 'OCR 모델 파일이 없습니다. `python scripts/fetch_ocr_models.py`를 실행하세요.' : '백엔드 로그를 확인하세요.'}</p>}
+                {finished && (
+                  <dl className="mt-3 grid grid-cols-5 gap-2 text-center">
+                    {(meta?.status_priority ?? []).map((status) => <div key={status} className="rounded border border-line py-2"><dt className="text-xs text-neutral-500">{STATUS_LABEL[status]}</dt><dd className="text-lg font-semibold">{analysis.finding_counts[status] ?? 0}</dd></div>)}
+                  </dl>
+                )}
+                {analysis.result_hash && <p className="mt-2 break-all font-mono text-[11px] text-neutral-500">result_hash {analysis.result_hash} · OCR {analysis.ocr_model_version}</p>}
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+    </div>
+  )
+}

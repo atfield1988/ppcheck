@@ -12,6 +12,7 @@ Region = dict[str, Any]
 PARTICLE = re.compile(r"^(은|는|이|가|을|를|에|의|으로|로|과|와|달성|외|내|범위|및|등)")
 STRONG_PREFIX = {"purpose", "items", "retention_period", "recipient", "provision_purpose", "overseas_country", "overseas_method"}
 MAX_CONTINUATION = 3
+MAX_TABLE_ROWS = 6  # 좁은 열에서 줄바꿈된 셀까지 값으로 모은다
 
 
 def _labels() -> list[tuple[str, re.Pattern[str], re.Pattern[str]]]:
@@ -87,8 +88,8 @@ def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str,
                     # 표 머리글 행: 아래 행에서 이 열의 x 범위에 들어오는 칸이 값이다.
                     x1 = cell["bbox"][0]
                     next_x = next((other["bbox"][0] for other, _ in label_cells[cell_index + 1:]), float("inf"))
-                    for below in rows[row_index + 1: row_index + 1 + MAX_CONTINUATION]:
-                        if sum(1 for item in below if label_of(item["text"])) >= 2:
+                    for below in rows[row_index + 1: row_index + 1 + MAX_TABLE_ROWS]:
+                        if sum(1 for item in below if label_of(item["text"])) >= 2 or any(_is_structural(item) for item in below):
                             break
                         values.extend(item for item in below if x1 - 12 <= (item["bbox"][0] + min(item["bbox"][2], next_x)) / 2 < next_x - 4 and item["bbox"][0] >= x1 - 12)
                 elif cell_index + 1 < len(row) and not label_cells[cell_index + 1][1]:

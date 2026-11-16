@@ -1,0 +1,114 @@
+import { useEffect, useState } from 'react'
+import { Flag, Layers3 } from 'lucide-react'
+import { useAuditStore } from '../../store/useAuditStore'
+import type { EmphasisFlag, FindingStatus, Region, SlotType } from '../../types/audit'
+import { StatusBadge } from '../StatusBadge'
+
+const FLAGS: [EmphasisFlag, string][] = [['is_larger', '크게'], ['is_bold', '굵게'], ['color_highlight', '색'], ['has_underline', '밑줄']]
+const SLOT_ORDER: SlotType[] = ['purpose', 'items', 'retention_period', 'recipient', 'provision_purpose', 'refusal_right', 'disadvantage', 'legal_basis', 'overseas_country', 'overseas_method']
+const ORDER: FindingStatus[] = ['violation', 'deficient', 'needs_review', 'conforming', 'not_applicable']
+
+function RegionRow({ region }: { region: Region }) {
+  const { selectedRegionIds, highlightRegionIds, selectRegion, saveCorrection, busy } = useAuditStore()
+  const [text, setText] = useState(region.text)
+  useEffect(() => setText(region.text), [region.text])
+  const selected = selectedRegionIds.includes(region.id)
+  const features = region.visual_features
+  const commit = () => { if (text !== region.text) void saveCorrection(region.id, { text }) }
+
+  return (
+    <li className={`px-3 py-2 ${selected ? 'bg-blue-50' : highlightRegionIds.includes(region.id) ? 'bg-red-50' : ''}`}>
+      <div className="flex items-center gap-2">
+        <input type="checkbox" className="h-4 w-4 shrink-0" checked={selected} onChange={() => selectRegion(region.id, true)} aria-label="영역 선택" />
+        {region.kind === 'control' ? (
+          <>
+            <span className="chip shrink-0">{features.control_type === 'toggle' ? '토글' : features.control_type === 'round' ? '원형 체크' : '체크박스'}</span>
+            <select className="field max-w-[190px]" disabled={busy !== null} aria-label="체크박스 상태" value={features.checked === true ? 'true' : features.checked === false ? 'false' : 'null'} onChange={(event) => void saveCorrection(region.id, { checked: event.target.value === 'null' ? null : event.target.value === 'true' })}>
+              <option value="true">선택됨 (사전 선택 의심)</option><option value="false">미선택</option><option value="null">판정불가 · 확인필요</option>
+            </select>
+          </>
+        ) : (
+          <input className="field" value={text} disabled={busy !== null} aria-label="OCR 텍스트" onChange={(event) => setText(event.target.value)} onBlur={commit} onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); if (event.key === 'Escape') setText(region.text) }} />
+        )}
+      </div>
+      {region.kind === 'text' && (
+        <div className="mt-1.5 flex flex-wrap items-center gap-1 pl-6 text-xs">
+          {FLAGS.map(([flag, label]) => <button key={flag} type="button" disabled={busy !== null} aria-pressed={!!features[flag]} className={`rounded border px-1.5 py-0.5 ${features[flag] ? 'border-fuchsia-500 bg-fuchsia-50 text-fuchsia-800' : 'border-line text-neutral-500'}`} onClick={() => void saveCorrection(region.id, { [flag]: !features[flag] })}>{label}</button>)}
+          <span className="ml-1 font-mono text-[11px] text-neutral-500">크기 {features.font_scale_ratio?.toFixed(2)}× · 획 {features.stroke_density?.toFixed(2)}× · ΔE {features.color_distance?.toFixed(0)}</span>
+          {region.confidence < 0.55 && !region.corrected && <span className="chip border-amber-300 bg-amber-50 text-amber-800">OCR 신뢰도 낮음 {region.confidence.toFixed(2)}</span>}
+          {region.corrected && <span className="chip border-blue-200 bg-blue-50 text-blue-700" title={`원문: ${region.original_text}`}>수정됨</span>}
+        </div>
+      )}
+    </li>
+  )
+}
+
+export function BlockInspectorList() {
+  const { meta, blocks, regions, slots, findings, selectedBlockId, selectedRegionIds, selectBlock, tagSlot, saveCorrection, showEvidence, busy } = useAuditStore()
+  const block = blocks.find((item) => item.id === selectedBlockId) ?? null
+  const blockRegions = block ? block.region_ids.map((id) => regions.find((region) => region.id === id)).filter((region): region is Region => !!region) : []
+  const blockSlots = slots.filter((slot) => slot.consent_block_id === selectedBlockId)
+  const blockFindings = findings.filter((finding) => finding.consent_block_id === selectedBlockId && finding.status !== 'conforming' && finding.status !== 'not_applicable')
+  const selectedOutside = selectedRegionIds.filter((id) => regions.find((region) => region.id === id)?.consent_block_id !== selectedBlockId)
+  const worst = (blockId: string): FindingStatus | null => findings.filter((finding) => finding.consent_block_id === blockId).map((finding) => finding.status).sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b))[0] ?? null
+
+  return (
+    <section className="panel flex min-h-0 flex-col">
+      <div className="panel-head"><div><p className="kicker">Consent blocks · {blocks.length}</p><h3 className="font-semibold">동의 블록 검수</h3></div></div>
+      <div className="min-h-0 flex-1 overflow-auto">
+        <ul className="divide-y divide-line border-b border-line">
+          {blocks.map((item) => {
+            const status = worst(item.id)
+            return (
+              <li key={item.id}>
+                <button className={`flex w-full items-center gap-3 px-4 py-2.5 text-left ${item.id === selectedBlockId ? 'bg-blue-50' : 'hover:bg-neutral-50'}`} onClick={() => selectBlock(item.id)}>
+                  <span className="font-mono text-xs text-neutral-500">{String(item.order_index + 1).padStart(2, '0')}</span>
+                  <span className="min-w-0 flex-1"><strong className="block truncate">{item.header_text || '(제목 없음)'}</strong><span className="text-xs text-neutral-500">{item.is_master ? '전체 동의 컨트롤 · 규칙 평가 제외' : `${item.document_type} · ${item.case_ids.join(', ') || 'Case 없음'} · 영역 ${item.region_ids.length}개`}</span></span>
+                  {status && <StatusBadge status={status} />}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+
+        {block && !block.is_master && (
+          <div className="space-y-3 p-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="text-xs text-neutral-600" htmlFor="case-select">심사 Case</label>
+              <select id="case-select" className="field max-w-[320px]" disabled={busy !== null || blockRegions.length === 0} value={block.primary_case ?? ''} onChange={(event) => { const header = blockRegions.find((region) => region.kind === 'text'); if (header && event.target.value) void saveCorrection(header.id, { case_id: event.target.value }) }}>
+                {!block.primary_case && <option value="">선택</option>}
+                {(meta?.cases ?? []).map((item) => <option key={item.case_id} value={item.case_id}>{item.case_id} · {item.title}</option>)}
+              </select>
+            </div>
+            {block.routing_notes.map((note) => <p key={note} className="rounded border border-amber-200 bg-amber-50 px-2 py-1 text-xs text-amber-900">{note}</p>)}
+
+            <div className="rounded-md border border-line">
+              <div className="flex items-center gap-2 border-b border-line px-3 py-2"><Layers3 size={15} /><strong>슬롯</strong><span className="text-xs text-neutral-500">영역을 고른 뒤 슬롯 이름을 누르면 수동 지정됩니다(자동 탐지보다 우선)</span></div>
+              <div className="flex flex-wrap gap-1.5 p-3">
+                {SLOT_ORDER.map((type) => {
+                  const slot = blockSlots.find((item) => item.slot_type === type)
+                  return <button key={type} type="button" disabled={busy !== null || selectedRegionIds.length === 0} title={slot ? `${slot.source === 'manual' ? '수동' : '자동'}: ${slot.value}` : '미탐지'} className={`rounded border px-2 py-1 text-xs disabled:cursor-not-allowed ${slot ? (slot.source === 'manual' ? 'border-blue-400 bg-blue-50 text-blue-800' : 'border-emerald-400 bg-emerald-50 text-emerald-800') : 'border-dashed border-neutral-300 text-neutral-500'}`} onClick={() => void tagSlot(type)}>{meta?.slot_labels[type] ?? type}{slot ? ' ✓' : ''}</button>
+                })}
+              </div>
+              {blockSlots.length > 0 && <dl className="divide-y divide-line border-t border-line text-xs">{blockSlots.map((slot) => <div key={slot.id} className="grid grid-cols-[130px_1fr] gap-2 px-3 py-1.5"><dt className="text-neutral-500">{meta?.slot_labels[slot.slot_type] ?? slot.slot_type}</dt><dd className="break-words">{slot.value || '(값 없음)'}</dd></div>)}</dl>}
+              {selectedOutside.length > 0 && <div className="border-t border-line p-3"><button className="btn" disabled={busy !== null} onClick={() => { void (async () => { for (const id of selectedOutside) await saveCorrection(id, { consent_block_id: block.id }) })() }}><Flag size={14} />선택한 {selectedOutside.length}개 영역을 이 블록으로 옮기기</button></div>}
+            </div>
+
+            {blockFindings.length > 0 && (
+              <ul className="space-y-1.5">
+                {blockFindings.map((finding) => (
+                  <li key={finding.id} className="rounded-md border border-line px-3 py-2">
+                    <div className="flex items-center gap-2"><StatusBadge status={finding.status} /><span className="font-mono text-xs">{finding.rule_id}</span><strong className="min-w-0 flex-1 truncate">{finding.title}</strong>{finding.evidence.length > 0 && <button className="text-xs text-accent underline" onClick={() => showEvidence(finding.evidence)}>좌표 근거 보기</button>}</div>
+                    <p className="mt-1 text-xs text-neutral-700">{finding.reason}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <ul className="divide-y divide-line rounded-md border border-line">{blockRegions.map((region) => <RegionRow key={region.id} region={region} />)}</ul>
+          </div>
+        )}
+      </div>
+    </section>
+  )
+}

@@ -28,7 +28,22 @@ def extract_page(image: np.ndarray, lines: Sequence[OcrLine], asset_id: str, pag
     text_boxes = [tuple(region["bbox"]) for region in regions]
     heights = sorted(region["_metrics"].font_height_px for region in regions if region["_metrics"].font_height_px > 0)
     line_height = heights[len(heights) // 2] if heights else 0.0
-    for control in features.detect_controls(image, text_boxes, line_height, cfg["checkbox"]):
+    controls = features.detect_controls(image, text_boxes, line_height, cfg["checkbox"])
+    # OCR 검출 박스가 라벨 옆 체크박스까지 포함하면 글자 높이·획 두께가 부풀려진다. 컨트롤을 뺀 범위로 다시 잰다.
+    for region in regions:
+        x1, y1, x2, y2 = region["bbox"]
+        for control in controls:
+            cx1, cy1, cx2, cy2 = control.bbox
+            if min(y2, cy2) - max(y1, cy1) < (cy2 - cy1) * 0.5 or cx2 <= x1 or cx1 >= x2:
+                continue
+            if cx1 - x1 <= (x2 - x1) * 0.25:
+                x1 = min(x2 - 4, cx2 + 2)
+            elif x2 - cx2 <= (x2 - x1) * 0.25:
+                x2 = max(x1 + 4, cx1 - 2)
+        if [x1, x2] != [region["bbox"][0], region["bbox"][2]]:
+            region["bbox"] = [round(float(x1), 1), y1, round(float(x2), 1), y2]
+            region["_metrics"] = features.measure_line(image, tuple(region["bbox"]), cfg["emphasis"])
+    for control in controls:
         regions.append({
             "asset_id": asset_id, "page_index": page_index, "kind": "control", "bbox": [round(float(v), 1) for v in control.bbox],
             "text": "", "confidence": 1.0,
@@ -186,8 +201,21 @@ def build_blocks(regions: list[Region], separators: Sequence[float], total_heigh
     def has_slot_text(segment: dict[str, Any]) -> bool:
         return any(region["kind"] == "text" and (label_of(region["text"]) or _split_inline(region["text"])) for region in segment["regions"])
 
-    substantial = [s for s in merged if s["header"] is not None or s["has_control"] or s["text_count"] > cfg["preamble_max_lines"] or has_slot_text(s)]
-    keep = substantial if substantial else merged
+    def substantial(segment: dict[str, Any]) -> bool:
+        return segment["header"] is not None or segment["has_control"] or segment["text_count"] > cfg["preamble_max_lines"] or has_slot_text(segment)
+
+    # 헤더도 컨트롤도 슬롯도 없는 짧은 조각: 앞에 블록이 있으면 그 블록에 붙이고(문장을 잃지 않는다),
+    # 맨 앞의 것(화면 제목)만 블록에서 제외한다.
+    folded: list[dict[str, Any]] = []
+    for segment in merged:
+        if not substantial(segment) and folded and substantial(folded[-1]) and not folded[-1]["is_master"]:
+            folded[-1]["regions"].extend(segment["regions"])
+            folded[-1]["text_count"] += segment["text_count"]
+        else:
+            folded.append(segment)
+    merged = folded
+    kept = [segment for segment in merged if substantial(segment)]
+    keep = kept if kept else merged
     blocks: list[dict[str, Any]] = []
     for region in regions:
         region["_block"] = None

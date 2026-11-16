@@ -139,6 +139,16 @@ def test_real_ocr_reads_korean_offline_and_deterministically(monkeypatch):
     for expected in ("[필수]개인정보수집·이용동의", "보유및이용기간", "제휴사등", "[선택]개인정보제3자제공동의"):
         assert expected in joined, expected
 
+    # 실제 OCR 박스는 라벨 옆 체크박스를 포함할 수 있다. 그래도 제목 줄이 '크게'로 오판되면 안 된다.
+    regions, _ = layout.extract_page(image, first, "asset-0", 0)
+    regions = layout.apply_virtual_coordinates([regions], [(0.0, 0.0)])
+    blocks = layout.build_blocks(regions, [], image.shape[0])
+    layout.apply_emphasis(regions, blocks)
+    headers = [region for region in regions if region["kind"] == "text" and ("[필수]" in region["text"] or "[선택]" in region["text"])]
+    assert len(headers) == 2 and not any(region["visual_features"]["is_larger"] for region in headers)
+    assert [region["visual_features"]["checked"] for region in regions if region["kind"] == "control"] == [True, False]
+    assert by_text(regions, "회원 탈퇴")["visual_features"]["is_emphasized"]
+
     tall = Screen(height=6400)
     for index in range(55):
         tall.text(f"{index}번 항목: 보유 기간은 회원 탈퇴 시까지", advance=False)
