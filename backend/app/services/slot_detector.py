@@ -1,4 +1,11 @@
-"""의미 슬롯(목적·항목·보유기간·제공받는 자 등) 탐지. 라벨:값, 표(행/열), 문장 패턴을 지원한다."""
+"""의미 슬롯(목적·항목·보유기간·제공받는 자 등) 탐지.
+
+실제 동의 화면에서 쓰이는 네 가지 배치를 지원한다.
+  1. 머리글 행 표: [목적 | 항목 | 보유기간] 아래에 값이 열로 놓이고 셀 안에서 줄바꿈된다.
+  2. 라벨 열 표: 왼쪽 열에 라벨이 세로로 쌓이고 오른쪽에 값(여러 줄일 수 있음)이 온다.
+  3. '라벨: 값' 한 줄.
+  4. 문장(동의 거부권, 불이익, 법적 근거).
+"""
 from __future__ import annotations
 
 import re
@@ -12,7 +19,7 @@ Region = dict[str, Any]
 PARTICLE = re.compile(r"^(은|는|이|가|을|를|에|의|으로|로|과|와|달성|외|내|범위|및|등)")
 STRONG_PREFIX = {"purpose", "items", "retention_period", "recipient", "provision_purpose", "overseas_country", "overseas_method"}
 MAX_CONTINUATION = 3
-MAX_TABLE_ROWS = 6  # 좁은 열에서 줄바꿈된 셀까지 값으로 모은다
+LABEL_COLUMN_TOLERANCE = 18.0
 
 
 def _labels() -> list[tuple[str, re.Pattern[str], re.Pattern[str]]]:
@@ -41,7 +48,6 @@ def _split_inline(text: str) -> tuple[str, str] | None:
             continue
         match = prefix.match(squeezed)
         if match and 2 <= len(squeezed) - match.end() and len(match.group(0)) >= 3 and not PARTICLE.match(squeezed[match.end():]):
-            # 원문에서 라벨 길이만큼(공백 제외) 건너뛴 나머지가 값이다.
             remaining, consumed = "", 0
             for index, char in enumerate(normalized):
                 if consumed >= len(match.group(0)):
@@ -53,63 +59,127 @@ def _split_inline(text: str) -> tuple[str, str] | None:
     return None
 
 
+def _is_sentence_slot(text: str) -> bool:
+    return any(rx(spec["sentence"]).search(text) for spec in config.patterns()["slots"].values() if spec.get("sentence"))
+
+
+def _is_block_marker(text: str) -> bool:
+    return bool(marker("agree_statement").search(text) or marker("mandatory").search(text) or marker("optional").search(text) or marker("notice_label").search(text))
+
+
 def _is_structural(region: Region) -> bool:
     text = compact(region["text"])
-    if any(rx(spec["sentence"]).search(text) for spec in config.patterns()["slots"].values() if spec.get("sentence")):
-        return True
-    return bool(label_of(region["text"]) or _split_inline(region["text"]) or marker("agree_statement").search(text) or marker("mandatory").search(text) or marker("optional").search(text))
+    return bool(_is_sentence_slot(text) or label_of(region["text"]) or _split_inline(region["text"]) or _is_block_marker(text))
+
+
+def _center_x(region: Region) -> float:
+    return (region["bbox"][0] + region["bbox"][2]) / 2
+
+
+def _center_y(region: Region) -> float:
+    return (region["vy1"] + region["vy2"]) / 2
 
 
 def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str, Any]]:
     """블록의 텍스트 영역에서 슬롯을 찾는다. 같은 슬롯은 먼저 나온 것 하나만 채택한다."""
     rows = cluster_rows(texts, total_height)
     found: dict[str, dict[str, Any]] = {}
+    used: set[str] = set()
 
-    def add(name: str, value: str, regions: Sequence[Region]) -> None:
-        if name not in found and (value or regions):
-            unique = list(dict.fromkeys(region["id"] for region in regions))
-            found[name] = {"slot_type": name, "value": normalize(value), "region_ids": unique, "source": "automatic"}
+    def add(name: str, values: Sequence[Region], label: Region | None = None, text: str | None = None) -> None:
+        if name in found:
+            return
+        ordered = sorted(values, key=lambda region: (_center_y(region), region["bbox"][0]))
+        value = text if text is not None else " ".join(region["text"] for region in ordered)
+        regions = ([label] if label is not None else []) + list(ordered)
+        if not value and not regions:
+            return
+        found[name] = {"slot_type": name, "value": normalize(value), "region_ids": list(dict.fromkeys(region["id"] for region in regions)), "source": "automatic"}
+        used.update(region["id"] for region in regions)
 
     def continuation(row_index: int, start_x: float) -> list[Region]:
         extra: list[Region] = []
         for row in rows[row_index + 1: row_index + 1 + MAX_CONTINUATION]:
-            if len(row) != 1 or _is_structural(row[0]) or row[0]["bbox"][0] < start_x - 6:
+            if len(row) != 1 or _is_structural(row[0]) or row[0]["bbox"][0] < start_x - 6 or row[0]["id"] in used:
                 break
             extra.append(row[0])
         return extra
 
+    # 1. 머리글 행 표 -------------------------------------------------------------------------
+    row_index = 0
+    while row_index < len(rows):
+        headers = [(cell, label_of(cell["text"])) for cell in rows[row_index]]
+        headers = [(cell, name) for cell, name in headers if name]
+        if len(headers) < 2:
+            row_index += 1
+            continue
+        table_width = max(cell["bbox"][2] for cell, _ in headers) - min(cell["bbox"][0] for cell, _ in headers)
+        columns: dict[int, list[Region]] = {index: [] for index in range(len(headers))}
+        cursor = row_index + 1
+        while cursor < len(rows):
+            below = rows[cursor]
+            if sum(1 for item in below if label_of(item["text"])) >= 2 or any(_is_block_marker(compact(item["text"])) for item in below):
+                break
+            if len(below) == 1:
+                only = below[0]
+                text = compact(only["text"])
+                if text.startswith("※") or _is_sentence_slot(text) or only["bbox"][2] - only["bbox"][0] > table_width * 0.8:
+                    break
+            for item in below:
+                # 값 셀은 머리글과 가운데가 맞거나(가운데 정렬) 왼쪽 끝이 맞는다(왼쪽 정렬).
+                nearest = min(range(len(headers)), key=lambda index: min(abs(_center_x(item) - _center_x(headers[index][0])), abs(item["bbox"][0] - headers[index][0]["bbox"][0])))
+                columns[nearest].append(item)
+            cursor += 1
+        for index, (cell, name) in enumerate(headers):
+            add(name, columns[index], label=cell)
+        used.update(cell["id"] for cell, _ in headers)
+        row_index = cursor
+
+    # 2. 라벨 열 표 ---------------------------------------------------------------------------
+    stacked = sorted((region for region in texts if region["id"] not in used and label_of(region["text"])), key=lambda region: (round(region["bbox"][0] / LABEL_COLUMN_TOLERANCE), _center_y(region)))
+    groups: list[list[Region]] = []
+    for region in stacked:
+        if groups and abs(groups[-1][-1]["bbox"][0] - region["bbox"][0]) <= LABEL_COLUMN_TOLERANCE:
+            groups[-1].append(region)
+        else:
+            groups.append([region])
+    for group in groups:
+        group.sort(key=_center_y)
+        for index, label in enumerate(group):
+            center = _center_y(label)
+            height = label["vy2"] - label["vy1"]
+            gap_up = center - _center_y(group[index - 1]) if index > 0 else None
+            gap_down = _center_y(group[index + 1]) - center if index + 1 < len(group) else None
+            half_up = (gap_up or gap_down or height * 2.4) / 2
+            half_down = (gap_down or gap_up or height * 2.4) / 2
+            values = [region for region in texts if region["id"] not in used and region is not label and not label_of(region["text"]) and region["bbox"][0] >= label["bbox"][2] - 2 and center - half_up <= _center_y(region) < center + half_down and not _is_block_marker(compact(region["text"]))]
+            if values:
+                add(label_of(label["text"]), values, label=label)
+
+    # 3. 값이 아래 줄에 오는 라벨, '라벨: 값' --------------------------------------------------
     for row_index, row in enumerate(rows):
-        label_cells = [(cell, label_of(cell["text"])) for cell in row]
-        header_row = sum(1 for _, name in label_cells if name) >= 2
-        for cell_index, (cell, name) in enumerate(label_cells):
+        for cell in row:
+            if cell["id"] in used:
+                continue
+            name = label_of(cell["text"])
             if name:
-                values: list[Region] = []
-                if header_row and row_index + 1 < len(rows):
-                    # 표 머리글 행: 아래 행에서 이 열의 x 범위에 들어오는 칸이 값이다.
-                    x1 = cell["bbox"][0]
-                    next_x = next((other["bbox"][0] for other, _ in label_cells[cell_index + 1:]), float("inf"))
-                    for below in rows[row_index + 1: row_index + 1 + MAX_TABLE_ROWS]:
-                        if sum(1 for item in below if label_of(item["text"])) >= 2 or any(_is_structural(item) for item in below):
-                            break
-                        values.extend(item for item in below if x1 - 12 <= (item["bbox"][0] + min(item["bbox"][2], next_x)) / 2 < next_x - 4 and item["bbox"][0] >= x1 - 12)
-                elif cell_index + 1 < len(row) and not label_cells[cell_index + 1][1]:
-                    values = [row[cell_index + 1]] + continuation(row_index, row[cell_index + 1]["bbox"][0])
-                elif row_index + 1 < len(rows) and not _is_structural(rows[row_index + 1][0]):
-                    values = [rows[row_index + 1][0]] + continuation(row_index + 1, rows[row_index + 1][0]["bbox"][0])
-                add(name, " ".join(item["text"] for item in values), [cell, *values])
+                if row_index + 1 < len(rows) and not _is_structural(rows[row_index + 1][0]) and rows[row_index + 1][0]["id"] not in used:
+                    first = rows[row_index + 1][0]
+                    add(name, [first, *continuation(row_index + 1, first["bbox"][0])], label=cell)
                 continue
             inline = _split_inline(cell["text"])
             if inline:
                 extra = continuation(row_index, cell["bbox"][0]) if len(row) == 1 else []
-                add(inline[0], " ".join([inline[1], *(item["text"] for item in extra)]), [cell, *extra])
+                add(inline[0], extra, label=cell, text=" ".join([inline[1], *(item["text"] for item in extra)]))
 
+    # 4. 문장 ---------------------------------------------------------------------------------
     for name, spec in config.patterns()["slots"].items():
         if name in found or not spec.get("sentence"):
             continue
         pattern = rx(spec["sentence"])
         hit = next((region for region in texts if pattern.search(compact(region["text"]))), None)
         if hit is not None:
-            add(name, hit["text"], [hit])
+            add(name, [], label=hit, text=hit["text"])
     return [found[name] for name in config.patterns()["slots"] if name in found]
 
 

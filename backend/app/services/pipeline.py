@@ -20,6 +20,7 @@ from app.services import layout_cluster as layout
 from app.services import rule_engine, slot_detector
 from app.services.case_router import BlockView, route
 from app.services.ocr_provider import get_provider
+from app.services.textnorm import compact, marker
 
 logger = logging.getLogger(__name__)
 ocr_lock = threading.Lock()  # CPU 전용·16GB 환경: OCR 은 한 번에 한 건만
@@ -72,13 +73,23 @@ def assess(regions: Sequence[dict[str, Any]], block_defs: Sequence[dict[str, Any
             view.primary_case, view.type, view.type_source = forced, case_types[forced], "manual"
             view.routing_notes.append(f"검수자가 Case 를 {forced}(으)로 지정했습니다.")
         views.append(view)
+    # 문서 맨 아래의 공통 고지("위 동의를 거부하실 수 있으나 …")는 앞의 블록들에도 적용된다.
+    active = [view for view in views if not view.is_master and not view.skip_reason]
+    if len(active) >= 2:
+        donor = active[-1]
+        for name in ("refusal_right", "disadvantage"):
+            slot = donor.slots.get(name)
+            if slot and marker("shared_scope").search(compact(slot.get("value", ""))):
+                for view in active[:-1]:
+                    if name not in view.slots:
+                        view.shared_slots[name] = slot
     return views, automatic, rule_engine.evaluate(views)
 
 
 def block_payload(view: BlockView) -> dict[str, Any]:
     labels = {"A": "안내·고지", "B": "필수 동의", "C": "선택 동의"}
     return {
-        "document_type": "master_toggle" if view.is_master else labels[view.type],
+        "document_type": "master_toggle" if view.is_master else "이용약관(개인정보 동의 아님)" if view.skip_reason else labels[view.type],
         "block_type": view.type, "type_source": view.type_source, "header_text": view.header_text,
         "areas": view.areas, "case_ids": view.case_ids, "primary_case": view.primary_case, "routing_notes": view.routing_notes,
         "region_ids": [region["id"] for region in sorted([*view.texts, *[c for c in view.controls if c["kind"] == "control"]], key=lambda region: (region["vy1"], region["bbox"][0], region["kind"]))],

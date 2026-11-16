@@ -13,7 +13,8 @@ from app.services.textnorm import compact, phrase
 
 Region = dict[str, Any]
 STATUS_PRIORITY = ["violation", "deficient", "needs_review", "conforming", "not_applicable"]
-SEPARATE_AREAS = {"sensitive", "third_party", "overseas", "marketing"}
+ACTIVITY_AREAS = {"general", "third_party", "overseas", "marketing"}  # 따로 동의받아야 하는 처리 행위
+_screen: list[BlockView] = []  # 평가 중인 화면의 전체 블록(화면 단위 점검용)
 PURPOSE_ALIAS_AREAS = {"third_party", "overseas"}
 MEDIA = ["media_sms", "media_email", "media_push", "media_phone", "media_messenger"]
 
@@ -47,14 +48,16 @@ def _slot_regions(view: BlockView, name: str) -> list[Region]:
 
 
 def has_slot(view: BlockView, name: str) -> bool:
-    if name in view.slots:
+    if name in view.slots or name in view.shared_slots:
         return True
     # 제3자 제공·국외 이전 블록의 '이용 목적'은 제공받는 자의 이용 목적으로 본다.
-    return name == "provision_purpose" and "purpose" in view.slots and bool(PURPOSE_ALIAS_AREAS & set(view.areas))
+    if not PURPOSE_ALIAS_AREAS & set(view.areas):
+        return False
+    return (name == "provision_purpose" and "purpose" in view.slots) or (name == "purpose" and "provision_purpose" in view.slots)
 
 
-def _issue(status: str, reason: str, regions: Sequence[Region] = (), question: str | None = None) -> dict[str, Any]:
-    return {"status": status, "reason": reason, "regions": list(regions), "question": question}
+def _issue(status: str, reason: str, regions: Sequence[Region] = (), question: str | None = None, missing: bool = False) -> dict[str, Any]:
+    return {"status": status, "reason": reason, "regions": list(regions), "question": question, "missing": missing}
 
 
 def important_regions(view: BlockView) -> list[tuple[str, list[Region]]]:
@@ -80,7 +83,7 @@ def _check_require_slots(view: BlockView, check: dict[str, Any]) -> list[dict[st
     missing = [labels[name] for name in check["slots"] if not has_slot(view, name)]
     if not missing:
         return []
-    return [_issue(check["status"], "필수 고지사항을 화면에서 찾지 못했습니다: " + ", ".join(missing), [view.header] if view.header else [])]
+    return [_issue(check["status"], "필수 고지사항을 화면에서 찾지 못했습니다: " + ", ".join(missing), [view.header] if view.header else [], missing=True)]
 
 
 def _check_forbid(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
@@ -102,13 +105,13 @@ def _check_forbid(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]
 def _check_require(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     present = [bool(view.find(phrase(name))) for name in check["patterns"]]
     satisfied = all(present) if check.get("all") else any(present)
-    return [] if satisfied else [_issue(check["status"], check["reason"], [view.header] if view.header else [])]
+    return [] if satisfied else [_issue(check["status"], check["reason"], [view.header] if view.header else [], missing=True)]
 
 
 def _check_emphasis(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     groups = important_regions(view)
     if not groups:
-        return [_issue(check.get("none_status", "needs_review"), "강조 대상인 중요한 내용(보유기간, 제공받는 자 등) 영역을 찾지 못했습니다. 슬롯을 수동으로 지정한 뒤 다시 점검하세요.", [view.header] if view.header else [])]
+        return [_issue(check.get("none_status", "needs_review"), "강조 대상인 중요한 내용(보유기간, 제공받는 자 등) 영역을 찾지 못했습니다. 슬롯을 수동으로 지정한 뒤 다시 점검하세요.", [view.header] if view.header else [], missing=True)]
     plain = [(label, regions) for label, regions in groups if not any(region.get("visual_features", {}).get("is_emphasized") for region in regions)]
     if not plain:
         return []
@@ -153,10 +156,10 @@ def _check_no_control(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
 
 
 def _check_multi_area(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
-    names = {"general": "일반 수집·이용", "sensitive": "민감·고유식별정보", "third_party": "제3자 제공", "overseas": "국외 이전", "marketing": "마케팅·광고"}
+    names = {"general": "수집·이용", "third_party": "제3자 제공", "overseas": "국외 이전", "marketing": "마케팅·광고"}
     if len(view.controls) > 1:
         return []
-    in_title = [name for name in view.header_areas if name in SEPARATE_AREAS or name == "general"]
+    in_title = [name for name in view.header_areas if name in ACTIVITY_AREAS]
     if len(in_title) >= 2:
         return [_issue(check["status"], "별도로 동의받아야 하는 사항이 하나의 동의로 묶여 있습니다: " + ", ".join(names[name] for name in in_title), [view.header])]
     if "sensitive" in view.areas and "sensitive" not in view.header_areas and "general" in view.header_areas:
@@ -165,7 +168,9 @@ def _check_multi_area(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
 
 
 def _check_mandatory_type(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
-    return [_issue(check["status"], check["reason"], [view.header] if view.header else [])] if view.type == "B" and view.type_source != "assumed" else []
+    if view.type != "B" or (view.type_source == "assumed" and not check.get("allow_assumed")):
+        return []
+    return [_issue(check["status"], check["reason"], [view.header] if view.header else [])]
 
 
 def _check_both(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
@@ -190,6 +195,11 @@ def _check_if_present(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
         return []
     if check.get("require_separate_control") and len(view.controls) > 1:
         return []
+    if check.get("dedicated_header"):
+        # 이 블록 자체가 전용 동의(예: 야간 수신 동의)이거나, 화면에 전용 동의 블록이 따로 있으면 충족이다.
+        dedicated = phrase(check["dedicated_header"])
+        if any(dedicated.search(compact(other.header_text)) and (other.controls or other is view) for other in _screen):
+            return []
     return [_issue(check["status"], check["reason"], hits)]
 
 
@@ -212,7 +222,7 @@ CHECKS: dict[str, Callable[[BlockView, dict[str, Any]], list[dict[str, Any]]]] =
 
 def _applicable(rule: dict[str, Any], spec: dict[str, Any] | None, views: Sequence[BlockView], case_ids: set[str]) -> tuple[list[BlockView], str]:
     """규칙이 적용되는 블록과, 적용 대상이 없을 때의 사유."""
-    candidates = [view for view in views if not view.is_master]
+    candidates = [view for view in views if not view.is_master and not view.skip_reason]
     when = (spec or {}).get("when", {})
     parent = rule["parent_id"]
     if parent in case_ids:
@@ -249,6 +259,13 @@ def _downgrade_low_confidence(issue: dict[str, Any]) -> dict[str, Any]:
     return issue
 
 
+def _defer_to_detail(view: BlockView, issue: dict[str, Any]) -> dict[str, Any]:
+    """목록 화면의 항목('>'·'보기'로 상세 화면이 따로 있음)에서 '찾지 못함'은 미흡이 아니라 확인필요다."""
+    if issue.get("missing") and view.has_detail_link and issue["status"] in ("violation", "deficient"):
+        return {**issue, "status": "needs_review", "reason": issue["reason"] + " 상세 내용이 별도 화면('>'·'보기')에 있는 것으로 보입니다. 상세 화면 캡처를 함께 올려 점검하세요."}
+    return issue
+
+
 def _base(rule: dict[str, Any]) -> dict[str, Any]:
     return {
         "rule_id": rule["rule_id"],
@@ -265,6 +282,8 @@ def _base(rule: dict[str, Any]) -> dict[str, Any]:
 
 def evaluate(views: Sequence[BlockView]) -> list[dict[str, Any]]:
     """모든 규칙을 평가한다. 자동 규칙은 (규칙, 블록)마다, manual 규칙과 미적용 규칙은 규칙마다 finding 하나를 만든다."""
+    global _screen
+    _screen = list(views)
     specs = config.patterns()["rule_checks"]
     case_ids = {case["case_id"] for case in config.catalog()["cases"]}
     findings: list[dict[str, Any]] = []
@@ -287,7 +306,8 @@ def evaluate(views: Sequence[BlockView]) -> list[dict[str, Any]]:
             })
             continue
         for view in selected:
-            issues = [_downgrade_low_confidence(issue) for check in spec.get("checks", []) for issue in CHECKS[check["type"]](view, check)]
+            checks = [check for check in spec.get("checks", []) if (check["type"] == "forbid" or not check.get("types") or view.type in check["types"]) and (not check.get("areas") or set(view.areas) & set(check["areas"]))]
+            issues = [_downgrade_low_confidence(_defer_to_detail(view, issue)) for check in checks for issue in CHECKS[check["type"]](view, check)]
             if issues:
                 status = worst([issue["status"] for issue in issues])
                 reason = " ".join(issue["reason"] for issue in issues)

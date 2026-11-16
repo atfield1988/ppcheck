@@ -8,6 +8,8 @@ from app import config
 from app.services.textnorm import compact, marker, rx
 
 Region = dict[str, Any]
+AREA_LABELS = {"general": "일반 개인정보 수집·이용", "sensitive": "민감·고유식별정보", "rrn": "주민등록번호", "third_party": "제3자 제공", "out_of_purpose": "목적 외 이용·제공", "additional_use": "추가 이용·제공", "consignment": "처리 위탁·영업양도", "marketing": "마케팅·광고", "overseas": "국외 이전", "child": "아동", "special_media": "프로그램·게시판 광고"}
+TYPE_LABELS = {"A": "안내·고지(A형)", "B": "필수 동의(B형)", "C": "선택 동의(C형)"}
 
 
 @dataclass
@@ -27,7 +29,10 @@ class BlockView:
     primary_case: str | None = None
     routing_notes: list[str] = field(default_factory=list)
     slots: dict[str, dict[str, Any]] = field(default_factory=dict)
+    shared_slots: dict[str, dict[str, Any]] = field(default_factory=dict)  # 문서 하단의 공통 고지(거부권 등)
     is_ad_message: bool = False
+    skip_reason: str | None = None  # 개인정보 동의가 아닌 블록(이용약관 등): 규칙 평가 제외
+    has_detail_link: bool = False  # '>'·'보기' 등 상세 내용이 다른 화면에 있다는 표시
 
     @property
     def header_text(self) -> str:
@@ -69,19 +74,26 @@ def _area_hits(view: BlockView, spec: dict[str, Any]) -> list[Region]:
 
 def detect_type(view: BlockView) -> tuple[str, str]:
     header = compact(view.header_text)
+    if marker("notice_label").search(header):
+        return "A", "header"
     if marker("optional").search(header):
         return "C", "header"
     if marker("mandatory").search(header):
         return "B", "header"
     has_agree = any(marker("agree_statement").search(text) for _, text in view.lines)
-    has_consent = bool(view.controls) or has_agree or bool(marker("consent_word").search(header))
-    if not has_consent or (marker("notice_word").search(header) and not view.controls and not has_agree):
+    # 체크박스가 없어도 '…동의' 소제목이나 '동의를 거부하실 수 있으나' 문장이 있으면 동의 문서다(확인 버튼으로 동의).
+    refusal = rx(config.patterns()["slots"]["refusal_right"]["sentence"])
+    in_body = any(marker("consent_title").search(text) or refusal.search(text) for _, text in view.lines)
+    has_consent = bool(view.controls) or has_agree or in_body or bool(marker("consent_word").search(header))
+    if not has_consent or (marker("notice_word").search(header) and not view.controls and not has_agree and not in_body):
         return "A", "no_consent_control"
     for _, text in view.lines:
         if marker("optional").search(text):
             return "C", "body"
         if marker("mandatory").search(text):
             return "B", "body"
+    if view.find(rx(config.patterns()["phrases"]["coercion_hard"])) or view.find(rx(config.patterns()["phrases"]["consent_demand"])):
+        return "B", "inferred"  # 동의하지 않으면 이용 불가 = 사실상 필수
     return "B", "assumed"
 
 
@@ -90,6 +102,8 @@ def route(view: BlockView, project: dict[str, Any] | None = None) -> BlockView:
     project = project or {}
     view.type, view.type_source = detect_type(view)
     view.is_ad_message = any(marker("ad_message").search(text) for _, text in view.lines)
+    # 상세 내용이 다른 화면에 있다는 표시('>'·'보기'), 또는 제목과 한두 줄 설명뿐인 목록 항목
+    view.has_detail_link = any(marker("detail_link").search(text) for _, text in view.lines) or (not view.slots and len(view.texts) <= 3)
 
     matched: dict[str, list[Region]] = {}
     for name, spec in cfg["areas"].items():
@@ -98,6 +112,10 @@ def route(view: BlockView, project: dict[str, Any] | None = None) -> BlockView:
             hits = [region for region in hits if region is view.header]  # 일반 수집·이용은 제목으로만 판단
         if hits:
             matched[name] = hits
+    if not matched and marker("terms").search(compact(view.header_text)):
+        view.skip_reason = "이용약관 동의로 보이며 개인정보 처리 동의가 아닙니다. 규칙 평가에서 제외했습니다."
+        view.routing_notes.append(view.skip_reason)
+        return view
     if not matched:
         hint = cfg["document_type_areas"].get(project.get("document_type", "auto"))
         matched[hint or "general"] = [view.header] if view.header else []
@@ -106,6 +124,10 @@ def route(view: BlockView, project: dict[str, Any] | None = None) -> BlockView:
         matched["child"] = [view.header] if view.header else []
         view.routing_notes.append("프로젝트가 만 14세 미만 아동을 포함하므로 아동 Case 를 함께 심사합니다.")
 
+    # 제목이 '고유식별정보 수집·이용 동의'처럼 특정 정보를 가리키면 그 '수집·이용'은 일반 수집·이용 Case 가 아니다.
+    special_in_title = view.header is not None and any(any(region is view.header for region in matched.get(name, [])) for name in ("sensitive", "rrn"))
+    if special_in_title:
+        matched.pop("general", None)
     names = list(cfg["areas"])
     order = sorted(matched, key=lambda name: (cfg["areas"][name]["priority"], names.index(name)))
     view.areas = order
@@ -117,7 +139,7 @@ def route(view: BlockView, project: dict[str, Any] | None = None) -> BlockView:
         row = cfg["case_matrix"][name]
         selected = row.get(view.type) or row.get("fallback", {}).get(view.type, [])
         if not row.get(view.type) and selected:
-            view.routing_notes.append(f"{name} 영역에는 {view.type}형 Case 가 없어 {', '.join(selected)} 기준으로 심사합니다.")
+            view.routing_notes.append(f"{AREA_LABELS.get(name, name)} 영역에는 {TYPE_LABELS[view.type]} Case 가 없어 {', '.join(selected)} 기준으로 심사합니다.")
         for case_id in selected:
             if case_id not in cases:
                 cases.append(case_id)

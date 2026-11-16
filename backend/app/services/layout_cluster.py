@@ -131,7 +131,7 @@ def _flags(region: Region) -> dict[str, bool]:
     has_control = bool(region.get("_controls"))
     master = bool(marker("master_toggle").search(text))
     agree = bool(marker("agree_statement").search(text))
-    labelled = bool(marker("mandatory").search(text) or marker("optional").search(text))
+    labelled = bool(marker("mandatory").search(text) or marker("optional").search(text) or marker("notice_label").search(text))
     titled = bool(marker("consent_title").search(text)) and has_control and not agree
     return {"master": master, "agree": agree and not master, "header": (labelled or titled) and not master and not agree}
 
@@ -157,6 +157,7 @@ def build_blocks(regions: list[Region], separators: Sequence[float], total_heigh
         if any(flag["master"] or (flag["agree"] and text.get("_controls")) for text, flag in zip(row, flags)):
             cuts.append(bottom + 0.5)
     cuts = sorted(set(cuts))
+    row_of = {id(text): index for index, row in enumerate(rows) for text in row}
 
     def anchor(region: Region) -> float:
         label = region.get("_label")
@@ -182,15 +183,17 @@ def build_blocks(regions: list[Region], separators: Sequence[float], total_heigh
             "is_master": any(region["_flags"]["master"] for region in member_texts),
             "has_control": any(region["kind"] == "control" for region in members),
             "text_count": len(member_texts),
+            "row_count": len({row_of[id(region)] for region in member_texts}),
         })
 
     # 헤더만 있는 조각 뒤의 헤더 없는 조각(헤더 / 구분선 / 본문 배치)은 한 블록으로 합친다.
     merged: list[dict[str, Any]] = []
     for segment in ordered:
         previous = merged[-1] if merged else None
-        if previous and segment["header"] is None and not segment["is_master"] and previous["header"] is not None and previous["text_count"] <= 1 and not previous["is_master"]:
+        if previous and segment["header"] is None and not segment["is_master"] and previous["header"] is not None and previous["row_count"] <= 1 and not previous["is_master"]:
             previous["regions"].extend(segment["regions"])
             previous["text_count"] += segment["text_count"]
+            previous["row_count"] += segment["row_count"]
             previous["has_control"] = previous["has_control"] or segment["has_control"]
         else:
             merged.append(segment)
@@ -214,6 +217,9 @@ def build_blocks(regions: list[Region], separators: Sequence[float], total_heigh
         else:
             folded.append(segment)
     merged = folded
+    # 맨 앞의 제목·수신처·머리말(헤더·컨트롤·슬롯이 없는 조각)은 줄 수가 조금 많아도 블록으로 보지 않는다.
+    if len(merged) > 1 and merged[0]["header"] is None and not merged[0]["has_control"] and not has_slot_text(merged[0]) and merged[0]["text_count"] <= cfg["leading_preamble_max_lines"]:
+        merged[0]["text_count"] = 0
     kept = [segment for segment in merged if substantial(segment)]
     keep = kept if kept else merged
     blocks: list[dict[str, Any]] = []

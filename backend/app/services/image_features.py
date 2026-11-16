@@ -32,9 +32,17 @@ def _border_median(lab: np.ndarray) -> np.ndarray:
     return np.median(border, axis=0)
 
 
+def _dominant_color(lab: np.ndarray) -> np.ndarray:
+    """가장 많이 나오는 색(=배경). 테두리 화소는 줄 간격이 좁으면 이웃 줄 글자에 걸리므로 쓰지 않는다."""
+    pixels = lab.reshape(-1, 3)
+    keys = (np.round(pixels[:, 0] / 4.0).astype(np.int64) << 16) + (np.round(pixels[:, 1] / 8.0).astype(np.int64) + 64 << 8) + (np.round(pixels[:, 2] / 8.0).astype(np.int64) + 64)
+    values, counts = np.unique(keys, return_counts=True)
+    return np.median(pixels[keys == values[int(np.argmax(counts))]], axis=0)
+
+
 def _foreground(lab: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """배경(테두리 최빈 계열)과의 색 거리로 전경 마스크를 만든다. 다크 모드에서도 같은 식이 성립한다."""
-    background = _border_median(lab)
+    """배경(최빈색)과의 색 거리로 전경 마스크를 만든다. 다크 모드에서도 같은 식이 성립한다."""
+    background = _dominant_color(lab)
     distance = np.sqrt(((lab - background) ** 2).sum(axis=2))
     peak = float(distance.max())
     if peak < 12.0:
@@ -80,20 +88,35 @@ def measure_line(image: np.ndarray, bbox: BBox, cfg: dict[str, Any]) -> LineMetr
     ink_left, ink_right = left + int(columns[0]), left + int(columns[-1]) + 1
     ink_width = max(1, ink_right - ink_left)
 
-    # 밑줄: 행 bbox 하단 15% 이하 영역에서, 글자 폭의 80% 이상을 덮고 글자 폭 밖으로는 이어지지 않는 가로선.
+    # 밑줄: 글자 폭의 80% 이상을 덮고 글자 폭 밖으로는 이어지지 않는 얇은 가로선.
+    # OCR 박스는 아래 여백이 들쭉날쭉해서 '박스 하단 15%'만 보면 놓친다. 박스 높이의 (1 - 3×15%) 지점부터 아래 여유분까지 훑는다.
+    # 밑줄은 글자보다 옅게 렌더링되는 일이 많아 글자용 Otsu 마스크가 아니라 느슨한 기준을 쓴다.
     glyph_bottom = mask.shape[0]
-    if cfg.get("underline_enabled", True):
-        row_fill = mask[:, ink_left:ink_right].sum(axis=1) / ink_width
-        zone_top = ((y2 - ey1) - int(round(box_h * cfg["underline_bottom_ratio"]))) * SCALE
+    if cfg.get("underline_enabled", True) and ink_width >= box_h * SCALE * 0.5:
+        faint = distance >= max(10.0, float(distance.max()) * 0.25)
+        row_fill = faint[:, ink_left:ink_right].sum(axis=1) / ink_width
+        zone_top = ((y2 - ey1) - int(round(box_h * cfg["underline_bottom_ratio"] * 3))) * SCALE
         gap = 3 * SCALE
-        outside = np.concatenate([mask[:, :max(0, ink_left - gap)], mask[:, min(mask.shape[1], ink_right + gap):]], axis=1)
-        for row in range(max(0, zone_top), mask.shape[0]):
-            if row_fill[row] >= cfg["underline_min_width_ratio"]:
-                spill = outside[row].mean() if outside.shape[1] else 0.0
-                if spill < 0.2:
-                    metrics.has_underline = True
-                    glyph_bottom = min(glyph_bottom, row)
-                    break
+        outside = np.concatenate([faint[:, :max(0, ink_left - gap)], faint[:, min(faint.shape[1], ink_right + gap):]], axis=1)
+        max_thickness = max(3, int(round(box_h * 0.15))) * SCALE
+        row = max(0, zone_top)
+        while row < faint.shape[0]:
+            if row_fill[row] < cfg["underline_min_width_ratio"]:
+                row += 1
+                continue
+            end = row
+            while end + 1 < faint.shape[0] and row_fill[end + 1] >= cfg["underline_min_width_ratio"]:
+                end += 1
+            spill = outside[row:end + 1].mean() if outside.shape[1] else 0.0
+            # 밑줄은 글자 사이에서도 끊기지 않는다. 받침의 가로획(목, 적, 일 …)은 글자 사이에 틈이 있다.
+            band = faint[row:end + 1, ink_left:ink_right].any(axis=0).astype(np.uint8)
+            edges = np.flatnonzero(np.diff(np.concatenate([[0], band, [0]])))
+            longest = int((edges[1::2] - edges[::2]).max()) if edges.size else 0
+            if end - row + 1 <= max_thickness and spill < 0.2 and longest >= ink_width * cfg["underline_min_width_ratio"]:
+                metrics.has_underline = True
+                glyph_bottom = min(glyph_bottom, row)
+                break
+            row = end + 1
 
     # 글자 계측은 OCR bbox 의 세로 범위 안에서만 한다(아래로 넓힌 영역은 밑줄 탐지 전용: 다음 줄이 섞이지 않게).
     glyph_bottom = min(glyph_bottom, (y2 - ey1) * SCALE)
@@ -104,8 +127,11 @@ def measure_line(image: np.ndarray, bbox: BBox, cfg: dict[str, Any]) -> LineMetr
     rows = np.flatnonzero(glyph.any(axis=1))
     if rows.size == 0:
         return metrics
-    top = int(rows[0])
-    glyph = glyph[top:int(rows[-1]) + 1]
+    # 쉼표·괄호·받침 꼬리처럼 듬성한 행은 글자 높이에서 뺀다(행마다 문장부호 유무로 높이가 달라지는 것 방지).
+    profile = glyph.sum(axis=1)
+    strong = np.flatnonzero(profile >= profile.max() * 0.2)
+    top = int(strong[0])
+    glyph = glyph[top:int(strong[-1]) + 1]
     font_height = glyph.shape[0]
     contours, _ = cv2.findContours(glyph.astype(np.uint8), cv2.RETR_LIST, cv2.CHAIN_APPROX_NONE)
     perimeter = sum(cv2.arcLength(contour, True) for contour in contours)
@@ -127,7 +153,8 @@ def emphasis_features(metrics: LineMetrics, baseline: dict[str, Any], cfg: dict[
     stroke = metrics.stroke_ratio / baseline["stroke_ratio"] if baseline["stroke_ratio"] else 1.0
     color = delta_e(metrics.text_lab, baseline["text_lab"]) if metrics.font_height_px else 0.0
     background = delta_e(metrics.background_lab, baseline["background_lab"]) / 100.0
-    is_larger = scale >= cfg["font_scale_ratio_min"]
+    # 작은 글씨(저해상도 캡처)에서는 1~2px 계측 오차만으로 비율이 넘으므로 절대 차이도 함께 요구한다.
+    is_larger = scale >= cfg["font_scale_ratio_min"] and metrics.font_height_px - baseline["font_height"] >= cfg["font_scale_min_delta_px"]
     is_bold = stroke >= cfg["stroke_density_ratio_min"]
     color_highlight = color >= cfg["color_distance_min"] or background >= cfg["background_contrast_min"]
     has_underline = bool(metrics.has_underline)
