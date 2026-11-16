@@ -1,15 +1,18 @@
 openapi: 3.1.0
 info:
   title: Privacy Consent Audit API
-  version: 0.2.1
+  version: 0.3.0
   license:
     name: Internal Use
     identifier: internal
-  description: Internal API for screenshot-based privacy consent auditing.
+  description: |
+    Internal API for screenshot-based privacy consent auditing.
+    Local-only tool bound to 127.0.0.1; there is no authentication.
+    0.3.0 (additive over 0.2.1): GET /meta, DELETE /projects/{project_id}, GET /projects/{project_id}/assets,
+    GET /projects/{project_id}/analyses, GET /analyses/{analysis_id}/slots, GET /analyses/{analysis_id}/html-fields;
+    extra response fields (block/case links on findings, asset url, result_hash); bearerAuth removed; limit max 500.
 servers:
   - url: /api/v1
-security:
-  - bearerAuth: []
 tags:
   - name: Projects
     description: Project management
@@ -22,6 +25,17 @@ tags:
   - name: Html
     description: Remediation HTML
 paths:
+  /meta:
+    get:
+      tags: [Projects]
+      summary: Server versions, labels and case list
+      operationId: getMeta
+      responses:
+        '200':
+          description: Meta
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Meta' }
   /projects:
     post:
       tags: [Projects]
@@ -53,7 +67,32 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/PageProjects' }
         '400': { $ref: '#/components/responses/Problem' }
+  /projects/{project_id}:
+    delete:
+      tags: [Projects]
+      summary: Delete a project with its uploaded images and generated HTML
+      operationId: deleteProject
+      parameters:
+        - { $ref: '#/components/parameters/ProjectId' }
+      responses:
+        '204': { description: Deleted }
+        '404': { $ref: '#/components/responses/Problem' }
   /projects/{project_id}/assets:
+    get:
+      tags: [Assets]
+      summary: List screenshots of a project in sort order
+      operationId: listAssets
+      parameters:
+        - { $ref: '#/components/parameters/ProjectId' }
+      responses:
+        '200':
+          description: Asset list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Asset' }
+        '404': { $ref: '#/components/responses/Problem' }
     post:
       tags: [Assets]
       summary: Upload a screenshot
@@ -77,7 +116,23 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Asset' }
         '413': { $ref: '#/components/responses/Problem' }
+        '415': { $ref: '#/components/responses/Problem' }
   /projects/{project_id}/analyses:
+    get:
+      tags: [Analyses]
+      summary: List analyses of a project, newest first
+      operationId: listAnalyses
+      parameters:
+        - { $ref: '#/components/parameters/ProjectId' }
+      responses:
+        '200':
+          description: Analysis list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Analysis' }
+        '404': { $ref: '#/components/responses/Problem' }
     post:
       tags: [Analyses]
       summary: Start asynchronous analysis
@@ -150,6 +205,21 @@ paths:
                 items: { $ref: '#/components/schemas/ConsentBlock' }
         '404': { $ref: '#/components/responses/Problem' }
   /analyses/{analysis_id}/slots:
+    get:
+      tags: [Analyses]
+      summary: List effective slots (manual slots override automatic ones)
+      operationId: listSlots
+      parameters:
+        - { $ref: '#/components/parameters/AnalysisId' }
+      responses:
+        '200':
+          description: Slot list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/SemanticSlot' }
+        '404': { $ref: '#/components/responses/Problem' }
     post:
       tags: [Analyses]
       summary: Create or update a manually tagged semantic slot
@@ -196,6 +266,9 @@ paths:
           schema:
             type: string
             enum: [violation, deficient, needs_review, conforming, not_applicable]
+        - { name: consent_block_id, in: query, schema: { type: string, format: uuid } }
+        - { name: rule_id, in: query, schema: { type: string } }
+        - { name: control_id, in: query, schema: { type: string, example: '3.1.1-2' } }
       responses:
         '200':
           description: Finding page
@@ -222,6 +295,22 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Analysis' }
         '400': { $ref: '#/components/responses/Problem' }
+  /analyses/{analysis_id}/html-fields:
+    get:
+      tags: [Html]
+      summary: Field plan and detected values for the remediation form
+      operationId: getHtmlFields
+      parameters:
+        - { $ref: '#/components/parameters/AnalysisId' }
+        - { name: consent_block_id, in: query, schema: { type: string, format: uuid } }
+        - { name: target_case_id, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: Field plan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HtmlFieldPlan' }
+        '409': { $ref: '#/components/responses/Problem' }
   /analyses/{analysis_id}/html:
     post:
       tags: [Html]
@@ -270,11 +359,6 @@ paths:
               schema: { type: string }
         '404': { $ref: '#/components/responses/Problem' }
 components:
-  securitySchemes:
-    bearerAuth:
-      type: http
-      scheme: bearer
-      bearerFormat: JWT
   parameters:
     ProjectId:
       name: project_id
@@ -293,7 +377,7 @@ components:
     Limit:
       name: limit
       in: query
-      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      schema: { type: integer, minimum: 1, maximum: 500, default: 20 }
   responses:
     Problem:
       description: RFC 7807 Problem Details
@@ -335,6 +419,8 @@ components:
         sort_order: { type: integer, minimum: 0 }
         width: { type: integer }
         height: { type: integer }
+        filename: { type: string }
+        url: { type: string, format: uri-reference, description: 'Image URL served from /uploads' }
     Analysis:
       type: object
       required: [id, project_id, status, rule_version, pattern_version, threshold_version]
@@ -348,6 +434,24 @@ components:
         error_code:
           type: [string, 'null']
         created_at: { type: string, format: date-time }
+        finished_at: { type: [string, 'null'], format: date-time }
+        stitch_images: { type: boolean }
+        result_hash: { type: [string, 'null'], description: 'SHA-256 of the canonical result (ids and timestamps excluded)' }
+        ocr_model_version: { type: [string, 'null'] }
+        pages:
+          type: array
+          items:
+            type: object
+            properties:
+              asset_id: { type: string, format: uuid }
+              page_index: { type: integer }
+              width: { type: integer }
+              height: { type: integer }
+              virtual_offset: { type: number }
+              overlap: { type: number }
+        finding_counts:
+          type: object
+          additionalProperties: { type: integer }
     CorrectionCreate:
       type: object
       required: [region_id, patch]
@@ -384,6 +488,9 @@ components:
           maxItems: 4
           items: { type: number }
         text: { type: string }
+        original_text: { type: string }
+        kind: { type: string, enum: [text, control] }
+        corrected: { type: boolean }
         confidence: { type: number, minimum: 0, maximum: 1 }
         visual_features:
           type: object
@@ -399,6 +506,10 @@ components:
             is_emphasized: { type: boolean }
             checked:
               type: [boolean, 'null']
+            control_type: { type: string, enum: [checkbox, round, toggle] }
+            fill_density: { type: number }
+            saturation: { type: number }
+            manual_case_id: { type: string }
     ConsentBlock:
       type: object
       required: [id, analysis_id, region_ids, document_type]
@@ -413,6 +524,14 @@ components:
         checkbox_region_ids:
           type: array
           items: { type: string, format: uuid }
+        order_index: { type: integer }
+        is_master: { type: boolean, description: 'Agree-to-all control; excluded from rule evaluation' }
+        block_type: { type: [string, 'null'], enum: [A, B, C, null] }
+        type_source: { type: [string, 'null'] }
+        areas: { type: array, items: { type: string } }
+        case_ids: { type: array, items: { type: string } }
+        primary_case: { type: [string, 'null'] }
+        routing_notes: { type: array, items: { type: string } }
     PageRegions:
       type: object
       required: [data, pagination]
@@ -435,6 +554,7 @@ components:
         consent_block_id:
           type: [string, 'null']
           format: uuid
+        rerun_rules: { type: boolean, default: true, writeOnly: true }
     SemanticSlot:
       allOf:
         - $ref: '#/components/schemas/SlotCreate'
@@ -456,6 +576,8 @@ components:
             properties:
               control_id: { type: string, example: '3.1.1-2' }
               title: { type: string }
+              check_item: { type: string }
+              status_counts: { type: object, additionalProperties: { type: integer } }
               status:
                 type: string
                 enum: [violation, deficient, needs_review, conforming, not_applicable]
@@ -477,6 +599,14 @@ components:
           enum: [violation, deficient, needs_review, conforming, not_applicable]
         reason: { type: string }
         recommendation: { type: string }
+        status_label: { type: string }
+        title: { type: string }
+        parent_id: { type: string }
+        rule_class: { type: string }
+        legal_basis: { type: string }
+        automation_level: { type: string, enum: [manual, partial, dom] }
+        consent_block_id: { type: [string, 'null'], format: uuid }
+        case_id: { type: [string, 'null'] }
         evidence:
           type: array
           items:
@@ -490,6 +620,8 @@ components:
                 maxItems: 4
                 items: { type: number }
               quote: { type: string }
+              page_index: { type: integer }
+              region_id: { type: string, format: uuid }
         audit_questions:
           type: array
           items: { type: string }
@@ -504,9 +636,43 @@ components:
         analysis_id: { type: string, format: uuid }
         template_version: { type: string }
         download_url: { type: string, format: uri-reference }
+        case_id: { type: string }
+        template: { type: string }
         placeholders:
           type: array
           items: { type: string }
+    HtmlFieldPlan:
+      type: object
+      required: [case_id, fields, template_version]
+      properties:
+        case_id: { type: string }
+        consent_block_id: { type: [string, 'null'], format: uuid }
+        template_version: { type: string }
+        fields:
+          type: array
+          items:
+            type: object
+            required: [key, label, emphasis, detected_value]
+            properties:
+              key: { type: string }
+              label: { type: string }
+              emphasis: { type: boolean }
+              detected_value: { type: string }
+    Meta:
+      type: object
+      required: [rule_version, pattern_version, threshold_version, template_version]
+      properties:
+        rule_version: { type: string }
+        pattern_version: { type: string }
+        threshold_version: { type: string }
+        template_version: { type: string }
+        catalog_status: { type: string }
+        status_labels: { type: object, additionalProperties: { type: string } }
+        status_priority: { type: array, items: { type: string } }
+        slot_labels: { type: object, additionalProperties: { type: string } }
+        cases: { type: array, items: { type: object } }
+        legal_baseline: { type: array, items: { type: object } }
+        isms_p_mapping: { type: object }
     PageProjects:
       type: object
       required: [data, pagination]

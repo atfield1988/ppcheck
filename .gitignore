@@ -7,3 +7,7 @@ frontend/dist/
 backend/storage/
 backend/models/*.onnx
 .env
+backend/data/__pycache__/
+*.db
+*.db-wal
+*.db-shm

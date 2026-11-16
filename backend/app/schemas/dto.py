@@ -1,0 +1,62 @@
+"""요청 본문 스키마(docs/openapi.yaml 기준)."""
+from __future__ import annotations
+
+from typing import Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field
+
+SlotType = Literal["purpose", "items", "retention_period", "recipient", "provision_purpose", "refusal_right", "disadvantage", "legal_basis", "overseas_country", "overseas_method", "consent_scope"]
+FindingStatus = Literal["violation", "deficient", "needs_review", "conforming", "not_applicable"]
+
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class ProjectCreate(Strict):
+    name: str = Field(min_length=1, max_length=200)
+    service_name: str = Field(max_length=200)
+    document_type: Literal["collection_use", "third_party", "marketing", "sensitive", "child", "notice", "overseas", "consignment", "auto"]
+    actor_role: Literal["controller", "processor", "third_party", "unknown"] = "unknown"
+    age_group: Literal["adult", "includes_under_14", "unknown"] = "unknown"
+
+
+class AnalysisCreate(Strict):
+    rule_version: str
+    pattern_version: str
+    threshold_version: str
+    stitch_images: bool = True
+
+
+class CorrectionPatch(Strict):
+    text: str | None = None
+    is_bold: bool | None = None
+    is_larger: bool | None = None
+    has_underline: bool | None = None
+    color_highlight: bool | None = None
+    checked: bool | None = None
+    case_id: str | None = None
+    consent_block_id: UUID | None = None
+
+
+class CorrectionCreate(Strict):
+    region_id: UUID
+    patch: CorrectionPatch
+    rerun_rules: bool = True
+
+
+class SlotCreate(Strict):
+    slot_type: SlotType
+    region_ids: list[UUID] = Field(min_length=1)
+    value: str | None = None
+    source: Literal["automatic", "manual"] = "manual"
+    consent_block_id: UUID | None = None
+    rerun_rules: bool = True
+
+
+class HtmlCreate(Strict):
+    template_version: str
+    fields: dict[str, str]
+    consent_block_id: UUID | None = None
+    target_case_id: str | None = None

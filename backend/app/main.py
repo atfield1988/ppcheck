@@ -1,79 +1,49 @@
+"""REST API (docs/openapi.yaml). 127.0.0.1 전용 로컬 도구이며 외부 서비스를 호출하지 않는다."""
 from __future__ import annotations
 
 import hashlib
 import io
 import logging
-import threading
-from datetime import datetime, timezone
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 from uuid import UUID, uuid4
 
-from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
-from jinja2 import Environment, FileSystemLoader, select_autoescape
-from PIL import Image, UnidentifiedImageError
-from pydantic import BaseModel, Field
+from fastapi.staticfiles import StaticFiles
+from PIL import Image, ImageOps, UnidentifiedImageError
+from sqlalchemy import delete, func, select, update
+from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.config import GENERATED_DIR, PATTERN_VERSION, RULE_VERSION, THRESHOLD_VERSION, UPLOAD_DIR
-from app.schemas.domain import AnalysisCreate, CorrectionCreate, ProjectCreate, SlotCreate
-from app.services.pipeline import AnalysisPipeline
+from app import config
+from app.database import SessionLocal, get_db, init_db
+from app.models import domain as m
+from app.schemas.dto import AnalysisCreate, CorrectionCreate, FindingStatus, HtmlCreate, ProjectCreate, SlotCreate
+from app.services import html_remediator, pipeline, rule_engine
 
 logger = logging.getLogger(__name__)
-
-MAX_UPLOAD_BYTES = 20 * 1024 * 1024
-MAX_IMAGE_PIXELS = 60_000_000
 IMAGE_FORMATS = {"PNG": ("image/png", ".png"), "JPEG": ("image/jpeg", ".jpg")}
-STATUS_PRIORITY = ["violation", "deficient", "needs_review", "conforming", "not_applicable"]
-EMPHASIS_FLAGS = ("is_bold", "is_larger", "has_underline", "color_highlight")
-HTML_FIELDS = [
-    ("purpose", "수집·이용 목적", False),
-    ("items", "수집 항목", False),
-    ("retention_period", "보유 및 이용 기간", True),
-    ("recipient", "제공받는 자", True),
-    ("provision_purpose", "제공받는 자의 이용 목적", True),
-    ("legal_basis", "법적 근거", False),
-    ("refusal_right", "동의 거부권 및 불이익", False),
-]
-ANALYSIS_PUBLIC_KEYS = ("id", "project_id", "status", "rule_version", "pattern_version", "threshold_version", "error_code", "created_at")
-
-TEMPLATE_DIR = Path(__file__).resolve().parent.parent / "templates"
-jinja_env = Environment(loader=FileSystemLoader(str(TEMPLATE_DIR), encoding="utf-8"), autoescape=select_autoescape(["html", "xml"]))
-
-app = FastAPI(title="Privacy Consent Pattern Auditor", version="0.2.1")
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:3000", "http://127.0.0.1:3000"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-# 임시 인메모리 저장소. Phase 3에서 SQLite(backend/storage/app.db)로 교체한다.
-store_lock = threading.RLock()
-ocr_lock = threading.Lock()
-projects: dict[UUID, dict[str, Any]] = {}
-assets: dict[UUID, dict[str, Any]] = {}
-analyses: dict[UUID, dict[str, Any]] = {}
-regions: dict[str, dict[str, Any]] = {}
-blocks: dict[str, dict[str, Any]] = {}
-slots: dict[UUID, dict[str, Any]] = {}
-findings: dict[UUID, dict[str, Any]] = {}
-corrections: list[dict[str, Any]] = []
+STATUS_LABELS = {"violation": "위반", "deficient": "미흡", "needs_review": "확인필요", "conforming": "적합", "not_applicable": "해당없음"}
 
 
-class HtmlCreate(BaseModel):
-    template_version: str
-    fields: dict[str, str]
-    consent_block_id: UUID | None = None
-    target_case_id: str | None = None
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    init_db()
+    with SessionLocal() as session:  # 서버가 꺼지며 중단된 분석 정리
+        session.execute(update(m.Analysis).where(m.Analysis.status.in_(["queued", "running"])).values(status="failed", error_code="interrupted"))
+        session.commit()
+    yield
 
 
-def now() -> datetime:
-    return datetime.now(timezone.utc)
+init_db()
+app = FastAPI(title="Privacy Consent Audit API", version="0.3.0", lifespan=lifespan)
+app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
+app.mount("/uploads", StaticFiles(directory=str(config.UPLOAD_DIR)), name="uploads")
 
 
 def problem(status: int, title: str, detail: str | None = None, errors: list[dict[str, str]] | None = None) -> JSONResponse:
@@ -86,324 +56,348 @@ def problem(status: int, title: str, detail: str | None = None, errors: list[dic
 
 
 @app.exception_handler(StarletteHTTPException)
-async def http_error_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+async def http_error_handler(_: Request, exc: StarletteHTTPException) -> JSONResponse:
     return problem(exc.status_code, str(exc.detail))
 
 
 @app.exception_handler(RequestValidationError)
-async def validation_error_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
-    errors = [{"field": ".".join(str(part) for part in error["loc"]), "message": error["msg"]} for error in exc.errors()]
-    return problem(422, "validation_error", errors=errors)
+async def validation_error_handler(_: Request, exc: RequestValidationError) -> JSONResponse:
+    return problem(422, "validation_error", errors=[{"field": ".".join(str(part) for part in error["loc"]), "message": error["msg"]} for error in exc.errors()])
 
 
 @app.exception_handler(Exception)
-async def unhandled_error_handler(request: Request, exc: Exception) -> JSONResponse:
+async def unhandled_error_handler(_: Request, exc: Exception) -> JSONResponse:
     logger.exception("unhandled error")
     return problem(500, "internal_error")
 
 
-def to_dict(item: Any) -> dict[str, Any]:
-    if isinstance(item, dict):
-        return dict(item)
-    if hasattr(item, "model_dump"):
-        return item.model_dump(mode="json")
-    return dict(vars(item))
+# ---- 직렬화 -------------------------------------------------------------------------------------
+
+def project_out(row: m.Project) -> dict[str, Any]:
+    return {"id": row.id, "name": row.name, "service_name": row.service_name, "document_type": row.document_type, "actor_role": row.actor_role, "age_group": row.age_group, "created_at": row.created_at}
 
 
-def require_project(project_id: UUID) -> dict[str, Any]:
-    if project_id not in projects:
-        raise HTTPException(404, "project_not_found")
-    return projects[project_id]
+def asset_out(row: m.Asset) -> dict[str, Any]:
+    return {"id": row.id, "project_id": row.project_id, "filename": row.filename, "sha256": row.sha256, "mime_type": row.mime_type, "sort_order": row.sort_order, "width": row.width, "height": row.height, "url": f"/uploads/{row.stored_name}"}
 
 
-def require_analysis(analysis_id: UUID) -> dict[str, Any]:
-    if analysis_id not in analyses:
-        raise HTTPException(404, "analysis_not_found")
-    return analyses[analysis_id]
+def analysis_out(session: Session, row: m.Analysis) -> dict[str, Any]:
+    counts = dict(session.execute(select(m.Finding.status, func.count()).where(m.Finding.analysis_id == row.id).group_by(m.Finding.status)).all())
+    return {
+        "id": row.id, "project_id": row.project_id, "status": row.status, "rule_version": row.rule_version, "pattern_version": row.pattern_version,
+        "threshold_version": row.threshold_version, "stitch_images": row.stitch_images, "error_code": row.error_code, "created_at": row.created_at,
+        "finished_at": row.finished_at, "result_hash": row.result_hash, "ocr_model_version": row.ocr_model_version, "pages": row.pages,
+        "finding_counts": {status: counts.get(status, 0) for status in rule_engine.STATUS_PRIORITY},
+    }
 
 
-def public_analysis(record: dict[str, Any]) -> dict[str, Any]:
-    return {key: record.get(key) for key in ANALYSIS_PUBLIC_KEYS}
+def region_out(row: m.Region) -> dict[str, Any]:
+    return {"id": row.id, "asset_id": row.asset_id, "consent_block_id": row.consent_block_id, "page_index": row.page_index, "kind": row.kind, "bbox": row.bbox, "text": row.text, "original_text": row.original_text, "confidence": row.confidence, "visual_features": row.visual_features, "corrected": row.corrected}
 
 
-def paginate(items: list[dict[str, Any]], cursor: str | None, limit: int) -> dict[str, Any]:
+def block_out(row: m.ConsentBlock) -> dict[str, Any]:
+    data = row.data or {}
+    return {
+        "id": row.id, "analysis_id": row.analysis_id, "order_index": row.order_index, "is_master": row.is_master, "region_ids": data.get("region_ids", []),
+        "document_type": data.get("document_type", "auto"), "block_type": data.get("block_type"), "type_source": data.get("type_source"), "header_text": data.get("header_text", ""),
+        "checkbox_region_ids": data.get("checkbox_region_ids", []), "areas": data.get("areas", []), "case_ids": data.get("case_ids", []), "primary_case": data.get("primary_case"), "routing_notes": data.get("routing_notes", []),
+    }
+
+
+def slot_out(row: m.Slot) -> dict[str, Any]:
+    return {"id": row.id, "analysis_id": row.analysis_id, "slot_type": row.slot_type, "region_ids": row.region_ids, "value": row.value, "source": row.source, "consent_block_id": row.consent_block_id}
+
+
+def finding_out(row: m.Finding) -> dict[str, Any]:
+    return {**row.data, "id": row.id, "status_label": STATUS_LABELS[row.status]}
+
+
+def paginate(items: list[Any], cursor: str | None, limit: int) -> dict[str, Any]:
     try:
         offset = int(cursor) if cursor else 0
     except ValueError:
         raise HTTPException(400, "invalid_cursor") from None
     if offset < 0:
         raise HTTPException(400, "invalid_cursor")
-    page = items[offset:offset + limit]
     has_more = offset + limit < len(items)
-    return {"data": page, "pagination": {"next_cursor": str(offset + limit) if has_more else None, "has_more": has_more}}
+    return {"data": items[offset:offset + limit], "pagination": {"next_cursor": str(offset + limit) if has_more else None, "has_more": has_more}}
 
 
-def analysis_regions(analysis_id: UUID) -> list[dict[str, Any]]:
-    items = [item for item in regions.values() if item["analysis_id"] == str(analysis_id)]
-    return sorted(items, key=lambda item: (item.get("page_index", 0), item["bbox"][1], item["bbox"][0]))
+def require_project(session: Session, project_id: UUID) -> m.Project:
+    row = session.get(m.Project, str(project_id))
+    if row is None:
+        raise HTTPException(404, "project_not_found")
+    return row
 
 
-def analysis_findings(analysis_id: UUID) -> list[dict[str, Any]]:
-    return [item for item in findings.values() if item["analysis_id"] == str(analysis_id)]
+def require_analysis(session: Session, analysis_id: UUID) -> m.Analysis:
+    row = session.get(m.Analysis, str(analysis_id))
+    if row is None:
+        raise HTTPException(404, "analysis_not_found")
+    return row
 
 
-def store_findings(analysis_id: UUID, items: list[Any]) -> None:
-    for key in [key for key, item in findings.items() if item["analysis_id"] == str(analysis_id)]:
-        del findings[key]
-    for raw in items:
-        item = to_dict(raw)
-        for key in ("isms_p_controls", "evidence", "audit_questions", "evidence_required"):
-            item.setdefault(key, [])
-        finding_id = uuid4()
-        findings[finding_id] = {**item, "id": finding_id, "analysis_id": str(analysis_id)}
+def require_finished(analysis: m.Analysis) -> None:
+    if analysis.status in ("queued", "running"):
+        raise HTTPException(409, "analysis_not_finished")
+    if analysis.status == "failed":
+        raise HTTPException(409, "analysis_failed")
 
 
-def review_status(analysis_id: UUID) -> str:
-    has_regions = bool(analysis_regions(analysis_id))
-    needs_review = any(item["status"] == "needs_review" for item in analysis_findings(analysis_id))
-    return "needs_review" if needs_review or not has_regions else "completed"
-
-
-def run_analysis(analysis_id: UUID, asset_ids: list[UUID]) -> None:
-    record = analyses[analysis_id]
-    record["status"] = "running"
-    try:
-        pipeline = AnalysisPipeline()
-        all_findings: list[Any] = []
-        with ocr_lock:
-            results = [pipeline.run(Path(assets[asset_id]["path"]), str(asset_id)) for asset_id in asset_ids]
-        with store_lock:
-            for page_index, result in enumerate(results):
-                block_of_region: dict[str, str] = {}
-                for block in result["blocks"]:
-                    block_id = str(block["id"])
-                    region_ids = [str(region.id) for region in block["regions"]]
-                    for region_id in region_ids:
-                        block_of_region[region_id] = block_id
-                    blocks[block_id] = {
-                        "id": block_id,
-                        "analysis_id": str(analysis_id),
-                        "region_ids": region_ids,
-                        "document_type": block.get("document_type", "auto"),
-                        "header_text": block.get("header_text") or "",
-                        "checkbox_region_ids": [str(item) for item in block.get("checkbox_region_ids", [])],
-                        "case_ids": block.get("case_ids", []),
-                    }
-                for region in result["regions"]:
-                    item = to_dict(region)
-                    region_id = str(item["id"])
-                    item.update({"id": region_id, "analysis_id": str(analysis_id), "page_index": page_index, "consent_block_id": block_of_region.get(region_id)})
-                    regions[region_id] = item
-                all_findings.extend(result["findings"])
-            store_findings(analysis_id, all_findings)
-            record["status"] = review_status(analysis_id)
-    except Exception as exc:
-        logger.exception("analysis %s failed", analysis_id)
-        record["status"] = "failed"
-        record["error_code"] = type(exc).__name__
-
+# ---- 메타 ---------------------------------------------------------------------------------------
 
 @app.get("/healthz")
 def healthz() -> dict[str, str]:
     return {"status": "ok", "mode": "pattern-only"}
 
 
+@app.get("/api/v1/meta")
+def meta() -> dict[str, Any]:
+    catalog = config.catalog()
+    return {
+        "rule_version": config.RULE_VERSION, "pattern_version": config.PATTERN_VERSION, "threshold_version": config.THRESHOLD_VERSION, "template_version": config.TEMPLATE_VERSION,
+        "catalog_status": catalog["status"], "legal_baseline": catalog["legal_baseline"], "status_labels": STATUS_LABELS, "status_priority": rule_engine.STATUS_PRIORITY,
+        "slot_labels": config.patterns()["slot_labels"], "cases": [{"case_id": case["case_id"], "type": case["type"], "title": case["title"]} for case in catalog["cases"]],
+        "isms_p_mapping": catalog.get("isms_p_mapping", {}),
+    }
+
+
+# ---- 프로젝트·자산 ------------------------------------------------------------------------------
+
 @app.post("/api/v1/projects", status_code=201)
-def create_project(payload: ProjectCreate) -> dict[str, Any]:
-    project_id = uuid4()
-    record = {"id": project_id, **payload.model_dump(), "created_at": now()}
-    projects[project_id] = record
-    return record
+def create_project(payload: ProjectCreate, session: Session = Depends(get_db)) -> dict[str, Any]:
+    row = m.Project(id=str(uuid4()), **payload.model_dump())
+    session.add(row)
+    session.commit()
+    return project_out(row)
 
 
 @app.get("/api/v1/projects")
-def list_projects(cursor: str | None = None, limit: int = Query(20, ge=1, le=100)) -> dict[str, Any]:
-    return paginate(sorted(projects.values(), key=lambda item: item["created_at"]), cursor, limit)
+def list_projects(cursor: str | None = None, limit: int = Query(20, ge=1, le=500), session: Session = Depends(get_db)) -> dict[str, Any]:
+    rows = session.scalars(select(m.Project).order_by(m.Project.created_at.desc(), m.Project.id)).all()
+    return paginate([project_out(row) for row in rows], cursor, limit)
+
+
+@app.delete("/api/v1/projects/{project_id}", status_code=204)
+def delete_project(project_id: UUID, session: Session = Depends(get_db)) -> Response:
+    """프로젝트와 업로드 이미지·생성 HTML 을 모두 지운다(캡처에 실제 개인정보가 찍혀 있을 수 있다)."""
+    project = require_project(session, project_id)
+    analysis_ids = session.scalars(select(m.Analysis.id).where(m.Analysis.project_id == project.id)).all()
+    files = [config.UPLOAD_DIR / name for name in session.scalars(select(m.Asset.stored_name).where(m.Asset.project_id == project.id)).all()]
+    if analysis_ids:
+        files += [config.GENERATED_DIR / name for name in session.scalars(select(m.HtmlArtifact.stored_name).where(m.HtmlArtifact.analysis_id.in_(analysis_ids))).all()]
+    session.execute(delete(m.Project).where(m.Project.id == project.id))
+    session.commit()
+    for path in files:
+        path.unlink(missing_ok=True)
+    return Response(status_code=204)
 
 
 @app.post("/api/v1/projects/{project_id}/assets", status_code=201)
-async def upload_asset(project_id: UUID, file: UploadFile = File(...), sort_order: int = Form(..., ge=0)) -> dict[str, Any]:
-    require_project(project_id)
-    data = await file.read(MAX_UPLOAD_BYTES + 1)
-    if len(data) > MAX_UPLOAD_BYTES:
+async def upload_asset(project_id: UUID, file: UploadFile = File(...), sort_order: int = Form(..., ge=0), session: Session = Depends(get_db)) -> dict[str, Any]:
+    project = require_project(session, project_id)
+    data = await file.read(config.MAX_UPLOAD_BYTES + 1)
+    if len(data) > config.MAX_UPLOAD_BYTES:
         raise HTTPException(413, "file_too_large")
     try:
+        Image.MAX_IMAGE_PIXELS = config.MAX_IMAGE_PIXELS
         with Image.open(io.BytesIO(data)) as image:
-            image_format, (width, height) = image.format, image.size
+            image_format = image.format
+            width, height = ImageOps.exif_transpose(image).size
+        with Image.open(io.BytesIO(data)) as image:
             image.verify()
+    except Image.DecompressionBombError:
+        raise HTTPException(413, "image_too_large") from None
     except (UnidentifiedImageError, OSError, SyntaxError, ValueError):
         raise HTTPException(415, "unsupported_image_type") from None
     if image_format not in IMAGE_FORMATS:
         raise HTTPException(415, "unsupported_image_type")
-    if width * height > MAX_IMAGE_PIXELS:
-        raise HTTPException(413, "image_too_large")
     mime_type, suffix = IMAGE_FORMATS[image_format]
-    asset_id = uuid4()
-    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-    target = UPLOAD_DIR / f"{asset_id}{suffix}"
-    target.write_bytes(data)
-    record = {
-        "id": asset_id,
-        "project_id": project_id,
-        "filename": Path(file.filename or "upload").name,
-        "path": str(target),
-        "sha256": hashlib.sha256(data).hexdigest(),
-        "mime_type": mime_type,
-        "sort_order": sort_order,
-        "width": width,
-        "height": height,
-    }
-    assets[asset_id] = record
-    return {key: value for key, value in record.items() if key != "path"}
+    asset_id = str(uuid4())
+    stored_name = f"{asset_id}{suffix}"  # 저장 이름은 서버가 정한다(원본 파일명으로 경로를 만들지 않는다)
+    (config.UPLOAD_DIR / stored_name).write_bytes(data)
+    row = m.Asset(id=asset_id, project_id=project.id, filename=Path(file.filename or "upload").name[:255], stored_name=stored_name, sha256=hashlib.sha256(data).hexdigest(), mime_type=mime_type, sort_order=sort_order, width=width, height=height)
+    session.add(row)
+    session.commit()
+    return asset_out(row)
 
+
+@app.get("/api/v1/projects/{project_id}/assets")
+def list_assets(project_id: UUID, session: Session = Depends(get_db)) -> list[dict[str, Any]]:
+    project = require_project(session, project_id)
+    rows = session.scalars(select(m.Asset).where(m.Asset.project_id == project.id).order_by(m.Asset.sort_order, m.Asset.created_at, m.Asset.id)).all()
+    return [asset_out(row) for row in rows]
+
+
+# ---- 분석 ---------------------------------------------------------------------------------------
 
 @app.post("/api/v1/projects/{project_id}/analyses", status_code=202)
-def start_analysis(project_id: UUID, payload: AnalysisCreate, background_tasks: BackgroundTasks) -> dict[str, Any]:
-    require_project(project_id)
-    project_assets = sorted((item for item in assets.values() if item["project_id"] == project_id), key=lambda item: (item["sort_order"], item["sha256"]))
-    if not project_assets:
+def start_analysis(project_id: UUID, payload: AnalysisCreate, background_tasks: BackgroundTasks, session: Session = Depends(get_db)) -> dict[str, Any]:
+    project = require_project(session, project_id)
+    if not session.scalar(select(func.count()).select_from(m.Asset).where(m.Asset.project_id == project.id)):
         raise HTTPException(400, "asset_required")
-    supported = {"rule_version": RULE_VERSION, "pattern_version": PATTERN_VERSION, "threshold_version": THRESHOLD_VERSION}
-    requested = payload.model_dump()
-    mismatched = [key for key, value in supported.items() if requested.get(key) != value]
+    supported = {"rule_version": config.RULE_VERSION, "pattern_version": config.PATTERN_VERSION, "threshold_version": config.THRESHOLD_VERSION}
+    mismatched = [f"{key}={value}" for key, value in supported.items() if getattr(payload, key) != value]
     if mismatched:
-        raise HTTPException(400, "unsupported_version: " + ", ".join(f"{key}={supported[key]} only" for key in mismatched))
-    analysis_id = uuid4()
-    record = {"id": analysis_id, "project_id": project_id, "status": "queued", "error_code": None, "created_at": now(), **requested}
-    analyses[analysis_id] = record
-    background_tasks.add_task(run_analysis, analysis_id, [item["id"] for item in project_assets])
-    return public_analysis(record)
+        raise HTTPException(400, "unsupported_version: this server runs " + ", ".join(mismatched))
+    row = m.Analysis(id=str(uuid4()), project_id=project.id, status="queued", pages=[], **payload.model_dump())
+    session.add(row)
+    session.commit()
+    background_tasks.add_task(pipeline.run_full_analysis, row.id)
+    return analysis_out(session, row)
+
+
+@app.get("/api/v1/projects/{project_id}/analyses")
+def list_analyses(project_id: UUID, session: Session = Depends(get_db)) -> list[dict[str, Any]]:
+    project = require_project(session, project_id)
+    rows = session.scalars(select(m.Analysis).where(m.Analysis.project_id == project.id).order_by(m.Analysis.created_at.desc(), m.Analysis.id)).all()
+    return [analysis_out(session, row) for row in rows]
 
 
 @app.get("/api/v1/analyses/{analysis_id}")
-def get_analysis(analysis_id: UUID) -> dict[str, Any]:
-    return public_analysis(require_analysis(analysis_id))
+def get_analysis(analysis_id: UUID, session: Session = Depends(get_db)) -> dict[str, Any]:
+    return analysis_out(session, require_analysis(session, analysis_id))
 
 
 @app.get("/api/v1/analyses/{analysis_id}/regions")
-def list_regions(analysis_id: UUID, cursor: str | None = None, limit: int = Query(20, ge=1, le=100)) -> dict[str, Any]:
-    require_analysis(analysis_id)
-    return paginate(analysis_regions(analysis_id), cursor, limit)
+def list_regions(analysis_id: UUID, cursor: str | None = None, limit: int = Query(20, ge=1, le=500), session: Session = Depends(get_db)) -> dict[str, Any]:
+    analysis = require_analysis(session, analysis_id)
+    rows = session.scalars(select(m.Region).where(m.Region.analysis_id == analysis.id).order_by(m.Region.order_index)).all()
+    return paginate([region_out(row) for row in rows], cursor, limit)
 
 
 @app.get("/api/v1/analyses/{analysis_id}/consent-blocks")
-def list_consent_blocks(analysis_id: UUID) -> list[dict[str, Any]]:
-    require_analysis(analysis_id)
-    return [item for item in blocks.values() if item["analysis_id"] == str(analysis_id)]
+def list_consent_blocks(analysis_id: UUID, session: Session = Depends(get_db)) -> list[dict[str, Any]]:
+    analysis = require_analysis(session, analysis_id)
+    rows = session.scalars(select(m.ConsentBlock).where(m.ConsentBlock.analysis_id == analysis.id).order_by(m.ConsentBlock.order_index)).all()
+    return [block_out(row) for row in rows]
+
+
+@app.get("/api/v1/analyses/{analysis_id}/slots")
+def list_slots(analysis_id: UUID, session: Session = Depends(get_db)) -> list[dict[str, Any]]:
+    analysis = require_analysis(session, analysis_id)
+    rows = session.scalars(select(m.Slot).where(m.Slot.analysis_id == analysis.id).order_by(m.Slot.source.desc(), m.Slot.order_index)).all()
+    manual = {(row.consent_block_id, row.slot_type) for row in rows if row.source == "manual"}
+    return [slot_out(row) for row in rows if row.source == "manual" or (row.consent_block_id, row.slot_type) not in manual]
 
 
 @app.post("/api/v1/analyses/{analysis_id}/slots", status_code=201)
-def create_slot(analysis_id: UUID, payload: SlotCreate) -> dict[str, Any]:
-    require_analysis(analysis_id)
-    data = payload.model_dump(mode="json")
-    for region_id in data["region_ids"]:
-        if regions.get(str(region_id), {}).get("analysis_id") != str(analysis_id):
-            raise HTTPException(400, "region_not_in_analysis")
-    block_id = data.get("consent_block_id")
-    if block_id is not None and blocks.get(str(block_id), {}).get("analysis_id") != str(analysis_id):
+def create_slot(analysis_id: UUID, payload: SlotCreate, session: Session = Depends(get_db)) -> dict[str, Any]:
+    """수동 슬롯 지정(같은 블록·같은 종류는 덮어쓴다). 수동 슬롯은 자동 탐지보다 우선한다."""
+    analysis = require_analysis(session, analysis_id)
+    require_finished(analysis)
+    region_ids = [str(item) for item in payload.region_ids]
+    regions = session.scalars(select(m.Region).where(m.Region.analysis_id == analysis.id, m.Region.id.in_(region_ids))).all()
+    if len(regions) != len(set(region_ids)):
+        raise HTTPException(400, "region_not_in_analysis")
+    block_id = str(payload.consent_block_id) if payload.consent_block_id else regions[0].consent_block_id
+    if block_id is None or session.scalar(select(m.ConsentBlock.id).where(m.ConsentBlock.id == block_id, m.ConsentBlock.analysis_id == analysis.id)) is None:
         raise HTTPException(400, "consent_block_not_in_analysis")
-    with store_lock:
-        existing = next((item for item in slots.values() if item["analysis_id"] == str(analysis_id) and item["slot_type"] == data["slot_type"] and item.get("consent_block_id") == block_id), None)
-        slot_id = existing["id"] if existing else uuid4()
-        record = {**data, "id": slot_id, "analysis_id": str(analysis_id)}
-        slots[slot_id] = record
-    return record
-
-
-@app.get("/api/v1/analyses/{analysis_id}/findings")
-def list_findings(analysis_id: UUID, cursor: str | None = None, limit: int = Query(20, ge=1, le=100), status: str | None = None) -> dict[str, Any]:
-    require_analysis(analysis_id)
-    if status is not None and status not in STATUS_PRIORITY:
-        raise HTTPException(400, "invalid_status")
-    items = [item for item in analysis_findings(analysis_id) if status is None or item["status"] == status]
-    items.sort(key=lambda item: (STATUS_PRIORITY.index(item["status"]) if item["status"] in STATUS_PRIORITY else len(STATUS_PRIORITY), item["rule_id"]))
-    return paginate(items, cursor, limit)
+    ordered = sorted(regions, key=lambda region: region.order_index)
+    value = payload.value if payload.value is not None else " ".join(region.text for region in ordered)
+    row = session.scalar(select(m.Slot).where(m.Slot.analysis_id == analysis.id, m.Slot.source == "manual", m.Slot.consent_block_id == block_id, m.Slot.slot_type == payload.slot_type))
+    if row is None:
+        row = m.Slot(id=str(uuid4()), analysis_id=analysis.id, consent_block_id=block_id, slot_type=payload.slot_type, source="manual", order_index=session.scalar(select(func.count()).select_from(m.Slot).where(m.Slot.analysis_id == analysis.id)) or 0)
+        session.add(row)
+    row.value, row.region_ids = value, [region.id for region in ordered]
+    session.flush()
+    if payload.rerun_rules:
+        pipeline.rerun_rules_only(session, analysis)
+    session.commit()
+    return slot_out(row)
 
 
 @app.get("/api/v1/analyses/{analysis_id}/isms-p-summary")
-def isms_summary(analysis_id: UUID) -> dict[str, Any]:
-    require_analysis(analysis_id)
-    items: dict[str, dict[str, Any]] = {}
-    for finding in analysis_findings(analysis_id):
-        for control in finding.get("isms_p_controls", []):
-            entry = items.setdefault(control, {"control_id": control, "status": "not_applicable", "finding_count": 0, "rule_ids": []})
-            entry["finding_count"] += 1
-            if finding["rule_id"] not in entry["rule_ids"]:
-                entry["rule_ids"].append(finding["rule_id"])
-            if finding["status"] in STATUS_PRIORITY and STATUS_PRIORITY.index(finding["status"]) < STATUS_PRIORITY.index(entry["status"]):
-                entry["status"] = finding["status"]
-    for entry in items.values():
-        entry["rule_ids"].sort()
-    return {"analysis_id": analysis_id, "items": [items[key] for key in sorted(items)]}
+def isms_summary(analysis_id: UUID, session: Session = Depends(get_db)) -> dict[str, Any]:
+    analysis = require_analysis(session, analysis_id)
+    rows = session.scalars(select(m.Finding).where(m.Finding.analysis_id == analysis.id).order_by(m.Finding.order_index)).all()
+    return {"analysis_id": analysis.id, "items": rule_engine.rollup([row.data for row in rows])}
+
+
+@app.get("/api/v1/analyses/{analysis_id}/findings")
+def list_findings(analysis_id: UUID, cursor: str | None = None, limit: int = Query(20, ge=1, le=500), status: FindingStatus | None = None, consent_block_id: UUID | None = None, rule_id: str | None = None, control_id: str | None = None, session: Session = Depends(get_db)) -> dict[str, Any]:
+    analysis = require_analysis(session, analysis_id)
+    rows = session.scalars(select(m.Finding).where(m.Finding.analysis_id == analysis.id).order_by(m.Finding.order_index)).all()
+    items = [finding_out(row) for row in rows if (status is None or row.status == status) and (consent_block_id is None or row.consent_block_id == str(consent_block_id)) and (rule_id is None or row.rule_id == rule_id) and (control_id is None or control_id in row.data.get("isms_p_controls", []))]
+    items.sort(key=lambda item: rule_engine.STATUS_PRIORITY.index(item["status"]))  # 안정 정렬: 같은 상태 안에서는 카탈로그 순서
+    return paginate(items, cursor, limit)
 
 
 @app.post("/api/v1/analyses/{analysis_id}/corrections", status_code=202)
-def save_correction(analysis_id: UUID, payload: CorrectionCreate) -> dict[str, Any]:
-    analysis = require_analysis(analysis_id)
-    record = regions.get(str(payload.region_id))
-    if record is None or record["analysis_id"] != str(analysis_id):
+def save_correction(analysis_id: UUID, payload: CorrectionCreate, session: Session = Depends(get_db)) -> dict[str, Any]:
+    analysis = require_analysis(session, analysis_id)
+    require_finished(analysis)
+    region = session.scalar(select(m.Region).where(m.Region.id == str(payload.region_id), m.Region.analysis_id == analysis.id))
+    if region is None:
         raise HTTPException(404, "region_not_found")
-    # exclude_unset: "checked": null(판정불가로 되돌림)을 명시적 값으로 보존한다.
-    patch = payload.patch.model_dump(mode="json", exclude_unset=True)
-    block_id = patch.get("consent_block_id")
-    if block_id is not None and blocks.get(str(block_id), {}).get("analysis_id") != str(analysis_id):
+    patch = payload.patch.model_dump(mode="json", exclude_unset=True)  # 명시한 키만: "checked": null 은 판정불가 지정이다
+    if patch.get("consent_block_id") is not None and session.scalar(select(m.ConsentBlock.id).where(m.ConsentBlock.id == patch["consent_block_id"], m.ConsentBlock.analysis_id == analysis.id)) is None:
         raise HTTPException(400, "consent_block_not_in_analysis")
-    with store_lock:
-        corrections.append({"id": uuid4(), "analysis_id": str(analysis_id), "region_id": str(payload.region_id), "patch": patch, "created_at": now()})
-        if "text" in patch:
-            record["text"] = patch["text"]
-        features = record.setdefault("visual_features", {})
-        features.update({key: patch[key] for key in (*EMPHASIS_FLAGS, "checked") if key in patch})
-        if any(key in patch for key in EMPHASIS_FLAGS):
-            features["is_emphasized"] = any(features.get(key) for key in EMPHASIS_FLAGS)
-        if "case_id" in patch:
-            record["case_id"] = patch["case_id"]
-        if "consent_block_id" in patch:
-            for block in blocks.values():
-                if str(payload.region_id) in block["region_ids"]:
-                    block["region_ids"].remove(str(payload.region_id))
-            if block_id is not None:
-                blocks[str(block_id)]["region_ids"].append(str(payload.region_id))
-            record["consent_block_id"] = block_id
-        rerun = getattr(AnalysisPipeline, "rerun_rules", None)
-        if payload.rerun_rules and rerun is not None:
-            analysis_blocks = [item for item in blocks.values() if item["analysis_id"] == str(analysis_id)]
-            analysis_slots = [item for item in slots.values() if item["analysis_id"] == str(analysis_id)]
-            store_findings(analysis_id, rerun(AnalysisPipeline(), analysis_regions(analysis_id), analysis_blocks, analysis_slots))
-            analysis["status"] = review_status(analysis_id)
-    return public_analysis(analysis)
+    if patch.get("case_id") is not None and patch["case_id"] not in {case["case_id"] for case in config.catalog()["cases"]}:
+        raise HTTPException(400, "unknown_case_id")
+    pipeline.apply_correction(session, analysis, region, patch)
+    session.flush()
+    if payload.rerun_rules:
+        pipeline.rerun_rules_only(session, analysis)
+    session.commit()
+    return analysis_out(session, analysis)
+
+
+# ---- 양호 HTML ----------------------------------------------------------------------------------
+
+def _html_target(session: Session, analysis: m.Analysis, consent_block_id: UUID | None, target_case_id: str | None) -> tuple[str, dict[str, str], str | None]:
+    blocks = session.scalars(select(m.ConsentBlock).where(m.ConsentBlock.analysis_id == analysis.id, m.ConsentBlock.is_master.is_(False)).order_by(m.ConsentBlock.order_index)).all()
+    block = next((item for item in blocks if item.id == str(consent_block_id)), None) if consent_block_id else next((item for item in blocks if (item.data or {}).get("primary_case")), None)
+    if consent_block_id and block is None:
+        raise HTTPException(404, "consent_block_not_found")
+    case_id = target_case_id or ((block.data or {}).get("primary_case") if block else None)
+    if not case_id:
+        raise HTTPException(409, "target_case_required")
+    detected: dict[str, str] = {}
+    if block is not None:
+        rows = session.scalars(select(m.Slot).where(m.Slot.analysis_id == analysis.id, m.Slot.consent_block_id == block.id).order_by(m.Slot.source, m.Slot.order_index)).all()
+        for row in rows:  # automatic 먼저, manual 이 덮어쓴다
+            if row.value:
+                detected[row.slot_type] = row.value
+    return case_id, detected, block.id if block else None
+
+
+@app.get("/api/v1/analyses/{analysis_id}/html-fields")
+def html_fields(analysis_id: UUID, consent_block_id: UUID | None = None, target_case_id: str | None = None, session: Session = Depends(get_db)) -> dict[str, Any]:
+    """보완 입력 폼용: 대상 Case 의 필드 목록과 화면에서 탐지한 값."""
+    analysis = require_analysis(session, analysis_id)
+    require_finished(analysis)
+    case_id, detected, block_id = _html_target(session, analysis, consent_block_id, target_case_id)
+    try:
+        fields = html_remediator.field_plan(case_id)
+    except html_remediator.UnknownCaseError:
+        raise HTTPException(400, "unknown_case_id") from None
+    return {"case_id": case_id, "consent_block_id": block_id, "template_version": config.TEMPLATE_VERSION, "fields": [{**field, "detected_value": detected.get(field["key"], "")} for field in fields]}
 
 
 @app.post("/api/v1/analyses/{analysis_id}/html", status_code=201)
-def generate_html(analysis_id: UUID, payload: HtmlCreate) -> dict[str, Any]:
-    analysis = require_analysis(analysis_id)
-    if analysis["status"] in {"queued", "running"}:
-        raise HTTPException(409, "analysis_not_finished")
-    rows = [{"key": key, "label": label, "emphasis": emphasis, "value": payload.fields.get(key, "").strip()} for key, label, emphasis in HTML_FIELDS]
-    html = jinja_env.get_template("base.html").render(
-        rows=rows,
-        template_version=payload.template_version,
-        rule_version=analysis["rule_version"],
-        pattern_version=analysis["pattern_version"],
-        threshold_version=analysis["threshold_version"],
-    )
-    artifact_id = uuid4()
-    GENERATED_DIR.mkdir(parents=True, exist_ok=True)
-    (GENERATED_DIR / f"{artifact_id}.html").write_text(html, encoding="utf-8")
-    return {
-        "id": artifact_id,
-        "analysis_id": analysis_id,
-        "template_version": payload.template_version,
-        "download_url": f"/api/v1/html/{artifact_id}/download",
-        "placeholders": [row["key"] for row in rows if not row["value"]],
-    }
+def generate_html(analysis_id: UUID, payload: HtmlCreate, session: Session = Depends(get_db)) -> dict[str, Any]:
+    analysis = require_analysis(session, analysis_id)
+    require_finished(analysis)
+    case_id, detected, _ = _html_target(session, analysis, payload.consent_block_id, payload.target_case_id)
+    try:
+        result = html_remediator.render(case_id, payload.fields, detected, payload.template_version)
+    except html_remediator.UnknownCaseError:
+        raise HTTPException(400, "unknown_case_id") from None
+    artifact_id = str(uuid4())
+    (config.GENERATED_DIR / f"{artifact_id}.html").write_text(result["html"], encoding="utf-8", newline="\n")
+    row = m.HtmlArtifact(id=artifact_id, analysis_id=analysis.id, template_version=payload.template_version, case_id=case_id, placeholders=result["placeholders"], stored_name=f"{artifact_id}.html")
+    session.add(row)
+    session.commit()
+    return {"id": row.id, "analysis_id": analysis.id, "template_version": row.template_version, "case_id": case_id, "template": result["template"], "download_url": f"/api/v1/html/{row.id}/download", "placeholders": row.placeholders}
 
 
 @app.get("/api/v1/html/{artifact_id}/download")
-def download_html(artifact_id: UUID) -> FileResponse:
-    path = GENERATED_DIR / f"{artifact_id}.html"
-    if not path.exists():
+def download_html(artifact_id: UUID, session: Session = Depends(get_db)) -> FileResponse:
+    row = session.get(m.HtmlArtifact, str(artifact_id))
+    path = config.GENERATED_DIR / row.stored_name if row else None
+    if row is None or not path.is_file():
         raise HTTPException(404, "html_not_found")
-    filename = f"개인정보_동의문_{artifact_id}.html"
-    headers = {"Content-Disposition": f"attachment; filename=\"consent_{artifact_id}.html\"; filename*=UTF-8''{quote(filename)}"}
+    filename = f"개인정보_동의문_{row.case_id}_{row.id[:8]}.html"
+    headers = {"Content-Disposition": f"attachment; filename=\"consent_{row.case_id}_{row.id[:8]}.html\"; filename*=UTF-8''{quote(filename)}"}
     return FileResponse(path, media_type="text/html; charset=utf-8", headers=headers)

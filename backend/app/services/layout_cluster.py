@@ -181,7 +181,12 @@ def build_blocks(regions: list[Region], separators: Sequence[float], total_heigh
             merged.append(segment)
 
     # 제목·버튼처럼 헤더도 컨트롤도 없는 짧은 조각은 동의 블록으로 보지 않는다(다른 블록이 있을 때만).
-    substantial = [s for s in merged if s["header"] is not None or s["has_control"] or s["text_count"] > cfg["preamble_max_lines"]]
+    from app.services.slot_detector import label_of, _split_inline  # 순환 import 방지
+
+    def has_slot_text(segment: dict[str, Any]) -> bool:
+        return any(region["kind"] == "text" and (label_of(region["text"]) or _split_inline(region["text"])) for region in segment["regions"])
+
+    substantial = [s for s in merged if s["header"] is not None or s["has_control"] or s["text_count"] > cfg["preamble_max_lines"] or has_slot_text(s)]
     keep = substantial if substantial else merged
     blocks: list[dict[str, Any]] = []
     for region in regions:

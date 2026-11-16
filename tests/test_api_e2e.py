@@ -1,0 +1,294 @@
+from __future__ import annotations
+
+import hashlib
+import io
+
+import pytest
+import yaml
+from fastapi.testclient import TestClient
+from PIL import Image
+
+from app import config, main
+from app.services import ocr_provider, pipeline
+from app.services.ocr_provider import FakeOcrProvider, OcrLine
+from screens import Screen, standard_screen
+
+VERSIONS = {"rule_version": config.RULE_VERSION, "pattern_version": config.PATTERN_VERSION, "threshold_version": config.THRESHOLD_VERSION}
+PROJECT = {"name": "커머스 회원가입", "service_name": "shop", "document_type": "auto"}
+MISSING = "00000000-0000-0000-0000-000000000000"
+
+
+class ScreenOcr(FakeOcrProvider):
+    """업로드된 이미지 픽셀이 등록된 합성 화면과 같으면 그 화면의 행을 돌려준다."""
+
+    def __init__(self) -> None:
+        self.known: dict[str, list[OcrLine]] = {}
+        super().__init__(lambda image: self.known[hashlib.sha256(image.tobytes()).hexdigest()])
+
+    def register(self, screen: Screen, confidence: float = 0.99) -> bytes:
+        self.known[hashlib.sha256(screen.array().tobytes()).hexdigest()] = [OcrLine(text, bbox, confidence) for text, bbox in screen.lines]
+        return screen.png()
+
+
+@pytest.fixture()
+def ocr():
+    provider = ScreenOcr()
+    ocr_provider.set_provider(provider)
+    yield provider
+    ocr_provider.set_provider(None)
+
+
+@pytest.fixture()
+def client(ocr):
+    with TestClient(main.app, raise_server_exceptions=False) as test_client:
+        yield test_client
+
+
+def upload(client, project_id, data: bytes, order: int = 0, name: str = "capture.png", mime: str = "image/png"):
+    return client.post(f"/api/v1/projects/{project_id}/assets", files={"file": (name, data, mime)}, data={"sort_order": str(order)})
+
+
+def analyse(client, ocr, screens, project=PROJECT, **options):
+    project_id = client.post("/api/v1/projects", json=project).json()["id"]
+    for order, screen in enumerate(screens):
+        assert upload(client, project_id, ocr.register(screen), order).status_code == 201
+    response = client.post(f"/api/v1/projects/{project_id}/analyses", json={**VERSIONS, **options})
+    assert response.status_code == 202, response.text
+    assert response.json()["status"] == "queued"
+    analysis_id = response.json()["id"]
+    analysis = client.get(f"/api/v1/analyses/{analysis_id}").json()  # TestClient 는 응답 뒤 백그라운드 작업을 끝낸다
+    assert analysis["status"] in ("needs_review", "completed"), analysis
+    return project_id, analysis_id
+
+
+def all_pages(client, url, **params):
+    items, cursor = [], None
+    while True:
+        page = client.get(url, params={**params, "limit": 100, **({"cursor": cursor} if cursor else {})}).json()
+        items.extend(page["data"])
+        if not page["pagination"]["has_more"]:
+            return items
+        cursor = page["pagination"]["next_cursor"]
+
+
+def status_of(findings, rule_id):
+    return [f["status"] for f in findings if f["rule_id"] == rule_id]
+
+
+def test_full_flow(client, ocr):
+    project_id, analysis_id = analyse(client, ocr, [standard_screen()])
+    base = f"/api/v1/analyses/{analysis_id}"
+    analysis = client.get(base).json()
+    assert analysis["status"] == "needs_review" and len(analysis["result_hash"]) == 64 and analysis["ocr_model_version"] == "fake-ocr-1"
+    assert sum(analysis["finding_counts"].values()) >= 72
+
+    assets = client.get(f"/api/v1/projects/{project_id}/assets").json()
+    assert len(assets) == 1 and client.get(assets[0]["url"]).status_code == 200
+
+    blocks = client.get(f"{base}/consent-blocks").json()
+    assert [(b["block_type"], b["primary_case"]) for b in blocks] == [("B", "A-1"), ("C", "C-3")]
+    assert all(len(b["checkbox_region_ids"]) == 1 for b in blocks)
+
+    regions = all_pages(client, f"{base}/regions")
+    region_by_id = {r["id"]: r for r in regions}
+    assert set(blocks[1]["region_ids"]) <= set(region_by_id)
+    assert region_by_id[blocks[0]["checkbox_region_ids"][0]]["visual_features"]["checked"] is True
+    retention = next(r for r in regions if "회원 탈퇴 시까지" in r["text"])
+    assert retention["visual_features"]["is_emphasized"] and retention["consent_block_id"] == blocks[0]["id"]
+    page = client.get(f"{base}/regions", params={"limit": 3}).json()
+    assert len(page["data"]) == 3 and page["pagination"] == {"next_cursor": "3", "has_more": True}
+
+    slots = client.get(f"{base}/slots").json()
+    recipient = next(s for s in slots if s["slot_type"] == "recipient")
+    assert recipient["value"] == "제휴사 등" and recipient["consent_block_id"] == blocks[1]["id"] and recipient["source"] == "automatic"
+
+    findings = all_pages(client, f"{base}/findings")
+    assert {f["rule_id"] for f in findings} == {r["rule_id"] for r in config.catalog_rules()}
+    assert status_of(findings, "C3-02") == ["deficient"]
+    assert "violation" in status_of(findings, "CMN-05-02")
+    vague = next(f for f in findings if f["rule_id"] == "C3-02")
+    evidence = vague["evidence"][0]
+    assert evidence["asset_id"] == assets[0]["id"] and evidence["quote"] == "제공받는 자: 제휴사 등" and region_by_id[evidence["region_id"]]["bbox"] == evidence["bbox"]
+    assert vague["consent_block_id"] == blocks[1]["id"] and vague["isms_p_controls"] == ["3.3.1-2"] and vague["status_label"] == "미흡"
+    statuses = [f["status"] for f in findings]
+    assert statuses == sorted(statuses, key=["violation", "deficient", "needs_review", "conforming", "not_applicable"].index)
+    assert all(f["status"] == "deficient" for f in all_pages(client, f"{base}/findings", status="deficient"))
+    assert {f["consent_block_id"] for f in all_pages(client, f"{base}/findings", consent_block_id=blocks[1]["id"])} == {blocks[1]["id"]}
+
+    summary = {item["control_id"]: item for item in client.get(f"{base}/isms-p-summary").json()["items"]}
+    assert summary["3.3.1-2"]["status"] == "deficient" and summary["3.3.1-2"]["title"] == "개인정보 제3자 제공"
+    assert summary["3.1.1-2"]["status"] == "violation" and summary["3.1.3-1"]["status"] == "not_applicable"
+    assert {f["rule_id"] for f in all_pages(client, f"{base}/findings", control_id="3.3.1-2")} == set(summary["3.3.1-2"]["rule_ids"])
+
+
+def test_corrections_and_slots_rerun_rules_without_ocr(client, ocr):
+    _, analysis_id = analyse(client, ocr, [standard_screen()])
+    base = f"/api/v1/analyses/{analysis_id}"
+    first_hash = client.get(base).json()["result_hash"]
+    calls = ocr.calls
+    regions = all_pages(client, f"{base}/regions")
+    blocks = client.get(f"{base}/consent-blocks").json()
+
+    recipient_line = next(r for r in regions if r["text"] == "제공받는 자: 제휴사 등")
+    response = client.post(f"{base}/corrections", json={"region_id": recipient_line["id"], "patch": {"text": "제공받는 자: 주식회사 가나다페이"}})
+    assert response.status_code == 202
+    findings = all_pages(client, f"{base}/findings")
+    assert status_of(findings, "C3-02") == ["conforming"]
+
+    checkbox_id = blocks[0]["checkbox_region_ids"][0]
+    client.post(f"{base}/corrections", json={"region_id": checkbox_id, "patch": {"checked": None}})
+    assert "needs_review" in status_of(all_pages(client, f"{base}/findings"), "CMN-05-02") and "violation" not in status_of(all_pages(client, f"{base}/findings"), "CMN-05-02")
+    client.post(f"{base}/corrections", json={"region_id": checkbox_id, "patch": {"checked": False}})
+    assert set(status_of(all_pages(client, f"{base}/findings"), "CMN-05-02")) == {"conforming"}
+
+    plain = next(r for r in regions if r["text"].startswith("보유 및 이용 기간: 제공 목적"))
+    before = [f for f in all_pages(client, f"{base}/findings") if f["rule_id"] == "CMN-04-01" and f["consent_block_id"] == blocks[1]["id"]]
+    assert before[0]["status"] == "deficient"
+    for region in (plain, recipient_line, next(r for r in regions if r["text"].startswith("제공 목적"))):
+        client.post(f"{base}/corrections", json={"region_id": region["id"], "patch": {"is_bold": True}, "rerun_rules": False})
+    assert [f for f in all_pages(client, f"{base}/findings") if f["rule_id"] == "CMN-04-01" and f["consent_block_id"] == blocks[1]["id"]][0]["status"] == "deficient"
+    client.post(f"{base}/corrections", json={"region_id": plain["id"], "patch": {}})
+    after = [f for f in all_pages(client, f"{base}/findings") if f["rule_id"] == "CMN-04-01" and f["consent_block_id"] == blocks[1]["id"]]
+    assert after[0]["status"] == "conforming"
+    updated = next(r for r in all_pages(client, f"{base}/regions") if r["id"] == plain["id"])
+    assert updated["visual_features"]["is_bold"] and updated["visual_features"]["is_emphasized"] and updated["corrected"]
+
+    assert "deficient" in status_of(all_pages(client, f"{base}/findings"), "C3-01")  # 거부권 고지 없음
+    title = next(r for r in regions if r["text"].startswith("제공 항목"))
+    slot = client.post(f"{base}/slots", json={"slot_type": "refusal_right", "region_ids": [title["id"]], "value": "동의를 거부할 수 있습니다."})
+    assert slot.status_code == 201 and slot.json()["source"] == "manual" and slot.json()["consent_block_id"] == blocks[1]["id"]
+    assert status_of(all_pages(client, f"{base}/findings"), "C3-01") == ["conforming"]
+    again = client.post(f"{base}/slots", json={"slot_type": "refusal_right", "region_ids": [title["id"]], "value": "거부 가능"})
+    assert again.json()["id"] == slot.json()["id"]
+    assert [s["value"] for s in client.get(f"{base}/slots").json() if s["slot_type"] == "refusal_right" and s["consent_block_id"] == blocks[1]["id"]] == ["거부 가능"]
+
+    client.post(f"{base}/corrections", json={"region_id": title["id"], "patch": {"case_id": "B-2"}})
+    assert client.get(f"{base}/consent-blocks").json()[1]["primary_case"] == "B-2"
+    assert ocr.calls == calls and client.get(base).json()["result_hash"] != first_hash
+
+    assert client.post(f"{base}/corrections", json={"region_id": MISSING, "patch": {"text": "x"}}).status_code == 404
+    assert client.post(f"{base}/corrections", json={"region_id": title["id"], "patch": {"case_id": "Z-9"}}).status_code == 400
+    assert client.post(f"{base}/slots", json={"slot_type": "purpose", "region_ids": [MISSING]}).status_code == 400
+
+
+def test_same_input_gives_same_result_hash(client, ocr):
+    hashes = []
+    for _ in range(2):
+        _, analysis_id = analyse(client, ocr, [standard_screen()])
+        hashes.append(client.get(f"/api/v1/analyses/{analysis_id}").json()["result_hash"])
+    assert hashes[0] == hashes[1]
+    _, other = analyse(client, ocr, [standard_screen(dark=True)])
+    assert client.get(f"/api/v1/analyses/{other}").json()["result_hash"] != hashes[0]
+
+
+def test_multi_page_evidence_and_stitch_option(client, ocr):
+    def pages():
+        first, second = Screen(height=420), Screen(height=420)
+        first.labelled_checkbox("unchecked", "[선택] 개인정보 제3자 제공 동의")
+        first.text("제공 목적: 제휴 서비스 안내")
+        second.text("제공받는 자: 제휴사 등")
+        second.text("보유 및 이용 기간: 1년")
+        return [first, second]
+
+    _, analysis_id = analyse(client, ocr, pages())
+    base = f"/api/v1/analyses/{analysis_id}"
+    analysis = client.get(base).json()
+    assert [page["virtual_offset"] for page in analysis["pages"]] == [0.0, 420.0]
+    blocks = client.get(f"{base}/consent-blocks").json()
+    assert len(blocks) == 1 and len(blocks[0]["region_ids"]) == 5
+    finding = next(f for f in all_pages(client, f"{base}/findings") if f["rule_id"] == "C3-02")
+    evidence = finding["evidence"][0]
+    assert finding["status"] == "deficient" and evidence["page_index"] == 1 and evidence["asset_id"] == analysis["pages"][1]["asset_id"] and evidence["bbox"][1] < 100
+
+    _, separate = analyse(client, ocr, pages(), stitch_images=False)
+    assert len(client.get(f"/api/v1/analyses/{separate}/consent-blocks").json()) == 2
+
+
+def test_low_confidence_evidence_is_downgraded(client, ocr):
+    project_id = client.post("/api/v1/projects", json=PROJECT).json()["id"]
+    screen = standard_screen()
+    upload(client, project_id, ocr.register(screen, confidence=0.41))
+    analysis_id = client.post(f"/api/v1/projects/{project_id}/analyses", json=VERSIONS).json()["id"]
+    finding = next(f for f in all_pages(client, f"/api/v1/analyses/{analysis_id}/findings") if f["rule_id"] == "C3-02")
+    assert finding["status"] == "needs_review" and "OCR 신뢰도" in finding["reason"]
+
+
+def test_html_generation_and_download(client, ocr):
+    _, analysis_id = analyse(client, ocr, [standard_screen()])
+    base = f"/api/v1/analyses/{analysis_id}"
+    blocks = client.get(f"{base}/consent-blocks").json()
+    plan = client.get(f"{base}/html-fields", params={"consent_block_id": blocks[1]["id"]}).json()
+    assert plan["case_id"] == "C-3" and [f["key"] for f in plan["fields"]] == ["recipient", "provision_purpose", "items", "retention_period", "refusal_right"]
+    assert {f["key"]: f["detected_value"] for f in plan["fields"]}["recipient"] == "제휴사 등"
+
+    payload = {"template_version": config.TEMPLATE_VERSION, "consent_block_id": blocks[1]["id"], "fields": {"recipient": "<b>주식회사 가나다</b>"}}
+    artifact = client.post(f"{base}/html", json=payload)
+    assert artifact.status_code == 201
+    body = artifact.json()
+    assert body["case_id"] == "C-3" and body["template"] == "type_c_optional.html" and body["placeholders"] == ["refusal_right"]
+    download = client.get(body["download_url"])
+    html = download.text
+    assert download.status_code == 200 and "attachment" in download.headers["content-disposition"] and "UTF-8''" in download.headers["content-disposition"]
+    assert "&lt;b&gt;주식회사 가나다&lt;/b&gt;" in html and "<b>" not in html
+    assert "제휴 서비스 안내" in html and 'class="legal-emphasis"' in html and " checked" not in html and "[입력 필요:" in html and "검토 후 사용" in html
+    second = client.post(f"{base}/html", json=payload).json()
+    assert client.get(second["download_url"]).content == download.content
+
+    notice = client.post(f"{base}/html", json={"template_version": "consent-v1", "target_case_id": "A-3", "fields": {}}).json()
+    assert notice["template"] == "type_a_notice.html" and 'type="checkbox"' not in client.get(notice["download_url"]).text
+    assert client.post(f"{base}/html", json={"template_version": "consent-v1", "target_case_id": "Q-1", "fields": {}}).status_code == 400
+    assert client.post(f"{base}/html", json={"template_version": "consent-v1", "fields": {}, "consent_block_id": MISSING}).status_code == 404
+
+
+def test_errors_are_problem_json(client):
+    for url in [f"/api/v1/analyses/{MISSING}", f"/api/v1/analyses/{MISSING}/findings", f"/api/v1/analyses/{MISSING}/regions", f"/api/v1/analyses/{MISSING}/consent-blocks", f"/api/v1/analyses/{MISSING}/slots", f"/api/v1/analyses/{MISSING}/isms-p-summary", f"/api/v1/html/{MISSING}/download", f"/api/v1/projects/{MISSING}/assets"]:
+        response = client.get(url)
+        assert response.status_code == 404 and response.headers["content-type"] == "application/problem+json", url
+        assert {"type", "title", "status"} <= set(response.json())
+    invalid = client.post("/api/v1/projects", json={"name": "", "service_name": "s", "document_type": "auto"})
+    assert invalid.status_code == 422 and invalid.headers["content-type"] == "application/problem+json" and invalid.json()["errors"][0]["field"] == "body.name"
+    assert client.post("/api/v1/projects", json={**PROJECT, "unknown": 1}).status_code == 422
+    assert client.get("/api/v1/analyses/not-a-uuid").status_code == 422
+    assert client.get("/api/v1/nope").headers["content-type"] == "application/problem+json"
+
+
+def test_upload_validation_and_version_check(client, ocr):
+    project_id = client.post("/api/v1/projects", json=PROJECT).json()["id"]
+    assert client.post(f"/api/v1/projects/{project_id}/analyses", json=VERSIONS).status_code == 400  # 자산 없음
+    assert upload(client, project_id, b"<html>not an image</html>").status_code == 415
+    gif = io.BytesIO()
+    Image.new("RGB", (10, 10)).save(gif, "GIF")
+    assert upload(client, project_id, gif.getvalue(), name="a.png").status_code == 415
+    assert client.post(f"/api/v1/projects/{project_id}/assets", files={"file": ("a.png", standard_screen().png(), "image/png")}).status_code == 422
+    asset = upload(client, project_id, ocr.register(standard_screen()), name="../../evil.html", mime="text/html").json()
+    assert asset["mime_type"] == "image/png" and asset["filename"] == "evil.html" and (asset["width"], asset["height"]) == (900, 1100)
+    stored = list(config.UPLOAD_DIR.glob(f"{asset['id']}*"))
+    assert len(stored) == 1 and stored[0].suffix == ".png" and stored[0].parent == config.UPLOAD_DIR
+    wrong = client.post(f"/api/v1/projects/{project_id}/analyses", json={**VERSIONS, "rule_version": "9.9.9"})
+    assert wrong.status_code == 400 and config.RULE_VERSION in wrong.json()["title"]
+
+
+def test_pipeline_failure_and_project_deletion(client, ocr, monkeypatch):
+    project_id = client.post("/api/v1/projects", json=PROJECT).json()["id"]
+    asset = upload(client, project_id, standard_screen().png()).json()  # OCR 대역에 등록하지 않은 이미지 -> KeyError
+    analysis_id = client.post(f"/api/v1/projects/{project_id}/analyses", json=VERSIONS).json()["id"]
+    analysis = client.get(f"/api/v1/analyses/{analysis_id}").json()
+    assert analysis["status"] == "failed" and analysis["error_code"] == "KeyError"
+    assert client.post(f"/api/v1/analyses/{analysis_id}/html", json={"template_version": "consent-v1", "fields": {}}).status_code == 409
+    assert client.get(f"/api/v1/projects/{project_id}/analyses").json()[0]["id"] == analysis_id
+
+    stored = next(config.UPLOAD_DIR.glob(f"{asset['id']}*"))
+    assert client.delete(f"/api/v1/projects/{project_id}").status_code == 204
+    assert not stored.exists() and client.get(f"/api/v1/analyses/{analysis_id}").status_code == 404
+    assert project_id not in [p["id"] for p in client.get("/api/v1/projects", params={"limit": 500}).json()["data"]]
+
+
+def test_meta_and_openapi_contract(client, repo_root):
+    meta = client.get("/api/v1/meta").json()
+    assert {key: meta[key] for key in VERSIONS} == VERSIONS and len(meta["cases"]) == 21
+    spec = yaml.safe_load((repo_root / "docs" / "openapi.yaml").read_text(encoding="utf-8"))
+    methods = {"get", "post", "put", "patch", "delete"}
+    expected = {(method.upper(), path) for path, item in spec["paths"].items() for method in item if method in methods}
+    actual = {(method.upper(), path.removeprefix("/api/v1")) for path, item in main.app.openapi()["paths"].items() if path.startswith("/api/v1") for method in item}
+    assert actual == expected
+    assert spec["info"]["version"] == main.app.version
