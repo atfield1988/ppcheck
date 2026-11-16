@@ -94,6 +94,8 @@ def test_unique_id_consent_with_label_column(analysed):
     assert slots["items"] == "여권번호" and slots["retention_period"].startswith("회원탈퇴/제명시") and "refusal_right" in slots
     assert statuses(result, "CMN-04-01") == {0: "conforming"} and statuses(result, "B1-02") == {0: "conforming"}
     assert statuses(result, "B1-01") == {0: "needs_review"}
+    # 고유식별정보는 계약 이행만으로 처리할 수 없으므로 별도 동의가 맞다(검수 의견: 위반·미흡 없음).
+    assert statuses(result, "CMN-01-01") == {0: "needs_review"}
     assert not [f for f in result["findings"] if f["status"] in ("violation", "deficient")]
 
 
@@ -102,9 +104,12 @@ def test_general_consent_without_checkbox(analysed):
     assert [(b["block_type"], b["case_ids"]) for b in result["blocks"]] == [("B", ["A-1"])]
     slots = {key: squeeze(value) for key, value in result["slots"][0].items()}
     assert slots["items"] == "국적,영문이름,여권만료일" and slots["purpose"].startswith("물품구매계약이행") and "5일이내삭제" in slots["retention_period"]
-    assert statuses(result, "CMN-01-01") == {0: "needs_review"}  # 일반 개인정보를 사실상 필수 동의로 받음
+    # 검수 의견: 목적이 계약 이행이므로 수집·이용 동의가 아니라 안내문 형태로 제공해야 한다.
+    basis = next(f for f in result["findings"] if f["rule_id"] == "CMN-01-01")
+    assert basis["status"] == "deficient" and "계약 이행" in basis["reason"] and "안내문" in basis["reason"]
+    assert "물품구매계약" in squeeze(" ".join(item["quote"] for item in basis["evidence"]))
     assert statuses(result, "CMN-04-01") == {0: "conforming"} and statuses(result, "A1-02") == {None: "not_applicable"}
-    assert not [f for f in result["findings"] if f["status"] in ("violation", "deficient")]
+    assert {f["rule_id"] for f in result["findings"] if f["status"] in ("violation", "deficient")} == {"CMN-01-01"}
 
 
 def test_paper_form_with_four_tables(analysed):
@@ -120,5 +125,16 @@ def test_paper_form_with_four_tables(analysed):
     assert statuses(result, "A3-02") == {1: "violation", 3: "violation"}  # 주민등록번호를 동의로 수집·제공
     assert "deficient" not in statuses(result, "CMN-02-02").values()  # 하단 공통 거부권 문구가 네 동의 모두에 적용된다
     assert "deficient" not in statuses(result, "CMN-05-03").values()
-    assert statuses(result, "B2-01")[2] == "conforming"
-    assert statuses(result, "CMN-04-01")[3] == "deficient" and statuses(result, "CMN-04-01")[2] == "conforming"  # 넷째 표의 고유식별정보 항목만 강조가 없다
+    # 검수 의견 ①: 법령상 의무 이행(자료제출 요구 포함)이 목적이면 동의가 아니라 안내문으로 제공해야 한다.
+    assert statuses(result, "CMN-01-01") == {0: "deficient", 1: "deficient", 2: "deficient", 3: "deficient"}
+    # 검수 의견 ②: 제3자 제공의 보유기간은 '제공받는 자의 보유·이용 기간'으로 표시해야 한다.
+    by_block = {(f["rule_id"], next(b["order_index"] for b in blocks if b["id"] == f["consent_block_id"])): f for f in result["findings"] if f["consent_block_id"]}
+    for index in (2, 3):
+        assert by_block[("B2-01", index)]["status"] == "deficient" and "제공받는 자의 보유·이용 기간" in by_block[("B2-01", index)]["reason"]
+    # 검수 의견 ③: 둘째 표의 수집 목적은 강조 대상이 아닌데 강조돼 있다.
+    assert "강조 대상이 아닌 내용이 강조 표시되어 있습니다: 수집·이용 목적" in by_block[("CMN-04-01", 1)]["reason"]
+    # 검수 의견 ④: 넷째 표의 여권번호·주민등록번호 항목이 강조돼 있지 않다(관세청·제공 목적·기간은 강조돼 있다).
+    fourth = by_block[("CMN-04-01", 3)]
+    assert fourth["status"] == "deficient" and fourth["reason"].endswith("민감정보·고유식별정보 항목")
+    assert "여권번호,주민등록번호" in squeeze(" ".join(item["quote"] for item in fourth["evidence"]))
+    assert statuses(result, "CMN-04-01")[2] == "conforming" and statuses(result, "CMN-04-01")[0] == "conforming"

@@ -44,11 +44,20 @@ def case_profile(case_id: str) -> dict[str, Any]:
     return {"case_id": case_id, "type": kind, "area": area, "title": case["expected_exposure"].split("/")[0].strip(), "fields": list(fields), "emphasized": emphasized}
 
 
+def field_label(profile: dict[str, Any], key: str) -> str:
+    """제3자 제공·국외 이전 문서의 보유기간은 '제공받는(이전받는) 자의' 기간으로 표시한다(법 제17조제2항제4호)."""
+    if key == "retention_period" and profile["area"] == "third_party":
+        return "제공받는 자의 보유 및 이용 기간"
+    if key == "retention_period" and profile["area"] == "overseas":
+        return "이전받는 자의 보유 및 이용 기간"
+    return config.patterns()["slot_labels"][key]
+
+
 def field_plan(case_id: str) -> list[dict[str, Any]]:
     """프론트엔드 보완 입력 폼에 쓰는 필드 목록."""
     profile = case_profile(case_id)
     labels = config.patterns()["slot_labels"]
-    plan = [{"key": key, "label": labels[key], "emphasis": key in profile["emphasized"]} for key in profile["fields"]]
+    plan = [{"key": key, "label": field_label(profile, key), "emphasis": key in profile["emphasized"]} for key in profile["fields"]]
     if profile["type"] != "A":
         plan.append({"key": "refusal_right", "label": "동의 거부권 및 거부 시 불이익", "emphasis": False})
     return plan
@@ -63,7 +72,7 @@ def render(case_id: str, fields: dict[str, str], detected: dict[str, str] | None
     def value_of(key: str) -> str:
         return (fields.get(key) or detected.get(key) or "").strip()
 
-    rows = [{"key": key, "label": labels[key], "value": value_of(key), "emphasis": key in profile["emphasized"]} for key in profile["fields"]]
+    rows = [{"key": key, "label": field_label(profile, key), "value": value_of(key), "emphasis": key in profile["emphasized"]} for key in profile["fields"]]
     placeholders = [row["key"] for row in rows if not row["value"]]
     refusal = " ".join(part for part in (value_of("refusal_right"), value_of("disadvantage")) if part)
     if profile["type"] != "A" and not refusal:

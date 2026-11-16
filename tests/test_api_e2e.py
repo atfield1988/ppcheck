@@ -141,7 +141,7 @@ def test_corrections_and_slots_rerun_rules_without_ocr(client, ocr):
     client.post(f"{base}/corrections", json={"region_id": checkbox_id, "patch": {"checked": False}})
     assert set(status_of(all_pages(client, f"{base}/findings"), "CMN-05-02")) == {"conforming"}
 
-    plain = next(r for r in regions if r["text"].startswith("보유 및 이용 기간: 제공 목적"))
+    plain = next(r for r in regions if r["text"].startswith("제공받는 자의 보유 및 이용 기간"))
     before = [f for f in all_pages(client, f"{base}/findings") if f["rule_id"] == "CMN-04-01" and f["consent_block_id"] == blocks[1]["id"]]
     assert before[0]["status"] == "deficient"
     for region in (plain, recipient_line, next(r for r in regions if r["text"].startswith("제공 목적"))):

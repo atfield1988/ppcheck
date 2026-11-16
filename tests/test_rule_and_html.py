@@ -36,7 +36,7 @@ def status_of(findings, rule_id, block_id=None):
     return rule_engine.worst([f["status"] for f in matches])
 
 
-THIRD_PARTY = ["[선택] 개인정보 제3자 제공 동의", "제공받는 자: 제휴사 등", "제공 목적: 제휴 서비스 안내", "제공 항목: 이름, 휴대전화번호", "보유 및 이용 기간: 제공일로부터 1년", "동의를 거부할 권리가 있으며 거부하셔도 서비스 이용이 가능합니다."]
+THIRD_PARTY = ["[선택] 개인정보 제3자 제공 동의", "제공받는 자: 제휴사 등", "제공 목적: 제휴 서비스 안내", "제공 항목: 이름, 휴대전화번호", "제공받는 자의 보유 및 이용 기간: 제공일로부터 1년", "동의를 거부할 권리가 있으며 거부하셔도 서비스 이용이 가능합니다."]
 
 
 def test_rrn_with_checkbox_is_violation():
@@ -220,3 +220,42 @@ def test_rollup_uses_priority():
     assert {"deficient", "conforming"} <= statuses and summary["3.3.1-2"]["status"] == "deficient"
     assert summary["3.3.1-2"]["title"] == "개인정보 제3자 제공" and summary["3.3.1-2"]["check_item"]
     assert summary["3.1.3-1"]["status"] == "not_applicable" and summary["3.1.3-1"]["finding_count"] == 0
+
+
+def test_consent_used_where_a_notice_is_required():
+    """계약 이행·법령상 의무가 목적이면 동의가 아니라 안내문으로 제공해야 한다(검수 기준)."""
+    def basis(lines):
+        return status_of(rule_engine.evaluate([make_block(lines, checked=False)]), "CMN-01-01")
+
+    assert basis(["[필수] 개인정보 수집·이용 동의", "수집 목적: 물품구매계약 이행 및 배송", "수집 항목: 이름"]) == "deficient"
+    assert basis(["[필수] 개인정보 수집·이용 동의", "수집 목적: 법령상 의무 준수", "수집 항목: 이름"]) == "deficient"
+    assert basis(["[필수] 개인정보 수집·이용 동의", "수집 목적: 회원 식별", "수집 항목: 이름"]) == "needs_review"
+    # 고유식별정보: 계약 이행 목적이면 별도 동의가 맞고, 법령상 의무만이 목적이면 안내 대상이다.
+    assert basis(["[필수] 고유식별정보 수집·이용 동의", "수집 목적: 물품구매계약 이행 및 관계법령상 의무 준수", "수집 항목: 여권번호"]) == "needs_review"
+    assert basis(["[필수] 고유식별정보 수집·이용 동의", "수집 목적: 법령상의 이행", "수집 항목: 여권번호"]) == "deficient"
+    # 제3자 제공: 법령에 따른 자료제출이면 동의 대상이 아니다. 제휴 목적 제공은 동의 대상이다.
+    assert basis(["[필수] 개인정보 제3자 제공 동의", "제공받는 자: 관세청", "제공 목적: 관세청 자료제출 요구 시 제공"]) == "deficient"
+    assert basis(THIRD_PARTY) == "needs_review"
+    assert basis(["[선택] 마케팅 정보 수신 동의", "수집 목적: 계약 이행 고객 대상 혜택 안내"]) == "needs_review"
+
+
+def test_recipient_retention_label_and_over_emphasis():
+    wrong = [line.replace("제공받는 자의 보유 및 이용 기간", "보유 기간") for line in THIRD_PARTY]
+    finding = next(f for f in rule_engine.evaluate([make_block(wrong, checked=False)]) if f["rule_id"] == "C3-01")
+    assert finding["status"] == "deficient" and "제공받는 자의 보유·이용 기간" in finding["reason"] and finding["evidence"][0]["quote"].startswith("보유 기간")
+    assert status_of(rule_engine.evaluate([make_block(THIRD_PARTY, checked=False)]), "C3-01") == "conforming"
+    assert "제공받는 자의 보유 및 이용 기간" in html_remediator.render("C-3", {})["html"]
+    assert "제공받는 자의 보유" not in html_remediator.render("C-1", {})["html"]
+
+    lines = ["[선택] 고유식별정보 수집·이용 동의", "수집 목적: 본인 확인", "수집 항목: 여권번호, 주민등록번호", "보유 및 이용 기간: 1년"]
+    important_only = make_block(lines, checked=False, features={2: {"is_emphasized": True}, 3: {"is_emphasized": True}})
+    assert status_of(rule_engine.evaluate([important_only]), "CMN-04-01") == "conforming"
+    with_purpose = make_block(lines, checked=False, features={1: {"is_emphasized": True}, 2: {"is_emphasized": True}, 3: {"is_emphasized": True}})
+    finding = next(f for f in rule_engine.evaluate([with_purpose]) if f["rule_id"] == "CMN-04-01")
+    assert finding["status"] == "deficient" and "강조 대상이 아닌 내용이 강조 표시되어 있습니다: 수집·이용 목적" in finding["reason"]
+    # 주민등록번호 항목도 강조 대상으로 본다.
+    rrn_plain = make_block(["[필수] 개인정보 제3자 제공 동의", "제공받는 자: 관세청", "제공 항목: 주민등록번호"], checked=False, features={1: {"is_emphasized": True}})
+    assert "민감정보·고유식별정보 항목" in next(f for f in rule_engine.evaluate([rrn_plain]) if f["rule_id"] == "CMN-04-01")["reason"]
+    # 제3자 제공의 제공 목적은 중요한 내용이므로 강조해도 된다.
+    provision = make_block(THIRD_PARTY, checked=False, features={1: {"is_emphasized": True}, 2: {"is_emphasized": True}, 4: {"is_emphasized": True}})
+    assert status_of(rule_engine.evaluate([provision]), "CMN-04-01") == "conforming"

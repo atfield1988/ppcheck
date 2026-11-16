@@ -82,5 +82,5 @@ def standard_screen(dark: bool = False) -> Screen:
     s.text("제공받는 자: 제휴사 등")
     s.text("제공 목적: 제휴 서비스 안내")
     s.text("제공 항목: 이름, 휴대전화번호")
-    s.text("보유 및 이용 기간: 제공 목적 달성 시까지")
+    s.text("제공받는 자의 보유 및 이용 기간: 제공 목적 달성 시까지")
     return s

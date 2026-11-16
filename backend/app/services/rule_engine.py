@@ -203,6 +203,67 @@ def _check_if_present(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
     return [_issue(check["status"], check["reason"], hits)]
 
 
+def _slot_value_regions(view: BlockView, name: str) -> list[Region]:
+    """슬롯의 값 영역(라벨 셀 제외). 한 줄짜리 '라벨: 값'은 그 줄 자체."""
+    regions = _slot_regions(view, name)
+    return regions[1:] if len(regions) > 1 else regions
+
+
+def _check_nonconsent_basis(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    """처리 목적이 동의가 아닌 적법근거(계약 이행, 법령상 의무)를 가리키는데 동의 형식으로 받는 경우."""
+    def hits(name: str, slots: Sequence[str]) -> list[Region]:
+        pattern, found = phrase(name), []
+        for slot_name in slots:
+            slot = view.slots.get(slot_name)
+            if slot and pattern.search(compact(slot.get("value", ""))):
+                found.extend(_slot_regions(view, slot_name) or ([view.header] if view.header else []))
+        return found
+
+    areas = set(view.areas)
+    legal = hits("legal_duty_basis", ["purpose", "provision_purpose"])
+    contract = hits("contract_basis", ["purpose"])
+    if areas & {"third_party", "overseas"}:
+        if legal:
+            return [_issue(check["status"], "제공 목적이 법령상 의무(자료제출 요구 등)의 이행입니다. 법령에 근거한 제공은 동의 대상이 아니므로 동의를 받지 말고 안내문 형태로 제공해야 합니다.", legal)]
+    elif areas & {"sensitive", "rrn"}:
+        # 고유식별정보·민감정보는 계약 이행만으로는 처리할 수 없어 별도 동의가 맞다. 법령상 의무만이 목적일 때 문제다.
+        if legal and not contract:
+            return [_issue(check["status"], "처리 목적이 법령상 의무의 이행입니다. 법령에 근거가 있는 고유식별정보·민감정보 처리는 동의를 받지 말고 안내문 형태로 제공해야 합니다.", legal)]
+    elif "marketing" not in areas and (contract or legal):
+        basis = "계약 이행" if contract else "법령상 의무의 이행"
+        return [_issue(check["status"], f"처리 목적이 {basis}입니다. 동의가 아닌 적법근거로 처리하는 개인정보는 수집·이용 동의가 아니라 안내문 형태로 제공해야 합니다.", contract or legal)]
+    return []
+
+
+def _check_over_emphasis(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    """강조 대상(시행령 제17조제3항)이 아닌 내용을 강조하면 중요한 내용이 구분되지 않는다."""
+    areas = set(view.areas)
+    candidates = []
+    if "marketing" not in areas and not areas & PURPOSE_ALIAS_AREAS:
+        candidates.append(("purpose", "수집·이용 목적"))
+    items = view.slots.get("items")
+    if items and not phrase("important_identifiers").search(compact(items.get("value", ""))):
+        candidates.append(("items", "개인정보 항목"))
+    flagged = []
+    for name, label in candidates:
+        regions = _slot_value_regions(view, name)
+        if regions and all(region.get("visual_features", {}).get("is_emphasized") for region in regions):
+            flagged.append((label, regions))
+    if not flagged:
+        return []
+    return [_issue(check["status"], "강조 대상이 아닌 내용이 강조 표시되어 있습니다: " + ", ".join(label for label, _ in flagged) + ". 법정 중요 내용(보유기간, 제공받는 자와 그 이용 목적, 민감·고유식별정보 항목, 홍보·판매 권유 연락)만 강조해야 합니다.", [region for _, regions in flagged for region in regions])]
+
+
+def _check_recipient_retention_label(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    regions = _slot_regions(view, "retention_period")
+    if not regions or view.slots["retention_period"].get("source") == "manual":
+        return []
+    label = compact(regions[0]["text"]).split(":")[0]
+    if phrase("recipient_scope").search(label):
+        return []
+    return [_issue(check["status"], "제3자 제공 동의의 보유기간이 '제공받는 자의 보유·이용 기간'으로 표시되어 있지 않습니다(법 제17조제2항제4호).", [regions[0]])]
+
+
 CHECKS: dict[str, Callable[[BlockView, dict[str, Any]], list[dict[str, Any]]]] = {
     "require_slots": _check_require_slots,
     "forbid": _check_forbid,
@@ -217,6 +278,9 @@ CHECKS: dict[str, Callable[[BlockView, dict[str, Any]], list[dict[str, Any]]]] =
     "both": _check_both,
     "multi_media": _check_multi_media,
     "if_present": _check_if_present,
+    "nonconsent_basis": _check_nonconsent_basis,
+    "over_emphasis": _check_over_emphasis,
+    "recipient_retention_label": _check_recipient_retention_label,
 }
 
 
@@ -306,7 +370,7 @@ def evaluate(views: Sequence[BlockView]) -> list[dict[str, Any]]:
             })
             continue
         for view in selected:
-            checks = [check for check in spec.get("checks", []) if (check["type"] == "forbid" or not check.get("types") or view.type in check["types"]) and (not check.get("areas") or set(view.areas) & set(check["areas"]))]
+            checks = [check for check in spec.get("checks", []) if (check["type"] == "forbid" or not check.get("types") or view.type in check["types"]) and (not check.get("areas") or set(view.areas) & set(check["areas"])) and (not check.get("only_areas") or (view.areas and set(view.areas) <= set(check["only_areas"])))]
             issues = [_downgrade_low_confidence(_defer_to_detail(view, issue)) for check in checks for issue in CHECKS[check["type"]](view, check)]
             if issues:
                 status = worst([issue["status"] for issue in issues])
