@@ -234,6 +234,9 @@ def _check_nonconsent_basis(view: BlockView, check: dict[str, Any]) -> list[dict
         if legal:
             basis = "계약 이행과 법령상 의무" if contract else "법령상 의무"
             return [_issue(check["status"], f"{basis}에 따른 고유식별정보·민감정보 처리인데 수집·이용 동의문 형태로 운영하고 있습니다. 동의가 아니라 안내문 형태로 제공해야 합니다." + advice, [*contract, *legal])]
+        if contract:
+            # 계약 이행 예외(법 제15조제1항제4호)는 일반 개인정보에만 적용된다.
+            return [_issue("needs_review", "목적이 계약 이행이지만 민감정보·고유식별정보에는 계약 이행 예외가 적용되지 않습니다. 법령에 구체적 근거가 없다면 별도 고지와 별도 동의가 필요하므로 동의 형식은 맞습니다(법 제23조제1항, 제24조제1항). 법령상 근거가 따로 있는지 확인하세요.", contract)]
     elif "marketing" not in areas and (contract or legal):
         basis = "계약 이행과 법령상 의무의 이행" if contract and legal else "계약 이행" if contract else "법령상 의무의 이행"
         return [_issue(check["status"], f"처리 목적이 {basis}입니다. 동의가 아닌 적법근거로 처리하는 개인정보는 수집·이용 동의가 아니라 안내문 형태로 제공해야 합니다." + advice, [*contract, *legal])]

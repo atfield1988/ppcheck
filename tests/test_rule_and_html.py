@@ -236,7 +236,13 @@ def test_consent_used_where_a_notice_is_required():
     assert finding["status"] == "deficient" and "계약 이행과 법령상 의무" in finding["reason"]
     assert "'안내'로 바꾸고" in finding["reason"] and "법적 근거 열" in finding["reason"] and "동의 거부권 문구는 삭제" in finding["reason"]
     assert basis(["[필수] 고유식별정보 수집·이용 동의", "수집 목적: 법령상의 이행", "수집 항목: 여권번호"]) == "deficient"
-    assert basis(["[필수] 고유식별정보 수집·이용 동의", "수집 목적: 물품구매계약 이행", "수집 항목: 여권번호"]) == "needs_review"
+    # 계약 이행 예외는 일반 개인정보에만 적용된다: 고유식별정보·민감정보는 계약 이행 목적이어도 별도 동의가 맞다.
+    for title, item in (("고유식별정보", "여권번호"), ("민감정보", "건강정보")):
+        finding = next(f for f in rule_engine.evaluate([make_block([f"[필수] {title} 수집·이용 동의", "수집 목적: 물품구매계약 이행", f"수집 항목: {item}"], checked=False)]) if f["rule_id"] == "CMN-01-01")
+        assert finding["status"] == "needs_review" and "계약 이행 예외가 적용되지 않습니다" in finding["reason"] and "별도 동의" in finding["reason"]
+    # 주민등록번호는 계약 이행으로도, 동의로도 수집할 수 없다.
+    rrn = rule_engine.evaluate([make_block(["[필수] 개인정보 수집·이용 동의", "수집 목적: 물품구매계약 이행", "수집 항목: 주민등록번호"], checked=False)])
+    assert status_of(rrn, "A3-02") == "violation"
     # 제3자 제공: 법령에 따른 자료제출이면 동의 대상이 아니다. 제휴 목적 제공은 동의 대상이다.
     assert basis(["[필수] 개인정보 제3자 제공 동의", "제공받는 자: 관세청", "제공 목적: 관세청 자료제출 요구 시 제공"]) == "deficient"
     assert basis(THIRD_PARTY) == "needs_review"
