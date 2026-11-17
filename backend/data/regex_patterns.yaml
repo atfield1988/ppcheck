@@ -1,6 +1,6 @@
 # 패턴 사전. 모든 정규식은 "압축 텍스트"(NFC, 기호 통일, 공백 제거)에 적용한다.
 # 증거의 quote 는 정규화 전 원문을 보존한다.
-version: "1.0.3"
+version: "1.0.4"
 
 normalize:
   char_map:
@@ -174,8 +174,10 @@ phrases:
   vague_recipient: '(제휴사|협력사|계열사|파트너사|관계사|그룹사|자회사|가맹점|제휴업체|협력업체|제휴처)(등(?![록급장기])|및기타)|기타제휴|등제3자|제3자등(?![록급장기])|패밀리사이트'
   vague_purpose: '등(의)?(목적)?$|기타(서비스|목적|업무|부가)|회사가정(한|하는)|필요한경우|제반(서비스|업무)'
   vague_items: '(등|기타)$|기타(개인)?정보|등의정보|일체|서비스이용과정에서(생성|수집)되는정보등'
-  vague_retention: '필요(한|시)(기간|까지)|별도(통지|고지|안내)시까지|회사(가)?정(한|하는)|영구|반영구|무기한|준영구'
+  vague_retention: '필요(한|시)(기간|까지)|별도(통지|고지|안내)시까지|회사(가)?정(한|하는)|영구|반영구|무기한|준영구|(관계|관련)?법령(에따른|에서정한|이정한|상)(의)?(보존|보관|보유)기간'
   consent_demand: '동의(를)?(해주셔야|하셔야|해야|하여야).{0,20}(이용|가입|제공)|동의하지않(으면|을경우).{0,20}(이용|가입).{0,6}(불가|없)'
+  deferred_input: '(가입이후|가입후|추후|나중에|구매시|주문시|주문화면).{0,40}입력(하실수|할수|가능)'
+  specific_law: '제\d+조|「|(개인정보보호|전자상거래|전자금융거래|통신비밀보호|정보통신망|신용정보|근로기준|의료|관세|국세기본|소득세|법인세|부가가치세|보험업|여신전문금융업|자본시장|특정금융정보|위치정보|상|민)법'
   contract_basis: '계약(의)?(체결|이행)|구매계약'
   legal_duty_basis: '법령상(의)?(의무)?(의)?(이행|준수)|관계법령|법령에(따라|따른|의하여|근거)|자료제출(의)?요구|법적의무'
   recipient_scope: '제공받는|이전받는|수령'
@@ -228,6 +230,7 @@ phrases:
 #   if_present      문구가 있을 때만 status
 #   nonconsent_basis  처리 목적이 계약 이행·법령상 의무 이행이면(동의가 아닌 근거) status: 안내문으로 제공해야 함
 #   over_emphasis     강조 대상이 아닌 내용(일반 목적·항목)이 강조돼 있으면 status
+#   specific_law      법적 근거가 '관계 법령' 수준이고 구체적인 법률명·조항이 없으면 status(권고)
 #   recipient_retention_label  제3자 제공 블록의 보유기간 라벨이 '제공받는 자의 보유·이용 기간'이 아니면 status
 # 점검마다 types / areas 를 주면 해당 유형·영역의 블록에서만 실행한다.
 rule_checks:
@@ -254,6 +257,7 @@ rule_checks:
     pass: needs_review
     checks:
       - {type: require_slots, slots: [refusal_right], status: deficient}
+      - {type: both, patterns: [consent_demand, deferred_input], status: deficient, reason: "동의하지 않으면 서비스를 이용할 수 없다고 하면서, 같은 화면에서 해당 정보를 가입 이후·구매 시에도 입력할 수 있다고 안내해 서로 상충합니다."}
   CMN-03-01:
     when: {types: [A, B, C]}
     pass: conforming
@@ -294,10 +298,12 @@ rule_checks:
     pass: conforming
     checks:
       - {type: require_slots, slots: [items, purpose, retention_period, legal_basis], status: deficient}
+      - {type: specific_law, status: needs_review}
   A2-02:
     pass: needs_review
     checks:
       - {type: require_slots, slots: [purpose, items, retention_period, legal_basis], status: deficient}
+      - {type: specific_law, status: needs_review}
   A3-02:
     pass: needs_review
     checks:

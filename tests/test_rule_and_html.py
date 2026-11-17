@@ -230,9 +230,13 @@ def test_consent_used_where_a_notice_is_required():
     assert basis(["[필수] 개인정보 수집·이용 동의", "수집 목적: 물품구매계약 이행 및 배송", "수집 항목: 이름"]) == "deficient"
     assert basis(["[필수] 개인정보 수집·이용 동의", "수집 목적: 법령상 의무 준수", "수집 항목: 이름"]) == "deficient"
     assert basis(["[필수] 개인정보 수집·이용 동의", "수집 목적: 회원 식별", "수집 항목: 이름"]) == "needs_review"
-    # 고유식별정보: 계약 이행 목적이면 별도 동의가 맞고, 법령상 의무만이 목적이면 안내 대상이다.
-    assert basis(["[필수] 고유식별정보 수집·이용 동의", "수집 목적: 물품구매계약 이행 및 관계법령상 의무 준수", "수집 항목: 여권번호"]) == "needs_review"
+    # 고유식별정보: 법령상 의무가 목적에 있으면(계약 이행과 함께여도) 안내 대상이다. 계약 이행만이면 별도 동의가 필요하다.
+    mixed = ["[필수] 고유식별정보 수집·이용 동의", "수집 목적: 물품구매계약 이행 및 관계법령상 의무 준수", "수집 항목: 여권번호", "동의를 거부하실 수 있습니다."]
+    finding = next(f for f in rule_engine.evaluate([make_block(mixed, checked=False)]) if f["rule_id"] == "CMN-01-01")
+    assert finding["status"] == "deficient" and "계약 이행과 법령상 의무" in finding["reason"]
+    assert "'안내'로 바꾸고" in finding["reason"] and "법적 근거 열" in finding["reason"] and "동의 거부권 문구는 삭제" in finding["reason"]
     assert basis(["[필수] 고유식별정보 수집·이용 동의", "수집 목적: 법령상의 이행", "수집 항목: 여권번호"]) == "deficient"
+    assert basis(["[필수] 고유식별정보 수집·이용 동의", "수집 목적: 물품구매계약 이행", "수집 항목: 여권번호"]) == "needs_review"
     # 제3자 제공: 법령에 따른 자료제출이면 동의 대상이 아니다. 제휴 목적 제공은 동의 대상이다.
     assert basis(["[필수] 개인정보 제3자 제공 동의", "제공받는 자: 관세청", "제공 목적: 관세청 자료제출 요구 시 제공"]) == "deficient"
     assert basis(THIRD_PARTY) == "needs_review"
@@ -259,3 +263,35 @@ def test_recipient_retention_label_and_over_emphasis():
     # 제3자 제공의 제공 목적은 중요한 내용이므로 강조해도 된다.
     provision = make_block(THIRD_PARTY, checked=False, features={1: {"is_emphasized": True}, 2: {"is_emphasized": True}, 4: {"is_emphasized": True}})
     assert status_of(rule_engine.evaluate([provision]), "CMN-04-01") == "conforming"
+
+
+def test_vague_retention_contradiction_and_legal_basis_advice():
+    lines = ["고유식별 정보 수집·이용 동의", "목적: 본인 확인", "항목: 여권번호", "보유 기간: 회원탈퇴 시 또는 관계 법령에 따른 보존기간",
+             "동의를 거부하실 수 있으나, 동의하지 않을 경우 회원 서비스 이용이 불가능합니다.", "단, 여권번호는 가입 이후 MY페이지에서 추가 입력하실 수 있습니다."]
+    findings = rule_engine.evaluate([make_block(lines)])
+    assert status_of(findings, "CMN-03-01") == "deficient"
+    clash = next(f for f in findings if f["rule_id"] == "CMN-02-02")
+    assert clash["status"] == "deficient" and "상충" in clash["reason"] and len(clash["evidence"]) == 2
+    assert status_of(rule_engine.evaluate([make_block(lines[:5])]), "CMN-02-02") == "needs_review"
+    assert status_of(rule_engine.evaluate([make_block([line.replace("회원탈퇴 시 또는 관계 법령에 따른 보존기간", "회원 탈퇴 후 30일") for line in lines])]), "CMN-03-01") == "conforming"
+
+    notice = ["[안내] 개인정보 수집·이용", "항목: 이름", "목적: 계약 이행", "보유 기간: 5년", "법적 근거: 관계 법령"]
+    advice = next(f for f in rule_engine.evaluate([make_block(notice)]) if f["rule_id"] == "A1-02")
+    assert advice["status"] == "needs_review" and "구체적인 법률명" in advice["reason"]
+    named = [line.replace("관계 법령", "전자상거래법 제6조") for line in notice]
+    assert status_of(rule_engine.evaluate([make_block(named)]), "A1-02") == "conforming"
+
+
+def test_notice_html_gets_a_legal_basis_column():
+    assert html_remediator.notice_case_for(["sensitive", "general"]) == "A-2" and html_remediator.notice_case_for(["general"]) == "A-1"
+    assert html_remediator.notice_case_for(["rrn", "third_party"]) == "A-3" and html_remediator.notice_case_for(["third_party"]) == "A-4"
+    detected = {"purpose": "물품구매계약 이행 및 관계법령상 의무 준수", "items": "국적", "retention_period": "5년"}
+    basis = html_remediator.suggest_legal_basis("A-1", detected)
+    assert "제15조제1항제4호(계약의 체결 및 이행)" in basis and "제15조제1항제2호(관계 법령상 의무 준수)" in basis and "[입력 필요: 구체적인 법률명·조항]" in basis
+    assert html_remediator.suggest_legal_basis("A-1", {"purpose": "회원 식별"}) == ""
+    assert "제24조제1항제2호" in html_remediator.suggest_legal_basis("A-2", detected)
+    result = html_remediator.render("A-1", {}, {**detected, "legal_basis": basis})
+    assert "처리의 법적 근거(조항·구체적 법률명)" in result["html"] and 'type="checkbox"' not in result["html"] and "거부" not in result["html"]
+    assert result["placeholders"] == ["legal_basis"]  # 개별 법률명은 지어내지 않고 입력 칸으로 남긴다
+    filled = html_remediator.render("A-1", {"legal_basis": "전자상거래법 제6조"}, detected)
+    assert filled["placeholders"] == [] and "전자상거래법 제6조" in filled["html"]

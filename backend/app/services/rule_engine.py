@@ -222,17 +222,29 @@ def _check_nonconsent_basis(view: BlockView, check: dict[str, Any]) -> list[dict
     areas = set(view.areas)
     legal = hits("legal_duty_basis", ["purpose", "provision_purpose"])
     contract = hits("contract_basis", ["purpose"])
+    # 안내문으로 바꿀 때의 권고: 제목, 법적 근거 열(구체적 법률명), 동의 거부권 문구 삭제
+    advice = " 문서 제목을 '동의'가 아닌 '안내'로 바꾸고, 법적 근거 열을 추가해 근거 조항과 구체적인 법률명을 함께 적는 것을 권고합니다."
+    if "refusal_right" in view.slots or "refusal_right" in view.shared_slots:
+        advice += " 동의를 받지 않으므로 동의 거부권 문구는 삭제합니다."
     if areas & {"third_party", "overseas"}:
         if legal:
-            return [_issue(check["status"], "제공 목적이 법령상 의무(자료제출 요구 등)의 이행입니다. 법령에 근거한 제공은 동의 대상이 아니므로 동의를 받지 말고 안내문 형태로 제공해야 합니다.", legal)]
+            return [_issue(check["status"], "제공 목적이 법령상 의무(자료제출 요구 등)의 이행입니다. 법령에 근거한 제공은 동의 대상이 아니므로 동의를 받지 말고 안내문 형태로 제공해야 합니다." + advice, legal)]
     elif areas & {"sensitive", "rrn"}:
-        # 고유식별정보·민감정보는 계약 이행만으로는 처리할 수 없어 별도 동의가 맞다. 법령상 의무만이 목적일 때 문제다.
-        if legal and not contract:
-            return [_issue(check["status"], "처리 목적이 법령상 의무의 이행입니다. 법령에 근거가 있는 고유식별정보·민감정보 처리는 동의를 받지 말고 안내문 형태로 제공해야 합니다.", legal)]
+        # 법령상 의무에 따른 고유식별정보·민감정보 처리는 동의 대상이 아니다. 계약 이행만 적힌 경우는 별도 동의가 필요하므로 지적하지 않는다.
+        if legal:
+            basis = "계약 이행과 법령상 의무" if contract else "법령상 의무"
+            return [_issue(check["status"], f"{basis}에 따른 고유식별정보·민감정보 처리인데 수집·이용 동의문 형태로 운영하고 있습니다. 동의가 아니라 안내문 형태로 제공해야 합니다." + advice, [*contract, *legal])]
     elif "marketing" not in areas and (contract or legal):
-        basis = "계약 이행" if contract else "법령상 의무의 이행"
-        return [_issue(check["status"], f"처리 목적이 {basis}입니다. 동의가 아닌 적법근거로 처리하는 개인정보는 수집·이용 동의가 아니라 안내문 형태로 제공해야 합니다.", contract or legal)]
+        basis = "계약 이행과 법령상 의무의 이행" if contract and legal else "계약 이행" if contract else "법령상 의무의 이행"
+        return [_issue(check["status"], f"처리 목적이 {basis}입니다. 동의가 아닌 적법근거로 처리하는 개인정보는 수집·이용 동의가 아니라 안내문 형태로 제공해야 합니다." + advice, [*contract, *legal])]
     return []
+
+
+def _check_specific_law(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    slot = view.slots.get("legal_basis")
+    if not slot or phrase("specific_law").search(compact(slot.get("value", ""))):
+        return []
+    return [_issue(check["status"], "(권고) 법적 근거가 '관계 법령' 수준으로만 적혀 있습니다. 근거 조항과 구체적인 법률명(예: 전자상거래법, 근로기준법, 의료법)을 함께 적는 것을 권고합니다.", _slot_regions(view, "legal_basis"))]
 
 
 def _check_over_emphasis(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
@@ -279,6 +291,7 @@ CHECKS: dict[str, Callable[[BlockView, dict[str, Any]], list[dict[str, Any]]]] =
     "multi_media": _check_multi_media,
     "if_present": _check_if_present,
     "nonconsent_basis": _check_nonconsent_basis,
+    "specific_law": _check_specific_law,
     "over_emphasis": _check_over_emphasis,
     "recipient_retention_label": _check_recipient_retention_label,
 }

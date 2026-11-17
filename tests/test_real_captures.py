@@ -94,9 +94,15 @@ def test_unique_id_consent_with_label_column(analysed):
     assert slots["items"] == "여권번호" and slots["retention_period"].startswith("회원탈퇴/제명시") and "refusal_right" in slots
     assert statuses(result, "CMN-04-01") == {0: "conforming"} and statuses(result, "B1-02") == {0: "conforming"}
     assert statuses(result, "B1-01") == {0: "needs_review"}
-    # 고유식별정보는 계약 이행만으로 처리할 수 없으므로 별도 동의가 맞다(검수 의견: 위반·미흡 없음).
-    assert statuses(result, "CMN-01-01") == {0: "needs_review"}
-    assert not [f for f in result["findings"] if f["status"] in ("violation", "deficient")]
+    by_rule = {f["rule_id"]: f for f in result["findings"] if f["consent_block_id"]}
+    # 검수 의견 ①: 계약 이행과 법령상 의무에 따른 처리인데 동의문 형태 → '안내'로 변경, 거부권 문구 삭제
+    basis = by_rule["CMN-01-01"]
+    assert basis["status"] == "deficient" and "계약 이행과 법령상 의무" in basis["reason"] and "'안내'로 바꾸고" in basis["reason"] and "동의 거부권 문구는 삭제" in basis["reason"]
+    # 검수 의견 ②: 보유기간이 명확하지 않음("관계 법령에 따른 보존기간")
+    assert by_rule["CMN-03-01"]["status"] == "deficient" and "보존기간" in squeeze(by_rule["CMN-03-01"]["evidence"][-1]["quote"])
+    # 검수 의견 ③: '회원 서비스 이용 불가'와 '가입 이후·구매 시에도 입력 가능'이 상충
+    assert by_rule["CMN-02-02"]["status"] == "deficient" and "상충" in by_rule["CMN-02-02"]["reason"]
+    assert {f["rule_id"] for f in result["findings"] if f["status"] in ("violation", "deficient")} == {"CMN-01-01", "CMN-02-02", "CMN-03-01"}
 
 
 def test_general_consent_without_checkbox(analysed):
@@ -109,7 +115,7 @@ def test_general_consent_without_checkbox(analysed):
     assert basis["status"] == "deficient" and "계약 이행" in basis["reason"] and "안내문" in basis["reason"]
     assert "물품구매계약" in squeeze(" ".join(item["quote"] for item in basis["evidence"]))
     assert statuses(result, "CMN-04-01") == {0: "conforming"} and statuses(result, "A1-02") == {None: "not_applicable"}
-    assert {f["rule_id"] for f in result["findings"] if f["status"] in ("violation", "deficient")} == {"CMN-01-01"}
+    assert {f["rule_id"] for f in result["findings"] if f["status"] in ("violation", "deficient")} == {"CMN-01-01", "CMN-03-01"}  # 보유기간 '법령에 따른 보존기간'도 불명확
 
 
 def test_paper_form_with_four_tables(analysed):

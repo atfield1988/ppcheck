@@ -351,6 +351,11 @@ def _html_target(session: Session, analysis: m.Analysis, consent_block_id: UUID 
     if consent_block_id and block is None:
         raise HTTPException(404, "consent_block_not_found")
     case_id = target_case_id or ((block.data or {}).get("primary_case") if block else None)
+    if not target_case_id and block is not None:
+        # 동의문인데 안내문으로 제공해야 한다고 판정된 블록은 A형(안내) 문서를 기본으로 제안한다.
+        basis = session.scalar(select(m.Finding).where(m.Finding.analysis_id == analysis.id, m.Finding.consent_block_id == block.id, m.Finding.rule_id == "CMN-01-01", m.Finding.status == "deficient"))
+        if basis is not None and "안내문 형태" in basis.data.get("reason", ""):
+            case_id = html_remediator.notice_case_for((block.data or {}).get("areas", []))
     if not case_id:
         raise HTTPException(409, "target_case_required")
     detected: dict[str, str] = {}
@@ -359,6 +364,13 @@ def _html_target(session: Session, analysis: m.Analysis, consent_block_id: UUID 
         for row in rows:  # automatic 먼저, manual 이 덮어쓴다
             if row.value:
                 detected[row.slot_type] = row.value
+    try:
+        if html_remediator.case_profile(case_id)["type"] == "A" and not detected.get("legal_basis"):
+            suggestion = html_remediator.suggest_legal_basis(case_id, detected)
+            if suggestion:
+                detected["legal_basis"] = suggestion
+    except html_remediator.UnknownCaseError:
+        raise HTTPException(400, "unknown_case_id") from None
     return case_id, detected, block.id if block else None
 
 

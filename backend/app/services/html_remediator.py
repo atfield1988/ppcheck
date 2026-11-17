@@ -50,7 +50,40 @@ def field_label(profile: dict[str, Any], key: str) -> str:
         return "제공받는 자의 보유 및 이용 기간"
     if key == "retention_period" and profile["area"] == "overseas":
         return "이전받는 자의 보유 및 이용 기간"
+    if key == "legal_basis":
+        return "처리의 법적 근거(조항·구체적 법률명)"
     return config.patterns()["slot_labels"][key]
+
+
+NOTICE_CASE_BY_AREA = {"rrn": "A-3", "sensitive": "A-2", "third_party": "A-4", "consignment": "A-6"}
+LAW = "「개인정보 보호법」"
+NEED_LAW = "[입력 필요: 구체적인 법률명·조항]"
+
+
+def notice_case_for(areas: list[str]) -> str:
+    """동의문을 안내문으로 바꿀 때 쓸 A형 Case."""
+    return next((NOTICE_CASE_BY_AREA[name] for name in areas if name in NOTICE_CASE_BY_AREA), "A-1")
+
+
+def suggest_legal_basis(case_id: str, detected: dict[str, str]) -> str:
+    """안내문의 법적 근거 열 초안. 화면의 목적 문구에서 근거 유형만 옮기고, 개별 법률명은 지어내지 않고 입력 칸으로 남긴다."""
+    from app.services.textnorm import compact, phrase
+
+    area = case_profile(case_id)["area"]
+    text = compact(" ".join(detected.get(key, "") for key in ("purpose", "provision_purpose", "retention_period")))
+    contract, legal = bool(phrase("contract_basis").search(text)), bool(phrase("legal_duty_basis").search(text))
+    if area == "rrn":
+        return f"{LAW} 제24조의2제1항제1호(법령에서 구체적으로 주민등록번호 처리를 요구·허용) — {NEED_LAW}"
+    if area == "sensitive":
+        return f"{LAW} 제23조제1항제2호 또는 제24조제1항제2호(법령에서 처리를 요구·허용) — {NEED_LAW}"
+    if area == "third_party":
+        return f"{LAW} 제17조제1항제2호(법령상 의무 준수 등) — {NEED_LAW}"
+    parts = []
+    if contract:
+        parts.append(f"{LAW} 제15조제1항제4호(계약의 체결 및 이행)")
+    if legal:
+        parts.append(f"{LAW} 제15조제1항제2호(관계 법령상 의무 준수) — {NEED_LAW}")
+    return " / ".join(parts)
 
 
 def field_plan(case_id: str) -> list[dict[str, Any]]:
@@ -73,7 +106,7 @@ def render(case_id: str, fields: dict[str, str], detected: dict[str, str] | None
         return (fields.get(key) or detected.get(key) or "").strip()
 
     rows = [{"key": key, "label": field_label(profile, key), "value": value_of(key), "emphasis": key in profile["emphasized"]} for key in profile["fields"]]
-    placeholders = [row["key"] for row in rows if not row["value"]]
+    placeholders = [row["key"] for row in rows if not row["value"] or "[입력 필요:" in row["value"]]
     refusal = " ".join(part for part in (value_of("refusal_right"), value_of("disadvantage")) if part)
     if profile["type"] != "A" and not refusal:
         placeholders.append("refusal_right")
