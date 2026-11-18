@@ -57,13 +57,14 @@
    - 우선순위: `violation(위반) > deficient(미흡) > needs_review(확인필요) > conforming(적합) > not_applicable(해당없음)`.
    - `automation_level == "manual"` 규칙은 캡처만으로 적합 판정하지 않고 `needs_review`로 분류해 `audit_questions`와 `evidence_required`를 반환한다.
    - OCR 신뢰도가 임계값 미만인 행에만 근거한 `violation`/`deficient`는 `needs_review`로 낮추고 사유를 남긴다(오인식으로 인한 위반 오판 방지).
-   - "패턴이 없음"을 근거로 하는 판정(`required_patterns` 누락)은 캡처가 화면 전체를 담지 못했을 수 있으므로 evidence에 탐색 범위(블록 bbox)를 기록한다.
+   - "패턴이 없음"을 근거로 하는 판정(`required_patterns` 누락)은 캡처가 화면 전체를 담지 못했을 수 있으므로 evidence에 탐색 범위(블록 bbox)를 기록한다. 탐색 범위 항목은 `kind: "search_area"`, `region_id: null`이며 페이지마다 하나다. 일반 근거는 `kind: "region"`.
+   - 글자가 아주 작고 짧은 값(`emphasis.reliable_min_font_px` 미만이면서 폭이 글자 높이의 `reliable_min_width_ratio`배 미만, 예: 저해상도 표의 '2년')은 밑줄·굵기를 계측할 수 없으므로 '강조 없음'을 미흡이 아니라 확인필요로 둔다. 판정 가능 여부는 라벨 셀이 아니라 값 셀로 본다. 검수자가 수정한 영역은 판정 가능으로 본다.
 7. **결정론적 HTML 생성 (`Jinja2`):**
    - A형(`type_a_notice.html`), B형(`type_b_mandatory.html`), C형(`type_c_optional.html`) 템플릿 사용.
    - 모든 체크박스는 `unchecked` 강제, 법정 중요 고지사항은 `.legal-emphasis`(`font-size: 1.2em; font-weight: 700; color: #0052cc; text-decoration: underline`) 적용, 누락 슬롯은 `[입력 필요: ...]` 플레이스홀더 유지, 하단에 버전 및 `"검토 후 사용"` 문구 포함.
    - 생성 HTML에는 `<script>`·외부 리소스(`http`/`https` 링크, 웹폰트, 이미지)를 넣지 않고 CSS는 인라인 `<style>`로만 넣는다. 생성 시각은 본문에 넣지 않는다(결정론 유지). 사용자 입력값은 autoescape로만 출력하고 `|safe`를 쓰지 않는다.
 
-## 4. API 계약 (`docs/openapi.yaml` v0.3.0 준수)
+## 4. API 계약 (`docs/openapi.yaml` v0.3.1 준수)
 - Prefix: `/api/v1`, 에러 응답: RFC 7807 `application/problem+json` (검증 오류 422 포함 — FastAPI 기본 `RequestValidationError`·`HTTPException` 핸들러를 모두 교체).
 - 필수 엔드포인트:
   - `POST /projects`, `GET /projects`
@@ -76,7 +77,7 @@
   - `GET /analyses/{analysis_id}/findings`
   - `POST /analyses/{analysis_id}/corrections` (수정 이력 `corrections` 저장 후 `rerun_rules=true` 시 규칙만 재평가)
   - `POST /analyses/{analysis_id}/html`, `GET /html/{artifact_id}/download`
-- v0.3.0에서 추가: `GET /meta`, `DELETE /projects/{project_id}`(업로드 이미지·생성 HTML 함께 삭제), `GET /projects/{project_id}/analyses`, `GET /analyses/{analysis_id}/slots`, `GET /analyses/{analysis_id}/html-fields`. `bearerAuth`는 제거했다(127.0.0.1 전용 도구, 인증 없음).
+- v0.3.0에서 추가: `GET /meta`, `DELETE /projects/{project_id}`(업로드 이미지·생성 HTML 함께 삭제), `GET /projects/{project_id}/analyses`, `GET /analyses/{analysis_id}/slots`, `GET /analyses/{analysis_id}/html-fields`, (0.3.1) `GET /analyses/{analysis_id}/report?format=html|csv`(점검 보고서·판정표, CSV는 엑셀용 UTF-8 BOM). `bearerAuth`는 제거했다(127.0.0.1 전용 도구, 인증 없음).
 - `docs/openapi.yaml`과 이 목록이 다르면 `openapi.yaml`을 따른다. `tests/test_api_e2e.py`가 앱의 `app.openapi()` 경로·메서드 집합을 `docs/openapi.yaml`과 비교한다.
 - **백그라운드 작업 규칙:**
   - 작업 함수는 요청 세션을 넘겨받지 않고 **자체 DB 세션**을 연다. SQLite는 `check_same_thread=False` + `PRAGMA journal_mode=WAL` + `PRAGMA foreign_keys=ON`.

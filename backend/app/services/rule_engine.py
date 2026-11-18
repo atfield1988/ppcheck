@@ -35,8 +35,19 @@ def evidence_of(regions: Sequence[Region]) -> list[dict[str, Any]]:
         if region is None or region["id"] in seen:
             continue
         seen.add(region["id"])
-        items.append({"asset_id": region["asset_id"], "page_index": region["page_index"], "bbox": list(region["bbox"]), "quote": region["text"], "region_id": region["id"]})
+        items.append({"asset_id": region["asset_id"], "page_index": region["page_index"], "bbox": list(region["bbox"]), "quote": region["text"], "region_id": region["id"], "kind": "region"})
     return items
+
+
+def search_areas(view: BlockView) -> list[dict[str, Any]]:
+    """'찾지 못함' 판정의 탐색 범위: 블록이 차지한 영역(페이지마다 하나). 캡처가 화면 전체를 담지 못했을 수 있어 범위를 남긴다."""
+    by_page: dict[tuple[int, str], list[float]] = {}
+    for region in [*view.texts, *view.controls]:
+        key = (region["page_index"], region["asset_id"])
+        x1, y1, x2, y2 = region["bbox"]
+        box = by_page.setdefault(key, [x1, y1, x2, y2])
+        box[:] = [min(box[0], x1), min(box[1], y1), max(box[2], x2), max(box[3], y2)]
+    return [{"asset_id": asset_id, "page_index": page, "bbox": [round(value, 1) for value in box], "quote": "", "region_id": None, "kind": "search_area"} for (page, asset_id), box in sorted(by_page.items())]
 
 
 def _slot_regions(view: BlockView, name: str) -> list[Region]:
@@ -115,7 +126,33 @@ def _check_emphasis(view: BlockView, check: dict[str, Any]) -> list[dict[str, An
     plain = [(label, regions) for label, regions in groups if not any(region.get("visual_features", {}).get("is_emphasized") for region in regions)]
     if not plain:
         return []
-    return [_issue(check["status"], "중요한 내용이 다른 내용과 구분되도록 강조(크기·색·굵기·밑줄)되어 있지 않습니다: " + ", ".join(label for label, _ in plain), [region for _, regions in plain for region in regions])]
+    # 판정 가능 여부는 값 셀로 본다(라벨 셀 '보유기간'이 커도 값 '2년'을 잴 수 없으면 판정 불가).
+    labels = {slot["region_ids"][0] for slot in view.slots.values() if len(slot.get("region_ids", [])) > 1}
+
+    def can_measure(regions: list[Region]) -> bool:
+        values = [region for region in regions if region["id"] not in labels] or regions
+        return any(emphasis_measurable(region) for region in values)
+
+    measurable = [(label, regions) for label, regions in plain if can_measure(regions)]
+    unmeasurable = [(label, regions) for label, regions in plain if not can_measure(regions)]
+    issues = []
+    if measurable:
+        issues.append(_issue(check["status"], "중요한 내용이 다른 내용과 구분되도록 강조(크기·색·굵기·밑줄)되어 있지 않습니다: " + ", ".join(label for label, _ in measurable), [region for _, regions in measurable for region in regions]))
+    if unmeasurable:
+        issues.append(_issue("needs_review", "글자가 너무 작고 짧아(저해상도) 강조 여부를 픽셀로 판정할 수 없습니다: " + ", ".join(label for label, _ in unmeasurable) + ". 원본 해상도 캡처로 다시 분석하거나 검수 화면에서 강조 속성을 직접 지정하세요.", [region for _, regions in unmeasurable for region in regions]))
+    return issues
+
+
+def emphasis_measurable(region: Region) -> bool:
+    """밑줄·굵기를 픽셀로 가릴 수 있을 만큼 글자가 큰가. 사람이 강조 속성을 고친 영역은 항상 판정 가능으로 본다."""
+    if region.get("corrected"):
+        return True
+    cfg = config.thresholds()["emphasis"]
+    height = region.get("visual_features", {}).get("font_height_px", 0.0)
+    if not height:
+        return True
+    width = region["bbox"][2] - region["bbox"][0]
+    return height >= cfg["reliable_min_font_px"] or width >= height * cfg["reliable_min_width_ratio"]
 
 
 def _check_small_text(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
@@ -448,15 +485,17 @@ def evaluate(views: Sequence[BlockView]) -> list[dict[str, Any]]:
                 status = worst([issue["status"] for issue in issues])
                 reason = " ".join(issue["reason"] for issue in issues)
                 regions = [region for issue in issues for region in issue["regions"]]
+                searched = any(issue.get("missing") for issue in issues)
             else:
                 status = spec.get("pass", "needs_review")
                 reason = "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정)." if status == "conforming" else "화면에서 문제 문구는 발견되지 않았으나, 이 규칙은 운영 사실 확인이 필요합니다."
                 regions = [view.header] if view.header else []
+                searched = False
             questions = base["audit_questions"] + [issue["question"] for issue in issues if issue.get("question")]
             findings.append({
                 **base, "audit_questions": questions, "status": status, "reason": reason,
                 "recommendation": recommendation if status in ("violation", "deficient", "needs_review") else "",
-                "evidence": evidence_of(regions), "consent_block_id": view.id,
+                "evidence": evidence_of(regions) + (search_areas(view) if searched else []), "consent_block_id": view.id,
                 "case_id": rule["parent_id"] if rule["parent_id"] in case_ids else view.primary_case,
             })
     return findings

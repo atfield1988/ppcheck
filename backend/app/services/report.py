@@ -1,0 +1,87 @@
+"""점검 보고서(HTML)와 판정표(CSV) 생성. 저장된 분석 결과만 읽으며 OCR을 다시 돌리지 않는다."""
+from __future__ import annotations
+
+import csv
+import io
+from typing import Any
+
+from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app import config
+from app.models import domain as m
+from app.services import rule_engine
+
+LABELS = {"violation": "위반", "deficient": "미흡", "needs_review": "확인필요", "conforming": "적합", "not_applicable": "해당없음"}
+ANALYSIS_LABELS = {"queued": "대기 중", "running": "분석 중", "needs_review": "검수 필요", "completed": "완료", "failed": "실패"}
+CSV_COLUMNS = ["판정", "규칙ID", "규칙명", "블록", "Case", "사유", "근거 위치", "근거 문구", "충족 조건", "법적 근거", "ISMS-P", "자동화 수준", "현장 질의", "요청 증빙"]
+
+_env = Environment(loader=FileSystemLoader(str(config.TEMPLATE_DIR), encoding="utf-8"), autoescape=select_autoescape(["html", "xml"]), undefined=StrictUndefined, trim_blocks=True, lstrip_blocks=True)
+
+
+def _collect(session: Session, analysis: m.Analysis) -> dict[str, Any]:
+    project = session.get(m.Project, analysis.project_id)
+    assets = session.scalars(select(m.Asset).where(m.Asset.project_id == analysis.project_id).order_by(m.Asset.sort_order, m.Asset.created_at, m.Asset.id)).all()
+    used = {page["asset_id"] for page in analysis.pages}
+    blocks = session.scalars(select(m.ConsentBlock).where(m.ConsentBlock.analysis_id == analysis.id).order_by(m.ConsentBlock.order_index)).all()
+    findings = [row.data for row in session.scalars(select(m.Finding).where(m.Finding.analysis_id == analysis.id).order_by(m.Finding.order_index)).all()]
+    block_label = {block.id: f"블록 {block.order_index + 1}" for block in blocks}
+    block_rows = []
+    for block in blocks:
+        statuses = [finding["status"] for finding in findings if finding.get("consent_block_id") == block.id]
+        data = block.data or {}
+        block_rows.append({"order_index": block.order_index, "header_text": data.get("header_text", ""), "document_type": data.get("document_type", ""), "case_ids": data.get("case_ids", []), "worst": rule_engine.worst(statuses) if statuses else None})
+    enriched = [{**finding, "block_label": block_label.get(finding.get("consent_block_id"))} for finding in findings]
+    order = rule_engine.STATUS_PRIORITY
+    return {
+        "project": project,
+        "analysis": analysis,
+        "assets": [asset for asset in assets if asset.id in used] or list(assets),
+        "blocks": block_rows,
+        "findings": sorted(enriched, key=lambda item: order.index(item["status"])),
+        "summary": [item for item in rule_engine.rollup(findings) if item["status"] != "not_applicable"],
+        "counts": {status: sum(1 for finding in findings if finding["status"] == status) for status in order},
+        "correction_count": session.scalar(select(func.count()).select_from(m.Correction).where(m.Correction.analysis_id == analysis.id)) or 0,
+        "manual_slot_count": session.scalar(select(func.count()).select_from(m.Slot).where(m.Slot.analysis_id == analysis.id, m.Slot.source == "manual")) or 0,
+    }
+
+
+def render_html(session: Session, analysis: m.Analysis) -> str:
+    data = _collect(session, analysis)
+    catalog = config.catalog()
+    return _env.get_template("audit_report.html").render(
+        **data,
+        issues=[finding for finding in data["findings"] if finding["status"] in ("violation", "deficient")],
+        reviews=[finding for finding in data["findings"] if finding["status"] == "needs_review"],
+        labels=LABELS,
+        status_order=rule_engine.STATUS_PRIORITY,
+        analysis_status=ANALYSIS_LABELS.get(analysis.status, analysis.status),
+        catalog_status=catalog.get("status", ""),
+        mapping_status=catalog.get("isms_p_mapping", {}).get("status", ""),
+    )
+
+
+def _location(item: dict[str, Any]) -> str:
+    box = ", ".join(str(int(round(value))) for value in item["bbox"])
+    prefix = "탐색 범위 " if item.get("kind") == "search_area" else ""
+    return f"{prefix}{item['page_index'] + 1}장 [{box}]"
+
+
+def render_csv(session: Session, analysis: m.Analysis, include_not_applicable: bool = False) -> bytes:
+    """엑셀에서 바로 열리도록 UTF-8 BOM 을 붙인 CSV."""
+    data = _collect(session, analysis)
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, lineterminator="\r\n")
+    writer.writerow(CSV_COLUMNS)
+    for finding in data["findings"]:
+        if finding["status"] == "not_applicable" and not include_not_applicable:
+            continue
+        evidence = finding.get("evidence", [])
+        writer.writerow([
+            LABELS[finding["status"]], finding["rule_id"], finding["title"], finding.get("block_label") or "", finding.get("case_id") or "",
+            finding.get("reason", ""), " / ".join(_location(item) for item in evidence), " / ".join(item.get("quote", "") for item in evidence if item.get("quote")),
+            finding.get("recommendation", ""), finding.get("legal_basis", ""), ", ".join(finding.get("isms_p_controls", [])), finding.get("automation_level", ""),
+            " / ".join(finding.get("audit_questions", [])), " / ".join(finding.get("evidence_required", [])),
+        ])
+    return ("﻿" + buffer.getvalue()).encode("utf-8")

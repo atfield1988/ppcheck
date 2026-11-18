@@ -50,5 +50,6 @@ export const api = {
   tagSlot: async (analysisId: string, slotType: SlotType, regionIds: string[], blockId: string | null) => (await http.post<SemanticSlot>(`/analyses/${analysisId}/slots`, { slot_type: slotType, region_ids: regionIds, source: 'manual', consent_block_id: blockId })).data,
   htmlFields: async (analysisId: string, blockId: string | null, caseId: string | null) => (await http.get<HtmlFieldPlan>(`/analyses/${analysisId}/html-fields`, { params: { ...(blockId ? { consent_block_id: blockId } : {}), ...(caseId ? { target_case_id: caseId } : {}) } })).data,
   generateHtml: async (analysisId: string, body: { template_version: string; fields: Record<string, string>; consent_block_id: string | null; target_case_id: string | null }) => (await http.post<HtmlArtifact>(`/analyses/${analysisId}/html`, body)).data,
+  reportUrl: (analysisId: string, format: 'html' | 'csv') => `/api/v1/analyses/${analysisId}/report?format=${format}`,
   downloadText: async (url: string) => (await axios.get<string>(url, { responseType: 'text' })).data,
 }

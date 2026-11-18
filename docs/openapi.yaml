@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Privacy Consent Audit API
-  version: 0.3.0
+  version: 0.3.1
   license:
     name: Internal Use
     identifier: internal
@@ -9,7 +9,8 @@ info:
     Internal API for screenshot-based privacy consent auditing.
     Local-only tool bound to 127.0.0.1; there is no authentication.
     0.3.0 (additive over 0.2.1): GET /meta, DELETE /projects/{project_id}, GET /projects/{project_id}/assets,
-    GET /projects/{project_id}/analyses, GET /analyses/{analysis_id}/slots, GET /analyses/{analysis_id}/html-fields;
+    GET /projects/{project_id}/analyses, GET /analyses/{analysis_id}/slots, GET /analyses/{analysis_id}/html-fields,
+    GET /analyses/{analysis_id}/report (0.3.1);
     extra response fields (block/case links on findings, asset url, result_hash); bearerAuth removed; limit max 500.
 servers:
   - url: /api/v1
@@ -341,6 +342,29 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/HtmlArtifact' }
         '409': { $ref: '#/components/responses/Problem' }
+  /analyses/{analysis_id}/report:
+    get:
+      tags: [Findings]
+      summary: Download the audit report (HTML) or the findings sheet (CSV with UTF-8 BOM for Excel)
+      operationId: downloadReport
+      parameters:
+        - { $ref: '#/components/parameters/AnalysisId' }
+        - name: format
+          in: query
+          schema: { type: string, enum: [html, csv], default: html }
+        - name: include_not_applicable
+          in: query
+          schema: { type: boolean, default: false }
+      responses:
+        '200':
+          description: Report file
+          content:
+            text/html:
+              schema: { type: string }
+            text/csv:
+              schema: { type: string }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
   /html/{artifact_id}/download:
     get:
       tags: [Html]
@@ -621,7 +645,8 @@ components:
                 items: { type: number }
               quote: { type: string }
               page_index: { type: integer }
-              region_id: { type: string, format: uuid }
+              region_id: { type: [string, 'null'], format: uuid }
+              kind: { type: string, enum: [region, search_area], description: 'search_area = block area searched for a missing item' }
         audit_questions:
           type: array
           items: { type: string }

@@ -292,3 +292,28 @@ def test_meta_and_openapi_contract(client, repo_root):
     actual = {(method.upper(), path.removeprefix("/api/v1")) for path, item in main.app.openapi()["paths"].items() if path.startswith("/api/v1") for method in item}
     assert actual == expected
     assert spec["info"]["version"] == main.app.version
+
+
+def test_audit_report_and_csv(client, ocr):
+    _, analysis_id = analyse(client, ocr, [standard_screen()])
+    base = f"/api/v1/analyses/{analysis_id}"
+    html = client.get(f"{base}/report")
+    assert html.status_code == 200 and html.headers["content-type"].startswith("text/html") and "attachment" in html.headers["content-disposition"] and "UTF-8''" in html.headers["content-disposition"]
+    body = html.text
+    for text in ("개인정보 동의문 점검 보고서", "커머스 회원가입", "C3-02", "제공받는 자: 제휴사 등", "3.3.1-2", "현장 확인 질의서", "검토 후 사용", client.get(base).json()["result_hash"]):
+        assert text in body, text
+    assert "<script" not in body and "http" not in body.replace("http-equiv", "")
+
+    sheet = client.get(f"{base}/report", params={"format": "csv"})
+    assert sheet.status_code == 200 and sheet.content.startswith("\ufeff".encode("utf-8"))
+    import csv as csv_module
+    rows = list(csv_module.reader(sheet.content.decode("utf-8-sig").splitlines()))
+    assert rows[0][:3] == ["판정", "규칙ID", "규칙명"]
+    statuses = [row[0] for row in rows[1:]]
+    assert "해당없음" not in statuses and statuses == sorted(statuses, key=["위반", "미흡", "확인필요", "적합"].index)
+    vague = next(row for row in rows if row[1] == "C3-02")
+    assert vague[0] == "미흡" and vague[3] == "블록 2" and "제휴사 등" in vague[7]
+    full = client.get(f"{base}/report", params={"format": "csv", "include_not_applicable": "true"})
+    assert "해당없음" in full.content.decode("utf-8-sig")
+    assert client.get(f"{base}/report", params={"format": "pdf"}).status_code == 422
+    assert client.get(f"/api/v1/analyses/{MISSING}/report").status_code == 404

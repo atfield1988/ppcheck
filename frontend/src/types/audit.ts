@@ -125,7 +125,8 @@ export interface Evidence {
   page_index: number
   bbox: [number, number, number, number]
   quote: string
-  region_id: string
+  region_id: string | null
+  kind: 'region' | 'search_area'
 }
 
 export interface Finding {

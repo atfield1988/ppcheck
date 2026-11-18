@@ -19,6 +19,7 @@ interface AuditState {
   selectedBlockId: string | null
   selectedRegionIds: string[]
   highlightRegionIds: string[]
+  searchArea: Evidence | null
   pageIndex: number
   busy: string | null
   error: string | null
@@ -42,7 +43,7 @@ interface AuditState {
   showEvidence: (evidence: Evidence[]) => void
 }
 
-const emptyResults = { regions: [], blocks: [], slots: [], findings: [], summary: [], selectedBlockId: null, selectedRegionIds: [], highlightRegionIds: [], pageIndex: 0 }
+const emptyResults = { regions: [], blocks: [], slots: [], findings: [], summary: [], selectedBlockId: null, selectedRegionIds: [], highlightRegionIds: [], searchArea: null, pageIndex: 0 }
 
 export const useAuditStore = create<AuditState>((set, get) => {
   const run = async (label: string, task: () => Promise<void>) => {
@@ -124,16 +125,16 @@ export const useAuditStore = create<AuditState>((set, get) => {
       set({ regions, blocks, slots, findings, summary, analysis: fresh, selectedBlockId: blocks.some((block) => block.id === selected) ? selected : blocks.find((block) => !block.is_master)?.id ?? null })
     },
 
-    selectBlock: (blockId) => set({ selectedBlockId: blockId, selectedRegionIds: [], highlightRegionIds: [] }),
+    selectBlock: (blockId) => set({ selectedBlockId: blockId, selectedRegionIds: [], highlightRegionIds: [], searchArea: null }),
 
     selectRegion: (regionId, additive) => {
       const region = get().regions.find((item) => item.id === regionId)
       const current = get().selectedRegionIds
       const next = additive ? (current.includes(regionId) ? current.filter((id) => id !== regionId) : [...current, regionId]) : [regionId]
-      set({ selectedRegionIds: next, highlightRegionIds: [], ...(region?.consent_block_id && !additive ? { selectedBlockId: region.consent_block_id } : {}) })
+      set({ selectedRegionIds: next, highlightRegionIds: [], searchArea: null, ...(region?.consent_block_id && !additive ? { selectedBlockId: region.consent_block_id } : {}) })
     },
 
-    clearSelection: () => set({ selectedRegionIds: [], highlightRegionIds: [] }),
+    clearSelection: () => set({ selectedRegionIds: [], highlightRegionIds: [], searchArea: null }),
 
     saveCorrection: (regionId, patch) => run('수정 저장 및 재점검', async () => {
       const analysis = get().analysis
@@ -151,8 +152,10 @@ export const useAuditStore = create<AuditState>((set, get) => {
 
     showEvidence: (evidence) => {
       if (evidence.length === 0) return
-      const first = get().regions.find((region) => region.id === evidence[0].region_id)
-      set({ tab: 'editor', highlightRegionIds: evidence.map((item) => item.region_id), selectedRegionIds: [], pageIndex: evidence[0].page_index, ...(first?.consent_block_id ? { selectedBlockId: first.consent_block_id } : {}) })
+      const regionIds = evidence.map((item) => item.region_id).filter((id): id is string => !!id)
+      const first = get().regions.find((region) => region.id === regionIds[0])
+      const area = evidence.find((item) => item.kind === 'search_area') ?? null
+      set({ tab: 'editor', highlightRegionIds: regionIds, searchArea: area, selectedRegionIds: [], pageIndex: (first ?? evidence[0]).page_index, ...(first?.consent_block_id ? { selectedBlockId: first.consent_block_id } : {}) })
     },
   }
 })

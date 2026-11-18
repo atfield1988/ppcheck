@@ -55,7 +55,7 @@ def test_vague_recipient_is_deficient_with_traceable_evidence():
     assert block.slots["recipient"]["value"] == "제휴사 등"
     finding = next(f for f in rule_engine.evaluate([block]) if f["rule_id"] == "C3-02")
     assert finding["status"] == "deficient"
-    assert finding["evidence"][0] == {"asset_id": "asset-0", "page_index": 0, "bbox": block.texts[1]["bbox"], "quote": "제공받는 자: 제휴사 등", "region_id": "b0-t1"}
+    assert finding["evidence"][0] == {"asset_id": "asset-0", "page_index": 0, "bbox": block.texts[1]["bbox"], "quote": "제공받는 자: 제휴사 등", "region_id": "b0-t1", "kind": "region"}
     specific = make_block([line.replace("제휴사 등", "주식회사 가나다페이") for line in THIRD_PARTY], checked=False)
     assert status_of(rule_engine.evaluate([specific]), "C3-02") == "conforming"
     assert not phrase("vague_recipient").search(compact("제휴사 등록 절차 안내"))
@@ -349,3 +349,22 @@ def test_html_flags_unclear_retention():
     assert "[입력 필요: 기산점(언제부터인지)]" in period_only["html"]
     clear = html_remediator.render("A-1", {"retention_period": "회원 탈퇴 시 또는 전자상거래법에 따라 거래 종료일로부터 5년"})
     assert "[입력 필요:" not in clear["html"].split("보유 및 이용 기간")[1].split("</tr>")[0] and "retention_period" not in clear["placeholders"]
+
+
+def test_unmeasurable_emphasis_and_search_area_evidence():
+    lines = ["[선택] 개인정보 제3자 제공 동의", "제공받는 자: 주식회사 가나다", "제공 목적: 배송", "제공 항목: 이름", "제공받는 자의 보유 및 이용 기간: 제공일로부터 1년", "동의를 거부할 권리가 있습니다."]
+    tiny = make_block(lines, checked=False, features={1: {"is_emphasized": True}, 2: {"is_emphasized": True}, 4: {"font_height_px": 9.0}})
+    tiny.texts[4]["bbox"] = [80.0, 240.0, 105.0, 252.0]  # '1년' 크기의 작은 값 셀
+    tiny.slots = slot_detector.merge_manual(slot_detector.detect_slots(tiny.texts, 1000), [])
+    tiny.slots["retention_period"]["region_ids"] = [tiny.texts[4]["id"]]
+    finding = next(f for f in rule_engine.evaluate([tiny]) if f["rule_id"] == "CMN-04-01")
+    assert finding["status"] == "needs_review" and "판정할 수 없습니다" in finding["reason"]
+    tiny.texts[4]["corrected"] = True  # 검수자가 확인한 영역은 판정 가능으로 본다
+    assert status_of(rule_engine.evaluate([tiny]), "CMN-04-01") == "deficient"
+
+    missing = next(f for f in rule_engine.evaluate([make_block(["[선택] 개인정보 수집·이용 동의", "수집 목적: 이벤트"], checked=False)]) if f["rule_id"] == "C1-01")
+    area = [item for item in missing["evidence"] if item["kind"] == "search_area"]
+    assert missing["status"] == "deficient" and len(area) == 1 and area[0]["region_id"] is None
+    assert area[0]["bbox"] == [40.0, 40.0, 80.0 + len("[선택] 개인정보 수집·이용 동의") * 24, 120.0]
+    vague = next(f for f in rule_engine.evaluate([make_block(THIRD_PARTY, checked=False)]) if f["rule_id"] == "C3-02")
+    assert all(item["kind"] == "region" for item in vague["evidence"])

@@ -35,6 +35,10 @@ npm run dev
 
 브라우저에서 http://127.0.0.1:5173 을 연다.
 
+## 결과 내보내기
+
+검수 화면의 'ISMS-P 결과' 탭에서 **점검 보고서(HTML)** 와 **판정표(CSV)** 를 내려받는다. 보고서는 분석 정보(버전·결과 해시), 판정 요약, ISMS-P 항목별 상태, 위반·미흡 지적 사항(근거 좌표와 문구), 현장 확인 질의서를 담고 인쇄용 서식을 포함한다. CSV는 엑셀에서 한글이 깨지지 않도록 UTF-8 BOM으로 저장한다.
+
 ## 테스트
 
 ```powershell
@@ -51,7 +55,7 @@ cd frontend; npm run build
 | `backend/app/services/` | OCR, 픽셀 계측, 블록 분할, 슬롯, Case 라우팅, 규칙 엔진, HTML 생성, 파이프라인 |
 | `backend/templates/` | A(안내)·B(필수)·C(선택) HTML 템플릿 |
 | `frontend/` | React 18 검수 화면 |
-| `docs/openapi.yaml` | API 명세 v0.3.0 |
+| `docs/openapi.yaml` | API 명세 v0.3.1 |
 | `CLAUDE.md`, `TASKS.md` | 설계 규칙과 단계별 체크리스트 |
 
 업로드한 캡처와 DB는 `backend/storage/`에 저장되며 git에 올라가지 않는다. 프로젝트를 삭제하면 이미지와 생성 HTML도 함께 지워진다.

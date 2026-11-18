@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>개인정보 동의문 점검 보고서 — {{ project.name }}</title>
+<style>
+body { font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; font-size: 13px; line-height: 1.55; color: #1a1a1a; max-width: 1080px; margin: 0 auto; padding: 24px; background: #fff; }
+h1 { font-size: 20px; margin: 0 0 4px; }
+h2 { font-size: 16px; margin: 28px 0 8px; padding-bottom: 4px; border-bottom: 2px solid #1a1a1a; }
+h3 { font-size: 14px; margin: 18px 0 6px; }
+table { width: 100%; border-collapse: collapse; margin: 6px 0 12px; }
+th, td { border: 1px solid #c9c9c9; padding: 5px 7px; text-align: left; vertical-align: top; }
+th { background: #f3f4f6; font-weight: 600; white-space: nowrap; }
+.meta td:first-child { width: 160px; background: #f8f8f8; }
+.mono { font-family: Consolas, monospace; font-size: 11px; word-break: break-all; }
+.s { display: inline-block; padding: 0 6px; border: 1px solid; border-radius: 3px; font-size: 11px; white-space: nowrap; }
+.violation { color: #b91c1c; border-color: #fca5a5; background: #fef2f2; }
+.deficient { color: #c2410c; border-color: #fdba74; background: #fff7ed; }
+.needs_review { color: #92400e; border-color: #fcd34d; background: #fffbeb; }
+.conforming { color: #047857; border-color: #6ee7b7; background: #ecfdf5; }
+.not_applicable { color: #6b7280; border-color: #d1d5db; background: #f9fafb; }
+.counts td { text-align: center; font-size: 16px; font-weight: 700; }
+.note { border: 1px solid #fcd34d; background: #fffbeb; padding: 8px 10px; margin: 10px 0; }
+.quote { color: #374151; }
+ul { margin: 2px 0; padding-left: 18px; }
+footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-size: 11px; color: #555; }
+@media print { body { padding: 0; } h2 { break-after: avoid; } tr { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<h1>개인정보 동의문 점검 보고서</h1>
+<div>{{ project.name }}{% if project.service_name %} · {{ project.service_name }}{% endif %}</div>
+
+<div class="note">이 보고서는 화면 캡처를 규칙 기반 도구(OCR·픽셀 계측·정규식)로 분석한 결과입니다. 판정은 검토자의 판단을 돕는 후보이며 최종 판정이 아닙니다. 판정 기준 카탈로그 상태: {{ catalog_status }}{% if mapping_status %} · ISMS-P 매핑: {{ mapping_status }}{% endif %}</div>
+
+<h2>1. 분석 정보</h2>
+<table class="meta"><tbody>
+<tr><td>분석 ID</td><td class="mono">{{ analysis.id }}</td></tr>
+<tr><td>분석 상태</td><td>{{ analysis_status }}</td></tr>
+<tr><td>분석 시각(UTC)</td><td>{{ (analysis.finished_at or analysis.created_at).strftime("%Y-%m-%d %H:%M:%S") }}</td></tr>
+<tr><td>대상 캡처</td><td>{% for asset in assets %}{{ loop.index }}. {{ asset.filename }} ({{ asset.width }}×{{ asset.height }}px, SHA-256 <span class="mono">{{ asset.sha256[:16] }}…</span>){% if not loop.last %}<br>{% endif %}{% endfor %}</td></tr>
+<tr><td>버전</td><td>rule {{ analysis.rule_version }} · pattern {{ analysis.pattern_version }} · threshold {{ analysis.threshold_version }}</td></tr>
+<tr><td>OCR 모델</td><td class="mono">{{ analysis.ocr_model_version }}</td></tr>
+<tr><td>결과 해시</td><td class="mono">{{ analysis.result_hash }}</td></tr>
+<tr><td>사람의 수정</td><td>{{ correction_count }}건{% if manual_slot_count %} · 수동 슬롯 {{ manual_slot_count }}건{% endif %}</td></tr>
+</tbody></table>
+
+<h2>2. 판정 요약</h2>
+<table class="counts"><thead><tr>{% for status in status_order %}<th>{{ labels[status] }}</th>{% endfor %}</tr></thead>
+<tbody><tr>{% for status in status_order %}<td>{{ counts[status] }}</td>{% endfor %}</tr></tbody></table>
+
+<h3>동의 블록</h3>
+<table><thead><tr><th>#</th><th>제목</th><th>유형</th><th>심사 Case</th><th>가장 높은 판정</th></tr></thead><tbody>
+{% for block in blocks %}
+<tr><td>{{ block.order_index + 1 }}</td><td>{{ block.header_text }}</td><td>{{ block.document_type }}</td><td>{{ block.case_ids | join(", ") }}</td><td>{% if block.worst %}<span class="s {{ block.worst }}">{{ labels[block.worst] }}</span>{% endif %}</td></tr>
+{% endfor %}
+</tbody></table>
+
+<h2>3. ISMS-P 세부점검항목별 상태</h2>
+<table><thead><tr><th>항목</th><th>인증기준</th><th>주요 확인사항</th><th>상태</th><th>관련 규칙</th></tr></thead><tbody>
+{% for item in summary %}
+<tr><td class="mono">{{ item.control_id }}</td><td>{{ item.title }}</td><td>{{ item.check_item }}</td><td><span class="s {{ item.status }}">{{ labels[item.status] }}</span></td><td class="mono">{{ item.rule_ids | join(", ") }}</td></tr>
+{% endfor %}
+</tbody></table>
+
+<h2>4. 지적 사항 (위반·미흡)</h2>
+{% for finding in issues %}
+<h3><span class="s {{ finding.status }}">{{ labels[finding.status] }}</span> {{ finding.rule_id }} {{ finding.title }}{% if finding.block_label %} — {{ finding.block_label }}{% endif %}</h3>
+<table><tbody>
+<tr><th>사유</th><td>{{ finding.reason }}</td></tr>
+<tr><th>근거 위치</th><td>{% for item in finding.evidence %}{% if item.kind == "search_area" %}탐색 범위: {{ item.page_index + 1 }}장 [{{ item.bbox | map("round") | map("int") | join(", ") }}]{% else %}{{ item.page_index + 1 }}장 [{{ item.bbox | map("round") | map("int") | join(", ") }}] <span class="quote">“{{ item.quote or "체크박스" }}”</span>{% endif %}{% if not loop.last %}<br>{% endif %}{% else %}-{% endfor %}</td></tr>
+{% if finding.recommendation %}<tr><th>충족 조건</th><td>{{ finding.recommendation }}</td></tr>{% endif %}
+<tr><th>법적 근거</th><td>{{ finding.legal_basis }}</td></tr>
+<tr><th>ISMS-P</th><td class="mono">{{ finding.isms_p_controls | join(", ") }}</td></tr>
+</tbody></table>
+{% else %}
+<p>위반·미흡으로 판정된 사항이 없습니다.</p>
+{% endfor %}
+
+<h2>5. 현장 확인 질의서 (확인필요)</h2>
+<table><thead><tr><th>#</th><th>규칙</th><th>질의</th><th>요청 증빙</th><th>사유</th></tr></thead><tbody>
+{% for finding in reviews %}
+<tr><td>{{ loop.index }}</td><td><span class="mono">{{ finding.rule_id }}</span><br>{{ finding.title }}{% if finding.block_label %}<br>({{ finding.block_label }}){% endif %}</td>
+<td><ul>{% for question in finding.audit_questions %}<li>{{ question }}</li>{% endfor %}</ul></td>
+<td><ul>{% for item in finding.evidence_required %}<li>{{ item }}</li>{% endfor %}</ul></td>
+<td>{{ finding.reason }}</td></tr>
+{% else %}
+<tr><td colspan="5">확인필요 사항이 없습니다.</td></tr>
+{% endfor %}
+</tbody></table>
+
+<footer>검토 후 사용 · 생성형 AI 미사용, 외부 전송 없음 · 판정 수치(글자 크기 비율 등)는 도구의 탐지 기준이며 법정 기준이 아닙니다.</footer>
+</body>
+</html>

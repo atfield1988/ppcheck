@@ -19,7 +19,7 @@ function tone(region: Region, selected: boolean, inBlock: boolean): string {
 }
 
 export function ImageOverlayCanvas() {
-  const { assets, analysis, regions, pageIndex, setPage, selectedBlockId, selectedRegionIds, highlightRegionIds, selectRegion, clearSelection } = useAuditStore()
+  const { assets, analysis, regions, pageIndex, setPage, selectedBlockId, selectedRegionIds, highlightRegionIds, searchArea, selectRegion, clearSelection } = useAuditStore()
   const pulse = useRef<HTMLButtonElement | null>(null)
   const pages = analysis?.pages ?? []
   const page = pages[Math.min(pageIndex, Math.max(0, pages.length - 1))]
@@ -49,6 +49,11 @@ export function ImageOverlayCanvas() {
       <div className="min-h-0 flex-1 overflow-auto bg-neutral-100 p-3">
         <div className="relative mx-auto w-full max-w-[720px] select-none" onClick={clearSelection}>
           <img src={asset.url} alt={asset.filename} className="block w-full" draggable={false} />
+          {searchArea && searchArea.page_index === page.page_index && (
+            <div className="pointer-events-none absolute border-2 border-dashed border-red-600 bg-red-500/5" style={{ left: `${(searchArea.bbox[0] / page.width) * 100}%`, top: `${(searchArea.bbox[1] / page.height) * 100}%`, width: `${((searchArea.bbox[2] - searchArea.bbox[0]) / page.width) * 100}%`, height: `${((searchArea.bbox[3] - searchArea.bbox[1]) / page.height) * 100}%` }}>
+              <span className="absolute -top-5 left-0 rounded bg-red-600 px-1.5 text-[11px] text-white">탐색 범위 — 이 안에서 찾지 못함</span>
+            </div>
+          )}
           {visible.map((region) => {
             const selected = selectedRegionIds.includes(region.id)
             const highlighted = highlightRegionIds.includes(region.id)

@@ -24,7 +24,7 @@ from app import config
 from app.database import SessionLocal, get_db, init_db
 from app.models import domain as m
 from app.schemas.dto import AnalysisCreate, CorrectionCreate, FindingStatus, HtmlCreate, ProjectCreate, SlotCreate
-from app.services import html_remediator, pipeline, rule_engine
+from app.services import html_remediator, pipeline, report, rule_engine
 
 logger = logging.getLogger(__name__)
 IMAGE_FORMATS = {"PNG": ("image/png", ".png"), "JPEG": ("image/jpeg", ".jpg")}
@@ -41,7 +41,7 @@ async def lifespan(_: FastAPI):
 
 
 init_db()
-app = FastAPI(title="Privacy Consent Audit API", version="0.3.0", lifespan=lifespan)
+app = FastAPI(title="Privacy Consent Audit API", version="0.3.1", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
 app.mount("/uploads", StaticFiles(directory=str(config.UPLOAD_DIR)), name="uploads")
 
@@ -402,6 +402,21 @@ def generate_html(analysis_id: UUID, payload: HtmlCreate, session: Session = Dep
     session.add(row)
     session.commit()
     return {"id": row.id, "analysis_id": analysis.id, "template_version": row.template_version, "case_id": case_id, "template": result["template"], "download_url": f"/api/v1/html/{row.id}/download", "placeholders": row.placeholders}
+
+
+@app.get("/api/v1/analyses/{analysis_id}/report")
+def download_report(analysis_id: UUID, format: str = Query("html", pattern="^(html|csv)$"), include_not_applicable: bool = False, session: Session = Depends(get_db)) -> Response:
+    """점검 보고서(html) 또는 규칙별 판정표(csv, 엑셀용 UTF-8 BOM)."""
+    analysis = require_analysis(session, analysis_id)
+    require_finished(analysis)
+    project = session.get(m.Project, analysis.project_id)
+    stem = f"점검보고서_{project.name}_{analysis.id[:8]}"
+    if format == "csv":
+        body, media, suffix = report.render_csv(session, analysis, include_not_applicable), "text/csv; charset=utf-8", "csv"
+    else:
+        body, media, suffix = report.render_html(session, analysis).encode("utf-8"), "text/html; charset=utf-8", "html"
+    headers = {"Content-Disposition": f"attachment; filename=\"audit_report_{analysis.id[:8]}.{suffix}\"; filename*=UTF-8''{quote(f'{stem}.{suffix}')}"}
+    return Response(content=body, media_type=media, headers=headers)
 
 
 @app.get("/api/v1/html/{artifact_id}/download")

@@ -139,6 +139,9 @@ def test_paper_form_with_four_tables(analysed):
         assert by_block[("B2-01", index)]["status"] == "deficient" and "제공받는 자의 보유·이용 기간" in by_block[("B2-01", index)]["reason"]
     # 검수 의견 ③: 둘째 표의 수집 목적은 강조 대상이 아닌데 강조돼 있다.
     assert "강조 대상이 아닌 내용이 강조 표시되어 있습니다: 수집·이용 목적" in by_block[("CMN-04-01", 1)]["reason"]
+    # 둘째 표의 '2년'(글자 높이 약 9px)은 밑줄이 글자와 붙어 계측할 수 없다 → '강조 없음'으로 단정하지 않는다.
+    assert "강조(크기·색·굵기·밑줄)되어 있지 않습니다" not in by_block[("CMN-04-01", 1)]["reason"] and "판정할 수 없습니다: 보유 및 이용 기간" in by_block[("CMN-04-01", 1)]["reason"]
+    assert by_block[("B1-02", 1)]["status"] == "needs_review"
     # 검수 의견 ④: 넷째 표의 여권번호·주민등록번호 항목이 강조돼 있지 않다(관세청·제공 목적·기간은 강조돼 있다).
     fourth = by_block[("CMN-04-01", 3)]
     assert fourth["status"] == "deficient" and fourth["reason"].endswith("민감정보·고유식별정보 항목")

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { ClipboardList, Table2 } from 'lucide-react'
+import { ClipboardList, FileDown, Table2 } from 'lucide-react'
+import { api } from '../../api/client'
 import { useAuditStore } from '../../store/useAuditStore'
 import type { Finding, FindingStatus } from '../../types/audit'
 import { STATUS_LABEL, StatusBadge } from '../StatusBadge'
@@ -19,7 +20,7 @@ function FindingCard({ finding, blockLabel }: { finding: Finding; blockLabel: st
         {finding.evidence.length > 0 && <button className="ml-auto text-xs text-accent underline" onClick={() => showEvidence(finding.evidence)}>좌표 근거 보기</button>}
       </div>
       <p className="mt-1.5">{finding.reason}</p>
-      {finding.evidence.length > 0 && <ul className="mt-1 space-y-0.5 text-xs text-neutral-600">{finding.evidence.slice(0, 4).map((item) => <li key={item.region_id}>{item.page_index + 1}장 [{item.bbox.map((value) => Math.round(value)).join(', ')}] “{item.quote || '체크박스'}”</li>)}</ul>}
+      {finding.evidence.length > 0 && <ul className="mt-1 space-y-0.5 text-xs text-neutral-600">{finding.evidence.slice(0, 5).map((item, index) => <li key={item.region_id ?? `area-${index}`}>{item.page_index + 1}장 [{item.bbox.map((value) => Math.round(value)).join(', ')}] {item.kind === 'search_area' ? '탐색 범위(이 안에서 찾지 못함)' : `“${item.quote || '체크박스'}”`}</li>)}</ul>}
       {finding.recommendation && <p className="mt-1 text-xs text-neutral-600"><b>충족 조건</b> {finding.recommendation}</p>}
       <p className="mt-1 text-xs text-neutral-500">근거: {finding.legal_basis} · ISMS-P {finding.isms_p_controls.join(', ')}</p>
     </li>
@@ -27,7 +28,7 @@ function FindingCard({ finding, blockLabel }: { finding: Finding; blockLabel: st
 }
 
 export function IsmsMatrixTable() {
-  const { summary, findings, blocks, meta } = useAuditStore()
+  const { summary, findings, blocks, meta, analysis } = useAuditStore()
   const [view, setView] = useState<'matrix' | 'interview'>('matrix')
   const [status, setStatus] = useState<FindingStatus | 'all'>('all')
   const [control, setControl] = useState<string | null>(null)
@@ -46,6 +47,8 @@ export function IsmsMatrixTable() {
       <div className="flex flex-wrap items-center gap-2">
         <button className={view === 'matrix' ? 'btn-primary' : 'btn'} onClick={() => setView('matrix')}><Table2 size={15} />ISMS-P 집계와 규칙별 판정</button>
         <button className={view === 'interview' ? 'btn-primary' : 'btn'} onClick={() => setView('interview')}><ClipboardList size={15} />현장 인터뷰 질의서 ({interview.length})</button>
+        {analysis && <a className="btn" href={api.reportUrl(analysis.id, 'html')} download={`audit_report_${analysis.id.slice(0, 8)}.html`}><FileDown size={15} />점검 보고서(HTML)</a>}
+        {analysis && <a className="btn" href={api.reportUrl(analysis.id, 'csv')} download={`audit_report_${analysis.id.slice(0, 8)}.csv`}><FileDown size={15} />판정표(CSV)</a>}
         <label className="ml-auto flex items-center gap-1.5 text-xs"><input type="checkbox" checked={hideEmpty} onChange={(event) => setHideEmpty(event.target.checked)} />해당없음 숨기기</label>
         {view === 'interview' && <button className="btn" onClick={() => window.print()}>인쇄</button>}
       </div>
