@@ -14,6 +14,9 @@
 | 일반 목적·항목 강조는 미흡, 주민번호 항목은 강조 대상 | CMN-04-01 | `over_emphasis`, `important_identifiers` | paper_form, test_recipient_retention_label_and_over_emphasis |
 | 제3자 제공은 '제공받는 자의 보유·이용 기간' | B2-01, C3-01 | `recipient_retention_label` | paper_form |
 | 하단 공통 문구는 표의 기간을 대신하지 않음 | CMN-03-01 | 블록별 판정 | paper_form |
+| 회원가입 단계 처리는 계약 이행 → 안내문(상세 표 포함), 안내문 대상은 거부권 누락 지적 안 함 | CMN-01-01, CMN-02-02 | `contract_basis` 확장, `item_tags`, `skip_if_notice` | web_aladin_table_required, test_notice_bound_blocks… |
+| 고유식별정보가 일반 동의 항목에도 있으면 별도 동의가 있어도 미흡 | B1-01, CMN-05-03 | `multi_area` | user_signup_form |
+| 필수 동의 속 프로모션: 운영 범위 / 마케팅 활용 / 이력 장기 보관 확인필요 | CMN-05-03 | `promotion_use` | test_promotion_purposes…, user_signup_form |
 
 ## 2. 새 캡처에서 찾아 보정한 판독 문제 (판정 기준이 아니라 입력 해석)
 
@@ -23,10 +26,8 @@
 
 `docs/reviews/round3_review_sheet.csv` 참고. 핵심:
 
-- 필수 동의 목적의 '프로모션 참여 이력 관리'를 마케팅으로 볼지(C5-08 위반 여부)
-- 회원 가입·관리 목적의 필수 개인정보를 계약 이행(안내문 대상)으로 볼지
-- 일반 동의 항목과 별도 고유식별 동의에 여권번호가 함께 있을 때(B1-01)
-- 상세 표만 캡처된 경우(알라딘) 필수 동의의 상세로 볼지 안내문으로 볼지
+- (2026-11-18 결정되어 1장 표로 옮김) 프로모션, 회원가입 목적, 여권번호 중복, 상세 표
+- 남은 후보 6장의 개별 판정: `docs/reviews/round3_review_sheet.csv`
 
 ## 4. 화면으로 자동화하기 어려운 규칙
 

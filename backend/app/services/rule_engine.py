@@ -89,7 +89,14 @@ def important_regions(view: BlockView) -> list[tuple[str, list[Region]]]:
     return groups
 
 
+def should_be_notice(view: BlockView) -> bool:
+    """동의가 아니라 안내문으로 제공해야 하는 블록인가(CMN-01-01 의 안내문 전환 판정과 같은 기준)."""
+    return any(issue["status"] == "deficient" for issue in _check_nonconsent_basis(view, {"status": "deficient"}))
+
+
 def _check_require_slots(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    if check.get("skip_if_notice") and should_be_notice(view):
+        return []  # 안내문으로 바꿔야 하는 블록에서 동의 거부권 문구는 오히려 삭제 대상이다
     labels = config.patterns()["slot_labels"]
     missing = [labels[name] for name in check["slots"] if not has_slot(view, name)]
     if not missing:
@@ -205,7 +212,8 @@ def _check_multi_area(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
     if "sensitive" in view.areas and "sensitive" not in view.header_areas and "general" in view.header_areas:
         separate = [other for other in _screen if other is not view and "sensitive" in other.header_areas and not other.is_master]
         if separate:
-            return [_issue("needs_review", f"같은 화면에 민감정보·고유식별정보 별도 동의(블록 {separate[0].index + 1})가 있으나, 일반 수집·이용 항목에도 같은 정보가 들어 있습니다. 어느 동의를 근거로 처리하는지 확인이 필요합니다.", view.area_regions["sensitive"])]
+            # 검수 기준: 별도 동의가 따로 있어도 일반 동의 항목에 같은 고유식별정보가 들어 있으면 취약하다.
+            return [_issue(check["status"], f"같은 화면에 민감정보·고유식별정보 별도 동의(블록 {separate[0].index + 1})가 있으나 일반 수집·이용 항목에도 같은 정보가 들어 있습니다. 고유식별정보·민감정보는 일반 항목에서 빼고 별도로 분리해 동의받거나 안내해야 합니다.", view.area_regions["sensitive"])]
         return [_issue(check["status"], "민감정보·고유식별정보 항목이 일반 개인정보 수집·이용 동의 안에 포함되어 별도 동의로 구분되지 않습니다.", view.area_regions["sensitive"])]
     return []
 
@@ -341,6 +349,25 @@ def _check_law_retention(view: BlockView, check: dict[str, Any]) -> list[dict[st
     return [_issue(check["status"], f"보유기간이 불명확합니다 — {why} 예: 수집·이용 동의일로부터 2년, 물품 인도일로부터 2년, 「전자상거래 등에서의 소비자보호에 관한 법률」에 따라 거래 종료일로부터 5년, 회원 탈퇴 시까지.", _slot_value_regions(view, "retention_period"))]
 
 
+def _check_promotion_use(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    """필수 동의 목적에 들어 있는 프로모션 처리의 성격(검수 기준).
+
+    - 운영에 직접 필요한 범위(참여 접수·추첨·혜택 지급·문의 대응)이고 보유가 프로모션 종료·지급 완료에 묶이면 문제 없음
+    - 광고·혜택 안내 발송, 타깃팅·성향 분석, 다른 프로모션 기획에 쓰면 마케팅 → 선택 동의로 분리해야 함
+    - 참여 이력 '관리'인데 보유기간이 프로모션과 무관(예: 회원 탈퇴 시까지)하면 장기 보관·재활용 여부 확인필요
+    """
+    purpose = compact(" ".join(view.slots.get(name, {}).get("value", "") for name in ("purpose", "provision_purpose")))
+    if not phrase("promotion").search(purpose):
+        return []
+    regions = _slot_value_regions(view, "purpose") or ([view.header] if view.header else [])
+    if phrase("promotion_marketing").search(purpose):
+        return [_issue(check["status"], "필수 동의 목적에 프로모션 이력을 광고 발송·타깃팅·성향 분석 등 마케팅에 활용하는 내용이 들어 있습니다. 마케팅 목적은 필수 동의에서 빼고 별도의 선택 동의로 받아야 합니다.", regions)]
+    if phrase("promotion_history").search(purpose) and not phrase("promotion_bounded_retention").search(compact(view.slots.get("retention_period", {}).get("value", ""))):
+        return [_issue("needs_review", "필수 동의 목적에 '프로모션 참여 이력 관리'가 있으나 보유기간이 프로모션 종료·혜택 지급 완료에 묶여 있지 않습니다. 참여 접수·추첨·혜택 지급 등 운영에 필요한 범위면 문제없지만, 이력을 계속 쌓아 다른 마케팅에 재활용하면 선택 동의 대상입니다.",
+                       regions, question="프로모션 참여 이력을 해당 프로모션 운영(접수·추첨·지급·분쟁 대응) 외에 맞춤형 안내·타깃팅·다른 프로모션 기획에 활용합니까? 프로모션 종료 후 언제 파기합니까?")]
+    return []
+
+
 def _check_specific_law(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     slot = view.slots.get("legal_basis")
     if not slot or phrase("specific_law").search(compact(slot.get("value", ""))):
@@ -393,6 +420,7 @@ CHECKS: dict[str, Callable[[BlockView, dict[str, Any]], list[dict[str, Any]]]] =
     "if_present": _check_if_present,
     "nonconsent_basis": _check_nonconsent_basis,
     "specific_law": _check_specific_law,
+    "promotion_use": _check_promotion_use,
     "law_retention": _check_law_retention,
     "over_emphasis": _check_over_emphasis,
     "recipient_retention_label": _check_recipient_retention_label,

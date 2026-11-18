@@ -1,6 +1,7 @@
 """동의 블록의 유형(A 고지 / B 필수 / C 선택)과 처리 영역을 판정하고 카탈로그 Case 로 연결한다."""
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -87,6 +88,11 @@ def detect_type(view: BlockView) -> tuple[str, str]:
     refusal = rx(config.patterns()["slots"]["refusal_right"]["sentence"])
     in_body = any(marker("consent_title").search(text) or refusal.search(text) for _, text in view.lines)
     has_consent = bool(view.controls) or has_agree or in_body or bool(marker("consent_word").search(header))
+    # 항목마다 [필수]/[선택] 표시가 붙은 상세 표는 동의 문서의 상세다(회원가입 시 받는 필수 동의의 상세 등).
+    tagged = sum(1 for _, text in view.lines if re.fullmatch(r"[\[\(]?(필수|선택)[\]\)]?", text))
+    if tagged >= 2 and not view.controls:
+        mandatory = sum(1 for _, text in view.lines if re.fullmatch(r"[\[\(]?필수[\]\)]?", text))
+        return ("B" if mandatory >= tagged - mandatory else "C"), "item_tags"
     if not has_consent or (marker("notice_word").search(header) and not view.controls and not has_agree and not in_body):
         return "A", "no_consent_control"
     for _, text in view.lines:

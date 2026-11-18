@@ -139,3 +139,32 @@ captures:
       rule: CMN-04-01
       status: conforming
       note: 여권번호·보유기간 강조
+  user_signup_form.png:
+    expect:
+    - block: 2
+      title: '[필수] 개인정보의 수집·이용에 관한 사항'
+      rule: B1-01
+      status: deficient
+      note: 여권번호가 일반 동의 항목에도 있음 — 고유식별정보는 별도로 분리해 동의받거나 안내해야 함(취약)
+    - block: 2
+      title: '[필수] 개인정보의 수집·이용에 관한 사항'
+      rule: CMN-05-03
+      status: deficient
+      note: 같은 사유
+    - block: 3
+      title: '[필수] 고유식별정보의 수집·이용에 관한 사항'
+      rule: CMN-05-03
+      status: needs_review
+      note: '프로모션 참여 이력 관리: 운영 범위(접수·추첨·지급·분쟁)면 문제없고, 광고 발송·타깃팅·장기 보관 재활용이면 마케팅. 보유기간이 회원 탈퇴 시까지라 확인필요'
+  web_aladin_table_required.png:
+    expect:
+    - block: 1
+      title: 개인정보의 수집항목·처리목적·보유 및 이용기간
+      rule: CMN-01-01
+      status: deficient
+      note: 회원가입 단계이므로 계약 이행 — 안내문으로 안내해야 하나 필수 동의를 받고 있음
+    - block: 1
+      title: 개인정보의 수집항목·처리목적·보유 및 이용기간
+      rule: CMN-03-01
+      status: deficient
+      note: '''회원 탈퇴 시까지(단 관계 법령에 따름)'' — 법령 부분 불명확'

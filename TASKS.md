@@ -95,7 +95,8 @@
 - [x] '찾지 못함' 판정에 탐색 범위(블록 영역) 근거 기록, 검수 화면에 점선 상자로 표시
 - [x] 점검 보고서(HTML) · 판정표(CSV) 내보내기 (`GET /analyses/{id}/report`, API 0.3.1)
 - [x] 검수 판정 회귀 루프(판정표 CSV 내보내기·가져오기, `tests/test_judgments.py`), 기존 확정 판정 27건 기록
-- [ ] 판정 대기 캡처 8종(`tests/fixtures/candidates/`, `docs/reviews/round3_review_sheet.csv`) 검수자 판정
+- [ ] 판정 대기 캡처 6종(2종 판정 완료로 이동, `tests/fixtures/candidates/`, `docs/reviews/round3_review_sheet.csv`) 검수자 판정
 - [x] 규칙 점검표 작성(`docs/reviews/rule_coverage.md`): 확정 기준 8종 모두 구현·테스트 고정 확인
 - [x] 연회색 체크 아이콘·16px 체크박스 탐지, 거부 문구로 선택 동의 추정
 - [x] 웹 화면 검수 판정 기록·불일치 표시·판정표 내보내기 (API 0.4.0)
+- [x] 검수 기준 반영: 회원가입=계약 이행, 고유식별정보 중복 미흡, 필수 동의 속 프로모션 3분류, 항목 태그 상세 표, 안내문 대상의 거부권 누락 비지적 (pattern 1.0.9)

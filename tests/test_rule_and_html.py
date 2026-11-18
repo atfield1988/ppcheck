@@ -148,7 +148,7 @@ def test_routing_false_positives_and_multiple_cases():
     assert status_of(findings, "C6-01") == "deficient" and status_of(findings, "C3-01") == "deficient"
     assert status_of(findings, "CMN-05-03") == "deficient"
 
-    mandatory_general = make_block(["[필수] 개인정보 수집·이용 동의", "수집 목적: 회원 관리", "수집 항목: 이름", "보유 및 이용 기간: 탈퇴 시까지"], checked=False)
+    mandatory_general = make_block(["[필수] 개인정보 수집·이용 동의", "수집 목적: 고객 만족도 조사", "수집 항목: 이름", "보유 및 이용 기간: 탈퇴 시까지"], checked=False)
     assert mandatory_general.case_ids == ["A-1"] and mandatory_general.routing_notes
     assert status_of(rule_engine.evaluate([mandatory_general]), "CMN-01-01") == "needs_review"
 
@@ -229,7 +229,10 @@ def test_consent_used_where_a_notice_is_required():
 
     assert basis(["[필수] 개인정보 수집·이용 동의", "수집 목적: 물품구매계약 이행 및 배송", "수집 항목: 이름"]) == "deficient"
     assert basis(["[필수] 개인정보 수집·이용 동의", "수집 목적: 법령상 의무 준수", "수집 항목: 이름"]) == "deficient"
-    assert basis(["[필수] 개인정보 수집·이용 동의", "수집 목적: 회원 식별", "수집 항목: 이름"]) == "needs_review"
+    assert basis(["[필수] 개인정보 수집·이용 동의", "수집 목적: 고객 만족도 조사", "수집 항목: 이름"]) == "needs_review"
+    # 검수 기준: 회원가입 단계의 처리(가입 의사 확인·회원 관리·본인 확인)는 계약 이행 → 안내문 대상
+    assert basis(["[필수] 개인정보 수집·이용 동의", "수집 목적: 회원 식별 및 회원 관리", "수집 항목: 이름"]) == "deficient"
+    assert basis(["[필수] 개인정보 수집·이용 동의", "수집 목적: 회원가입 의사 확인", "수집 항목: 이름"]) == "deficient"
     # 고유식별정보: 법령상 의무가 목적에 있으면(계약 이행과 함께여도) 안내 대상이다. 계약 이행만이면 별도 동의가 필요하다.
     mixed = ["[필수] 고유식별정보 수집·이용 동의", "수집 목적: 물품구매계약 이행 및 관계법령상 의무 준수", "수집 항목: 여권번호", "동의를 거부하실 수 있습니다."]
     finding = next(f for f in rule_engine.evaluate([make_block(mixed, checked=False)]) if f["rule_id"] == "CMN-01-01")
@@ -294,7 +297,8 @@ def test_notice_html_gets_a_legal_basis_column():
     detected = {"purpose": "물품구매계약 이행 및 관계법령상 의무 준수", "items": "국적", "retention_period": "거래 종료일로부터 5년"}
     basis = html_remediator.suggest_legal_basis("A-1", detected)
     assert "제15조제1항제4호(계약의 체결 및 이행)" in basis and "제15조제1항제2호(관계 법령상 의무 준수)" in basis and "[입력 필요: 구체적인 법률명·조항]" in basis
-    assert html_remediator.suggest_legal_basis("A-1", {"purpose": "회원 식별"}) == ""
+    assert html_remediator.suggest_legal_basis("A-1", {"purpose": "고객 만족도 조사"}) == ""
+    assert "제15조제1항제4호" in html_remediator.suggest_legal_basis("A-1", {"purpose": "회원 식별"})
     assert "제24조제1항제2호" in html_remediator.suggest_legal_basis("A-2", detected)
     result = html_remediator.render("A-1", {}, {**detected, "legal_basis": basis})
     assert "처리의 법적 근거(조항·구체적 법률명)" in result["html"] and 'type="checkbox"' not in result["html"] and "거부" not in result["html"]
@@ -379,3 +383,39 @@ def test_unmeasurable_emphasis_and_search_area_evidence():
 def test_type_inferred_from_refusal_wording(refusal, expected):
     block = make_block(["개인정보 마케팅 활용을 위한 동의", "목적: 행사 안내", refusal])
     assert (block.type, block.type_source) == expected
+
+
+@pytest.mark.parametrize("purpose, retention, expected", [
+    ("멤버십 서비스 제공, 프로모션 참여 이력 관리", "회원 탈퇴 시까지", "needs_review"),          # 이력 관리 + 프로모션과 무관한 보유 → 확인필요
+    ("멤버십 서비스 제공, 프로모션 참여 이력 관리", "프로모션 종료 시까지", "conforming"),        # 운영 범위·종료 시 파기
+    ("프로모션 참여 접수, 당첨자 추첨 및 경품 지급", "경품 지급 완료 시까지", "conforming"),
+    ("프로모션 참여 이력 분석을 통한 맞춤형 광고 발송", "회원 탈퇴 시까지", "deficient"),       # 마케팅 활용 → 선택 동의로 분리
+    ("회원 관리", "회원 탈퇴 시까지", "conforming"),
+])
+def test_promotion_purposes_in_mandatory_consent(purpose, retention, expected):
+    block = make_block(["[필수] 개인정보 수집·이용 동의", f"수집 목적: {purpose}", "수집 항목: 이름", f"보유 및 이용 기간: {retention}"], checked=False)
+    assert "marketing" not in block.areas or "광고" in purpose
+    finding = next(f for f in rule_engine.evaluate([block]) if f["rule_id"] == "CMN-05-03")
+    assert finding["status"] == expected, finding["reason"]
+    if expected == "needs_review":
+        assert any("다른 프로모션 기획" in question for question in finding["audit_questions"])
+
+
+def test_unique_ids_in_general_consent_are_deficient_even_with_separate_consent():
+    general = make_block(["[필수] 개인정보 수집·이용 동의", "수집 항목: 이름, 여권번호", "수집 목적: 회원 관리"], checked=False)
+    separate = make_block(["[필수] 고유식별정보 수집·이용 동의", "수집 항목: 여권번호", "수집 목적: 본인 확인"], checked=False, index=1)
+    finding = next(f for f in rule_engine.evaluate([general, separate]) if f["rule_id"] == "CMN-05-03" and f["consent_block_id"] == general.id)
+    assert finding["status"] == "deficient" and "별도로 분리" in finding["reason"]
+
+
+def test_item_tagged_detail_table_is_a_consent():
+    block = make_block(["개인정보의 수집항목, 처리목적, 보유 및 이용기간", "[필수]", "이름, 아이디", "[필수]", "이메일", "처리목적", "본인확인, 회원관리"])
+    assert (block.type, block.type_source) == ("B", "item_tags")
+
+
+def test_notice_bound_blocks_do_not_require_a_refusal_clause():
+    membership = make_block(["개인정보 수집 및 이용 동의 (필수)", "수집 목적: 회원가입 의사 확인, 회원 관리", "수집 항목: 이름, 이메일", "보유 및 이용 기간: 회원 탈퇴 시까지"], checked=False)
+    findings = rule_engine.evaluate([membership])
+    assert status_of(findings, "CMN-01-01") == "deficient" and status_of(findings, "CMN-02-02") != "deficient"
+    survey = make_block(["[필수] 개인정보 수집·이용 동의", "수집 목적: 고객 만족도 조사", "수집 항목: 이름"], checked=False)
+    assert status_of(rule_engine.evaluate([survey]), "CMN-02-02") == "deficient"
