@@ -1,0 +1,141 @@
+# 검수자 판정 기록. 블록 번호는 도구가 나눈 동의 블록 순서(1부터)다.
+# 새 판정은 scripts/review_sheet.py → 판정 기입 → scripts/import_review_sheet.py 로 추가한다.
+captures:
+  general_consent.png:
+    expect:
+    - block: 1
+      title: 개인정보의 수집·이용
+      rule: CMN-01-01
+      status: deficient
+      note: 목적이 계약 이행이므로 동의가 아닌 안내문 형태로 제공해야 함
+    - block: 1
+      title: 개인정보의 수집·이용
+      rule: CMN-03-01
+      status: deficient
+      note: '"법령에 따른 보존기간"은 법률명·기간·기산점이 없어 불명확'
+  list_screen.png:
+    expect:
+    - block: 3
+      title: '[선택] 마케팅 수신 동의'
+      rule: C5-02
+      status: deficient
+      note: 명칭에 광고성 정보임이 드러나지 않음
+    - block: 3
+      title: '[선택] 마케팅 수신 동의'
+      rule: CMN-05-02
+      status: conforming
+      note: 원형 체크 미선택
+    - block: 4
+      title: '[선택] 야간 마케팅 수신 동의'
+      rule: C5-02
+      status: deficient
+    - block: 4
+      title: '[선택] 야간 마케팅 수신 동의'
+      rule: CMN-05-02
+      status: conforming
+  notice_modal_table.png:
+    expect:
+    - block: 1
+      title: '[안내] 개인정보 수집·이용'
+      rule: A1-02
+      status: deficient
+      note: 법적 근거 미표시
+    - block: 1
+      title: '[안내] 개인정보 수집·이용'
+      rule: CMN-01-02
+      status: deficient
+      note: 안내 문서인데 "동의를 해주셔야 서비스를 이용" 문구
+    - block: 1
+      title: '[안내] 개인정보 수집·이용'
+      rule: CMN-03-01
+      status: deficient
+      note: '"법령에 따른 보존기간"은 불명확'
+  paper_form.png:
+    expect:
+    - block: 1
+      title: '[필수] 개인정보 수집 및 이용 동의'
+      rule: CMN-01-01
+      status: deficient
+      note: 법령상의 이행 목적은 안내문 대상
+    - block: 1
+      title: '[필수] 개인정보 수집 및 이용 동의'
+      rule: CMN-03-01
+      status: deficient
+      note: '"2년"은 기산점 없음. 하단 "수집일로부터 2년간" 문구는 표의 기간을 대신하지 않음'
+    - block: 2
+      title: '[필수] 고유식별정보 수집 및 이용 동의'
+      rule: A3-02
+      status: violation
+      note: 주민등록번호는 동의로 수집할 수 없음(위반 유지)
+    - block: 2
+      title: '[필수] 고유식별정보 수집 및 이용 동의'
+      rule: CMN-01-01
+      status: deficient
+      note: 법령상의 이행 → 안내문
+    - block: 2
+      title: '[필수] 고유식별정보 수집 및 이용 동의'
+      rule: CMN-03-01
+      status: deficient
+    - block: 2
+      title: '[필수] 고유식별정보 수집 및 이용 동의'
+      rule: CMN-04-01
+      status: deficient
+      note: 수집 목적은 강조 대상이 아닌데 강조됨
+    - block: 3
+      title: '[필수] 개인정보 제3자 제공 동의'
+      rule: B2-01
+      status: deficient
+      note: '"제공받는 자의 보유·이용 기간"으로 표시해야 함'
+    - block: 3
+      title: '[필수] 개인정보 제3자 제공 동의'
+      rule: CMN-01-01
+      status: deficient
+      note: 자료제출 요구에 따른 제공은 안내문 대상
+    - block: 3
+      title: '[필수] 개인정보 제3자 제공 동의'
+      rule: CMN-03-01
+      status: deficient
+    - block: 4
+      title: '[필수] 고유식별정보 제3자 제공 동의'
+      rule: A3-02
+      status: violation
+    - block: 4
+      title: '[필수] 고유식별정보 제3자 제공 동의'
+      rule: B2-01
+      status: deficient
+    - block: 4
+      title: '[필수] 고유식별정보 제3자 제공 동의'
+      rule: CMN-01-01
+      status: deficient
+    - block: 4
+      title: '[필수] 고유식별정보 제3자 제공 동의'
+      rule: CMN-03-01
+      status: deficient
+    - block: 4
+      title: '[필수] 고유식별정보 제3자 제공 동의'
+      rule: CMN-04-01
+      status: deficient
+      note: 여권번호·주민등록번호 항목이 강조되지 않음
+  unique_id_consent.png:
+    expect:
+    - block: 1
+      title: 고유식별정보의 수집·이용
+      rule: CMN-01-01
+      status: deficient
+      note: 계약 이행과 법령상 의무 → 안내로 변경
+      거부권 문구 삭제: null
+    - block: 1
+      title: 고유식별정보의 수집·이용
+      rule: CMN-02-02
+      status: deficient
+      note: '"이용 불가"와 "가입 이후·구매 시 입력 가능"이 상충'
+    - block: 1
+      title: 고유식별정보의 수집·이용
+      rule: CMN-03-01
+      status: deficient
+      note: 보유기간 불명확
+    - block: 1
+      title: 고유식별정보의 수집·이용
+      rule: CMN-04-01
+      status: conforming
+      note: 여권번호·보유기간 강조

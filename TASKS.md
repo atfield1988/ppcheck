@@ -94,3 +94,5 @@
 - [ ] Windows 11 실기에서 설치·실행 확인(개발·검증은 Linux에서 수행)
 - [x] '찾지 못함' 판정에 탐색 범위(블록 영역) 근거 기록, 검수 화면에 점선 상자로 표시
 - [x] 점검 보고서(HTML) · 판정표(CSV) 내보내기 (`GET /analyses/{id}/report`, API 0.3.1)
+- [x] 검수 판정 회귀 루프(판정표 CSV 내보내기·가져오기, `tests/test_judgments.py`), 기존 확정 판정 33건 기록
+- [ ] 판정 대기 캡처 8종(`tests/fixtures/candidates/`, `docs/reviews/round3_review_sheet.csv`) 검수자 판정

@@ -1,0 +1,39 @@
+"""DB·서버 없이 캡처 파일을 바로 분석한다(검수 판정표 생성, 판정 회귀 테스트용). 파이프라인과 같은 단계를 쓴다."""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any, Sequence
+
+from app.services import layout_cluster as layout
+from app.services import pipeline
+from app.services.ocr_provider import get_provider
+
+
+def analyse_files(paths: Sequence[Path], project: dict[str, Any] | None = None) -> dict[str, Any]:
+    """여러 장을 한 화면으로 이어 분석한다. 반환: blocks(BlockView 목록)·findings·regions."""
+    provider = get_provider()
+    images = [pipeline.load_image(path) for path in paths]
+    pages, separators = [], []
+    for index, (path, image) in enumerate(zip(paths, images)):
+        regions, seps = layout.extract_page(image, provider.recognize(image), Path(path).name, index)
+        pages.append(regions)
+        separators.append(seps)
+    offsets = layout.stitch_offsets(images)
+    regions = layout.apply_virtual_coordinates(pages, offsets)
+    total = max((offset + image.shape[0] for image, (offset, _) in zip(images, offsets)), default=0.0)
+    seps = [value + offset for values, (offset, overlap) in zip(separators, offsets) for value in values if value > overlap]
+    blocks = layout.build_blocks(regions, seps, total)
+    layout.apply_emphasis(regions, blocks)
+    for index, region in enumerate(regions):
+        region["id"] = f"r{index}"
+    definitions = []
+    for block in blocks:
+        for region in block["regions"]:
+            region["consent_block_id"] = f"b{block['index']}"
+        definitions.append({"id": f"b{block['index']}", "index": block["index"], "header_region_id": block["header"]["id"], "is_master": block["is_master"]})
+    clean = [{key: value for key, value in region.items() if not key.startswith("_")} for region in regions]
+    for region in clean:
+        region.setdefault("consent_block_id", None)
+        region.setdefault("corrected", False)
+    views, _, findings = pipeline.assess(clean, definitions, [], project or {"document_type": "auto"}, total)
+    return {"blocks": views, "findings": findings, "regions": clean}
