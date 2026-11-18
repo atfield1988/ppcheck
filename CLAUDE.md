@@ -16,7 +16,7 @@
 ## 2. 실행 환경 및 기술 스택
 - **OS / 하드웨어:** Windows 11 · CPU 전용(외장 GPU 없음) · RAM 16GB 로컬 환경 (`127.0.0.1` 바인딩).
 - **Backend:** Python **3.12 또는 3.13** (`backend/requirements.txt`의 numpy 2.5가 3.11을 지원하지 않음), FastAPI, Pydantic v2, SQLAlchemy 2.x (SQLite `backend/storage/app.db`), `BackgroundTasks` 비동기 처리(Redis/Celery 사용 금지), `python-multipart`, `openpyxl`.
-- **Vision / OCR:** `rapidocr`(v3 계열, onnxruntime 엔진) — `OcrProvider` 추상 클래스로 래핑, `opencv-python`(rapidocr가 요구하는 판), `numpy`, `pillow`.
+- **Vision / OCR:** `rapidocr`(v3 계열, onnxruntime 엔진) — `OcrProvider` 추상 클래스로 래핑, `opencv-python-headless`(rapidocr가 요구하는 판 하나만 `==`로 고정 — `opencv-python`을 함께 깔면 같은 `cv2` 폴더에 두 버전이 겹친다), `numpy`, `pillow`.
   - **한국어 인식 모델을 명시적으로 지정한다.** RapidOCR 기본 인식 모델은 중국어·영어용이라 한글을 읽지 못한다(빈 문자열 반환). `Rec.lang_type=KOREAN`, `Rec.ocr_version=PP-OCRv5`, `Rec.model_type=mobile` 조합을 사용한다. PP-OCRv4 한국어 모델은 띄어쓰기를 제거하고, PP-OCRv6·server 계열은 한국어를 지원하지 않는다.
   - **방향 분류기(cls)는 끈다(`Global.use_cls=False`).** 중국어로 학습된 분류기가 한글 행을 180° 뒤집힌 것으로 오판해 인식 결과가 깨진다(실측). 화면 캡처는 정방향이고 사진 회전은 EXIF로 바로잡는다.
   - 구 패키지 `rapidocr_onnxruntime`는 사용하지 않는다(Python 3.13에서 구버전 1.2.3으로 설치되고, 한국어 모델·사전 파일을 수동 배치해야 함).

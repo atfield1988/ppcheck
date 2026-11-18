@@ -13,6 +13,8 @@
 
 OCR 모델 다운로드(약 21MB)만 인터넷이 필요하다. 폐쇄망 PC에는 다른 PC에서 받은 `backend\models` 폴더와 `frontend\dist` 폴더를 복사한다(이 경우 Node.js가 없어도 된다). 포트를 바꾸려면 `start.cmd --port 8080`, 브라우저를 자동으로 열지 않으려면 `--no-browser`.
 
+`.gitattributes`(줄바꿈 LF 고정)가 들어오기 전에 clone한 PC는 받아 둔 파일이 CRLF로 남아 있어 카탈로그가 커밋본과 달라진다. 저장소 폴더에서 `git rm --cached -r -q .` 후 `git reset --hard`로 다시 받는다(커밋하지 않은 수정은 사라지니 먼저 커밋하거나 백업한다).
+
 ### 직접 실행 (PowerShell)
 
 ```powershell
