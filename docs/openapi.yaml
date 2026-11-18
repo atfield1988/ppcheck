@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Privacy Consent Audit API
-  version: 0.4.0
+  version: 0.4.1
   license:
     name: Internal Use
     identifier: internal
@@ -110,6 +110,7 @@ paths:
               properties:
                 file: { type: string, format: binary }
                 sort_order: { type: integer, minimum: 0 }
+                capture_state: { $ref: '#/components/schemas/CaptureState' }
       responses:
         '201':
           description: Asset created
@@ -118,6 +119,7 @@ paths:
               schema: { $ref: '#/components/schemas/Asset' }
         '413': { $ref: '#/components/responses/Problem' }
         '415': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
   /projects/{project_id}/analyses:
     get:
       tags: [Analyses]
@@ -503,6 +505,12 @@ components:
         height: { type: integer }
         filename: { type: string }
         url: { type: string, format: uri-reference, description: 'Image URL served from /uploads' }
+        capture_state: { $ref: '#/components/schemas/CaptureState' }
+    CaptureState:
+      type: string
+      enum: [unknown, initial, after_interaction]
+      default: unknown
+      description: 'Reviewer mark given at upload: initial = the screen as first shown before any user input, after_interaction = after the user changed it, unknown = not stated. Copied into each analysis page at analysis start; used by CMN-05-02 (pre-checked consent).'
     Analysis:
       type: object
       required: [id, project_id, status, rule_version, pattern_version, threshold_version]
@@ -532,6 +540,7 @@ components:
               virtual_offset: { type: number }
               overlap: { type: number }
               dark_background: { type: boolean, description: 'Present (true) only when the page background is dark. Dark mode is outside the supported scope; judgement logic is unchanged.' }
+              capture_state: { $ref: '#/components/schemas/CaptureState' }
         notices:
           type: array
           description: 'Analysis-level notices (not findings). Empty for light-theme captures.'

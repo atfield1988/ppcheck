@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { api, errorMessage } from '../api/client'
-import type { Analysis, Asset, ConsentBlock, CorrectionPatch, Evidence, Finding, FindingStatus, IsmsItem, Meta, Project, Region, Review, SemanticSlot, SlotType } from '../types/audit'
+import type { Analysis, Asset, CaptureState, ConsentBlock, CorrectionPatch, Evidence, Finding, FindingStatus, IsmsItem, Meta, Project, Region, Review, SemanticSlot, SlotType } from '../types/audit'
 
 export type Tab = 'overview' | 'editor' | 'results' | 'html'
 
@@ -32,7 +32,7 @@ interface AuditState {
   createProject: (body: Pick<Project, 'name' | 'service_name' | 'document_type' | 'age_group'>) => Promise<void>
   openProject: (project: Project) => Promise<void>
   deleteProject: (project: Project) => Promise<void>
-  uploadFiles: (files: File[]) => Promise<void>
+  uploadFiles: (files: { file: File; captureState: CaptureState }[]) => Promise<void>
   startAnalysis: () => Promise<void>
   refreshAnalysis: () => Promise<void>
   loadResults: () => Promise<void>
@@ -93,8 +93,8 @@ export const useAuditStore = create<AuditState>((set, get) => {
       const project = get().project
       if (!project) return
       let order = get().assets.reduce((max, asset) => Math.max(max, asset.sort_order + 1), 0)
-      for (const file of files) {
-        const asset = await api.uploadAsset(project.id, file, order++)
+      for (const { file, captureState } of files) {
+        const asset = await api.uploadAsset(project.id, file, order++, captureState)
         set({ assets: [...get().assets, asset] })
       }
     }),

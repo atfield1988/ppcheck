@@ -35,5 +35,6 @@
 
 - 평가용(holdout)은 판정 후 고정하고 규칙·패턴·임계값 튜닝에 쓰지 않는다. holdout은 `sha256`(이미지 바이트)을 함께 기록하며, 이미지가 바뀌면 `tests/test_accuracy.py`가 실패한다.
 - 양호 화면은 도구가 만든 양호 HTML만으로 채우지 않고 실제·수작업 화면을 섞는다.
+- 선택 필드 `capture_state: unknown|initial|after_interaction`은 검수자만 적는다(캡처가 최초 진입 상태인지 조작 후인지, CMN-05-02 판정에 쓰임). 없으면 `unknown`이고 값을 추정해 넣지 않는다. 가져오기는 새 캡처에 `--capture-state`로 적을 수 있고 기존 값은 보존한다. 허용 값은 `rule_engine.CAPTURE_STATES`다.
 - 선택 필드 `ocr_cause: true|false`는 검수자만 적는다(틀린 건의 원인이 OCR 오인식인지). 값을 추정해 넣지 않는다.
 - 정확도 지표: `python scripts/measure_accuracy.py` → `docs/metrics/accuracy_report.{json,md}`.

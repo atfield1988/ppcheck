@@ -55,8 +55,16 @@ def region_dict(row: m.Region) -> dict[str, Any]:
     }
 
 
-def assess(regions: Sequence[dict[str, Any]], block_defs: Sequence[dict[str, Any]], manual_slots: Sequence[dict[str, Any]], project: dict[str, Any], total_height: float) -> tuple[list[BlockView], list[dict[str, Any]], list[dict[str, Any]]]:
-    """영역·블록 구성에서 슬롯, Case, 규칙 판정을 계산한다. DB·이미지에 접근하지 않는 순수 함수다."""
+def page_capture_states(pages: Sequence[dict[str, Any]]) -> dict[int, str]:
+    """분석 pages 의 page_index → capture_state. 이 키가 생기기 전의 분석은 unknown 으로 읽는다."""
+    return {int(page["page_index"]): page.get("capture_state", "unknown") for page in pages}
+
+
+def assess(regions: Sequence[dict[str, Any]], block_defs: Sequence[dict[str, Any]], manual_slots: Sequence[dict[str, Any]], project: dict[str, Any], total_height: float, capture_states: dict[int, str] | None = None) -> tuple[list[BlockView], list[dict[str, Any]], list[dict[str, Any]]]:
+    """영역·블록 구성에서 슬롯, Case, 규칙 판정을 계산한다. DB·이미지에 접근하지 않는 순수 함수다.
+
+    capture_states: page_index → 업로드 시 표시한 캡처 상태(unknown|initial|after_interaction). 없으면 모두 unknown.
+    """
     case_types = {case["case_id"]: case["type"] for case in config.catalog()["cases"]}
     views: list[BlockView] = []
     automatic: list[dict[str, Any]] = []
@@ -90,7 +98,7 @@ def assess(regions: Sequence[dict[str, Any]], block_defs: Sequence[dict[str, Any
                 for view in active[:-1]:
                     if name not in view.slots:
                         view.shared_slots[name] = slot
-    return views, automatic, rule_engine.evaluate(views)
+    return views, automatic, rule_engine.evaluate(views, capture_states)
 
 
 def block_payload(view: BlockView) -> dict[str, Any]:
@@ -124,7 +132,7 @@ def _store_assessment(session: Session, analysis: m.Analysis, regions: Sequence[
     manual_rows = session.scalars(select(m.Slot).where(m.Slot.analysis_id == analysis.id, m.Slot.source == "manual").order_by(m.Slot.order_index)).all()
     manual = [{"slot_type": row.slot_type, "value": row.value, "region_ids": list(row.region_ids), "source": "manual", "consent_block_id": row.consent_block_id} for row in manual_rows]
     total_height = max((region["vy2"] for region in regions), default=0.0)
-    views, automatic, findings = assess(regions, block_defs, manual, project, total_height)
+    views, automatic, findings = assess(regions, block_defs, manual, project, total_height, page_capture_states(analysis.pages or []))
 
     payloads = {view.id: block_payload(view) for view in views}
     for row in session.scalars(select(m.ConsentBlock).where(m.ConsentBlock.analysis_id == analysis.id)).all():
@@ -200,7 +208,8 @@ def run_full_analysis(analysis_id: str) -> None:
                 block_defs.append({"id": block_id, "index": block["index"], "header_region_id": block["header"]["id"], "is_master": block["is_master"]})
 
             analysis.ocr_model_version = provider.version
-            analysis.pages = [{"asset_id": asset.id, "page_index": index, "width": int(image.shape[1]), "height": int(image.shape[0]), "virtual_offset": offset, "overlap": overlap} for index, (asset, image, (offset, overlap)) in enumerate(zip(assets, images, offsets))]
+            # 캡처 상태는 분석 시작 시점의 Asset 표시를 페이지에 복사한다(끝난 분석은 자기 복사본을 쓴다, result_hash 에 포함).
+            analysis.pages = [{"asset_id": asset.id, "page_index": index, "width": int(image.shape[1]), "height": int(image.shape[0]), "virtual_offset": offset, "overlap": overlap, "capture_state": asset.capture_state or "unknown"} for index, (asset, image, (offset, overlap)) in enumerate(zip(assets, images, offsets))]
             # 다크 모드는 지원 범위 밖: 어두운 배경 페이지에만 표시를 붙인다(라이트 페이지의 결과·해시 구조는 그대로).
             theme_cfg = config.thresholds()["page_theme"]
             for page, image in zip(analysis.pages, images):

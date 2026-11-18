@@ -35,6 +35,8 @@ class Asset(Base):
     sort_order: Mapped[int] = mapped_column(Integer)
     width: Mapped[int] = mapped_column(Integer)
     height: Mapped[int] = mapped_column(Integer)
+    # 업로드 시 검수자 표시: unknown(기본) | initial(최초 진입 화면) | after_interaction(조작 후 화면)
+    capture_state: Mapped[str] = mapped_column(String(24), default="unknown", server_default="unknown")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 

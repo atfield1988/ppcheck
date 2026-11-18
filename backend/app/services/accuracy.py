@@ -8,6 +8,9 @@ import re
 import unicodedata
 from typing import Any, Iterable, Mapping, Sequence
 
+from app.services import textnorm
+from app.services.rule_engine import CAPTURE_STATES
+
 DEFINITE_BAD = ("violation", "deficient")
 GOOD = ("conforming", "not_applicable")
 # review_to_violation: 검수 확인필요 / 도구 위반(확정 근거 없이 위반을 낸 것). 잘못된 위반에 포함한다.
@@ -24,7 +27,7 @@ DEV_ONLY_NOTICE = "개발용(튜닝에 쓴 데이터)이라 일치율은 정확�
 
 
 def validate_capture_entry(name: str, entry: Mapping[str, Any]) -> None:
-    """캡처 항목의 split·device·control·layout 값 검사. 허용되지 않은 값이나 옛 `kind` 키가 있으면 ValueError."""
+    """캡처 항목의 split·device·control·layout 값 검사. 허용되지 않은 값이나 옛 `kind` 키가 있으면 ValueError. 선택 필드 capture_state 는 있으면 CAPTURE_STATES 중 하나여야 한다."""
     if "kind" in entry:
         raise ValueError(f"{name}: 옛 속성 kind 는 쓰지 않는다. device·control·layout 으로 바꾼다")
     if entry.get("split") not in SPLITS:
@@ -32,16 +35,25 @@ def validate_capture_entry(name: str, entry: Mapping[str, Any]) -> None:
     for key, allowed in ATTRIBUTES.items():
         if entry.get(key) not in allowed:
             raise ValueError(f"{name}: {key} 는 {'|'.join(allowed)} 중 하나여야 한다(현재 {entry.get(key)!r})")
+    if "capture_state" in entry and entry["capture_state"] not in CAPTURE_STATES:
+        raise ValueError(f"{name}: capture_state 는 {'|'.join(CAPTURE_STATES)} 중 하나여야 한다(현재 {entry['capture_state']!r})")
+
+
+def capture_state_of(entry: Mapping[str, Any]) -> str:
+    """judgments.yaml 캡처 항목의 capture_state. 없으면 unknown."""
+    return entry.get("capture_state", "unknown")
 
 
 _BRACKETS = re.compile(r"[\[\](){}<>〈〉《》「」『』【】〔〕［］（）]")
+_SEPARATORS = re.compile(r"[·,，、]")
 
 
 def normalise_title(text: str) -> str:
-    """블록 제목 비교용 정규화(최소한). ① 유니코드 NFKC(전각·반각 통일) ② 모든 공백 제거 ③ 괄호류([] () {} <> 【】 「」 〈〉 등) 제거.
-    그 밖의 글자(조사·가운뎃점 포함)는 바꾸지 않는다. OCR 오인식은 정규화로 덮지 않고 블록 불일치로 드러낸다."""
-    text = unicodedata.normalize("NFKC", text or "")
-    return _BRACKETS.sub("", "".join(text.split()))
+    """블록 제목 비교용 정규화. ① 헤더 인식과 같은 textnorm.compact(backend/data/regex_patterns.yaml 의 normalize: 기호 통일 char_map
+    (ㆍ‧∙・• -> ·, 전각 괄호 -> 반각 등) + OCR 오타 보정 synonyms(기인정보->개인정보, 특의->동의, 결우->경우, 제삼자->제3자 등) + 공백 제거)
+    ② NFKC ③ 괄호류([] () {} <> 【】 「」 〈〉 등) 제거 ④ 구분 기호(가운뎃점 ·, 쉼표 , ，, 모점 、) 제거. 조사·그 밖의 글자는 바꾸지 않는다."""
+    text = unicodedata.normalize("NFKC", textnorm.compact(text or ""))
+    return _SEPARATORS.sub("", _BRACKETS.sub("", text))
 
 STATUS_ORDER = ("violation", "deficient", "needs_review", "conforming", "not_applicable")
 SMALL_SAMPLE_MAX = 3

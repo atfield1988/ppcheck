@@ -35,11 +35,11 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def result_hash(result: dict, versions: list[str]) -> str:
+def result_hash(result: dict, versions: list[str], capture_state: str = "unknown") -> str:
     """분석 결과의 정규화 해시(영역·블록·판정). ID 는 등장 순서 번호로 바꿔 비교한다."""
     ids = [region["id"] for region in result["regions"]] + [view.id for view in result["blocks"]]
     blocks = [{"id": view.id, "index": view.index, "header": view.header_text} for view in result["blocks"]]
-    return canonical_hash({"versions": versions, "regions": result["regions"], "blocks": blocks, "findings": result["findings"]}, ids)
+    return canonical_hash({"versions": versions, "capture_state": capture_state, "regions": result["regions"], "blocks": blocks, "findings": result["findings"]}, ids)
 
 
 def versions() -> dict[str, str]:
@@ -58,11 +58,12 @@ def measure() -> dict:
     analyses, inputs = {}, []
     for name in sorted(captures):
         path = REAL / name
-        first, second = analyse_files([path]), analyse_files([path])
-        hashes = [result_hash(first, list(info.values())), result_hash(second, list(info.values()))]
+        state = accuracy.capture_state_of(captures[name])
+        first, second = analyse_files([path], capture_states=[state]), analyse_files([path], capture_states=[state])
+        hashes = [result_hash(first, list(info.values()), state), result_hash(second, list(info.values()), state)]
         analyses[name] = {"order": {view.id: view.index + 1 for view in first["blocks"]}, "titles": {view.index + 1: view.header_text for view in first["blocks"]}, "findings": first["findings"], "regions": first["regions"]}
         inputs.append({"capture": name, "sha256": sha256(path), "split": captures[name]["split"], "device": captures[name]["device"],
-                       "control": captures[name]["control"], "layout": captures[name]["layout"], "result_hash": hashes[0], "deterministic": hashes[0] == hashes[1]})
+                       "control": captures[name]["control"], "layout": captures[name]["layout"], "capture_state": state, "result_hash": hashes[0], "deterministic": hashes[0] == hashes[1]})
     rows = accuracy.judged_rows(captures, analyses, low)
     unlisted = accuracy.unlisted_findings(captures, analyses)
     mismatches = accuracy.block_mismatches(captures, analyses)
@@ -92,8 +93,8 @@ def render(report: dict) -> str:
     out += ["판정 목록 안의 (캡처, 블록, 규칙) 쌍만 센다. 기대 판정은 검수 책임자가 정한 값이다. 도구 판정에 맞춰 고치지 않는다.", "",
            "## 버전", "", *(f"- {key}: {value}" for key, value in v.items()), f"- OCR 저신뢰 임계값(thresholds.yaml): {report['low_confidence_threshold']}", "",
            "## 입력", "", f"- judgments.yaml SHA-256: {report['inputs']['judgments_yaml_sha256']}", "",
-           "| 캡처 | split | device | control | layout | 이미지 SHA-256 | result_hash | 재분석 동일 |", "| --- | --- | --- | --- | --- | --- | --- | --- |"]
-    out += [f"| {c['capture']} | {c['split']} | {c['device']} | {c['control']} | {c['layout']} | {c['sha256']} | {c['result_hash']} | {'예' if c['deterministic'] else '아니오'} |" for c in report["inputs"]["captures"]]
+           "| 캡처 | split | device | control | layout | capture_state | 이미지 SHA-256 | result_hash | 재분석 동일 |", "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+    out += [f"| {c['capture']} | {c['split']} | {c['device']} | {c['control']} | {c['layout']} | {c['capture_state']} | {c['sha256']} | {c['result_hash']} | {'예' if c['deterministic'] else '아니오'} |" for c in report["inputs"]["captures"]]
     d = report["determinism"]
     out += ["", f"결정론 확인: 같은 캡처를 두 번 분석해 result_hash가 같은 것 {d['identical']}/{d['checked']}장.", "", "## 전체", ""]
     o = m["overall"]

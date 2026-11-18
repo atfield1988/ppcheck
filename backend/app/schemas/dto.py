@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 SlotType = Literal["purpose", "items", "retention_period", "recipient", "provision_purpose", "refusal_right", "disadvantage", "legal_basis", "overseas_country", "overseas_method", "consent_scope"]
 FindingStatus = Literal["violation", "deficient", "needs_review", "conforming", "not_applicable"]
+CaptureState = Literal["unknown", "initial", "after_interaction"]  # rule_engine.CAPTURE_STATES 와 같아야 한다(테스트가 대조)
 
 
 class Strict(BaseModel):

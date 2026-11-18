@@ -1,7 +1,7 @@
 # 판정 대기 캡처 (candidates)
 
 검수자 판정을 받기 전의 캡처를 두는 곳이다. 판정이 끝나면 `scripts/import_review_sheet.py`가 `tests/fixtures/real/`로 옮기고
-`judgments.yaml`에 기대 판정을 넣는다(새 캡처는 `--split dev|holdout --device web|mobile|paper --control checkbox|toggle|radio|none --layout page|modal|list` 필수).
+`judgments.yaml`에 기대 판정을 넣는다(새 캡처는 `--split dev|holdout --device web|mobile|paper --control checkbox|toggle|radio|none --layout page|modal|list` 필수). 선택 옵션 `--capture-state unknown|initial|after_interaction`은 검수자가 아는 경우만 쓴다(지정하지 않으면 적지 않고 unknown으로 본다. 기존 캡처의 값은 보존).
 
 ## 수집 기록 (캡처마다 한 줄)
 

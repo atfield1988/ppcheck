@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+import hashlib
+import logging
+import sqlite3
+from pathlib import Path
 from typing import Iterator
 
 from sqlalchemy import create_engine, event
@@ -27,11 +31,125 @@ def _pragmas(connection, _record) -> None:
 
 
 SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
+logger = logging.getLogger(__name__)
+BACKUP_DIR = config.STORAGE_DIR / "backups"
+
+# 기존 DB 에 없을 수 있는 컬럼: (테이블, 컬럼, ADD COLUMN 정의). create_all 은 기존 테이블에 컬럼을 더하지 않는다.
+COLUMN_MIGRATIONS: list[tuple[str, str, str]] = [
+    ("assets", "capture_state", "VARCHAR(24) NOT NULL DEFAULT 'unknown'"),
+]
+
+
+class DatabaseMigrationError(RuntimeError):
+    """마이그레이션 중단. code 는 오류 코드, backup 은 만들어 둔 백업 경로(없으면 None)."""
+
+    def __init__(self, code: str, backup: Path | None = None) -> None:
+        super().__init__(code)
+        self.code = code
+        self.backup = backup
+
+
+def _columns(connection: sqlite3.Connection, table: str) -> set[str]:
+    return {row[1] for row in connection.execute(f"PRAGMA table_info({table})")}
+
+
+def _tables(connection: sqlite3.Connection) -> set[str]:
+    return {row[0] for row in connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+
+
+def pending_migrations(connection: sqlite3.Connection) -> list[tuple[str, str, str]]:
+    """아직 적용되지 않은 컬럼 추가. 테이블 자체가 없으면 create_all 이 새로 만들므로 대상이 아니다."""
+    tables = _tables(connection)
+    return [item for item in COLUMN_MIGRATIONS if item[0] in tables and item[1] not in _columns(connection, item[0])]
+
+
+def _integrity_ok(path: Path) -> bool:
+    connection = sqlite3.connect(path)
+    try:
+        return [row[0] for row in connection.execute("PRAGMA integrity_check")] == ["ok"]
+    finally:
+        connection.close()
+
+
+def backup_database(source: sqlite3.Connection, backup_dir: Path, label: str) -> Path:
+    """SQLite 온라인 백업 API 로 일관된 사본을 만들고 다시 열어 integrity_check 를 확인한다.
+
+    이름은 app-<label>-<내용 SHA-256 앞 12자>.db 로 결정론적이다. 같은 이름의 백업이 있으면(같은 내용) 덮어쓰지 않고 그것을 쓴다.
+    """
+    backup_dir.mkdir(parents=True, exist_ok=True)
+    temporary = backup_dir / f"app-{label}.partial"
+    temporary.unlink(missing_ok=True)
+    target = sqlite3.connect(temporary)
+    try:
+        source.backup(target)
+        # 원본이 WAL 모드여도 백업은 파일 하나로 두어, 열어 볼 때 -wal/-shm 이 생기지 않게 한다.
+        target.execute("PRAGMA journal_mode=DELETE")
+    finally:
+        target.close()
+    digest = hashlib.sha256(temporary.read_bytes()).hexdigest()[:12]
+    final = backup_dir / f"app-{label}-{digest}.db"
+    if final.exists():
+        temporary.unlink()
+    else:
+        temporary.replace(final)
+    if not _integrity_ok(final):
+        raise DatabaseMigrationError("backup_integrity_failed", final)
+    return final
+
+
+def _verify_schema(connection: sqlite3.Connection, applied: list[tuple[str, str, str]]) -> None:
+    for table, column, _ in applied:
+        if column not in _columns(connection, table):
+            raise DatabaseMigrationError("column_missing_after_migration")
+
+
+def migrate_database(db_path: Path, backup_dir: Path) -> Path | None:
+    """기존 DB 에 빠진 컬럼을 더한다. 필요할 때만 먼저 백업하고, 한 트랜잭션으로 실행해 실패하면 롤백한다.
+
+    반환: 만든(또는 재사용한) 백업 경로. 마이그레이션이 필요 없으면 None(백업도 만들지 않음).
+    백업이 실패하면 원 DB 를 건드리지 않고 DatabaseMigrationError 로 멈춘다.
+    """
+    if not db_path.is_file():
+        return None
+    connection = sqlite3.connect(db_path, isolation_level=None, timeout=30)
+    backup: Path | None = None
+    try:
+        pending = pending_migrations(connection)
+        if not pending:
+            return None
+        label = "before-" + "-".join(f"{table}.{column}" for table, column, _ in pending)
+        try:
+            backup = backup_database(connection, backup_dir, label)
+        except DatabaseMigrationError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - 백업 실패면 마이그레이션하지 않는다
+            raise DatabaseMigrationError("backup_failed:" + type(exc).__name__) from exc
+        try:
+            connection.execute("BEGIN IMMEDIATE")
+            for table, column, definition in pending:
+                connection.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+            _verify_schema(connection, pending)
+            connection.execute("COMMIT")
+        except Exception as exc:  # noqa: BLE001 - 어떤 실패든 롤백하고 멈춘다
+            if connection.in_transaction:
+                connection.execute("ROLLBACK")
+            code = exc.code if isinstance(exc, DatabaseMigrationError) else type(exc).__name__
+            raise DatabaseMigrationError("migration_failed:" + code, backup) from exc
+        return backup
+    finally:
+        connection.close()
 
 
 def init_db() -> None:
     from app.models import domain  # noqa: F401  (테이블 등록)
 
+    try:
+        backup = migrate_database(config.DB_PATH, BACKUP_DIR)
+    except DatabaseMigrationError as exc:
+        logger.error("database migration stopped: code=%s backup=%s", exc.code, exc.backup)
+        raise
+    if backup is not None:
+        logger.info("database migrated; backup=%s", backup)
     Base.metadata.create_all(engine)
 
 

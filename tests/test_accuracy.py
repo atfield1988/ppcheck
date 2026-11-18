@@ -96,6 +96,11 @@ def test_attribute_value_sets_and_validation():
     for key, bad in [("device", "tablet"), ("control", "switch"), ("layout", "popup"), ("split", "test")]:
         with pytest.raises(ValueError):
             accuracy.validate_capture_entry("a.png", {**good, key: bad})  # 허용되지 않은 값은 실패
+    for state in accuracy.CAPTURE_STATES:
+        accuracy.validate_capture_entry("a.png", {**good, "capture_state": state})  # 선택 필드, 허용 값
+    with pytest.raises(ValueError):
+        accuracy.validate_capture_entry("a.png", {**good, "capture_state": "first"})
+    assert accuracy.capture_state_of(good) == "unknown"
     with pytest.raises(ValueError):
         accuracy.validate_capture_entry("a.png", {**good, "kind": "web"})  # 옛 kind 키는 실패
     with pytest.raises(ValueError):
@@ -111,6 +116,15 @@ def test_dev_only_notice_and_wrong_violation_in_metrics():
     assert dev_only["overall"]["wrong_violation"] == 2 and dev_only["overall"]["review_to_violation"] == 1 and dev_only["overall"]["other"] == 0
     assert accuracy.build_metrics(rows, [], holdout_captures=1)["notice"] == ""
     assert set(dev_only) >= {"by_device", "by_control", "by_layout"} and "by_kind" not in dev_only
+
+
+def test_normalise_title_reuses_header_normalisation():
+    same = [("[필수] 개인정보의 수집·이용에 관한 사항", "필수기인정보의수집·이용에관한사항"),
+            ("개인정보의 수집항목·처리목적·보유 및 이용기간", "개인정보의수집항목,처리목적,보유및 이용기간"),
+            ("수집ㆍ이용 특의", "수집·이용 동의"), ("개인정보 수집、이용", "개인정보 수집‧이용")]
+    for a, b in same:
+        assert accuracy.normalise_title(a) == accuracy.normalise_title(b), (a, b)
+    assert accuracy.normalise_title("개인정보의 수집·이용") != accuracy.normalise_title("개인정보의 제3자 제공")
 
 
 def test_block_mismatch_is_separate_from_classification():
@@ -201,7 +215,7 @@ def test_import_preserves_existing_attributes_and_rejects_bad_values(tmp_path, m
 def _analyse_all():
     analyses = {}
     for name in sorted(CAPTURES):
-        result = analyse_files([REAL / name])
+        result = analyse_files([REAL / name], capture_states=[accuracy.capture_state_of(CAPTURES[name])])
         analyses[name] = {"order": {view.id: view.index + 1 for view in result["blocks"]}, "titles": {view.index + 1: view.header_text for view in result["blocks"]},
                           "findings": result["findings"], "regions": result["regions"]}
     return analyses

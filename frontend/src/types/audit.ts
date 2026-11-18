@@ -28,6 +28,8 @@ export interface Project {
   created_at: string
 }
 
+export type CaptureState = 'unknown' | 'initial' | 'after_interaction'
+
 export interface Asset {
   id: string
   project_id: string
@@ -38,6 +40,7 @@ export interface Asset {
   width: number
   height: number
   url: string
+  capture_state?: CaptureState
 }
 
 export interface AnalysisPage {
@@ -48,6 +51,7 @@ export interface AnalysisPage {
   virtual_offset: number
   overlap: number
   dark_background?: boolean
+  capture_state?: CaptureState
 }
 
 export interface AnalysisNotice {

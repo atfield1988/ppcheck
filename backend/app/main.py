@@ -23,7 +23,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app import config
 from app.database import SessionLocal, get_db, init_db
 from app.models import domain as m
-from app.schemas.dto import AnalysisCreate, CorrectionCreate, FindingStatus, HtmlCreate, ProjectCreate, ReviewSave, SlotCreate
+from app.schemas.dto import AnalysisCreate, CaptureState, CorrectionCreate, FindingStatus, HtmlCreate, ProjectCreate, ReviewSave, SlotCreate
 from app.services import html_remediator, pipeline, report, rule_engine
 
 logger = logging.getLogger(__name__)
@@ -41,7 +41,7 @@ async def lifespan(_: FastAPI):
 
 
 init_db()
-app = FastAPI(title="Privacy Consent Audit API", version="0.4.0", lifespan=lifespan)
+app = FastAPI(title="Privacy Consent Audit API", version="0.4.1", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
 app.mount("/uploads", StaticFiles(directory=str(config.UPLOAD_DIR)), name="uploads")
 
@@ -78,7 +78,7 @@ def project_out(row: m.Project) -> dict[str, Any]:
 
 
 def asset_out(row: m.Asset) -> dict[str, Any]:
-    return {"id": row.id, "project_id": row.project_id, "filename": row.filename, "sha256": row.sha256, "mime_type": row.mime_type, "sort_order": row.sort_order, "width": row.width, "height": row.height, "url": f"/uploads/{row.stored_name}"}
+    return {"id": row.id, "project_id": row.project_id, "filename": row.filename, "sha256": row.sha256, "mime_type": row.mime_type, "sort_order": row.sort_order, "width": row.width, "height": row.height, "url": f"/uploads/{row.stored_name}", "capture_state": row.capture_state or "unknown"}
 
 
 def analysis_out(session: Session, row: m.Analysis) -> dict[str, Any]:
@@ -86,7 +86,8 @@ def analysis_out(session: Session, row: m.Analysis) -> dict[str, Any]:
     return {
         "id": row.id, "project_id": row.project_id, "status": row.status, "rule_version": row.rule_version, "pattern_version": row.pattern_version,
         "threshold_version": row.threshold_version, "stitch_images": row.stitch_images, "error_code": row.error_code, "created_at": row.created_at,
-        "finished_at": row.finished_at, "result_hash": row.result_hash, "ocr_model_version": row.ocr_model_version, "pages": row.pages,
+        "finished_at": row.finished_at, "result_hash": row.result_hash, "ocr_model_version": row.ocr_model_version,
+        "pages": [{**page, "capture_state": page.get("capture_state", "unknown")} for page in row.pages or []],
         "notices": pipeline.analysis_notices(row.pages or []),
         "finding_counts": {status: counts.get(status, 0) for status in rule_engine.STATUS_PRIORITY},
     }
@@ -195,7 +196,7 @@ def delete_project(project_id: UUID, session: Session = Depends(get_db)) -> Resp
 
 
 @app.post("/api/v1/projects/{project_id}/assets", status_code=201)
-async def upload_asset(project_id: UUID, file: UploadFile = File(...), sort_order: int = Form(..., ge=0), session: Session = Depends(get_db)) -> dict[str, Any]:
+async def upload_asset(project_id: UUID, file: UploadFile = File(...), sort_order: int = Form(..., ge=0), capture_state: CaptureState = Form("unknown"), session: Session = Depends(get_db)) -> dict[str, Any]:
     project = require_project(session, project_id)
     data = await file.read(config.MAX_UPLOAD_BYTES + 1)
     if len(data) > config.MAX_UPLOAD_BYTES:
@@ -217,7 +218,7 @@ async def upload_asset(project_id: UUID, file: UploadFile = File(...), sort_orde
     asset_id = str(uuid4())
     stored_name = f"{asset_id}{suffix}"  # 저장 이름은 서버가 정한다(원본 파일명으로 경로를 만들지 않는다)
     (config.UPLOAD_DIR / stored_name).write_bytes(data)
-    row = m.Asset(id=asset_id, project_id=project.id, filename=Path(file.filename or "upload").name[:255], stored_name=stored_name, sha256=hashlib.sha256(data).hexdigest(), mime_type=mime_type, sort_order=sort_order, width=width, height=height)
+    row = m.Asset(id=asset_id, project_id=project.id, filename=Path(file.filename or "upload").name[:255], stored_name=stored_name, sha256=hashlib.sha256(data).hexdigest(), mime_type=mime_type, sort_order=sort_order, width=width, height=height, capture_state=capture_state)
     session.add(row)
     session.commit()
     return asset_out(row)

@@ -44,8 +44,9 @@ def client(ocr):
         yield test_client
 
 
-def upload(client, project_id, data: bytes, order: int = 0, name: str = "capture.png", mime: str = "image/png"):
-    return client.post(f"/api/v1/projects/{project_id}/assets", files={"file": (name, data, mime)}, data={"sort_order": str(order)})
+def upload(client, project_id, data: bytes, order: int = 0, name: str = "capture.png", mime: str = "image/png", capture_state: str | None = None):
+    form = {"sort_order": str(order), **({"capture_state": capture_state} if capture_state is not None else {})}
+    return client.post(f"/api/v1/projects/{project_id}/assets", files={"file": (name, data, mime)}, data=form)
 
 
 def analyse(client, ocr, screens, project=PROJECT, **options):
@@ -105,7 +106,9 @@ def test_full_flow(client, ocr):
     findings = all_pages(client, f"{base}/findings")
     assert {f["rule_id"] for f in findings} == {r["rule_id"] for r in config.catalog_rules()}
     assert status_of(findings, "C3-02") == ["deficient"]
-    assert "violation" in status_of(findings, "CMN-05-02")
+    # 표시 없는(unknown) 캡처의 체크됨은 사전 선택 의심 → 확인필요(검수자 확정 2026-11-18). 위반은 최초 진입 표시가 있을 때만.
+    assert "needs_review" in status_of(findings, "CMN-05-02") and "violation" not in status_of(findings, "CMN-05-02")
+    assert assets[0]["capture_state"] == "unknown" and [page["capture_state"] for page in analysis["pages"]] == ["unknown"]
     vague = next(f for f in findings if f["rule_id"] == "C3-02")
     evidence = vague["evidence"][0]
     assert evidence["asset_id"] == assets[0]["id"] and evidence["quote"] == "제공받는 자: 제휴사 등" and region_by_id[evidence["region_id"]]["bbox"] == evidence["bbox"]
@@ -117,7 +120,7 @@ def test_full_flow(client, ocr):
 
     summary = {item["control_id"]: item for item in client.get(f"{base}/isms-p-summary").json()["items"]}
     assert summary["3.3.1-2"]["status"] == "deficient" and summary["3.3.1-2"]["title"] == "개인정보 제3자 제공"
-    assert summary["3.1.1-2"]["status"] == "violation" and summary["3.1.3-1"]["status"] == "not_applicable"
+    assert summary["3.1.1-2"]["status"] == "needs_review" and summary["3.1.3-1"]["status"] == "not_applicable"
     assert {f["rule_id"] for f in all_pages(client, f"{base}/findings", control_id="3.3.1-2")} == set(summary["3.3.1-2"]["rule_ids"])
 
 
@@ -319,6 +322,59 @@ def test_audit_report_and_csv(client, ocr):
     assert client.get(f"/api/v1/analyses/{MISSING}/report").status_code == 404
 
 
+def test_initial_capture_mark_makes_preselected_checkbox_a_violation(client, ocr):
+    """업로드 시 '최초 진입' 표시(capture_state=initial)가 있을 때만 체크됨이 위반이다. 표시는 Asset 에 남아 다시 분석해도 유지된다."""
+    project_id = client.post("/api/v1/projects", json=PROJECT).json()["id"]
+    bad = upload(client, project_id, ocr.register(standard_screen()), capture_state="first")
+    assert bad.status_code == 422 and bad.headers["content-type"].startswith("application/problem+json")
+    assert any(error["field"].endswith("capture_state") for error in bad.json()["errors"])
+    assert client.get(f"/api/v1/projects/{project_id}/assets").json() == []  # 거부된 업로드는 저장하지 않는다
+    asset = upload(client, project_id, ocr.register(standard_screen()), capture_state="initial")
+    assert asset.status_code == 201 and asset.json()["capture_state"] == "initial"
+    assert [row["capture_state"] for row in client.get(f"/api/v1/projects/{project_id}/assets").json()] == ["initial"]
+
+    hashes = []
+    for _ in range(2):  # 두 번째는 전체 재분석: Asset 표시를 다시 복사한다
+        response = client.post(f"/api/v1/projects/{project_id}/analyses", json=VERSIONS)
+        base = f"/api/v1/analyses/{response.json()['id']}"
+        analysis = client.get(base).json()
+        assert [page["capture_state"] for page in analysis["pages"]] == ["initial"]
+        hashes.append(analysis["result_hash"])
+        findings = all_pages(client, f"{base}/findings")
+        preselected = [f for f in findings if f["rule_id"] == "CMN-05-02" and f["status"] == "violation"]
+        assert len(preselected) == 1 and "검수자가 최초 진입 상태로 표시함" in preselected[0]["reason"]
+        summary = {item["control_id"]: item for item in client.get(f"{base}/isms-p-summary").json()["items"]}
+        assert summary["3.1.1-2"]["status"] == "violation"
+        # 규칙만 다시 평가해도(수정) 분석의 복사본을 쓴다.
+        region = next(r for r in all_pages(client, f"{base}/regions") if r["text"] == "제공받는 자: 제휴사 등")
+        client.post(f"{base}/corrections", json={"region_id": region["id"], "patch": {"text": "제공받는 자: 주식회사 가나다"}})
+        assert "violation" in status_of(all_pages(client, f"{base}/findings"), "CMN-05-02")
+    assert hashes[0] == hashes[1]
+
+    # 표시가 결과에 들어가므로 같은 화면이라도 unknown 과 해시가 다르다.
+    other = client.post("/api/v1/projects", json=PROJECT).json()["id"]
+    upload(client, other, ocr.register(standard_screen()))
+    unknown = client.get(f"/api/v1/analyses/{client.post(f'/api/v1/projects/{other}/analyses', json=VERSIONS).json()['id']}").json()
+    assert unknown["result_hash"] != hashes[0]
+
+
+def test_old_analysis_pages_without_capture_state_read_as_unknown(client, ocr):
+    _, analysis_id = analyse(client, ocr, [standard_screen()])
+    from app.database import SessionLocal
+    from app.models import domain as m
+
+    with SessionLocal() as session:  # capture_state 가 생기기 전에 끝난 분석
+        row = session.get(m.Analysis, analysis_id)
+        row.pages = [{key: value for key, value in page.items() if key != "capture_state"} for page in row.pages]
+        session.commit()
+    base = f"/api/v1/analyses/{analysis_id}"
+    assert [page["capture_state"] for page in client.get(base).json()["pages"]] == ["unknown"]
+    region = next(r for r in all_pages(client, f"{base}/regions") if r["text"] == "제공받는 자: 제휴사 등")
+    client.post(f"{base}/corrections", json={"region_id": region["id"], "patch": {"text": "제공받는 자: 주식회사 가나다"}})
+    statuses = status_of(all_pages(client, f"{base}/findings"), "CMN-05-02")
+    assert "needs_review" in statuses and "violation" not in statuses
+
+
 def test_reviewer_verdicts_survive_reruns_and_export(client, ocr):
     _, analysis_id = analyse(client, ocr, [standard_screen()])
     base = f"/api/v1/analyses/{analysis_id}"
@@ -327,7 +383,7 @@ def test_reviewer_verdicts_survive_reruns_and_export(client, ocr):
     agree = client.put(f"{base}/reviews", json={"rule_id": "C3-02", "consent_block_id": blocks[1]["id"], "note": "포괄 표현"})
     assert agree.status_code == 200 and agree.json()["agrees"] and agree.json()["tool_status"] == vague["status"] == "deficient"
     other = client.put(f"{base}/reviews", json={"rule_id": "CMN-05-02", "consent_block_id": blocks[0]["id"], "expected_status": "needs_review", "note": "최초 화면 아님"})
-    assert other.status_code == 200 and not other.json()["agrees"]
+    assert other.status_code == 200 and other.json()["agrees"] and other.json()["tool_status"] == "needs_review"  # 표시 없는 캡처의 체크됨 = 확인필요
     again = client.put(f"{base}/reviews", json={"rule_id": "C3-02", "consent_block_id": blocks[1]["id"], "expected_status": "violation"})
     assert again.json()["id"] == agree.json()["id"] and len(client.get(f"{base}/reviews").json()) == 2
     assert client.put(f"{base}/reviews", json={"rule_id": "C3-02", "consent_block_id": blocks[0]["id"]}).status_code == 404

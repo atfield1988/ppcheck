@@ -5,7 +5,7 @@ regex_patterns.yaml 의 rule_checks 가 정한다. manual 규칙은 적용되면
 """
 from __future__ import annotations
 
-from typing import Any, Callable, Sequence
+from typing import Any, Callable, Mapping, Sequence
 
 from app import config
 from app.services.case_router import BlockView
@@ -15,6 +15,8 @@ Region = dict[str, Any]
 STATUS_PRIORITY = ["violation", "deficient", "needs_review", "conforming", "not_applicable"]
 ACTIVITY_AREAS = {"general", "third_party", "overseas", "marketing"}  # 따로 동의받아야 하는 처리 행위
 _screen: list[BlockView] = []  # 평가 중인 화면의 전체 블록(화면 단위 점검용)
+CAPTURE_STATES = ("unknown", "initial", "after_interaction")  # 업로드 시 검수자가 표시한 캡처 상태(기본 unknown)
+_capture_states: dict[int, str] = {}  # 평가 중인 화면의 page_index → capture_state
 PURPOSE_ALIAS_AREAS = {"third_party", "overseas"}
 MEDIA = ["media_sms", "media_email", "media_push", "media_phone", "media_messenger"]
 
@@ -67,8 +69,8 @@ def has_slot(view: BlockView, name: str) -> bool:
     return (name == "provision_purpose" and "purpose" in view.slots) or (name == "purpose" and "provision_purpose" in view.slots)
 
 
-def _issue(status: str, reason: str, regions: Sequence[Region] = (), question: str | None = None, missing: bool = False) -> dict[str, Any]:
-    return {"status": status, "reason": reason, "regions": list(regions), "question": question, "missing": missing}
+def _issue(status: str, reason: str, regions: Sequence[Region] = (), question: str | None = None, missing: bool = False, evidence_required: Sequence[str] = ()) -> dict[str, Any]:
+    return {"status": status, "reason": reason, "regions": list(regions), "question": question, "missing": missing, "evidence_required": list(evidence_required)}
 
 
 def important_regions(view: BlockView) -> list[tuple[str, list[Region]]]:
@@ -171,14 +173,25 @@ def _check_small_text(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
     return [_issue(check["status"], "중요한 내용이 본문보다 작은 글씨로 표시되어 있습니다: " + ", ".join(label for label, _ in small), [region for _, regions in small for region in regions])]
 
 
+def capture_state_of(region: Region) -> str:
+    """컨트롤이 있는 캡처(page_index)의 capture_state. 표시가 없거나 알 수 없는 값이면 unknown."""
+    state = _capture_states.get(region["page_index"], "unknown")
+    return state if state in CAPTURE_STATES else "unknown"
+
+
 def _check_checkbox(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
-    checked = [control for control in view.controls if control["visual_features"].get("checked") is True]
-    unknown = [control for control in view.controls if control["visual_features"].get("checked") is None]
+    """컨트롤별로 (체크 상태 × 캡처 상태) 칸을 골라, 같은 칸의 컨트롤을 한 issue 로 묶는다. 블록 상태는 evaluate 가 가장 나쁜 것으로 정한다."""
     issues = []
-    if checked:
-        issues.append(_issue(check["checked_status"], "동의 체크박스가 선택된 상태로 표시되어 있습니다.", checked, "이 캡처는 사용자가 조작하기 전의 최초 진입 화면입니까? (사용자가 직접 선택한 뒤의 화면이면 이 판정은 해당하지 않습니다)"))
+    for state in CAPTURE_STATES:
+        cells = check.get("by_capture_state", {}).get(state, {})
+        for key, value in (("checked", True), ("unchecked", False)):
+            cell = cells.get(key)
+            controls = [control for control in view.controls if control["visual_features"].get("checked") is value and capture_state_of(control) == state]
+            if cell and controls:
+                issues.append(_issue(cell["status"], cell["reason"], controls, cell.get("question"), evidence_required=as_list(cell.get("evidence_required"))))
+    unknown = [control for control in view.controls if control["visual_features"].get("checked") is None]
     if unknown:
-        issues.append(_issue(check["unknown_status"], "체크박스의 선택 상태를 픽셀로 판정할 수 없습니다. 상태를 직접 지정해 주세요.", unknown))
+        issues.append(_issue(check["unknown_status"], check["unknown_reason"], unknown))
     return issues
 
 
@@ -490,10 +503,14 @@ def _base(rule: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def evaluate(views: Sequence[BlockView]) -> list[dict[str, Any]]:
-    """모든 규칙을 평가한다. 자동 규칙은 (규칙, 블록)마다, manual 규칙과 미적용 규칙은 규칙마다 finding 하나를 만든다."""
-    global _screen
+def evaluate(views: Sequence[BlockView], capture_states: Mapping[int, str] | None = None) -> list[dict[str, Any]]:
+    """모든 규칙을 평가한다. 자동 규칙은 (규칙, 블록)마다, manual 규칙과 미적용 규칙은 규칙마다 finding 하나를 만든다.
+
+    capture_states: page_index → 캡처 상태(unknown|initial|after_interaction). 없는 페이지는 unknown.
+    """
+    global _screen, _capture_states
     _screen = list(views)
+    _capture_states = {int(page): str(state) for page, state in (capture_states or {}).items()}
     specs = config.patterns()["rule_checks"]
     case_ids = {case["case_id"] for case in config.catalog()["cases"]}
     findings: list[dict[str, Any]] = []
@@ -529,8 +546,10 @@ def evaluate(views: Sequence[BlockView]) -> list[dict[str, Any]]:
                 regions = [view.header] if view.header else []
                 searched = False
             questions = base["audit_questions"] + [issue["question"] for issue in issues if issue.get("question")]
+            requested = [item for issue in issues for item in issue.get("evidence_required", [])]
+            evidence_required = list(dict.fromkeys([*requested, *base["evidence_required"]]))
             findings.append({
-                **base, "audit_questions": questions, "status": status, "reason": reason,
+                **base, "audit_questions": questions, "evidence_required": evidence_required, "status": status, "reason": reason,
                 "recommendation": recommendation if status in ("violation", "deficient", "needs_review") else "",
                 "evidence": evidence_of(regions) + (search_areas(view) if searched else []), "consent_block_id": view.id,
                 "case_id": rule["parent_id"] if rule["parent_id"] in case_ids else view.primary_case,

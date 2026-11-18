@@ -157,11 +157,75 @@ def test_routing_false_positives_and_multiple_cases():
     assert status_of(rule_engine.evaluate([notice]), "CMN-04-01") == "not_applicable"
 
 
+CMN_05_02_TABLE = {  # (checked, capture_state) → 상태. 검수자 확정 판정 표(docs/meetings/decisions.md 2026-11-18)
+    (True, "initial"): "violation", (True, "unknown"): "needs_review", (True, "after_interaction"): "needs_review",
+    (False, "initial"): "conforming", (False, "unknown"): "conforming", (False, "after_interaction"): "needs_review",
+    (None, "initial"): "needs_review", (None, "unknown"): "needs_review", (None, "after_interaction"): "needs_review",
+}
+
+
+@pytest.mark.parametrize(("checked", "state"), sorted(CMN_05_02_TABLE, key=lambda key: (str(key[0]), key[1])))
+def test_preselected_checkbox_table(checked, state):
+    findings = rule_engine.evaluate([make_block(THIRD_PARTY, checked=checked)], {0: state})
+    finding = next(f for f in findings if f["rule_id"] == "CMN-05-02")
+    assert finding["status"] == CMN_05_02_TABLE[(checked, state)]
+    question = "이 캡처는 사용자가 조작하기 전의 최초 진입 화면입니까?"
+    assert (question in finding["audit_questions"]) == (checked is True and state == "unknown")
+    if checked is True and state == "after_interaction":
+        assert finding["evidence_required"][0] == "브라우저 초기 상태 스크린샷" and "초기 상태를 판단할 수 없습니다" in finding["reason"]
+    if checked is False and state == "after_interaction":
+        assert "처음 체크돼 있던 것을 해제했을 수 있어" in finding["reason"]
+    if checked is None:
+        assert "판정할 수 없습니다" in finding["reason"]
+    if finding["status"] != "conforming":
+        assert finding["evidence"][0]["region_id"] == "b0-c0"
+    # 카탈로그 증빙 목록은 줄지 않는다(순서만 앞으로).
+    catalog_rule = next(rule for rule in config.catalog_rules() if rule["rule_id"] == "CMN-05-02")
+    assert set(finding["evidence_required"]) == set(catalog_rule["evidence_required"]) and len(finding["evidence_required"]) == len(catalog_rule["evidence_required"])
+    summary = {entry["control_id"]: entry["status"] for entry in rule_engine.rollup(findings)}
+    assert rule_engine.STATUS_PRIORITY.index(summary["3.1.1-2"]) <= rule_engine.STATUS_PRIORITY.index(finding["status"])
+    if finding["status"] == "violation":
+        assert summary["3.1.1-2"] == "violation"
+
+
+def test_preselected_checkbox_uses_each_controls_page_and_rolls_up_worst():
+    block = make_block(THIRD_PARTY, checked=True)
+    second = {**block.controls[0], "id": "b0-c1", "page_index": 1, "visual_features": {"checked": False, "control_type": "checkbox"}}
+    block.controls.append(second)
+    status = lambda states: next(f for f in rule_engine.evaluate([block], states) if f["rule_id"] == "CMN-05-02")
+    assert status({0: "initial", 1: "after_interaction"})["status"] == "violation"  # 위반 > 확인필요
+    mixed = status({0: "unknown", 1: "after_interaction"})
+    assert mixed["status"] == "needs_review" and [item["region_id"] for item in mixed["evidence"]] == ["b0-c0", "b0-c1"]
+    assert status({0: "unknown", 1: "initial"})["status"] == "needs_review"  # 체크된 컨트롤은 표시 없는 캡처에 있다
+    assert status({1: "initial"})["status"] == "needs_review"  # 표시가 없는 페이지는 unknown
+    assert status({0: "bogus"})["status"] == "needs_review"  # 알 수 없는 값도 unknown 으로 읽는다
+
+
+def test_capture_states_match_api_enum_and_patterns():
+    import typing
+
+    from app.schemas.dto import CaptureState
+
+    assert set(typing.get_args(CaptureState)) == set(rule_engine.CAPTURE_STATES)
+    check = next(c for c in config.patterns()["rule_checks"]["CMN-05-02"]["checks"] if c["type"] == "checkbox")
+    assert set(check["by_capture_state"]) == set(rule_engine.CAPTURE_STATES)
+    catalog_rule = next(rule for rule in config.catalog_rules() if rule["rule_id"] == "CMN-05-02")
+    for cells in check["by_capture_state"].values():
+        for cell in cells.values():
+            assert cell["status"] in rule_engine.STATUS_PRIORITY
+            assert set(cell.get("evidence_required", [])) <= set(catalog_rule["evidence_required"])  # 카탈로그에 있는 증빙만
+
+
 def test_checkbox_emphasis_coercion_marketing_and_low_confidence():
+    # 검수자 확정(2026-11-18): 체크됨 × 표시 없음 = 확인필요(사전 선택 의심), 체크됨 × 최초 진입 표시 = 위반.
     checked = make_block(THIRD_PARTY, checked=True)
     finding = next(f for f in rule_engine.evaluate([checked]) if f["rule_id"] == "CMN-05-02")
-    assert finding["status"] == "violation" and any("최초 진입" in q for q in finding["audit_questions"])
+    assert finding["status"] == "needs_review" and "사전 선택 의심" in finding["reason"]
+    assert "이 캡처는 사용자가 조작하기 전의 최초 진입 화면입니까?" in finding["audit_questions"]
     assert finding["evidence"][0]["region_id"] == "b0-c0"
+    initial = next(f for f in rule_engine.evaluate([checked], {0: "initial"}) if f["rule_id"] == "CMN-05-02")
+    assert initial["status"] == "violation" and "검수자가 최초 진입 상태로 표시함" in initial["reason"]
+    assert initial["evidence"][0]["region_id"] == "b0-c0"
     assert status_of(rule_engine.evaluate([make_block(THIRD_PARTY, checked=None)]), "CMN-05-02") == "needs_review"
     assert status_of(rule_engine.evaluate([make_block(THIRD_PARTY, checked=False)]), "CMN-05-02") == "conforming"
     assert status_of(rule_engine.evaluate([make_block(THIRD_PARTY)]), "CMN-05-02") == "not_applicable"

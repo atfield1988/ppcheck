@@ -9,8 +9,14 @@ from app.services import pipeline
 from app.services.ocr_provider import get_provider
 
 
-def analyse_files(paths: Sequence[Path], project: dict[str, Any] | None = None) -> dict[str, Any]:
-    """여러 장을 한 화면으로 이어 분석한다. 반환: blocks(BlockView 목록)·findings·regions."""
+def analyse_files(paths: Sequence[Path], project: dict[str, Any] | None = None, capture_states: Sequence[str] | None = None) -> dict[str, Any]:
+    """여러 장을 한 화면으로 이어 분석한다. 반환: blocks(BlockView 목록)·findings·regions.
+
+    capture_states: 캡처(paths)마다의 capture_state(unknown|initial|after_interaction). 없으면 모두 unknown.
+    """
+    states = list(capture_states) if capture_states is not None else ["unknown"] * len(paths)
+    if len(states) != len(paths):
+        raise ValueError("capture_states_length_mismatch")
     provider = get_provider()
     images = [pipeline.load_image(path) for path in paths]
     pages, separators = [], []
@@ -35,5 +41,5 @@ def analyse_files(paths: Sequence[Path], project: dict[str, Any] | None = None) 
     for region in clean:
         region.setdefault("consent_block_id", None)
         region.setdefault("corrected", False)
-    views, _, findings = pipeline.assess(clean, definitions, [], project or {"document_type": "auto"}, total)
+    views, _, findings = pipeline.assess(clean, definitions, [], project or {"document_type": "auto"}, total, dict(enumerate(states)))
     return {"blocks": views, "findings": findings, "regions": clean}

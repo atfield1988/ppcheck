@@ -1,22 +1,33 @@
 import { useRef, useState } from 'react'
 import { FolderOpen, Play, Plus, Trash2, Upload } from 'lucide-react'
 import { useAuditStore } from '../../store/useAuditStore'
-import type { DocumentType, Project } from '../../types/audit'
+import type { CaptureState, DocumentType, Project } from '../../types/audit'
 import { ANALYSIS_LABEL, STATUS_LABEL } from '../StatusBadge'
 
 const DOCUMENT_TYPES: [DocumentType, string][] = [['auto', '자동 판별'], ['collection_use', '수집·이용'], ['third_party', '제3자 제공'], ['marketing', '마케팅·광고'], ['sensitive', '민감·고유식별'], ['child', '아동'], ['notice', '안내·고지'], ['overseas', '국외 이전'], ['consignment', '처리 위탁']]
+
+const CAPTURE_STATES: [CaptureState, string][] = [['initial', '최초 진입 화면(조작 전)'], ['unknown', '모름(기본)'], ['after_interaction', '조작 후 화면']]
+const CAPTURE_BADGE: Record<CaptureState, [string, string]> = { initial: ['최초 진입', 'bg-blue-50 text-blue-800'], unknown: ['상태 모름', 'bg-neutral-100 text-neutral-600'], after_interaction: ['조작 후', 'bg-amber-50 text-amber-900'] }
 
 export function ProjectPanel() {
   const { meta, projects, project, assets, analysis, busy, createProject, openProject, deleteProject, uploadFiles, startAnalysis, setTab } = useAuditStore()
   const [form, setForm] = useState<Pick<Project, 'name' | 'service_name' | 'document_type' | 'age_group'>>({ name: '', service_name: '', document_type: 'auto', age_group: 'unknown' })
   const input = useRef<HTMLInputElement>(null)
+  const [pending, setPending] = useState<{ file: File; captureState: CaptureState }[]>([])
+  const [defaultState, setDefaultState] = useState<CaptureState>('unknown')
   const running = analysis?.status === 'queued' || analysis?.status === 'running'
   const finished = analysis?.status === 'needs_review' || analysis?.status === 'completed'
 
   const accept = (list: FileList | null) => {
     const files = Array.from(list ?? []).filter((file) => file.type === 'image/png' || file.type === 'image/jpeg')
-    if (files.length) void uploadFiles(files)
+    if (files.length) setPending((prev) => [...prev, ...files.map((file) => ({ file, captureState: defaultState }))])
   }
+  const upload = () => { const items = pending; setPending([]); void uploadFiles(items) }
+  const stateSelect = (value: CaptureState, onChange: (value: CaptureState) => void, label: string) => (
+    <select className="field" value={value} aria-label={label} onChange={(event) => onChange(event.target.value as CaptureState)}>
+      {CAPTURE_STATES.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
+    </select>
+  )
 
   return (
     <div className="grid gap-4 lg:grid-cols-[340px_1fr]">
@@ -62,12 +73,33 @@ export function ProjectPanel() {
               <span className="text-xs text-neutral-500">PNG · JPG / 여러 장 가능(위에서 아래 순서로 이어 붙여 분석) / 파일당 20MB 이하</span>
               <input ref={input} type="file" accept="image/png,image/jpeg" multiple hidden onChange={(event) => { accept(event.target.files); event.target.value = '' }} />
             </div>
+            <div className="space-y-2 rounded-md border border-line p-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <strong className="text-xs">캡처 상태</strong>
+                <div className="w-56">{stateSelect(defaultState, (value) => { setDefaultState(value); setPending((prev) => prev.map((item) => ({ ...item, captureState: value }))) }, '캡처 상태(전체 적용)')}</div>
+              </div>
+              <p className="text-xs text-neutral-500">최초 진입 화면으로 표시한 캡처에서 체크된 동의만 위반으로 판정합니다.</p>
+              {pending.length > 0 && (
+                <>
+                  <ul className="space-y-1">
+                    {pending.map((item, index) => (
+                      <li key={`${item.file.name}-${index}`} className="flex items-center gap-2 text-xs">
+                        <span className="min-w-0 flex-1 truncate">{item.file.name}</span>
+                        <div className="w-56 shrink-0">{stateSelect(item.captureState, (value) => setPending((prev) => prev.map((entry, i) => (i === index ? { ...entry, captureState: value } : entry))), `${item.file.name} 캡처 상태`)}</div>
+                        <button type="button" className="btn" onClick={() => setPending((prev) => prev.filter((_, i) => i !== index))}>제외</button>
+                      </li>
+                    ))}
+                  </ul>
+                  <button className="btn-primary" disabled={busy !== null} onClick={upload}><Upload size={15} />{pending.length}장 업로드</button>
+                </>
+              )}
+            </div>
             {assets.length > 0 && (
               <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
                 {assets.map((asset) => (
                   <li key={asset.id} className="overflow-hidden rounded-md border border-line">
                     <img src={asset.url} alt={asset.filename} className="h-36 w-full bg-neutral-100 object-cover object-top" />
-                    <div className="px-2 py-1.5 text-xs"><span className="block truncate font-medium">{asset.sort_order + 1}. {asset.filename}</span><span className="text-neutral-500">{asset.width} × {asset.height}px</span></div>
+                    <div className="px-2 py-1.5 text-xs"><span className="block truncate font-medium">{asset.sort_order + 1}. {asset.filename}</span><span className="text-neutral-500">{asset.width} × {asset.height}px</span>{(() => { const [text, tone] = CAPTURE_BADGE[asset.capture_state ?? 'unknown']; return <span className={`ml-1 rounded px-1.5 py-0.5 ${tone}`}>{text}</span> })()}</div>
                   </li>
                 ))}
               </ul>

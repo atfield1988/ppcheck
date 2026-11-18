@@ -1,5 +1,5 @@
 import axios, { AxiosError } from 'axios'
-import type { Analysis, Asset, ConsentBlock, CorrectionPatch, Finding, FindingStatus, HtmlArtifact, HtmlFieldPlan, IsmsItem, Meta, Page, Project, Region, Review, SemanticSlot, SlotType } from '../types/audit'
+import type { Analysis, Asset, CaptureState, ConsentBlock, CorrectionPatch, Finding, FindingStatus, HtmlArtifact, HtmlFieldPlan, IsmsItem, Meta, Page, Project, Region, Review, SemanticSlot, SlotType } from '../types/audit'
 
 const http = axios.create({ baseURL: '/api/v1' })
 
@@ -32,10 +32,11 @@ export const api = {
   createProject: async (body: Pick<Project, 'name' | 'service_name' | 'document_type' | 'age_group'>) => (await http.post<Project>('/projects', body)).data,
   deleteProject: async (projectId: string) => { await http.delete(`/projects/${projectId}`) },
   listAssets: async (projectId: string) => (await http.get<Asset[]>(`/projects/${projectId}/assets`)).data,
-  uploadAsset: async (projectId: string, file: File, sortOrder: number) => {
+  uploadAsset: async (projectId: string, file: File, sortOrder: number, captureState: CaptureState = 'unknown') => {
     const form = new FormData()
     form.append('file', file)
     form.append('sort_order', String(sortOrder))
+    form.append('capture_state', captureState)
     return (await http.post<Asset>(`/projects/${projectId}/assets`, form)).data
   },
   listAnalyses: async (projectId: string) => (await http.get<Analysis[]>(`/projects/${projectId}/analyses`)).data,
