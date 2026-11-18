@@ -106,6 +106,12 @@ def render(case_id: str, fields: dict[str, str], detected: dict[str, str] | None
         return (fields.get(key) or detected.get(key) or "").strip()
 
     rows = [{"key": key, "label": field_label(profile, key), "value": value_of(key), "emphasis": key in profile["emphasized"]} for key in profile["fields"]]
+    from app.services.rule_engine import law_retention_gaps
+
+    for row in rows:
+        # 법령 보존을 법률명·기간 없이 적은 보유기간은 그대로 옮기지 않고 보완 칸을 붙인다.
+        if row["key"] == "retention_period" and row["value"] and "[입력 필요:" not in row["value"] and law_retention_gaps(row["value"]):
+            row["value"] += " [입력 필요: 보존 근거 법률명·조항과 보존 기간]"
     placeholders = [row["key"] for row in rows if not row["value"] or "[입력 필요:" in row["value"]]
     refusal = " ".join(part for part in (value_of("refusal_right"), value_of("disadvantage")) if part)
     if profile["type"] != "A" and not refusal:

@@ -301,3 +301,33 @@ def test_notice_html_gets_a_legal_basis_column():
     assert result["placeholders"] == ["legal_basis"]  # 개별 법률명은 지어내지 않고 입력 칸으로 남긴다
     filled = html_remediator.render("A-1", {"legal_basis": "전자상거래법 제6조"}, detected)
     assert filled["placeholders"] == [] and "전자상거래법 제6조" in filled["html"]
+
+
+@pytest.mark.parametrize("retention, expected, gap", [
+    ("법령에 따른 보존기간", "deficient", "구체적인 법률명과 보존 기간"),
+    ("관계 법령에서 정한 기간까지", "deficient", "구체적인 법률명과 보존 기간"),
+    ("전자상거래법에 따른 보존기간", "deficient", "구체적인 보존 기간"),
+    ("「전자상거래 등에서의 소비자보호에 관한 법률」에 따른 보존기간", "deficient", "구체적인 보존 기간"),
+    ("관계 법령에 따라 5년", "deficient", "구체적인 법률명"),
+    ("회원탈퇴 시(5일 이내 삭제) 또는 법령에 따른 보존기간", "deficient", "구체적인 법률명과 보존 기간"),
+    ("회원탈퇴 시(5일 이내 삭제) 또는 전자상거래법에 따른 보존기간", "deficient", "구체적인 보존 기간"),
+    ("전자상거래법에 따라 계약 기록 5년", "conforming", None),
+    ("회원 탈퇴 시 또는 「전자상거래 등에서의 소비자보호에 관한 법률」 제6조에 따라 5년", "conforming", None),
+    ("국세기본법 제85조의3에 따라 5년", "conforming", None),
+    ("회원 탈퇴 후 30일", "conforming", None),
+    ("2년", "conforming", None),
+])
+def test_law_based_retention_needs_statute_and_period(retention, expected, gap):
+    block = make_block(["[선택] 개인정보 수집·이용 동의", "수집 목적: 이벤트 안내", "수집 항목: 이름", f"보유 및 이용 기간: {retention}"], checked=False)
+    finding = next(f for f in rule_engine.evaluate([block]) if f["rule_id"] == "CMN-03-01")
+    assert finding["status"] == expected, (retention, finding["reason"])
+    if gap:
+        assert f"{gap}이 없어" in finding["reason"] and "표준 개인정보 보호지침 제11조제2항" in finding["reason"]
+        assert finding["evidence"][-1]["quote"].endswith(retention)
+
+
+def test_html_flags_vague_law_retention():
+    vague = html_remediator.render("A-1", {"retention_period": "회원 탈퇴 시 또는 법령에 따른 보존기간"})
+    assert "[입력 필요: 보존 근거 법률명·조항과 보존 기간]" in vague["html"] and "retention_period" in vague["placeholders"]
+    clear = html_remediator.render("A-1", {"retention_period": "회원 탈퇴 시 또는 전자상거래법에 따라 5년"})
+    assert "보존 근거 법률명" not in clear["html"] and "retention_period" not in clear["placeholders"]

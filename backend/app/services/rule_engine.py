@@ -243,6 +243,36 @@ def _check_nonconsent_basis(view: BlockView, check: dict[str, Any]) -> list[dict
     return []
 
 
+def law_retention_gaps(value: str) -> list[str]:
+    """보유기간 문구 중 법령 보존을 언급하는 부분에서 빠진 요소('법률명', '기간').
+
+    '또는'으로 이어진 부분마다 따로 본다. 예) '회원탈퇴 시(5일 이내 삭제) 또는 법령에 따른 보존기간'의
+    '5일'은 탈퇴 삭제 기한이지 법령 보존기간이 아니므로 뒷부분만 판단한다.
+    """
+    gaps: list[str] = []
+    for segment in compact(value).split("또는"):
+        if not segment or not (phrase("law_reference").search(segment) or phrase("specific_law").search(segment)):
+            continue
+        if not phrase("specific_law").search(segment) and "법률명" not in gaps:
+            gaps.append("법률명")
+        if not phrase("retention_duration").search(segment) and "기간" not in gaps:
+            gaps.append("기간")
+    return gaps
+
+
+def _check_law_retention(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    slot = view.slots.get("retention_period")
+    if not slot:
+        return []
+    gaps = law_retention_gaps(slot.get("value", ""))
+    if not gaps:
+        return []
+    missing = {("법률명",): "구체적인 법률명", ("기간",): "구체적인 보존 기간", ("법률명", "기간"): "구체적인 법률명과 보존 기간"}[tuple(gaps)]
+    return [_issue(check["status"], f"보유기간을 법령에 따른 보존으로 적으면서 {missing}이 없어 정보주체가 보존 기간을 예측할 수 없습니다. "
+                   "법령에 근거해 보존하는 경우 그 법령과 기간을 알 수 있게 해야 합니다(표준 개인정보 보호지침 제11조제2항). "
+                   "예: 「전자상거래 등에서의 소비자보호에 관한 법률」에 따른 계약·청약철회 기록 5년.", _slot_value_regions(view, "retention_period"))]
+
+
 def _check_specific_law(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     slot = view.slots.get("legal_basis")
     if not slot or phrase("specific_law").search(compact(slot.get("value", ""))):
@@ -295,6 +325,7 @@ CHECKS: dict[str, Callable[[BlockView, dict[str, Any]], list[dict[str, Any]]]] =
     "if_present": _check_if_present,
     "nonconsent_basis": _check_nonconsent_basis,
     "specific_law": _check_specific_law,
+    "law_retention": _check_law_retention,
     "over_emphasis": _check_over_emphasis,
     "recipient_retention_label": _check_recipient_retention_label,
 }
