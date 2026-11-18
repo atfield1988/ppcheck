@@ -368,3 +368,14 @@ def test_unmeasurable_emphasis_and_search_area_evidence():
     assert area[0]["bbox"] == [40.0, 40.0, 80.0 + len("[선택] 개인정보 수집·이용 동의") * 24, 120.0]
     vague = next(f for f in rule_engine.evaluate([make_block(THIRD_PARTY, checked=False)]) if f["rule_id"] == "C3-02")
     assert all(item["kind"] == "region" for item in vague["evidence"])
+
+
+@pytest.mark.parametrize("refusal, expected", [
+    ("동의를 거부할 경우 마케팅/홍보 안내를 받을 수 없습니다.", ("C", "inferred")),
+    ("동의를 거부하시는 경우에도 서비스는 이용하실 수 있습니다.", ("C", "inferred")),
+    ("동의하지 않으면 회원가입이 불가합니다.", ("B", "inferred")),
+    ("동의합니다", ("B", "assumed")),
+])
+def test_type_inferred_from_refusal_wording(refusal, expected):
+    block = make_block(["개인정보 마케팅 활용을 위한 동의", "목적: 행사 안내", refusal])
+    assert (block.type, block.type_source) == expected

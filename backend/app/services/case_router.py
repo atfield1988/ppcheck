@@ -96,6 +96,8 @@ def detect_type(view: BlockView) -> tuple[str, str]:
             return "B", "body"
     if view.find(rx(config.patterns()["phrases"]["coercion_hard"])) or view.find(rx(config.patterns()["phrases"]["consent_demand"])):
         return "B", "inferred"  # 동의하지 않으면 이용 불가 = 사실상 필수
+    if view.find(rx(config.patterns()["phrases"]["optional_refusal"])):
+        return "C", "inferred"  # 거부해도 서비스 이용 가능 / 거부 시 마케팅·혜택 안내만 받지 못함 = 선택
     return "B", "assumed"
 
 

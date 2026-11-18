@@ -223,7 +223,7 @@ def _is_separate_from_text(image: np.ndarray, candidate: BBox, text_box: BBox) -
     cx1, cy1, cx2, cy2 = (int(round(v)) for v in candidate)
     tx1, _, tx2, _ = (int(round(v)) for v in text_box)
     side = max(1, cx2 - cx1)
-    need = max(3, int(side * 0.4))
+    need = max(3, int(side * 0.3))  # 체크박스와 라벨 사이 여백(실측 6px/16px)
     center = (cx1 + cx2) / 2
     at_left = center < tx1 + (text_box[3] - text_box[1]) * 1.3
     at_right = center > tx2 - (text_box[3] - text_box[1]) * 1.3
@@ -284,7 +284,14 @@ def _frame_shape(lab: np.ndarray, box: tuple[int, int, int, int], cfg: dict[str,
     height, width = lab.shape[:2]
     ring = lab[max(0, y1 - 3):min(height, y2 + 3), max(0, x1 - 3):min(width, x2 + 3)]
     reference = _border_median(ring)
-    ink = np.sqrt(((lab[y1:y2, x1:x2] - reference) ** 2).sum(axis=2)) > 10.0
+    distance = np.sqrt(((lab[y1:y2, x1:x2] - reference) ** 2).sum(axis=2))
+    # 연회색 테두리(색차 5~10)도 테두리로 본다. 기준은 후보 안 최대 색차에 비례하되 배경 잡음(색차 4 미만)은 버린다.
+    ink = distance > max(cfg["frame_ink_min"], min(10.0, float(distance.max()) * 0.45))
+    # 윤곽 영역은 테두리보다 몇 px 크게 잡힌다(선 굵기·팽창). 잉크가 있는 범위로 좁혀 네 변을 정확히 본다.
+    rows, cols = np.flatnonzero(ink.any(axis=1)), np.flatnonzero(ink.any(axis=0))
+    if rows.size < 4 or cols.size < 4:
+        return None
+    ink = ink[rows[0]:rows[-1] + 1, cols[0]:cols[-1] + 1]
     h, w = ink.shape
     depth_y, depth_x = max(2, int(round(h * 0.15))), max(2, int(round(w * 0.15)))
     mid_x, mid_y = slice(w // 4, w - w // 4), slice(h // 4, h - h // 4)
