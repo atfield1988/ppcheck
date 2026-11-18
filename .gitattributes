@@ -1,0 +1,15 @@
+# 저장소의 바이트를 그대로 받는다. Git for Windows 기본값(core.autocrlf=true)이 텍스트를 CRLF로 바꾸면
+# scripts/import_isms_p_xlsx.py 가 기록하는 원본 SHA-256이 달라져 카탈로그가 커밋본과 어긋난다.
+* text=auto eol=lf
+
+# Windows 실행 스크립트와 엑셀용 CSV는 CRLF로 커밋되어 있다.
+*.cmd -text
+*.ps1 -text
+*.csv -text
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ttf binary
+*.xlsx binary
+*.onnx binary
