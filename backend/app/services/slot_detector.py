@@ -64,7 +64,11 @@ def _is_sentence_slot(text: str) -> bool:
 
 
 def _is_block_marker(text: str) -> bool:
-    return bool(marker("agree_statement").search(text) or marker("mandatory").search(text) or marker("optional").search(text) or marker("notice_label").search(text))
+    if marker("agree_statement").search(text):
+        return True
+    labelled = marker("mandatory").search(text) or marker("optional").search(text) or marker("notice_label").search(text)
+    # 표 셀 안의 '[필수]'·'[선택]'만 있는 셀(항목 구분 표시)은 새 블록의 시작이 아니다.
+    return bool(labelled) and len(re.sub(r"[\[\]()<>:\s]|필수|선택|안내|고지|알림", "", text)) >= 2
 
 
 def _is_structural(region: Region) -> bool:
@@ -109,13 +113,30 @@ def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str,
         return extra
 
     # 1. 머리글 행 표 -------------------------------------------------------------------------
+    def split_headers(row_index: int) -> list[tuple[Region, str]]:
+        """머리글 행의 라벨 셀. 좁은 열에서 두 줄로 나뉜 머리글('보유 및 이용' / '기간')은 아래 줄과 합쳐 읽는다."""
+        found_headers = []
+        below = rows[row_index + 1] if row_index + 1 < len(rows) else []
+        for cell in rows[row_index]:
+            name = label_of(cell["text"])
+            if not name:
+                under = next((item for item in below if item["bbox"][0] < cell["bbox"][2] and item["bbox"][2] > cell["bbox"][0] and label_of(cell["text"] + item["text"])), None)
+                if under is not None:
+                    name = label_of(cell["text"] + under["text"])
+                    used.add(under["id"])
+            if name:
+                found_headers.append((cell, name))
+        return found_headers
+
     row_index = 0
     while row_index < len(rows):
-        headers = [(cell, label_of(cell["text"])) for cell in rows[row_index]]
-        headers = [(cell, name) for cell, name in headers if name]
+        headers = split_headers(row_index)
         if len(headers) < 2:
             row_index += 1
             continue
+        named = {id(cell) for cell, _ in headers}
+        # 슬롯이 아닌 머리글 셀(수집방법, 대상 등)도 열로 둔다. 그 열의 값은 버린다.
+        headers = sorted(headers + [(cell, None) for cell in rows[row_index] if id(cell) not in named and cell["id"] not in used and len(compact(cell["text"])) <= 8], key=lambda item: item[0]["bbox"][0])
         table_width = max(cell["bbox"][2] for cell, _ in headers) - min(cell["bbox"][0] for cell, _ in headers)
         columns: dict[int, list[Region]] = {index: [] for index in range(len(headers))}
         cursor = row_index + 1
@@ -129,12 +150,15 @@ def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str,
                 if text.startswith("※") or _is_sentence_slot(text) or only["bbox"][2] - only["bbox"][0] > table_width * 0.8:
                     break
             for item in below:
+                if item["id"] in used:
+                    continue
                 # 값 셀은 머리글과 가운데가 맞거나(가운데 정렬) 왼쪽 끝이 맞는다(왼쪽 정렬).
                 nearest = min(range(len(headers)), key=lambda index: min(abs(_center_x(item) - _center_x(headers[index][0])), abs(item["bbox"][0] - headers[index][0]["bbox"][0])))
                 columns[nearest].append(item)
             cursor += 1
         for index, (cell, name) in enumerate(headers):
-            add(name, columns[index], label=cell)
+            if name:
+                add(name, columns[index], label=cell)
         used.update(cell["id"] for cell, _ in headers)
         row_index = cursor
 

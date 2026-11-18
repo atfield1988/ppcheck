@@ -42,10 +42,12 @@ class BlockView:
     def lines(self) -> list[tuple[Region, str]]:
         return [(region, compact(region["text"])) for region in self.texts]
 
-    def find(self, pattern) -> list[Region]:
+    def find(self, pattern, exclude_header: bool = False) -> list[Region]:
         """블록 전체(행을 이어 붙인 압축 텍스트)에서 패턴을 찾아 걸친 영역들을 돌려준다."""
         joined, spans = "", []
         for region, text in self.lines:
+            if exclude_header and region is self.header:
+                continue
             spans.append((len(joined), len(joined) + len(text), region))
             joined += text
         hits: list[Region] = []
@@ -112,6 +114,10 @@ def route(view: BlockView, project: dict[str, Any] | None = None) -> BlockView:
             hits = [region for region in hits if region is view.header]  # 일반 수집·이용은 제목으로만 판단
         if hits:
             matched[name] = hits
+    if marker("age_check").search(compact(view.header_text)):
+        view.skip_reason = "만 14세 이상 여부를 확인하는 항목으로 개인정보 처리 동의가 아닙니다. 규칙 평가에서 제외했습니다."
+        view.routing_notes.append(view.skip_reason)
+        return view
     if not matched and marker("terms").search(compact(view.header_text)):
         view.skip_reason = "이용약관 동의로 보이며 개인정보 처리 동의가 아닙니다. 규칙 평가에서 제외했습니다."
         view.routing_notes.append(view.skip_reason)

@@ -1,6 +1,7 @@
 """행 클러스터링, 다중 이미지 가상 좌표(virtual_offset), ConsentBlock 분할, 블록 기준선 대비 강조 판정."""
 from __future__ import annotations
 
+import re
 import unicodedata
 from bisect import bisect_right
 from typing import Any, Sequence
@@ -160,6 +161,9 @@ def _flags(region: Region) -> dict[str, bool]:
     master = bool(marker("master_toggle").search(text))
     agree = bool(marker("agree_statement").search(text))
     labelled = bool(marker("mandatory").search(text) or marker("optional").search(text) or marker("notice_label").search(text))
+    # 표 셀 안의 '[필수]'·'[선택]'(항목 구분 표시)만 있는 셀은 동의 블록 제목이 아니다. 제목이 되려면 표시 말고도 내용이 있어야 한다.
+    if labelled and len(re.sub(r"[\[\]()<>:\s]|필수|선택|안내|고지|알림", "", text)) < 2:
+        labelled = False
     titled = bool(marker("consent_title").search(text)) and has_control and not agree
     return {"master": master, "agree": agree and not master, "header": (labelled or titled) and not master and not agree}
 

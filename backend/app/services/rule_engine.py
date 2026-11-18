@@ -83,7 +83,7 @@ def important_regions(view: BlockView) -> list[tuple[str, list[Region]]]:
     used = {region["id"] for _, regions in groups for region in regions}
     names = {"important_marketing": "홍보·판매 권유 목적의 연락", "important_identifiers": "민감정보·고유식별정보 항목"}
     for key in cfg["important_content"]["phrases"]:
-        regions = [region for region in view.find(phrase(key)) if region["id"] not in used and region is not view.header]
+        regions = [region for region in view.find(phrase(key), exclude_header=True) if region["id"] not in used]
         if regions:
             groups.append((names[key], regions))
     return groups
@@ -138,7 +138,7 @@ def _check_emphasis(view: BlockView, check: dict[str, Any]) -> list[dict[str, An
     unmeasurable = [(label, regions) for label, regions in plain if not can_measure(regions)]
     issues = []
     if measurable:
-        issues.append(_issue(check["status"], "중요한 내용이 다른 내용과 구분되도록 강조(크기·색·굵기·밑줄)되어 있지 않습니다: " + ", ".join(label for label, _ in measurable), [region for _, regions in measurable for region in regions]))
+        issues.append({**_issue(check["status"], "중요한 내용이 다른 내용과 구분되도록 강조(크기·색·굵기·밑줄)되어 있지 않습니다: " + ", ".join(label for label, _ in measurable), [region for _, regions in measurable for region in regions]), "emphasis": True})
     if unmeasurable:
         issues.append(_issue("needs_review", "글자가 너무 작고 짧아(저해상도) 강조 여부를 픽셀로 판정할 수 없습니다: " + ", ".join(label for label, _ in unmeasurable) + ". 원본 해상도 캡처로 다시 분석하거나 검수 화면에서 강조 속성을 직접 지정하세요.", [region for _, regions in unmeasurable for region in regions]))
     return issues
@@ -198,6 +198,8 @@ def _check_multi_area(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
     if len(view.controls) > 1:
         return []
     in_title = [name for name in view.header_areas if name in ACTIVITY_AREAS]
+    if "marketing" in in_title and "general" in in_title:
+        in_title.remove("general")  # '혜택정보 발송을 위한 수집·이용'은 마케팅 목적의 수집·이용 하나다
     if len(in_title) >= 2:
         return [_issue(check["status"], "별도로 동의받아야 하는 사항이 하나의 동의로 묶여 있습니다: " + ", ".join(names[name] for name in in_title), [view.header])]
     if "sensitive" in view.areas and "sensitive" not in view.header_areas and "general" in view.header_areas:
@@ -438,6 +440,9 @@ def _downgrade_low_confidence(issue: dict[str, Any]) -> dict[str, Any]:
 
 def _defer_to_detail(view: BlockView, issue: dict[str, Any]) -> dict[str, Any]:
     """목록 화면의 항목('>'·'보기'로 상세 화면이 따로 있음)에서 '찾지 못함'은 미흡이 아니라 확인필요다."""
+    # 상세 내용이 화면에 없는 목록 항목(슬롯 없음)에서는 강조 여부도 판단할 수 없다.
+    if issue.get("emphasis") and view.has_detail_link and not view.slots and issue["status"] in ("violation", "deficient"):
+        return {**issue, "status": "needs_review", "reason": issue["reason"] + " 다만 상세 내용이 별도 화면에 있어 이 화면만으로는 강조 여부를 판단할 수 없습니다. 상세 화면 캡처를 함께 올려 점검하세요."}
     if issue.get("missing") and view.has_detail_link and issue["status"] in ("violation", "deficient"):
         return {**issue, "status": "needs_review", "reason": issue["reason"] + " 상세 내용이 별도 화면('>'·'보기')에 있는 것으로 보입니다. 상세 화면 캡처를 함께 올려 점검하세요."}
     return issue
