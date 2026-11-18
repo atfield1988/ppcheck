@@ -23,7 +23,7 @@
   - 모델 파일은 `scripts/fetch_ocr_models.py`로 1회 내려받아 `backend/models/`에 두고 `model_path`로 고정한다. 파일별 SHA-256을 `ocr_model_version`에 포함한다.
   - 정확한 파라미터 키는 설치된 `rapidocr` 버전의 설정을 확인해 맞춘다. `requirements.txt`의 모든 패키지는 `==`로 버전을 고정한다.
 - **Template:** `Jinja2` (`autoescape=select_autoescape(["html", "xml"])` 필수).
-- **Frontend:** React 18, TypeScript, Vite, Tailwind CSS **v3**(`tailwind.config.js` + PostCSS 방식), Zustand, Axios, Lucide-react. `package.json`에 `react`/`react-dom`을 `^18`로 명시한다(최신 Vite 템플릿은 React 19를 설치함). 개발 서버는 `/api`·`/uploads`를 `http://127.0.0.1:8000`으로 프록시한다.
+- **Frontend:** React 18, TypeScript, Vite, Tailwind CSS **v3**(`tailwind.config.js` + PostCSS 방식), Zustand, Axios, Lucide-react. `package.json`에 `react`/`react-dom`을 `^18`로 명시한다(최신 Vite 템플릿은 React 19를 설치함). 개발 서버는 `/api`·`/uploads`를 `http://127.0.0.1:8000`으로 프록시한다. 배포 실행은 `npm run build` 결과(`frontend/dist`)를 FastAPI가 같은 포트에서 제공한다(`/api`·`/uploads`를 가리지 않고, 나머지 경로는 `index.html`로 돌려줌). Windows 사용자는 `scripts\windows\setup.cmd` → `start.cmd`(`run.py`)로 설치·실행한다.
 
 ## 3. 핵심 도메인 및 파이프라인 규칙
 0. **단일 진실 원천:** 규칙 ID·Case 코드·패턴·임계값의 실제 값은 `seed_data/`의 카탈로그와 `backend/data/regex_patterns.yaml`·`thresholds.yaml`이 기준이다. 이 문서의 수치·코드와 데이터 파일이 다르면 **데이터 파일을 따르고**, 차이를 작업 보고에 적는다. 데이터 파일에 없는 규칙·패턴·임계값을 임의로 지어내지 않는다.

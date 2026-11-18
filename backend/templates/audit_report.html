@@ -44,6 +44,7 @@ footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-si
 <tr><td>OCR 모델</td><td class="mono">{{ analysis.ocr_model_version }}</td></tr>
 <tr><td>결과 해시</td><td class="mono">{{ analysis.result_hash }}</td></tr>
 <tr><td>사람의 수정</td><td>{{ correction_count }}건{% if manual_slot_count %} · 수동 슬롯 {{ manual_slot_count }}건{% endif %}</td></tr>
+<tr><td>검수 판정</td><td>{{ review_count }}건{% if disagreements %} · 도구 판정과 다름 {{ disagreements | length }}건(4-1절){% endif %}</td></tr>
 </tbody></table>
 
 <h2>2. 판정 요약</h2>
@@ -73,10 +74,21 @@ footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-si
 {% if finding.recommendation %}<tr><th>충족 조건</th><td>{{ finding.recommendation }}</td></tr>{% endif %}
 <tr><th>법적 근거</th><td>{{ finding.legal_basis }}</td></tr>
 <tr><th>ISMS-P</th><td class="mono">{{ finding.isms_p_controls | join(", ") }}</td></tr>
+{% if finding.review %}<tr><th>검수 판정</th><td><span class="s {{ finding.review.expected }}">{{ labels[finding.review.expected] }}</span>{% if not finding.review.agrees %} (도구와 다름){% endif %}{% if finding.review.note %} — {{ finding.review.note }}{% endif %}</td></tr>{% endif %}
 </tbody></table>
 {% else %}
 <p>위반·미흡으로 판정된 사항이 없습니다.</p>
 {% endfor %}
+
+{% if disagreements %}
+<h3>4-1. 검수 판정이 도구 판정과 다른 항목</h3>
+<table><thead><tr><th>규칙</th><th>블록</th><th>도구</th><th>검수</th><th>메모</th></tr></thead><tbody>
+{% for finding in disagreements %}
+<tr><td class="mono">{{ finding.rule_id }}</td><td>{{ finding.block_label or "-" }}</td><td><span class="s {{ finding.status }}">{{ labels[finding.status] }}</span></td><td><span class="s {{ finding.review.expected }}">{{ labels[finding.review.expected] }}</span></td><td>{{ finding.review.note }}</td></tr>
+{% endfor %}
+</tbody></table>
+<p>보고서의 각 판정은 도구 판정이며, 위 항목은 검수자가 다르게 판단했다. 최종 결과는 검수 판정을 따른다.</p>
+{% endif %}
 
 <h2>5. 현장 확인 질의서 (확인필요)</h2>
 <table><thead><tr><th>#</th><th>규칙</th><th>질의</th><th>요청 증빙</th><th>사유</th></tr></thead><tbody>

@@ -491,3 +491,27 @@ def download_html(artifact_id: UUID, session: Session = Depends(get_db)) -> File
     filename = f"개인정보_동의문_{row.case_id}_{row.id[:8]}.html"
     headers = {"Content-Disposition": f"attachment; filename=\"consent_{row.case_id}_{row.id[:8]}.html\"; filename*=UTF-8''{quote(filename)}"}
     return FileResponse(path, media_type="text/html; charset=utf-8", headers=headers)
+
+
+
+# ---- 빌드한 화면 제공(실행 시 Node.js 불필요) --------------------------------------------------------
+# frontend/dist 가 있으면 http://127.0.0.1:8000 에서 검수 화면을 바로 연다. 개발 중에는 Vite(5173)를 그대로 쓴다.
+def mount_frontend(target: FastAPI, dist: Path) -> None:
+    """빌드된 프론트엔드(frontend/dist)를 같은 프로세스에서 제공한다. /api·/uploads 경로는 건드리지 않는다."""
+    if not (dist / "index.html").is_file():
+        return
+    root = dist.resolve()
+    if (dist / "assets").is_dir():
+        target.mount("/assets", StaticFiles(directory=str(dist / "assets")), name="frontend-assets")
+
+    @target.get("/{full_path:path}", include_in_schema=False)
+    def frontend(full_path: str) -> FileResponse:
+        if full_path.startswith(("api/", "uploads/")):
+            raise HTTPException(404, "not_found")
+        candidate = (root / full_path).resolve()
+        if full_path and candidate.is_file() and root in candidate.parents:
+            return FileResponse(candidate)
+        return FileResponse(root / "index.html", media_type="text/html; charset=utf-8")
+
+
+mount_frontend(app, config.FRONTEND_DIST)

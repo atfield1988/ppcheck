@@ -15,7 +15,7 @@ from app.services import rule_engine
 
 LABELS = {"violation": "위반", "deficient": "미흡", "needs_review": "확인필요", "conforming": "적합", "not_applicable": "해당없음"}
 ANALYSIS_LABELS = {"queued": "대기 중", "running": "분석 중", "needs_review": "검수 필요", "completed": "완료", "failed": "실패"}
-CSV_COLUMNS = ["판정", "규칙ID", "규칙명", "블록", "Case", "사유", "근거 위치", "근거 문구", "충족 조건", "법적 근거", "ISMS-P", "자동화 수준", "현장 질의", "요청 증빙"]
+CSV_COLUMNS = ["판정", "규칙ID", "규칙명", "블록", "Case", "사유", "근거 위치", "근거 문구", "충족 조건", "법적 근거", "ISMS-P", "자동화 수준", "현장 질의", "요청 증빙", "검수 판정", "검수 메모"]
 
 _env = Environment(loader=FileSystemLoader(str(config.TEMPLATE_DIR), encoding="utf-8"), autoescape=select_autoescape(["html", "xml"]), undefined=StrictUndefined, trim_blocks=True, lstrip_blocks=True)
 
@@ -32,7 +32,16 @@ def _collect(session: Session, analysis: m.Analysis) -> dict[str, Any]:
         statuses = [finding["status"] for finding in findings if finding.get("consent_block_id") == block.id]
         data = block.data or {}
         block_rows.append({"order_index": block.order_index, "header_text": data.get("header_text", ""), "document_type": data.get("document_type", ""), "case_ids": data.get("case_ids", []), "worst": rule_engine.worst(statuses) if statuses else None})
-    enriched = [{**finding, "block_label": block_label.get(finding.get("consent_block_id"))} for finding in findings]
+    reviews = {(row.rule_id, row.consent_block_id): row for row in session.scalars(select(m.Review).where(m.Review.analysis_id == analysis.id)).all()}
+
+    def review_of(finding: dict[str, Any]) -> dict[str, Any] | None:
+        row = reviews.get((finding["rule_id"], finding.get("consent_block_id")))
+        if row is None:
+            return None
+        expected = row.expected_status or row.tool_status
+        return {"expected": expected, "corrected": row.expected_status is not None, "agrees": expected == finding["status"], "note": row.note}
+
+    enriched = [{**finding, "block_label": block_label.get(finding.get("consent_block_id")), "review": review_of(finding)} for finding in findings]
     order = rule_engine.STATUS_PRIORITY
     return {
         "project": project,
@@ -42,6 +51,7 @@ def _collect(session: Session, analysis: m.Analysis) -> dict[str, Any]:
         "findings": sorted(enriched, key=lambda item: order.index(item["status"])),
         "summary": [item for item in rule_engine.rollup(findings) if item["status"] != "not_applicable"],
         "counts": {status: sum(1 for finding in findings if finding["status"] == status) for status in order},
+        "review_count": len(reviews),
         "correction_count": session.scalar(select(func.count()).select_from(m.Correction).where(m.Correction.analysis_id == analysis.id)) or 0,
         "manual_slot_count": session.scalar(select(func.count()).select_from(m.Slot).where(m.Slot.analysis_id == analysis.id, m.Slot.source == "manual")) or 0,
     }
@@ -54,6 +64,7 @@ def render_html(session: Session, analysis: m.Analysis) -> str:
         **data,
         issues=[finding for finding in data["findings"] if finding["status"] in ("violation", "deficient")],
         reviews=[finding for finding in data["findings"] if finding["status"] == "needs_review"],
+        disagreements=[finding for finding in data["findings"] if finding.get("review") and not finding["review"]["agrees"]],
         labels=LABELS,
         status_order=rule_engine.STATUS_PRIORITY,
         analysis_status=ANALYSIS_LABELS.get(analysis.status, analysis.status),
@@ -109,5 +120,7 @@ def render_csv(session: Session, analysis: m.Analysis, include_not_applicable: b
             finding.get("reason", ""), " / ".join(_location(item) for item in evidence), " / ".join(item.get("quote", "") for item in evidence if item.get("quote")),
             finding.get("recommendation", ""), finding.get("legal_basis", ""), ", ".join(finding.get("isms_p_controls", [])), finding.get("automation_level", ""),
             " / ".join(finding.get("audit_questions", [])), " / ".join(finding.get("evidence_required", [])),
+            (LABELS[finding["review"]["expected"]] + ("" if finding["review"]["agrees"] else " (도구와 다름)")) if finding.get("review") else "",
+            finding["review"]["note"] if finding.get("review") else "",
         ])
     return ("﻿" + buffer.getvalue()).encode("utf-8")

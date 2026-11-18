@@ -91,7 +91,9 @@
 - [ ] `seed_data/rule_isms_p_mapping.yaml`(초안)의 심사원 검토
 - [ ] 카탈로그 `status`가 "법무/CPO 최종 승인 전 운영판정 금지"이므로 승인 절차
 - [ ] 토글 스위치 상태 판정의 실측 검증(현재 채도 기준만 구현, 테스트 화면 없음)
-- [ ] Windows 11 실기에서 설치·실행 확인(개발·검증은 Linux에서 수행)
+- [x] Windows 실행 편의: `scripts\windows\setup.cmd`(가상환경·패키지·모델·카탈로그·프론트 빌드)와 `start.cmd`(`run.py`: 사전 점검 후 http://127.0.0.1:8000 한 프로세스로 실행, 빌드된 화면을 FastAPI가 제공)
+- [x] 점검 보고서·판정표 CSV에 검수 판정 열과 '도구 판정과 다른 항목' 절 추가
+- [ ] Windows 11 실기에서 `setup.cmd`·`start.cmd` 실행 확인(PowerShell 스크립트는 Linux 컨테이너에서 실행해 보지 못함)
 - [x] '찾지 못함' 판정에 탐색 범위(블록 영역) 근거 기록, 검수 화면에 점선 상자로 표시
 - [x] 점검 보고서(HTML) · 판정표(CSV) 내보내기 (`GET /analyses/{id}/report`, API 0.3.1)
 - [x] 검수 판정 회귀 루프(판정표 CSV 내보내기·가져오기, `tests/test_judgments.py`), 기존 확정 판정 27건 기록

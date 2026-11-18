@@ -9,6 +9,7 @@ from typing import Any
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
+FRONTEND_DIST = Path(os.environ.get("PPCHECK_FRONTEND_DIST", ROOT / "frontend" / "dist"))
 BACKEND_DIR = ROOT / "backend"
 DATA_DIR = BACKEND_DIR / "data"
 TEMPLATE_DIR = BACKEND_DIR / "templates"

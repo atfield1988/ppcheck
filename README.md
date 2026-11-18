@@ -4,7 +4,16 @@
 
 판정 기준 카탈로그는 개발용 초안이다(법무·CPO 승인 전). 결과는 검토자의 판단을 돕는 후보이며 최종 판정이 아니다.
 
-## 설치 (Windows PowerShell, Python 3.12 또는 3.13, Node 20 이상)
+## 설치와 실행 (Windows 11)
+
+준비물: Python 3.12 또는 3.13(python.org 설치본, `py` 런처 포함), Node.js 20 이상(화면 빌드용).
+
+1. 저장소 폴더의 `scripts\windows\setup.cmd`를 더블클릭한다. 가상환경(`.venv`)을 만들고 패키지 설치, OCR 모델 다운로드, 규칙 카탈로그 빌드, 화면 빌드를 차례로 한다. 처음 한 번만 하면 된다.
+2. `scripts\windows\start.cmd`를 더블클릭하면 필요한 파일을 점검한 뒤 서버를 띄우고 브라우저에서 http://127.0.0.1:8000 을 연다. 끝낼 때는 창에서 Ctrl+C.
+
+OCR 모델 다운로드(약 21MB)만 인터넷이 필요하다. 폐쇄망 PC에는 다른 PC에서 받은 `backend\models` 폴더와 `frontend\dist` 폴더를 복사한다(이 경우 Node.js가 없어도 된다). 포트를 바꾸려면 `start.cmd --port 8080`, 브라우저를 자동으로 열지 않으려면 `--no-browser`.
+
+### 직접 실행 (PowerShell)
 
 ```powershell
 py -3.12 -m venv .venv
@@ -12,32 +21,19 @@ py -3.12 -m venv .venv
 pip install -r backend\requirements.txt
 python scripts\fetch_ocr_models.py
 python scripts\import_isms_p_xlsx.py
+cd frontend; npm ci; npm run build; cd ..
+python run.py
 ```
 
-`fetch_ocr_models.py`만 인터넷이 필요하다(OCR 모델 2개, 약 21MB). 폐쇄망 PC에는 다른 PC에서 받은 `backend\models` 폴더를 복사한다.
+`run.py`는 Python 버전, 패키지, OCR 모델, 카탈로그, 화면 빌드를 확인하고 빠진 것이 있으면 무엇을 실행해야 하는지 알려 준 뒤 멈춘다.
 
-## 실행
+### 화면 개발
 
-백엔드:
-
-```powershell
-cd backend
-..\.venv\Scripts\python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
-```
-
-프론트엔드(다른 창):
-
-```powershell
-cd frontend
-npm install
-npm run dev
-```
-
-브라우저에서 http://127.0.0.1:5173 을 연다.
+화면을 고치는 중이라면 백엔드(`cd backend; ..\.venv\Scripts\python -m uvicorn app.main:app --host 127.0.0.1 --port 8000`)와 Vite 개발 서버(`cd frontend; npm run dev`, http://127.0.0.1:5173)를 따로 띄운다. 개발 서버는 `/api`·`/uploads`를 8000번으로 넘긴다.
 
 ## 결과 내보내기
 
-검수 화면의 'ISMS-P 결과' 탭에서 **점검 보고서(HTML)** 와 **판정표(CSV)** 를 내려받는다. 보고서는 분석 정보(버전·결과 해시), 판정 요약, ISMS-P 항목별 상태, 위반·미흡 지적 사항(근거 좌표와 문구), 현장 확인 질의서를 담고 인쇄용 서식을 포함한다. CSV는 엑셀에서 한글이 깨지지 않도록 UTF-8 BOM으로 저장한다.
+검수 화면의 'ISMS-P 결과' 탭에서 **점검 보고서(HTML)** 와 **판정표(CSV)** 를 내려받는다. 보고서는 분석 정보(버전·결과 해시), 판정 요약, ISMS-P 항목별 상태, 위반·미흡 지적 사항(근거 좌표와 문구), 현장 확인 질의서를 담고 인쇄용 서식을 포함한다. CSV는 엑셀에서 한글이 깨지지 않도록 UTF-8 BOM으로 저장한다. 검수 판정을 기록했다면 보고서의 각 지적 사항과 CSV의 '검수 판정'·'검수 메모' 열에 함께 나오고, 도구 판정과 다른 항목은 보고서 4-1절에 따로 모인다.
 
 ## 검수 판정으로 도구 보정하기
 

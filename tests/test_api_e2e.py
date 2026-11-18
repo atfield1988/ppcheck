@@ -345,3 +345,45 @@ def test_reviewer_verdicts_survive_reruns_and_export(client, ocr):
     assert rows[0] == ["파일", "블록", "블록 제목", "규칙", "규칙명", "도구 판정", "사유", "검수 판정", "메모"]
     assert [row[3] for row in rows[1:]] == ["CMN-05-02", "C3-02"] and rows[1][0] == "capture.png" and rows[1][7] == "확인필요" and rows[2][7] == "위반"
     assert client.delete(f"{base}/reviews/{review['id']}").status_code == 204 and len(client.get(f"{base}/reviews").json()) == 1
+
+
+def test_report_includes_reviewer_verdicts(client, ocr):
+    _, analysis_id = analyse(client, ocr, [standard_screen()])
+    base = f"/api/v1/analyses/{analysis_id}"
+    blocks = client.get(f"{base}/consent-blocks").json()
+    client.put(f"{base}/reviews", json={"rule_id": "C3-02", "consent_block_id": blocks[1]["id"], "expected_status": "violation", "note": "수령자 불특정은 위반으로 봄"})
+    html = client.get(f"{base}/report").text
+    assert "4-1. 검수 판정이 도구 판정과 다른 항목" in html and "수령자 불특정은 위반으로 봄" in html and "도구 판정과 다름 1건" in html
+    import csv as csv_module
+    rows = list(csv_module.reader(client.get(f"{base}/report", params={"format": "csv"}).content.decode("utf-8-sig").splitlines()))
+    assert rows[0][-2:] == ["검수 판정", "검수 메모"]
+    row = next(r for r in rows if r[1] == "C3-02")
+    assert row[-2] == "위반 (도구와 다름)" and row[-1] == "수령자 불특정은 위반으로 봄"
+
+
+def test_frontend_dist_served_without_shadowing_api(tmp_path):
+    from fastapi import FastAPI
+
+    dist = tmp_path / "dist"
+    (dist / "assets").mkdir(parents=True)
+    (dist / "index.html").write_text("<!doctype html><title>app</title>", encoding="utf-8")
+    (dist / "assets" / "app.js").write_text("console.log(1)", encoding="utf-8")
+    (dist / "favicon.svg").write_text("<svg/>", encoding="utf-8")
+    (tmp_path / "secret.txt").write_text("secret", encoding="utf-8")
+    target = FastAPI()
+
+    @target.get("/api/v1/ping")
+    def ping() -> dict:
+        return {"ok": True}
+
+    main.mount_frontend(target, dist)
+    web = TestClient(target)
+    assert web.get("/").text.startswith("<!doctype html>")
+    assert web.get("/projects/abc").text.startswith("<!doctype html>")  # SPA 경로는 index.html
+    assert web.get("/assets/app.js").text == "console.log(1)"
+    assert web.get("/favicon.svg").text == "<svg/>"
+    assert web.get("/api/v1/ping").json() == {"ok": True}
+    assert web.get("/api/v1/missing").status_code == 404
+    assert web.get("/uploads/x.png").status_code == 404
+    assert "secret" not in web.get("/%2e%2e/secret.txt").text
+    assert "/{full_path}" not in target.openapi()["paths"]
