@@ -9,4 +9,6 @@
 | `notice_modal_table.png` | 머리글 행 표(가운데 정렬 머리글, 셀 안 줄바꿈, 밑줄 강조) |
 | `unique_id_consent.png` | 라벨 열 표(값이 두 줄), 체크박스 없이 확인 버튼 |
 | `general_consent.png` | 라벨 열 표, 제목에 '동의'가 없고 거부 문장만 있음 |
+| `user_signup_form.png` | 회원가입 동의 양식(사용자 제공) — 필수·고유식별·선택 마케팅·통신사, 글자로 읽힌 `√동의` |
+| `web_aladin_table_required.png` | 알라딘 가입 화면의 필수 동의 상세 표(2026-11-18 공개 페이지 수집) — 항목별 [필수] 표시, 합친 셀 |
 | `paper_form.png` | 서면 동의서(저해상도, 표 4개, 하단 공통 거부권 문구) |
