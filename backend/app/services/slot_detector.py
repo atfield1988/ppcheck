@@ -97,12 +97,15 @@ def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str,
         found[name] = {"slot_type": name, "value": normalize(value), "region_ids": list(dict.fromkeys(region["id"] for region in regions)), "source": "automatic"}
         used.update(region["id"] for region in regions)
 
-    def continuation(row_index: int, start_x: float) -> list[Region]:
+    def continuation(row_index: int, start_x: float, opened: str = "") -> list[Region]:
         extra: list[Region] = []
+        text = opened
         for row in rows[row_index + 1: row_index + 1 + MAX_CONTINUATION]:
-            if len(row) != 1 or _is_structural(row[0]) or row[0]["bbox"][0] < start_x - 6 or row[0]["id"] in used:
+            unclosed = text.count("(") > text.count(")")  # 괄호가 열린 채 줄이 바뀌면 다음 줄도 같은 값이다
+            if len(row) != 1 or row[0]["id"] in used or row[0]["bbox"][0] < start_x - 6 or (_is_structural(row[0]) and not unclosed):
                 break
             extra.append(row[0])
+            text += row[0]["text"]
         return extra
 
     # 1. 머리글 행 표 -------------------------------------------------------------------------
@@ -169,7 +172,7 @@ def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str,
                 continue
             inline = _split_inline(cell["text"])
             if inline:
-                extra = continuation(row_index, cell["bbox"][0]) if len(row) == 1 else []
+                extra = continuation(row_index, cell["bbox"][0], inline[1]) if len(row) == 1 else []
                 add(inline[0], extra, label=cell, text=" ".join([inline[1], *(item["text"] for item in extra)]))
 
     # 4. 문장 ---------------------------------------------------------------------------------
@@ -177,7 +180,8 @@ def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str,
         if name in found or not spec.get("sentence"):
             continue
         pattern = rx(spec["sentence"])
-        hit = next((region for region in texts if pattern.search(compact(region["text"]))), None)
+        # 법적 근거 문장은 이미 다른 슬롯 값(예: 괄호 안 '관련 법령에 따라 보관')에 쓰인 줄에서 다시 찾지 않는다.
+        hit = next((region for region in texts if pattern.search(compact(region["text"])) and not (name == "legal_basis" and region["id"] in used)), None)
         if hit is not None:
             add(name, [], label=hit, text=hit["text"])
     return [found[name] for name in config.patterns()["slots"] if name in found]

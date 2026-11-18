@@ -1,6 +1,7 @@
 """행 클러스터링, 다중 이미지 가상 좌표(virtual_offset), ConsentBlock 분할, 블록 기준선 대비 강조 판정."""
 from __future__ import annotations
 
+import unicodedata
 from bisect import bisect_right
 from typing import Any, Sequence
 
@@ -10,7 +11,7 @@ import numpy as np
 from app import config
 from app.services import image_features as features
 from app.services.ocr_provider import OcrLine
-from app.services.textnorm import compact, marker
+from app.services.textnorm import compact, marker, rx
 
 Region = dict[str, Any]
 
@@ -19,16 +20,25 @@ def extract_page(image: np.ndarray, lines: Sequence[OcrLine], asset_id: str, pag
     """한 장의 이미지에서 텍스트 행·컨트롤 영역과 수평 구분선을 뽑는다. 좌표는 해당 이미지의 원본 픽셀이다."""
     cfg = config.thresholds()
     regions: list[Region] = []
-    for line in lines:
-        metrics = features.measure_line(image, line.bbox, cfg["emphasis"])
+    measure_boxes = _unoverlapped(lines)
+    glyph_checked, glyph_declined = (rx(config.patterns()["markers"][name]) for name in ("glyph_checked", "glyph_declined"))
+    for line, measure_box in zip(lines, measure_boxes):
+        metrics = features.measure_line(image, measure_box, cfg["emphasis"])
+        visual: dict[str, Any] = {}
+        raw = unicodedata.normalize("NFC", line.text)
+        # OCR이 체크 기호를 글자로 읽은 경우('√동의', '필수: √동의', '√동의하지않음'): 선택된 항목을 컨트롤 상태로 기록한다.
+        if glyph_checked.search(raw):
+            visual = {"checked": True, "control_type": "glyph"}
+        elif glyph_declined.search(raw):
+            visual = {"checked": False, "control_type": "glyph", "declined_selected": True}
         regions.append({
             "asset_id": asset_id, "page_index": page_index, "kind": "text", "bbox": [round(float(v), 1) for v in line.bbox],
-            "text": line.text, "confidence": round(float(line.confidence), 4), "visual_features": {}, "_metrics": metrics,
+            "text": line.text, "confidence": round(float(line.confidence), 4), "visual_features": visual, "_metrics": metrics, "_measure_box": measure_box,
         })
     text_boxes = [tuple(region["bbox"]) for region in regions]
     heights = sorted(region["_metrics"].font_height_px for region in regions if region["_metrics"].font_height_px > 0)
     line_height = heights[len(heights) // 2] if heights else 0.0
-    controls = features.detect_controls(image, text_boxes, line_height, cfg["checkbox"])
+    controls = features.detect_controls(image, text_boxes, line_height, cfg["checkbox"], [region["text"] for region in regions])
     # OCR 검출 박스가 라벨 옆 체크박스까지 포함하면 글자 높이·획 두께가 부풀려진다. 컨트롤을 뺀 범위로 다시 잰다.
     for region in regions:
         x1, y1, x2, y2 = region["bbox"]
@@ -42,7 +52,8 @@ def extract_page(image: np.ndarray, lines: Sequence[OcrLine], asset_id: str, pag
                 x2 = max(x1 + 4, cx1 - 2)
         if [x1, x2] != [region["bbox"][0], region["bbox"][2]]:
             region["bbox"] = [round(float(x1), 1), y1, round(float(x2), 1), y2]
-            region["_metrics"] = features.measure_line(image, tuple(region["bbox"]), cfg["emphasis"])
+            mx1, my1, mx2, my2 = region["_measure_box"]
+            region["_metrics"] = features.measure_line(image, (max(mx1, x1), my1, min(mx2, x2), my2), cfg["emphasis"])
     for control in controls:
         regions.append({
             "asset_id": asset_id, "page_index": page_index, "kind": "control", "bbox": [round(float(v), 1) for v in control.bbox],
@@ -50,6 +61,23 @@ def extract_page(image: np.ndarray, lines: Sequence[OcrLine], asset_id: str, pag
             "visual_features": {"checked": control.checked, "control_type": control.control_type, "fill_density": control.fill_density, "saturation": control.saturation},
         })
     return regions, features.detect_separators(image, text_boxes, cfg["consent_block"])
+
+
+def _unoverlapped(lines: Sequence[OcrLine]) -> list[tuple[float, float, float, float]]:
+    """줄 간격이 좁으면 OCR 영역이 아랫줄·윗줄과 겹친다. 계측용 영역만 겹친 높이의 가운데에서 잘라 이웃 줄이 섞이지 않게 한다."""
+    boxes = [list(line.bbox) for line in lines]
+    for i, upper in enumerate(lines):
+        for j, lower in enumerate(lines):
+            if i == j or lower.bbox[1] <= upper.bbox[1]:
+                continue
+            width = min(upper.bbox[2], lower.bbox[2]) - max(upper.bbox[0], lower.bbox[0])
+            overlap = upper.bbox[3] - lower.bbox[1]
+            if width <= 0.3 * min(upper.bbox[2] - upper.bbox[0], lower.bbox[2] - lower.bbox[0]) or overlap <= 0:
+                continue
+            middle = lower.bbox[1] + overlap / 2
+            boxes[i][3] = min(boxes[i][3], middle)
+            boxes[j][1] = max(boxes[j][1], middle)
+    return [tuple(box) for box in boxes]
 
 
 def stitch_offsets(images: Sequence[np.ndarray]) -> list[tuple[float, float]]:
@@ -180,17 +208,25 @@ def build_blocks(regions: list[Region], separators: Sequence[float], total_heigh
         ordered.append({
             "regions": members,
             "header": header,
-            "is_master": any(region["_flags"]["master"] for region in member_texts),
+            # 같은 조각에 [필수]/[선택] 헤더가 있으면 그 줄의 '전체동의'는 매체별 일괄 선택이지 페이지 전체 동의가 아니다.
+            "is_master": header is None and any(region["_flags"]["master"] for region in member_texts),
             "has_control": any(region["kind"] == "control" for region in members),
             "text_count": len(member_texts),
             "row_count": len({row_of[id(region)] for region in member_texts}),
         })
 
+    from app.services.slot_detector import label_of, _split_inline  # 순환 import 방지
+
+    def has_slot_text(segment: dict[str, Any]) -> bool:
+        return any(region["kind"] == "text" and (label_of(region["text"]) or _split_inline(region["text"])) for region in segment["regions"])
+
+
     # 헤더만 있는 조각 뒤의 헤더 없는 조각(헤더 / 구분선 / 본문 배치)은 한 블록으로 합친다.
+    # 헤더 조각에 고지 내용(슬롯)이 없고 바로 뒤 조각이 헤더 없는 고지 내용이면(헤더 줄 / 회색 상자 안 내용 배치) 합친다.
     merged: list[dict[str, Any]] = []
     for segment in ordered:
         previous = merged[-1] if merged else None
-        if previous and segment["header"] is None and not segment["is_master"] and previous["header"] is not None and previous["row_count"] <= 1 and not previous["is_master"]:
+        if previous and segment["header"] is None and not segment["is_master"] and previous["header"] is not None and not previous["is_master"] and (previous["row_count"] <= 1 or (has_slot_text(segment) and not has_slot_text(previous))):
             previous["regions"].extend(segment["regions"])
             previous["text_count"] += segment["text_count"]
             previous["row_count"] += segment["row_count"]
@@ -199,13 +235,8 @@ def build_blocks(regions: list[Region], separators: Sequence[float], total_heigh
             merged.append(segment)
 
     # 제목·버튼처럼 헤더도 컨트롤도 없는 짧은 조각은 동의 블록으로 보지 않는다(다른 블록이 있을 때만).
-    from app.services.slot_detector import label_of, _split_inline  # 순환 import 방지
-
-    def has_slot_text(segment: dict[str, Any]) -> bool:
-        return any(region["kind"] == "text" and (label_of(region["text"]) or _split_inline(region["text"])) for region in segment["regions"])
-
     def substantial(segment: dict[str, Any]) -> bool:
-        return segment["header"] is not None or segment["has_control"] or segment["text_count"] > cfg["preamble_max_lines"] or has_slot_text(segment)
+        return segment["is_master"] or segment["header"] is not None or segment["has_control"] or segment["text_count"] > cfg["preamble_max_lines"] or has_slot_text(segment)
 
     # 헤더도 컨트롤도 슬롯도 없는 짧은 조각: 앞에 블록이 있으면 그 블록에 붙이고(문장을 잃지 않는다),
     # 맨 앞의 것(화면 제목)만 블록에서 제외한다.

@@ -109,7 +109,8 @@ def _check_forbid(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]
                 if slot and pattern.search(compact(slot.get("value", ""))):
                     hits.extend(_slot_regions(view, slot_name) or ([view.header] if view.header else []))
         else:
-            hits.extend(view.find(pattern))
+            skip = {region_id for slot_name in check.get("skip_slots", []) for region_id in view.slots.get(slot_name, {}).get("region_ids", [])}
+            hits.extend(region for region in view.find(pattern) if region["id"] not in skip)
     return [_issue(check["status"], check["reason"], hits)] if hits else []
 
 
@@ -200,6 +201,9 @@ def _check_multi_area(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
     if len(in_title) >= 2:
         return [_issue(check["status"], "별도로 동의받아야 하는 사항이 하나의 동의로 묶여 있습니다: " + ", ".join(names[name] for name in in_title), [view.header])]
     if "sensitive" in view.areas and "sensitive" not in view.header_areas and "general" in view.header_areas:
+        separate = [other for other in _screen if other is not view and "sensitive" in other.header_areas and not other.is_master]
+        if separate:
+            return [_issue("needs_review", f"같은 화면에 민감정보·고유식별정보 별도 동의(블록 {separate[0].index + 1})가 있으나, 일반 수집·이용 항목에도 같은 정보가 들어 있습니다. 어느 동의를 근거로 처리하는지 확인이 필요합니다.", view.area_regions["sensitive"])]
         return [_issue(check["status"], "민감정보·고유식별정보 항목이 일반 개인정보 수집·이용 동의 안에 포함되어 별도 동의로 구분되지 않습니다.", view.area_regions["sensitive"])]
     return []
 

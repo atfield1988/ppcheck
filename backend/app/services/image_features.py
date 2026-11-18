@@ -128,10 +128,27 @@ def measure_line(image: np.ndarray, bbox: BBox, cfg: dict[str, Any]) -> LineMetr
     if rows.size == 0:
         return metrics
     # 쉼표·괄호·받침 꼬리처럼 듬성한 행은 글자 높이에서 뺀다(행마다 문장부호 유무로 높이가 달라지는 것 방지).
+    # 줄 간격이 좁으면 계측 영역 끝에 이웃 줄 글자의 끝이 걸린다. 빈 행으로 나뉜 잉크 덩어리 중 가장 큰 것만 이 줄로 본다.
+    inked = glyph.any(axis=1)
+    runs, start = [], None
+    for index, value in enumerate(np.append(inked, False)):
+        if value and start is None:
+            start = index
+        elif not value and start is not None:
+            runs.append((start, index))
+            start = None
+    merged_runs: list[list[int]] = []
+    for run_start, run_end in runs:
+        if merged_runs and run_start - merged_runs[-1][1] <= SCALE:  # 1px 이하 틈은 같은 줄(자모 사이)
+            merged_runs[-1][1] = run_end
+        else:
+            merged_runs.append([run_start, run_end])
+    run_start, run_end = max(merged_runs, key=lambda run: int(glyph[run[0]:run[1]].sum()))
+    glyph = glyph[run_start:run_end]
     profile = glyph.sum(axis=1)
     strong = np.flatnonzero(profile >= profile.max() * 0.2)
-    top = int(strong[0])
-    glyph = glyph[top:int(strong[-1]) + 1]
+    top = run_start + int(strong[0])
+    glyph = glyph[int(strong[0]):int(strong[-1]) + 1]
     font_height = glyph.shape[0]
     contours, _ = cv2.findContours(glyph.astype(np.uint8), cv2.RETR_LIST, cv2.CHAIN_APPROX_NONE)
     perimeter = sum(cv2.arcLength(contour, True) for contour in contours)
@@ -158,6 +175,9 @@ def emphasis_features(metrics: LineMetrics, baseline: dict[str, Any], cfg: dict[
     is_bold = stroke >= cfg["stroke_density_ratio_min"]
     color_highlight = color >= cfg["color_distance_min"] or background >= cfg["background_contrast_min"]
     has_underline = bool(metrics.has_underline)
+    # 하나하나는 약해도 두 가지 이상이 함께 나타나면(조금 크고 + 조금 굵고 + 조금 진함) 사람 눈에는 강조다.
+    soft = [scale >= cfg["soft_scale_min"] and metrics.font_height_px - baseline["font_height"] >= cfg["font_scale_min_delta_px"] - 1, stroke >= cfg["soft_stroke_min"], color >= cfg["soft_color_min"]]
+    combined = sum(soft) >= cfg["soft_min_signals"]
     return {
         "font_height_px": r4(metrics.font_height_px),
         "font_scale_ratio": r4(scale),
@@ -167,7 +187,8 @@ def emphasis_features(metrics: LineMetrics, baseline: dict[str, Any], cfg: dict[
         "is_larger": bool(is_larger),
         "is_bold": bool(is_bold),
         "color_highlight": bool(color_highlight),
-        "is_emphasized": bool(is_larger or is_bold or color_highlight or has_underline),
+        "combined_emphasis": bool(combined),
+        "is_emphasized": bool(is_larger or is_bold or color_highlight or has_underline or combined),
     }
 
 
@@ -275,7 +296,7 @@ def _frame_shape(lab: np.ndarray, box: tuple[int, int, int, int], cfg: dict[str,
     return "checkbox" if sum(bool(corner.mean() >= 0.25) for corner in corners) >= 3 else "round"
 
 
-def detect_controls(image: np.ndarray, text_boxes: Sequence[BBox], line_height: float, cfg: dict[str, Any]) -> list[Control]:
+def detect_controls(image: np.ndarray, text_boxes: Sequence[BBox], line_height: float, cfg: dict[str, Any], texts: Sequence[str] | None = None) -> list[Control]:
     """사각 체크박스·원형 체크·토글 후보를 윤곽선으로 찾고 상태를 판정한다."""
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
     lab_image = to_lab(image)
@@ -312,11 +333,19 @@ def detect_controls(image: np.ndarray, text_boxes: Sequence[BBox], line_height: 
         if any(_contains(other, bbox) for other, _ in kept):
             continue  # 테두리 안쪽 윤곽·체크 표시
         center = ((bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2)
-        host = next((box for box in text_boxes if box[0] <= center[0] <= box[2] and box[1] <= center[1] <= box[3]), None)
-        if host is not None:
+        host_index = next((index for index, box in enumerate(text_boxes) if box[0] <= center[0] <= box[2] and box[1] <= center[1] <= box[3]), None)
+        if host_index is not None:
+            host = text_boxes[host_index]
             # 글자의 일부(ㅇ, ㅁ 등)는 행 높이보다 뚜렷이 작다. 라벨 옆 컨트롤은 글자 높이와 비슷하거나 크다.
             if (bbox[3] - bbox[1]) < (host[3] - host[1]) * 0.6 or kind == "toggle" or not _is_separate_from_text(image, bbox, host):
                 continue
+            # OCR 영역 안의 컨트롤은 그 끝에 기호(√, □ …)로 읽혀야 한다. 끝 글자가 한글·영숫자면 글자의 일부(및의 ㅁ, 동의 ㅇ)다.
+            if texts is not None:
+                text = texts[host_index].strip()
+                at_left = center[0] - host[0] < host[2] - center[0]
+                edge = (text[:1] if at_left else text[-1:]) or " "
+                if "가" <= edge <= "힣" or edge.isalnum():
+                    continue
         kept.append((bbox, kind))
     controls = [classify_control(image, bbox, kind, cfg) for bbox, kind in kept]
     return sorted(controls, key=lambda item: (item.bbox[1], item.bbox[0]))
