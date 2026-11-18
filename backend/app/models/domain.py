@@ -117,6 +117,19 @@ class Correction(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
+class Review(Base):
+    """검수자 판정. 규칙 재평가로 finding 이 다시 만들어져도 유지되도록 (규칙, 블록)으로 묶는다."""
+    __tablename__ = "reviews"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    analysis_id: Mapped[str] = mapped_column(ForeignKey("analyses.id", ondelete="CASCADE"), index=True)
+    rule_id: Mapped[str] = mapped_column(String(32))
+    consent_block_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    expected_status: Mapped[str | None] = mapped_column(String(16), nullable=True)  # None = 도구 판정에 동의
+    tool_status: Mapped[str] = mapped_column(String(16))
+    note: Mapped[str] = mapped_column(Text, default="")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
 class HtmlArtifact(Base):
     __tablename__ = "html_artifacts"
     id: Mapped[str] = mapped_column(String(36), primary_key=True)

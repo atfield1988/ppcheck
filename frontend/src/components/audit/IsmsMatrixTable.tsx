@@ -2,12 +2,45 @@ import { useMemo, useState } from 'react'
 import { ClipboardList, FileDown, Table2 } from 'lucide-react'
 import { api } from '../../api/client'
 import { useAuditStore } from '../../store/useAuditStore'
-import type { Finding, FindingStatus } from '../../types/audit'
+import type { Finding, FindingStatus, Review } from '../../types/audit'
 import { STATUS_LABEL, StatusBadge } from '../StatusBadge'
 
 const FILTERS: (FindingStatus | 'all')[] = ['all', 'violation', 'deficient', 'needs_review', 'conforming', 'not_applicable']
 
-function FindingCard({ finding, blockLabel }: { finding: Finding; blockLabel: string | null }) {
+const VERDICTS: FindingStatus[] = ['violation', 'deficient', 'needs_review', 'conforming', 'not_applicable']
+
+function ReviewControl({ finding, review }: { finding: Finding; review: Review | undefined }) {
+  const { saveReview, removeReview, busy } = useAuditStore()
+  const [open, setOpen] = useState(false)
+  const [choice, setChoice] = useState<string>(review ? review.expected_status ?? 'agree' : 'agree')
+  const [note, setNote] = useState(review?.note ?? '')
+  if (!open) {
+    return (
+      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+        {review ? (
+          <span className={`chip ${review.agrees ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-red-300 bg-red-50 text-red-800'}`}>
+            검수: {review.expected_status ? STATUS_LABEL[review.expected_status] : '도구 판정에 동의'}{review.agrees ? '' : ` · 현재 도구 판정 ${STATUS_LABEL[review.current_status]}과 다름`}{review.note ? ` · ${review.note}` : ''}
+          </span>
+        ) : <span className="text-neutral-500">검수 판정 없음</span>}
+        <button className="text-accent underline" onClick={() => setOpen(true)}>{review ? '판정 수정' : '검수 판정 기록'}</button>
+        {review && <button className="text-neutral-500 underline" disabled={busy !== null} onClick={() => void removeReview(review)}>삭제</button>}
+      </div>
+    )
+  }
+  return (
+    <form className="mt-2 flex flex-wrap items-center gap-2 rounded-md border border-line bg-paper p-2 text-xs" onSubmit={(event) => { event.preventDefault(); void saveReview(finding, choice === 'agree' ? null : (choice as FindingStatus), note).then(() => setOpen(false)) }}>
+      <select className="field max-w-[180px]" value={choice} onChange={(event) => setChoice(event.target.value)} aria-label="검수 판정">
+        <option value="agree">도구 판정에 동의({STATUS_LABEL[finding.status]})</option>
+        {VERDICTS.filter((status) => status !== finding.status).map((status) => <option key={status} value={status}>{STATUS_LABEL[status]}(으)로 정정</option>)}
+      </select>
+      <input className="field min-w-[220px] flex-1" placeholder="판단 근거(규칙 보정에 그대로 쓰입니다)" value={note} maxLength={2000} onChange={(event) => setNote(event.target.value)} />
+      <button className="btn-primary" disabled={busy !== null}>저장</button>
+      <button type="button" className="btn" onClick={() => setOpen(false)}>취소</button>
+    </form>
+  )
+}
+
+function FindingCard({ finding, blockLabel, review }: { finding: Finding; blockLabel: string | null; review: Review | undefined }) {
   const showEvidence = useAuditStore((state) => state.showEvidence)
   return (
     <li className="px-4 py-3">
@@ -23,12 +56,15 @@ function FindingCard({ finding, blockLabel }: { finding: Finding; blockLabel: st
       {finding.evidence.length > 0 && <ul className="mt-1 space-y-0.5 text-xs text-neutral-600">{finding.evidence.slice(0, 5).map((item, index) => <li key={item.region_id ?? `area-${index}`}>{item.page_index + 1}장 [{item.bbox.map((value) => Math.round(value)).join(', ')}] {item.kind === 'search_area' ? '탐색 범위(이 안에서 찾지 못함)' : `“${item.quote || '체크박스'}”`}</li>)}</ul>}
       {finding.recommendation && <p className="mt-1 text-xs text-neutral-600"><b>충족 조건</b> {finding.recommendation}</p>}
       <p className="mt-1 text-xs text-neutral-500">근거: {finding.legal_basis} · ISMS-P {finding.isms_p_controls.join(', ')}</p>
+      {finding.status !== 'not_applicable' && <ReviewControl key={review?.id ?? 'new'} finding={finding} review={review} />}
     </li>
   )
 }
 
 export function IsmsMatrixTable() {
-  const { summary, findings, blocks, meta, analysis } = useAuditStore()
+  const { summary, findings, blocks, meta, analysis, reviews } = useAuditStore()
+  const reviewOf = (finding: Finding) => reviews.find((review) => review.rule_id === finding.rule_id && review.consent_block_id === finding.consent_block_id)
+  const disagreements = reviews.filter((review) => !review.agrees).length
   const [view, setView] = useState<'matrix' | 'interview'>('matrix')
   const [status, setStatus] = useState<FindingStatus | 'all'>('all')
   const [control, setControl] = useState<string | null>(null)
@@ -49,6 +85,7 @@ export function IsmsMatrixTable() {
         <button className={view === 'interview' ? 'btn-primary' : 'btn'} onClick={() => setView('interview')}><ClipboardList size={15} />현장 인터뷰 질의서 ({interview.length})</button>
         {analysis && <a className="btn" href={api.reportUrl(analysis.id, 'html')} download={`audit_report_${analysis.id.slice(0, 8)}.html`}><FileDown size={15} />점검 보고서(HTML)</a>}
         {analysis && <a className="btn" href={api.reportUrl(analysis.id, 'csv')} download={`audit_report_${analysis.id.slice(0, 8)}.csv`}><FileDown size={15} />판정표(CSV)</a>}
+        {analysis && reviews.length > 0 && <a className="btn" href={api.reviewExportUrl(analysis.id)} download={`review_${analysis.id.slice(0, 8)}.csv`} title="scripts/import_review_sheet.py 로 회귀 테스트에 넣는 형식"><FileDown size={15} />검수 판정 {reviews.length}건 내보내기{disagreements ? ` (불일치 ${disagreements})` : ''}</a>}
         <label className="ml-auto flex items-center gap-1.5 text-xs"><input type="checkbox" checked={hideEmpty} onChange={(event) => setHideEmpty(event.target.checked)} />해당없음 숨기기</label>
         {view === 'interview' && <button className="btn" onClick={() => window.print()}>인쇄</button>}
       </div>
@@ -84,7 +121,7 @@ export function IsmsMatrixTable() {
             </div>
             <ul className="max-h-[64vh] divide-y divide-line overflow-auto">
               {filtered.length === 0 && <li className="p-6 text-center text-neutral-500">조건에 맞는 판정이 없습니다.</li>}
-              {filtered.map((finding) => <FindingCard key={finding.id} finding={finding} blockLabel={blockLabel(finding.consent_block_id)} />)}
+              {filtered.map((finding) => <FindingCard key={finding.id} finding={finding} blockLabel={blockLabel(finding.consent_block_id)} review={reviewOf(finding)} />)}
             </ul>
           </section>
         </div>

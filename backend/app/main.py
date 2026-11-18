@@ -23,7 +23,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app import config
 from app.database import SessionLocal, get_db, init_db
 from app.models import domain as m
-from app.schemas.dto import AnalysisCreate, CorrectionCreate, FindingStatus, HtmlCreate, ProjectCreate, SlotCreate
+from app.schemas.dto import AnalysisCreate, CorrectionCreate, FindingStatus, HtmlCreate, ProjectCreate, ReviewSave, SlotCreate
 from app.services import html_remediator, pipeline, report, rule_engine
 
 logger = logging.getLogger(__name__)
@@ -41,7 +41,7 @@ async def lifespan(_: FastAPI):
 
 
 init_db()
-app = FastAPI(title="Privacy Consent Audit API", version="0.3.1", lifespan=lifespan)
+app = FastAPI(title="Privacy Consent Audit API", version="0.4.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
 app.mount("/uploads", StaticFiles(directory=str(config.UPLOAD_DIR)), name="uploads")
 
@@ -402,6 +402,69 @@ def generate_html(analysis_id: UUID, payload: HtmlCreate, session: Session = Dep
     session.add(row)
     session.commit()
     return {"id": row.id, "analysis_id": analysis.id, "template_version": row.template_version, "case_id": case_id, "template": result["template"], "download_url": f"/api/v1/html/{row.id}/download", "placeholders": row.placeholders}
+
+
+def review_out(row: m.Review, findings: dict[tuple[str, str | None], m.Finding]) -> dict[str, Any]:
+    current = findings.get((row.rule_id, row.consent_block_id))
+    now_status = current.status if current else "not_applicable"
+    expected = row.expected_status or row.tool_status
+    return {"id": row.id, "analysis_id": row.analysis_id, "rule_id": row.rule_id, "consent_block_id": row.consent_block_id, "expected_status": row.expected_status,
+            "tool_status": row.tool_status, "current_status": now_status, "agrees": expected == now_status, "note": row.note, "updated_at": row.updated_at}
+
+
+def _finding_index(session: Session, analysis: m.Analysis) -> dict[tuple[str, str | None], m.Finding]:
+    rows = session.scalars(select(m.Finding).where(m.Finding.analysis_id == analysis.id).order_by(m.Finding.order_index)).all()
+    index: dict[tuple[str, str | None], m.Finding] = {}
+    for row in rows:
+        index.setdefault((row.rule_id, row.consent_block_id), row)
+    return index
+
+
+@app.get("/api/v1/analyses/{analysis_id}/reviews")
+def list_reviews(analysis_id: UUID, session: Session = Depends(get_db)) -> list[dict[str, Any]]:
+    analysis = require_analysis(session, analysis_id)
+    index = _finding_index(session, analysis)
+    rows = session.scalars(select(m.Review).where(m.Review.analysis_id == analysis.id).order_by(m.Review.rule_id, m.Review.consent_block_id)).all()
+    return [review_out(row, index) for row in rows]
+
+
+@app.put("/api/v1/analyses/{analysis_id}/reviews")
+def save_review(analysis_id: UUID, payload: ReviewSave, session: Session = Depends(get_db)) -> dict[str, Any]:
+    """검수 판정 기록(같은 규칙·블록은 덮어쓴다). expected_status 를 비우면 도구 판정에 동의한 것이다."""
+    analysis = require_analysis(session, analysis_id)
+    require_finished(analysis)
+    block_id = str(payload.consent_block_id) if payload.consent_block_id else None
+    index = _finding_index(session, analysis)
+    finding = index.get((payload.rule_id, block_id))
+    if finding is None:
+        raise HTTPException(404, "finding_not_found")
+    row = session.scalar(select(m.Review).where(m.Review.analysis_id == analysis.id, m.Review.rule_id == payload.rule_id, m.Review.consent_block_id.is_(None) if block_id is None else m.Review.consent_block_id == block_id))
+    if row is None:
+        row = m.Review(id=str(uuid4()), analysis_id=analysis.id, rule_id=payload.rule_id, consent_block_id=block_id, tool_status=finding.status)
+        session.add(row)
+    row.tool_status, row.expected_status, row.note = finding.status, payload.expected_status, payload.note.strip()
+    session.commit()
+    return review_out(row, index)
+
+
+@app.delete("/api/v1/analyses/{analysis_id}/reviews/{review_id}", status_code=204)
+def delete_review(analysis_id: UUID, review_id: UUID, session: Session = Depends(get_db)) -> Response:
+    analysis = require_analysis(session, analysis_id)
+    row = session.scalar(select(m.Review).where(m.Review.id == str(review_id), m.Review.analysis_id == analysis.id))
+    if row is None:
+        raise HTTPException(404, "review_not_found")
+    session.delete(row)
+    session.commit()
+    return Response(status_code=204)
+
+
+@app.get("/api/v1/analyses/{analysis_id}/reviews/export")
+def export_reviews(analysis_id: UUID, session: Session = Depends(get_db)) -> Response:
+    """기록한 판정을 판정표 CSV(scripts/import_review_sheet.py 입력 형식)로 내려받는다."""
+    analysis = require_analysis(session, analysis_id)
+    body = report.render_review_csv(session, analysis)
+    headers = {"Content-Disposition": f"attachment; filename=\"review_{analysis.id[:8]}.csv\""}
+    return Response(content=body, media_type="text/csv; charset=utf-8", headers=headers)
 
 
 @app.get("/api/v1/analyses/{analysis_id}/report")

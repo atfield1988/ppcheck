@@ -317,3 +317,31 @@ def test_audit_report_and_csv(client, ocr):
     assert "해당없음" in full.content.decode("utf-8-sig")
     assert client.get(f"{base}/report", params={"format": "pdf"}).status_code == 422
     assert client.get(f"/api/v1/analyses/{MISSING}/report").status_code == 404
+
+
+def test_reviewer_verdicts_survive_reruns_and_export(client, ocr):
+    _, analysis_id = analyse(client, ocr, [standard_screen()])
+    base = f"/api/v1/analyses/{analysis_id}"
+    blocks = client.get(f"{base}/consent-blocks").json()
+    vague = next(f for f in all_pages(client, f"{base}/findings") if f["rule_id"] == "C3-02")
+    agree = client.put(f"{base}/reviews", json={"rule_id": "C3-02", "consent_block_id": blocks[1]["id"], "note": "포괄 표현"})
+    assert agree.status_code == 200 and agree.json()["agrees"] and agree.json()["tool_status"] == vague["status"] == "deficient"
+    other = client.put(f"{base}/reviews", json={"rule_id": "CMN-05-02", "consent_block_id": blocks[0]["id"], "expected_status": "needs_review", "note": "최초 화면 아님"})
+    assert other.status_code == 200 and not other.json()["agrees"]
+    again = client.put(f"{base}/reviews", json={"rule_id": "C3-02", "consent_block_id": blocks[1]["id"], "expected_status": "violation"})
+    assert again.json()["id"] == agree.json()["id"] and len(client.get(f"{base}/reviews").json()) == 2
+    assert client.put(f"{base}/reviews", json={"rule_id": "C3-02", "consent_block_id": blocks[0]["id"]}).status_code == 404
+    assert client.put(f"{base}/reviews", json={"rule_id": "C3-02", "expected_status": "maybe"}).status_code == 422
+
+    # 수정 후 규칙을 다시 돌려도 판정 기록은 남고, 현재 도구 판정과 비교된다.
+    region = next(r for r in all_pages(client, f"{base}/regions") if r["text"] == "제공받는 자: 제휴사 등")
+    client.post(f"{base}/corrections", json={"region_id": region["id"], "patch": {"text": "제공받는 자: 주식회사 가나다"}})
+    review = next(r for r in client.get(f"{base}/reviews").json() if r["rule_id"] == "C3-02")
+    assert review["current_status"] == "conforming" and review["expected_status"] == "violation" and not review["agrees"]
+
+    sheet = client.get(f"{base}/reviews/export")
+    import csv as csv_module
+    rows = list(csv_module.reader(sheet.content.decode("utf-8-sig").splitlines()))
+    assert rows[0] == ["파일", "블록", "블록 제목", "규칙", "규칙명", "도구 판정", "사유", "검수 판정", "메모"]
+    assert [row[3] for row in rows[1:]] == ["CMN-05-02", "C3-02"] and rows[1][0] == "capture.png" and rows[1][7] == "확인필요" and rows[2][7] == "위반"
+    assert client.delete(f"{base}/reviews/{review['id']}").status_code == 204 and len(client.get(f"{base}/reviews").json()) == 1

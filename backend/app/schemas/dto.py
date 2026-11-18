@@ -55,6 +55,13 @@ class SlotCreate(Strict):
     rerun_rules: bool = True
 
 
+class ReviewSave(Strict):
+    rule_id: str = Field(min_length=1, max_length=32)
+    consent_block_id: UUID | None = None
+    expected_status: FindingStatus | None = None  # 비우면 도구 판정에 동의
+    note: str = Field(default="", max_length=2000)
+
+
 class HtmlCreate(Strict):
     template_version: str
     fields: dict[str, str]

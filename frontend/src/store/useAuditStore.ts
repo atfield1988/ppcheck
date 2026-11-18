@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { api, errorMessage } from '../api/client'
-import type { Analysis, Asset, ConsentBlock, CorrectionPatch, Evidence, Finding, IsmsItem, Meta, Project, Region, SemanticSlot, SlotType } from '../types/audit'
+import type { Analysis, Asset, ConsentBlock, CorrectionPatch, Evidence, Finding, FindingStatus, IsmsItem, Meta, Project, Region, Review, SemanticSlot, SlotType } from '../types/audit'
 
 export type Tab = 'overview' | 'editor' | 'results' | 'html'
 
@@ -15,6 +15,7 @@ interface AuditState {
   slots: SemanticSlot[]
   findings: Finding[]
   summary: IsmsItem[]
+  reviews: Review[]
   tab: Tab
   selectedBlockId: string | null
   selectedRegionIds: string[]
@@ -41,9 +42,11 @@ interface AuditState {
   saveCorrection: (regionId: string, patch: CorrectionPatch) => Promise<void>
   tagSlot: (slotType: SlotType) => Promise<void>
   showEvidence: (evidence: Evidence[]) => void
+  saveReview: (finding: Finding, expected: FindingStatus | null, note: string) => Promise<void>
+  removeReview: (review: Review) => Promise<void>
 }
 
-const emptyResults = { regions: [], blocks: [], slots: [], findings: [], summary: [], selectedBlockId: null, selectedRegionIds: [], highlightRegionIds: [], searchArea: null, pageIndex: 0 }
+const emptyResults = { regions: [], blocks: [], slots: [], findings: [], summary: [], reviews: [] as Review[], selectedBlockId: null, selectedRegionIds: [], highlightRegionIds: [], searchArea: null, pageIndex: 0 }
 
 export const useAuditStore = create<AuditState>((set, get) => {
   const run = async (label: string, task: () => Promise<void>) => {
@@ -119,10 +122,10 @@ export const useAuditStore = create<AuditState>((set, get) => {
     loadResults: async () => {
       const analysis = get().analysis
       if (!analysis) return
-      const [regions, blocks, slots, findings, summary, fresh] = await Promise.all([api.listRegions(analysis.id), api.listBlocks(analysis.id), api.listSlots(analysis.id), api.listFindings(analysis.id), api.summary(analysis.id), api.getAnalysis(analysis.id)])
+      const [regions, blocks, slots, findings, summary, fresh, reviews] = await Promise.all([api.listRegions(analysis.id), api.listBlocks(analysis.id), api.listSlots(analysis.id), api.listFindings(analysis.id), api.summary(analysis.id), api.getAnalysis(analysis.id), api.listReviews(analysis.id)])
       if (get().analysis?.id !== analysis.id) return
       const selected = get().selectedBlockId
-      set({ regions, blocks, slots, findings, summary, analysis: fresh, selectedBlockId: blocks.some((block) => block.id === selected) ? selected : blocks.find((block) => !block.is_master)?.id ?? null })
+      set({ regions, blocks, slots, findings, summary, reviews, analysis: fresh, selectedBlockId: blocks.some((block) => block.id === selected) ? selected : blocks.find((block) => !block.is_master)?.id ?? null })
     },
 
     selectBlock: (blockId) => set({ selectedBlockId: blockId, selectedRegionIds: [], highlightRegionIds: [], searchArea: null }),
@@ -148,6 +151,20 @@ export const useAuditStore = create<AuditState>((set, get) => {
       if (!analysis || selectedRegionIds.length === 0) return
       await api.tagSlot(analysis.id, slotType, selectedRegionIds, selectedBlockId)
       await get().loadResults()
+    }),
+
+    saveReview: (finding, expected, note) => run('판정 기록', async () => {
+      const analysis = get().analysis
+      if (!analysis) return
+      const saved = await api.saveReview(analysis.id, { rule_id: finding.rule_id, consent_block_id: finding.consent_block_id, expected_status: expected, note })
+      set({ reviews: [...get().reviews.filter((item) => item.id !== saved.id), saved] })
+    }),
+
+    removeReview: (review) => run('판정 삭제', async () => {
+      const analysis = get().analysis
+      if (!analysis) return
+      await api.deleteReview(analysis.id, review.id)
+      set({ reviews: get().reviews.filter((item) => item.id !== review.id) })
     }),
 
     showEvidence: (evidence) => {

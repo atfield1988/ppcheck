@@ -64,7 +64,7 @@
    - 모든 체크박스는 `unchecked` 강제, 법정 중요 고지사항은 `.legal-emphasis`(`font-size: 1.2em; font-weight: 700; color: #0052cc; text-decoration: underline`) 적용, 누락 슬롯은 `[입력 필요: ...]` 플레이스홀더 유지, 하단에 버전 및 `"검토 후 사용"` 문구 포함.
    - 생성 HTML에는 `<script>`·외부 리소스(`http`/`https` 링크, 웹폰트, 이미지)를 넣지 않고 CSS는 인라인 `<style>`로만 넣는다. 생성 시각은 본문에 넣지 않는다(결정론 유지). 사용자 입력값은 autoescape로만 출력하고 `|safe`를 쓰지 않는다.
 
-## 4. API 계약 (`docs/openapi.yaml` v0.3.1 준수)
+## 4. API 계약 (`docs/openapi.yaml` v0.4.0 준수)
 - Prefix: `/api/v1`, 에러 응답: RFC 7807 `application/problem+json` (검증 오류 422 포함 — FastAPI 기본 `RequestValidationError`·`HTTPException` 핸들러를 모두 교체).
 - 필수 엔드포인트:
   - `POST /projects`, `GET /projects`
@@ -77,7 +77,7 @@
   - `GET /analyses/{analysis_id}/findings`
   - `POST /analyses/{analysis_id}/corrections` (수정 이력 `corrections` 저장 후 `rerun_rules=true` 시 규칙만 재평가)
   - `POST /analyses/{analysis_id}/html`, `GET /html/{artifact_id}/download`
-- v0.3.0에서 추가: `GET /meta`, `DELETE /projects/{project_id}`(업로드 이미지·생성 HTML 함께 삭제), `GET /projects/{project_id}/analyses`, `GET /analyses/{analysis_id}/slots`, `GET /analyses/{analysis_id}/html-fields`, (0.3.1) `GET /analyses/{analysis_id}/report?format=html|csv`(점검 보고서·판정표, CSV는 엑셀용 UTF-8 BOM). `bearerAuth`는 제거했다(127.0.0.1 전용 도구, 인증 없음).
+- v0.3.0에서 추가: `GET /meta`, `DELETE /projects/{project_id}`(업로드 이미지·생성 HTML 함께 삭제), `GET /projects/{project_id}/analyses`, `GET /analyses/{analysis_id}/slots`, `GET /analyses/{analysis_id}/html-fields`, (0.3.1) `GET /analyses/{analysis_id}/report?format=html|csv`(점검 보고서·판정표, CSV는 엑셀용 UTF-8 BOM), (0.4.0) 검수 판정 `GET|PUT /analyses/{analysis_id}/reviews`, `DELETE /analyses/{analysis_id}/reviews/{review_id}`, `GET /analyses/{analysis_id}/reviews/export`(판정표 CSV). 판정은 (규칙, 블록)으로 묶어 규칙 재평가 뒤에도 유지하고, 현재 도구 판정과의 일치 여부(`agrees`)를 돌려준다. `bearerAuth`는 제거했다(127.0.0.1 전용 도구, 인증 없음).
 - `docs/openapi.yaml`과 이 목록이 다르면 `openapi.yaml`을 따른다. `tests/test_api_e2e.py`가 앱의 `app.openapi()` 경로·메서드 집합을 `docs/openapi.yaml`과 비교한다.
 - **백그라운드 작업 규칙:**
   - 작업 함수는 요청 세션을 넘겨받지 않고 **자체 DB 세션**을 연다. SQLite는 `check_same_thread=False` + `PRAGMA journal_mode=WAL` + `PRAGMA foreign_keys=ON`.
@@ -116,6 +116,6 @@
   - "동의하지 않으면 이용 불가"라고 하면서 같은 화면에서 "가입 이후·구매 시에도 입력 가능"이라고 안내하면 상충 → `CMN-02-02` 미흡.
   - 강조 대상은 시행령 제17조제3항의 중요한 내용뿐이다. **일반 수집 목적·일반 항목을 강조하면 미흡**(`CMN-04-01`). 제3자 제공의 제공 목적, 마케팅 목적, 고유식별·민감 항목은 강조 대상이다. **주민등록번호 항목도 강조 대상**으로 본다.
   - 제3자 제공 동의의 보유기간 라벨은 **"제공받는 자의 보유·이용 기간"**이어야 한다. "보유 기간"만 쓰면 미흡(`B2-01`, `C3-01`). 생성 HTML도 이 라벨을 쓴다.
-- **검수 판정 회귀 루프:** 판정 대기 캡처는 `tests/fixtures/candidates/`(출처·수집일은 그 폴더 README), 판정이 끝난 캡처와 기대 판정은 `tests/fixtures/real/` + `judgments.yaml`. `scripts/review_sheet.py`(판정표 CSV) → 검수자 기입 → `scripts/import_review_sheet.py` → `tests/test_judgments.py`. 판정과 도구가 다르면 테스트를 고치지 말고 규칙·패턴·임계값을 고친다. 판정표에서는 수동 확인 규칙과 구체적 지적이 없는 기본 확인필요 행을 뺀다.
+- **검수 판정 회귀 루프:** 웹 화면의 판정 카드에서 '검수 판정 기록' → '검수 판정 내보내기'(CSV)로도 같은 판정표를 만든다. 판정 대기 캡처는 `tests/fixtures/candidates/`(출처·수집일은 그 폴더 README), 판정이 끝난 캡처와 기대 판정은 `tests/fixtures/real/` + `judgments.yaml`. `scripts/review_sheet.py`(판정표 CSV) → 검수자 기입 → `scripts/import_review_sheet.py` → `tests/test_judgments.py`. 판정과 도구가 다르면 테스트를 고치지 말고 규칙·패턴·임계값을 고친다. 판정표에서는 수동 확인 규칙과 구체적 지적이 없는 기본 확인필요 행을 뺀다.
 - 공개 웹 화면 수집: 이 클라우드 세션에서는 데스크톱 앱의 내장 브라우저가 연결되지 않으므로 컨테이너의 헤드리스 Chromium(프록시 경유)으로 로그인 없는 가입 화면만 캡처한다. 봇 차단(올리브영 등)·로그인 필요 화면은 사용자에게 캡처를 요청한다.
 - 필요한 입력 파일이 없으면 내용을 지어내 대체하지 말고 멈춰서 무엇이 없는지 보고한다.

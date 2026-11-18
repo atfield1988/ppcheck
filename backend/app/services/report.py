@@ -68,6 +68,32 @@ def _location(item: dict[str, Any]) -> str:
     return f"{prefix}{item['page_index'] + 1}장 [{box}]"
 
 
+REVIEW_COLUMNS = ["파일", "블록", "블록 제목", "규칙", "규칙명", "도구 판정", "사유", "검수 판정", "메모"]
+
+
+def render_review_csv(session: Session, analysis: m.Analysis) -> bytes:
+    """검수 판정을 scripts/import_review_sheet.py 가 읽는 판정표 형식으로 내보낸다. 파일 열은 첫 캡처의 원래 파일명이다."""
+    assets = {asset.id: asset for asset in session.scalars(select(m.Asset).where(m.Asset.project_id == analysis.project_id)).all()}
+    first = assets.get(analysis.pages[0]["asset_id"]) if analysis.pages else None
+    filename = first.filename if first else ""
+    blocks = {block.id: block for block in session.scalars(select(m.ConsentBlock).where(m.ConsentBlock.analysis_id == analysis.id)).all()}
+    findings = {(row.rule_id, row.consent_block_id): row for row in session.scalars(select(m.Finding).where(m.Finding.analysis_id == analysis.id)).all()}
+    reviews = session.scalars(select(m.Review).where(m.Review.analysis_id == analysis.id)).all()
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, lineterminator="\r\n")
+    writer.writerow(REVIEW_COLUMNS)
+    rows = []
+    for review in reviews:
+        block = blocks.get(review.consent_block_id)
+        finding = findings.get((review.rule_id, review.consent_block_id))
+        data = finding.data if finding else {}
+        rows.append([filename, str(block.order_index + 1) if block else "", (block.data or {}).get("header_text", "") if block else "", review.rule_id, data.get("title", ""),
+                     LABELS[review.tool_status], data.get("reason", ""), LABELS[review.expected_status] if review.expected_status else "", review.note])
+    rows.sort(key=lambda row: (int(row[1] or 0), row[3]))
+    writer.writerows(rows)
+    return ("\ufeff" + buffer.getvalue()).encode("utf-8")
+
+
 def render_csv(session: Session, analysis: m.Analysis, include_not_applicable: bool = False) -> bytes:
     """엑셀에서 바로 열리도록 UTF-8 BOM 을 붙인 CSV."""
     data = _collect(session, analysis)

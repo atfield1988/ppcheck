@@ -159,6 +159,19 @@ export interface IsmsItem {
   status_counts: Partial<Record<FindingStatus, number>>
 }
 
+export interface Review {
+  id: string
+  analysis_id: string
+  rule_id: string
+  consent_block_id: string | null
+  expected_status: FindingStatus | null
+  tool_status: FindingStatus
+  current_status: FindingStatus
+  agrees: boolean
+  note: string
+  updated_at: string
+}
+
 export interface HtmlField {
   key: string
   label: string

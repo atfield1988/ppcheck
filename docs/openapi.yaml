@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Privacy Consent Audit API
-  version: 0.3.1
+  version: 0.4.0
   license:
     name: Internal Use
     identifier: internal
@@ -10,7 +10,7 @@ info:
     Local-only tool bound to 127.0.0.1; there is no authentication.
     0.3.0 (additive over 0.2.1): GET /meta, DELETE /projects/{project_id}, GET /projects/{project_id}/assets,
     GET /projects/{project_id}/analyses, GET /analyses/{analysis_id}/slots, GET /analyses/{analysis_id}/html-fields,
-    GET /analyses/{analysis_id}/report (0.3.1);
+    GET /analyses/{analysis_id}/report (0.3.1), reviewer verdicts /analyses/{analysis_id}/reviews (0.4.0);
     extra response fields (block/case links on findings, asset url, result_hash); bearerAuth removed; limit max 500.
 servers:
   - url: /api/v1
@@ -342,6 +342,64 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/HtmlArtifact' }
         '409': { $ref: '#/components/responses/Problem' }
+  /analyses/{analysis_id}/reviews:
+    get:
+      tags: [Findings]
+      summary: List reviewer verdicts (kept across rule re-runs, keyed by rule and block)
+      operationId: listReviews
+      parameters:
+        - { $ref: '#/components/parameters/AnalysisId' }
+      responses:
+        '200':
+          description: Reviews
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Review' } }
+        '404': { $ref: '#/components/responses/Problem' }
+    put:
+      tags: [Findings]
+      summary: Record a reviewer verdict for a finding (empty expected_status = agree with the tool)
+      operationId: saveReview
+      parameters:
+        - { $ref: '#/components/parameters/AnalysisId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReviewSave' }
+      responses:
+        '200':
+          description: Saved review
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Review' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /analyses/{analysis_id}/reviews/{review_id}:
+    delete:
+      tags: [Findings]
+      summary: Delete a reviewer verdict
+      operationId: deleteReview
+      parameters:
+        - { $ref: '#/components/parameters/AnalysisId' }
+        - { name: review_id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Deleted }
+        '404': { $ref: '#/components/responses/Problem' }
+  /analyses/{analysis_id}/reviews/export:
+    get:
+      tags: [Findings]
+      summary: Export verdicts as a review sheet CSV (input of scripts/import_review_sheet.py)
+      operationId: exportReviews
+      parameters:
+        - { $ref: '#/components/parameters/AnalysisId' }
+      responses:
+        '200':
+          description: Review sheet
+          content:
+            text/csv:
+              schema: { type: string }
+        '404': { $ref: '#/components/responses/Problem' }
   /analyses/{analysis_id}/report:
     get:
       tags: [Findings]
@@ -683,6 +741,28 @@ components:
               label: { type: string }
               emphasis: { type: boolean }
               detected_value: { type: string }
+    ReviewSave:
+      type: object
+      required: [rule_id]
+      properties:
+        rule_id: { type: string }
+        consent_block_id: { type: [string, 'null'], format: uuid }
+        expected_status: { type: [string, 'null'], enum: [violation, deficient, needs_review, conforming, not_applicable, null] }
+        note: { type: string, maxLength: 2000 }
+    Review:
+      type: object
+      required: [id, analysis_id, rule_id, tool_status, current_status, agrees]
+      properties:
+        id: { type: string, format: uuid }
+        analysis_id: { type: string, format: uuid }
+        rule_id: { type: string }
+        consent_block_id: { type: [string, 'null'], format: uuid }
+        expected_status: { type: [string, 'null'] }
+        tool_status: { type: string, description: Tool status when the verdict was recorded }
+        current_status: { type: string, description: Tool status now (after corrections and re-runs) }
+        agrees: { type: boolean, description: 'expected (or the recorded tool status when agreeing) equals current_status' }
+        note: { type: string }
+        updated_at: { type: string, format: date-time }
     Meta:
       type: object
       required: [rule_version, pattern_version, threshold_version, template_version]
