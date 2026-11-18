@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""검수 판정 대비 도구 정확도를 측정해 docs/metrics/ 에 JSON·Markdown 보고서를 쓴다(실제 OCR 사용).
+
+    python scripts/measure_accuracy.py [--output-dir docs/metrics]
+
+입력은 tests/fixtures/real/judgments.yaml 과 그 캡처. 시각·난수·절대경로는 출력하지 않는다(같은 PC·같은 버전이면 바이트 단위로 같다).
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import importlib.metadata
+import json
+import sys
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "backend"))
+
+from app import config  # noqa: E402
+from app.services import accuracy  # noqa: E402
+from app.services.ocr_provider import get_provider  # noqa: E402
+from app.services.offline import analyse_files  # noqa: E402
+from app.services.pipeline import canonical_hash  # noqa: E402
+
+REAL = ROOT / "tests" / "fixtures" / "real"
+JUDGMENTS = REAL / "judgments.yaml"
+LABELS = {"violation": "위반", "deficient": "미흡", "needs_review": "확인필요", "conforming": "적합", "not_applicable": "해당없음"}
+CATEGORY_LABELS = {"false_positive": "오탐", "over_severity": "과대 판정", "false_negative": "미탐", "other": "기타 불일치"}
+
+
+def sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def result_hash(result: dict, versions: list[str]) -> str:
+    """분석 결과의 정규화 해시(영역·블록·판정). ID 는 등장 순서 번호로 바꿔 비교한다."""
+    ids = [region["id"] for region in result["regions"]] + [view.id for view in result["blocks"]]
+    blocks = [{"id": view.id, "index": view.index, "header": view.header_text} for view in result["blocks"]]
+    return canonical_hash({"versions": versions, "regions": result["regions"], "blocks": blocks, "findings": result["findings"]}, ids)
+
+
+def versions() -> dict[str, str]:
+    return {
+        "rule_version": config.RULE_VERSION, "pattern_version": config.PATTERN_VERSION, "threshold_version": config.THRESHOLD_VERSION,
+        "ocr_model_version": get_provider().version, "onnxruntime": importlib.metadata.version("onnxruntime"),
+    }
+
+
+def measure() -> dict:
+    captures = (yaml.safe_load(JUDGMENTS.read_text(encoding="utf-8")) or {}).get("captures", {})
+    low = config.thresholds()["ocr"]["minimum_confidence_for_auto_pattern"]
+    info = versions()
+    analyses, inputs = {}, []
+    for name in sorted(captures):
+        path = REAL / name
+        first, second = analyse_files([path]), analyse_files([path])
+        hashes = [result_hash(first, list(info.values())), result_hash(second, list(info.values()))]
+        analyses[name] = {"order": {view.id: view.index + 1 for view in first["blocks"]}, "findings": first["findings"], "regions": first["regions"]}
+        inputs.append({"capture": name, "sha256": sha256(path), "split": captures[name].get("split", ""), "kind": captures[name].get("kind", ""),
+                       "result_hash": hashes[0], "deterministic": hashes[0] == hashes[1]})
+    rows = accuracy.judged_rows(captures, analyses, low)
+    unlisted = accuracy.unlisted_findings(captures, analyses)
+    return {
+        "definition_version": 1, "low_confidence_threshold": low, "versions": info,
+        "inputs": {"judgments_yaml_sha256": sha256(JUDGMENTS), "captures": inputs},
+        "determinism": {"checked": len(inputs), "identical": sum(1 for item in inputs if item["deterministic"])},
+        "metrics": accuracy.build_metrics(rows, unlisted),
+    }
+
+
+def _table(groups: dict, title: str) -> list[str]:
+    lines = [f"| {title} | 판정 수 | 일치 | 오탐 | 과대 | 미탐 | 기타 불일치 | 보류 | 잘못된 위반 | 보류율 | 비고 |", "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |"]
+    for key, c in groups.items():
+        note = "표본 부족" if c["small_sample"] else ""
+        lines.append(f"| {key} | {c['total']} | {c['match']} | {c['false_positive']} | {c['over_severity']} | {c['false_negative']} | {c['other']} | {c['deferred']} | {c['wrong_violation']} | {c['deferred_rate']:.4f} | {note} |")
+    return lines
+
+
+def render(report: dict) -> str:
+    m, v = report["metrics"], report["versions"]
+    out = ["# 정확도 지표 보고서 (R1)", "", "판정 목록 안의 (캡처, 블록, 규칙) 쌍만 센다. 기대 판정은 검수 책임자가 정한 값이다. 도구 판정에 맞춰 고치지 않는다.", "",
+           "## 버전", "", *(f"- {key}: {value}" for key, value in v.items()), f"- OCR 저신뢰 임계값(thresholds.yaml): {report['low_confidence_threshold']}", "",
+           "## 입력", "", f"- judgments.yaml SHA-256: {report['inputs']['judgments_yaml_sha256']}", "",
+           "| 캡처 | split | kind | 이미지 SHA-256 | result_hash | 재분석 동일 |", "| --- | --- | --- | --- | --- | --- |"]
+    out += [f"| {c['capture']} | {c['split']} | {c['kind']} | {c['sha256']} | {c['result_hash']} | {'예' if c['deterministic'] else '아니오'} |" for c in report["inputs"]["captures"]]
+    d = report["determinism"]
+    out += ["", f"결정론 확인: 같은 캡처를 두 번 분석해 result_hash가 같은 것 {d['identical']}/{d['checked']}장.", "", "## 전체", ""]
+    o = m["overall"]
+    out += _table({"전체": o}, "구분")
+    out += ["", f"- 잘못된 위반(오탐 중 도구 위반 + 과대 판정): {o['wrong_violation']}건", f"- 보류율(보류/판정 수): {o['deferred_rate']:.4f}", f"- 일치율: {o['match_rate']:.4f}", "",
+            "### 판정 상태 분포", "", "| 상태 | 검수 판정 | 도구 판정 |", "| --- | ---: | ---: |"]
+    out += [f"| {LABELS[s]} | {o['states'][s]['expected']} | {o['states'][s]['tool']} |" for s in accuracy.STATUS_ORDER]
+    out += ["", "## split별", "", *_table(m["by_split"], "split"), "", "## kind별", "", *_table(m["by_kind"], "kind"), "", "## 규칙별", "", *_table(m["by_rule"], "규칙"), "", "## 캡처별", "", *_table(m["by_capture"], "캡처"), "",
+            "## 틀린 건 상세 (오탐·과대·미탐·기타 불일치)", ""]
+    if not m["errors"]:
+        out.append("틀린 건이 0건이라 표가 비어 있다.")
+    else:
+        out += ["OCR 의심 신호는 근거 영역 중 신뢰도가 저신뢰 임계값 미만인 것이 있는지를 뜻하며 확정 원인이 아니다. 확정은 검수자가 judgments.yaml 의 `ocr_cause` 로 기입한다.", "",
+                "| 캡처 | 블록 | 규칙 | 검수 | 도구 | 분류 | OCR 의심 | 최저 신뢰도 | 근거 quote | ocr_cause(검수자) |", "| --- | ---: | --- | --- | --- | --- | --- | ---: | --- | --- |"]
+        for r in m["errors"]:
+            s = r["ocr_suspect"]
+            quote = " / ".join(s["quotes"])[:80].replace("|", "\\|")
+            flag = "예" if s["suspect"] else ("근거 없음" if not s["has_evidence"] else "아니오")
+            lowest = s["min_confidence"] if s["min_confidence"] is not None else "-"
+            out.append(f"| {r['capture']} | {r['block']} | {r['rule']} | {LABELS[r['expected']]} | {LABELS[r['got']]} | {CATEGORY_LABELS[r['category']]} | {flag} | {lowest} | {quote} | {r.get('ocr_cause', '미기입')} |")
+    u = m["unlisted"]
+    out += ["", "## 판정 목록 밖 지적", "", "도구가 낸 finding 중 judgments.yaml에 없는 (캡처, 블록, 규칙). 오탐으로 단정하지 않고 상태별 건수만 센다. 수동 확인 규칙·기본 확인필요는 판정표와 같은 기준으로 뺐다.", "",
+            "| 상태 | 건수 |", "| --- | ---: |", *(f"| {LABELS[s]} | {u['counts'][s]} |" for s in accuracy.STATUS_ORDER), "",
+            "| 캡처 | 블록 | 규칙 | 도구 판정 | 사유 |", "| --- | ---: | --- | --- | --- |"]
+    out += [f"| {r['capture']} | {r['block']} | {r['rule']} | {LABELS[r['status']]} | {r['reason'].replace('|', '/').replace(chr(10), ' ')[:100]} |" for r in u["items"] if r["status"] in ("violation", "deficient", "needs_review")]
+    return "\n".join(out) + "\n"
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--output-dir", type=Path, default=ROOT / "docs" / "metrics")
+    args = parser.parse_args()
+    report = measure()
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    (args.output_dir / "accuracy_report.json").write_text(json.dumps(report, ensure_ascii=False, sort_keys=True, indent=2) + "\n", encoding="utf-8", newline="\n")
+    (args.output_dir / "accuracy_report.md").write_text(render(report), encoding="utf-8", newline="\n")
+    print(f"written: {args.output_dir.name}")
+
+
+if __name__ == "__main__":
+    main()

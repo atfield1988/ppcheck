@@ -96,9 +96,46 @@
 - [ ] Windows 11 실기에서 `setup.cmd`·`start.cmd` 실행 확인(PowerShell 스크립트는 Linux 컨테이너에서 실행해 보지 못함)
 - [x] '찾지 못함' 판정에 탐색 범위(블록 영역) 근거 기록, 검수 화면에 점선 상자로 표시
 - [x] 점검 보고서(HTML) · 판정표(CSV) 내보내기 (`GET /analyses/{id}/report`, API 0.3.1)
-- [x] 검수 판정 회귀 루프(판정표 CSV 내보내기·가져오기, `tests/test_judgments.py`), 기존 확정 판정 27건 기록
+- [x] 검수 판정 회귀 루프(판정표 CSV 내보내기·가져오기, `tests/test_judgments.py`), 기존 확정 판정 기록(현재 기대 판정 32건: deficient 26, conforming 3, violation 2, needs_review 1 — 실제 캡처 7장, `tests/fixtures/real/judgments.yaml`)
 - [x] 판정 대기 캡처: 2종 판정 완료로 이동, 나머지 6종은 판정하지 않기로 하여 삭제
 - [x] 규칙 점검표 작성(`docs/reviews/rule_coverage.md`): 확정 기준 8종 모두 구현·테스트 고정 확인
 - [x] 연회색 체크 아이콘·16px 체크박스 탐지, 거부 문구로 선택 동의 추정
 - [x] 웹 화면 검수 판정 기록·불일치 표시·판정표 내보내기 (API 0.4.0)
 - [x] 검수 기준 반영: 회원가입=계약 이행, 고유식별정보 중복 미흡, 필수 동의 속 프로모션 3분류, 항목 태그 상세 표, 안내문 대상의 거부권 누락 비지적 (pattern 1.0.9)
+- [ ] 색 강조 임계값 50 재검토 — R1 지표가 나온 뒤 (근거 1건, ΔE 60, 여유 10. `backend/data/thresholds.yaml:3,32-36`)
+
+## R1: 측정 기반 (사용자 확정 2026-11-18, `docs/meetings/decisions.md`)
+
+근거 회의록: `docs/meetings/2026-11-18-가장큰약점과-R1-측정기반.md`
+
+**확정 범위:** 판정 지표 + 틀린 건마다 OCR 오인식 원인 여부 표시.
+
+**지표 정의 (단위: (캡처, 블록, 규칙))**
+- 오탐: 검수 적합·해당없음 / 도구 위반·미흡
+- 과대 판정: 검수 미흡 / 도구 위반 (잘못된 위반으로 별도 집계)
+- 미탐: 검수 위반·미흡 / 도구 적합·해당없음
+- 보류: 검수가 확정했는데 도구가 확인필요 — 오류가 아니라 보류율로 따로 집계
+
+**게이트:** 판정 목록 안의 잘못된 위반(오탐 중 도구 위반 + 과대 판정)이 0건이 아니면 테스트 실패.
+
+**목록 밖 지적:** 건수만 집계. 도구가 낸 위반은 전부, 미흡은 새 캡처분만 판정표로 사용자가 맞음/틀림을 판정하고, 판정한 것은 목록에 넣어 게이트 감시 대상으로 옮긴다.
+
+**데이터셋:** 개발용(dev)/평가용(holdout) 구분과 화면 유형(kind)을 둔다. 기존 실제 캡처 7장은 dev. holdout은 판정 후 고정하고 규칙 튜닝에 쓰지 않는다. Case 유형 칸별로 고르게 모으고, 양호 화면은 도구가 생성한 양호 HTML만으로 채우지 않고 실제·수작업 화면을 섞는다.
+
+**수집 목표:** 평가용 20장 + 개발용 10장 — 양호해 보이는 웹 가입·동의 화면 5, 모바일 앱 5, 토글 3, 다크 모드 3, 제3자 제공·국외 이전·마케팅 선택 동의 4. 수집 목록·캡처 방법(가림 처리 포함)은 security-engineer 의견을 받아 정리한다.
+
+**판정 주체:** 검수 책임자(사용자) 1인.
+
+**할 일**
+- [x] 지표 스크립트·보고서 (`scripts/measure_accuracy.py`, `backend/app/services/accuracy.py`, `docs/metrics/accuracy_report.{json,md}`)
+- [x] 잘못된 위반 0건 게이트 테스트 (`tests/test_accuracy.py::test_no_wrong_violations_in_judged_list`)
+- [x] 판정 대상 CSV (`scripts/review_sheet.py --unjudged`, 첫 결과 `docs/metrics/review_sheet_unjudged_violation.csv` 1건)
+- [x] 데이터셋 구분(dev/holdout, kind) — 기존 7장 dev
+- [x] 수집 계획서 (`docs/collection/r1_capture_plan.md`)
+- [ ] 캡처 수집 (사용자)
+- [ ] holdout 판정 (사용자)
+- [ ] 목록 밖 도구 위반 1건 판정 (사용자, `user_signup_form.png` 블록 3 `CMN-05-02`)
+
+## R3로 미룬 항목 (사용자 확정 2026-11-18)
+- [ ] 판정 핵심 행 OCR 오류율(CER)
+- [ ] 강조 4속성·체크박스 정답 라벨
