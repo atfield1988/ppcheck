@@ -291,7 +291,7 @@ def test_vague_retention_contradiction_and_legal_basis_advice():
 def test_notice_html_gets_a_legal_basis_column():
     assert html_remediator.notice_case_for(["sensitive", "general"]) == "A-2" and html_remediator.notice_case_for(["general"]) == "A-1"
     assert html_remediator.notice_case_for(["rrn", "third_party"]) == "A-3" and html_remediator.notice_case_for(["third_party"]) == "A-4"
-    detected = {"purpose": "물품구매계약 이행 및 관계법령상 의무 준수", "items": "국적", "retention_period": "5년"}
+    detected = {"purpose": "물품구매계약 이행 및 관계법령상 의무 준수", "items": "국적", "retention_period": "거래 종료일로부터 5년"}
     basis = html_remediator.suggest_legal_basis("A-1", detected)
     assert "제15조제1항제4호(계약의 체결 및 이행)" in basis and "제15조제1항제2호(관계 법령상 의무 준수)" in basis and "[입력 필요: 구체적인 법률명·조항]" in basis
     assert html_remediator.suggest_legal_basis("A-1", {"purpose": "회원 식별"}) == ""
@@ -303,31 +303,49 @@ def test_notice_html_gets_a_legal_basis_column():
     assert filled["placeholders"] == [] and "전자상거래법 제6조" in filled["html"]
 
 
-@pytest.mark.parametrize("retention, expected, gap", [
-    ("법령에 따른 보존기간", "deficient", "구체적인 법률명과 보존 기간"),
-    ("관계 법령에서 정한 기간까지", "deficient", "구체적인 법률명과 보존 기간"),
-    ("전자상거래법에 따른 보존기간", "deficient", "구체적인 보존 기간"),
-    ("「전자상거래 등에서의 소비자보호에 관한 법률」에 따른 보존기간", "deficient", "구체적인 보존 기간"),
-    ("관계 법령에 따라 5년", "deficient", "구체적인 법률명"),
-    ("회원탈퇴 시(5일 이내 삭제) 또는 법령에 따른 보존기간", "deficient", "구체적인 법률명과 보존 기간"),
-    ("회원탈퇴 시(5일 이내 삭제) 또는 전자상거래법에 따른 보존기간", "deficient", "구체적인 보존 기간"),
-    ("전자상거래법에 따라 계약 기록 5년", "conforming", None),
-    ("회원 탈퇴 시 또는 「전자상거래 등에서의 소비자보호에 관한 법률」 제6조에 따라 5년", "conforming", None),
-    ("국세기본법 제85조의3에 따라 5년", "conforming", None),
-    ("회원 탈퇴 후 30일", "conforming", None),
-    ("2년", "conforming", None),
+@pytest.mark.parametrize("retention, expected, gaps", [
+    # 기간만 단독 기재 → 취약
+    ("2년", "deficient", ["기산점"]),
+    ("5년간 보유 후 파기", "deficient", ["기산점"]),
+    # 법령명 + 기간만 → 취약(보완 필요)
+    ("관세법에 따라 2년 보관", "deficient", ["기산점"]),
+    ("전자상거래법에 따라 계약 기록 5년", "deficient", ["기산점"]),
+    # 법령 보존인데 법률명·기간이 없음
+    ("법령에 따른 보존기간", "deficient", ["법률명", "기간", "기산점"]),
+    ("관계 법령에서 정한 기간까지", "deficient", ["법률명", "기간", "기산점"]),
+    ("전자상거래법에 따른 보존기간", "deficient", ["기간", "기산점"]),
+    ("관계 법령에 따라 거래 종료일로부터 5년", "deficient", ["법률명"]),
+    ("회원탈퇴 시(5일 이내 삭제) 또는 법령에 따른 보존기간", "deficient", ["법률명", "기간", "기산점"]),
+    # 기산점 + 기간 → 양호
+    ("수집·이용 동의일로부터 2년", "conforming", []),
+    ("물품 인도일로부터 2년", "conforming", []),
+    ("거래 종료일로부터 5년", "conforming", []),
+    ("회원 탈퇴 후 30일", "conforming", []),
+    ("회원탈퇴 시(5일 이내 삭제) 또는 「전자상거래 등에서의 소비자보호에 관한 법률」 제6조에 따라 거래 종료일로부터 5년", "conforming", []),
+    ("관세법에 따라 수입신고 수리일부터 5년", "conforming", []),
+    # 사유 종료 시점 → 양호
+    ("회원 탈퇴 시까지", "conforming", []),
+    ("동의 철회 시까지", "conforming", []),
 ])
-def test_law_based_retention_needs_statute_and_period(retention, expected, gap):
+def test_retention_needs_start_point_and_statute(retention, expected, gaps):
     block = make_block(["[선택] 개인정보 수집·이용 동의", "수집 목적: 이벤트 안내", "수집 항목: 이름", f"보유 및 이용 기간: {retention}"], checked=False)
+    assert rule_engine.retention_gaps(retention) == gaps
     finding = next(f for f in rule_engine.evaluate([block]) if f["rule_id"] == "CMN-03-01")
     assert finding["status"] == expected, (retention, finding["reason"])
-    if gap:
-        assert f"{gap}이 없어" in finding["reason"] and "표준 개인정보 보호지침 제11조제2항" in finding["reason"]
-        assert finding["evidence"][-1]["quote"].endswith(retention)
+    if gaps:
+        assert finding["reason"].startswith("보유기간이 불명확합니다") and finding["evidence"][-1]["quote"].endswith(retention)
+    if gaps == ["기산점"] and "법" not in retention:
+        assert "기간만 적혀 있고 기산점이 없어" in finding["reason"]
+    if gaps == ["기산점"] and "법" in retention:
+        assert "보완 필요" in finding["reason"]
+    if "법률명" in gaps:
+        assert "표준 개인정보 보호지침 제11조제2항" in finding["reason"]
 
 
-def test_html_flags_vague_law_retention():
+def test_html_flags_unclear_retention():
     vague = html_remediator.render("A-1", {"retention_period": "회원 탈퇴 시 또는 법령에 따른 보존기간"})
-    assert "[입력 필요: 보존 근거 법률명·조항과 보존 기간]" in vague["html"] and "retention_period" in vague["placeholders"]
-    clear = html_remediator.render("A-1", {"retention_period": "회원 탈퇴 시 또는 전자상거래법에 따라 5년"})
-    assert "보존 근거 법률명" not in clear["html"] and "retention_period" not in clear["placeholders"]
+    assert "[입력 필요: 구체적인 법률명, 보존 기간, 기산점(언제부터인지)]" in vague["html"] and "retention_period" in vague["placeholders"]
+    period_only = html_remediator.render("A-1", {"retention_period": "2년"})
+    assert "[입력 필요: 기산점(언제부터인지)]" in period_only["html"]
+    clear = html_remediator.render("A-1", {"retention_period": "회원 탈퇴 시 또는 전자상거래법에 따라 거래 종료일로부터 5년"})
+    assert "[입력 필요:" not in clear["html"].split("보유 및 이용 기간")[1].split("</tr>")[0] and "retention_period" not in clear["placeholders"]

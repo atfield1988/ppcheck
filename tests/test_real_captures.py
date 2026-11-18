@@ -144,3 +144,6 @@ def test_paper_form_with_four_tables(analysed):
     assert fourth["status"] == "deficient" and fourth["reason"].endswith("민감정보·고유식별정보 항목")
     assert "여권번호,주민등록번호" in squeeze(" ".join(item["quote"] for item in fourth["evidence"]))
     assert statuses(result, "CMN-04-01")[2] == "conforming" and statuses(result, "CMN-04-01")[0] == "conforming"
+    # 검수 기준: 표의 보유기간 '2년'은 기산점이 없어 미흡. 하단 '수집일로부터 2년간 보유 후 파기' 문구는 표의 기간을 대신하지 않는다.
+    assert statuses(result, "CMN-03-01") == {0: "deficient", 1: "deficient", 2: "deficient", 3: "deficient"}
+    assert all("기산점이 없어" in f["reason"] for f in result["findings"] if f["rule_id"] == "CMN-03-01")
