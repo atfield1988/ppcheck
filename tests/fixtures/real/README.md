@@ -15,8 +15,23 @@
 
 ## 데이터셋 구분 (`judgments.yaml`)
 
-캡처마다 `split`(`dev` 개발용 | `holdout` 평가용)과 `kind`(web, modal, paper, list, mobile, dark, toggle)를 적는다.
-현재 7장은 모두 `dev`이며 kind는 다음과 같다: `list_screen` list, `notice_modal_table`·`unique_id_consent`·`general_consent` modal, `user_signup_form`·`web_aladin_table_required` web, `paper_form` paper.
+캡처마다 `split`(`dev` 개발용 | `holdout` 평가용)과 화면 속성 세 가지를 적는다(값 집합은 `backend/app/services/accuracy.py` 상수이며, 다른 값이면 가져오기와 `tests/test_accuracy.py`가 실패한다). 테마 속성은 두지 않는다.
+
+- `device`: web | mobile | paper (캡처한 기기·매체)
+- `control`: checkbox | toggle | radio | none (판정 대상 블록의 주된 컨트롤. 섞여 있으면 주된 것)
+- `layout`: page | modal | list (화면 형태)
+
+현재 7장은 모두 `dev`이며 속성은 다음과 같다(이미지를 직접 보고 정함).
+
+| 파일 | device | control | layout | 근거 |
+| --- | --- | --- | --- | --- |
+| `general_consent.png` | web | none | modal | 웹 팝업 표 + 확인 버튼, 선택 컨트롤 없음 |
+| `list_screen.png` | web | checkbox | list | 원형 체크 아이콘이 붙은 약관 목록(원형 체크는 checkbox로 분류) |
+| `notice_modal_table.png` | web | none | modal | 웹 팝업 안내 표, 컨트롤 없음 |
+| `paper_form.png` | paper | checkbox | page | 서면 동의서, 각 동의 블록에 □ 칸 |
+| `unique_id_consent.png` | web | none | modal | 웹 팝업 라벨 열 표 + 확인 버튼 |
+| `user_signup_form.png` | web | checkbox | page | 블록마다 '동의' 사각 체크박스(√) |
+| `web_aladin_table_required.png` | web | none | page | 전체 페이지 안내 표, 컨트롤 없음 |
 
 - 평가용(holdout)은 판정 후 고정하고 규칙·패턴·임계값 튜닝에 쓰지 않는다. holdout은 `sha256`(이미지 바이트)을 함께 기록하며, 이미지가 바뀌면 `tests/test_accuracy.py`가 실패한다.
 - 양호 화면은 도구가 만든 양호 HTML만으로 채우지 않고 실제·수작업 화면을 섞는다.

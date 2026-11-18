@@ -531,6 +531,18 @@ components:
               height: { type: integer }
               virtual_offset: { type: number }
               overlap: { type: number }
+              dark_background: { type: boolean, description: 'Present (true) only when the page background is dark. Dark mode is outside the supported scope; judgement logic is unchanged.' }
+        notices:
+          type: array
+          description: 'Analysis-level notices (not findings). Empty for light-theme captures.'
+          items:
+            type: object
+            required: [code, page_index, asset_id, message]
+            properties:
+              code: { type: string, enum: [dark_mode_unsupported] }
+              page_index: { type: integer }
+              asset_id: { type: string, format: uuid }
+              message: { type: string }
         finding_counts:
           type: object
           additionalProperties: { type: integer }

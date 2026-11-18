@@ -1,7 +1,9 @@
-"""정확도 지표(R1): 분류 단위 테스트(OCR 없음), 데이터셋 구분 검증, 잘못된 위반 0건 게이트(실제 OCR)."""
+"""정확도 지표(R1): 분류·속성·블록 불일치·블라인드 import 단위 테스트(OCR 없음), 잘못된 위반 0건 게이트·블록 불일치 0건(실제 OCR)."""
 from __future__ import annotations
 
+import csv
 import hashlib
+import importlib.util
 from pathlib import Path
 
 import pytest
@@ -11,11 +13,11 @@ from app import config
 from app.services import accuracy
 from app.services.offline import analyse_files
 
+ROOT = Path(__file__).resolve().parent.parent
 REAL = Path(__file__).resolve().parent / "fixtures" / "real"
 JUDGMENTS = REAL / "judgments.yaml"
 CAPTURES = (yaml.safe_load(JUDGMENTS.read_text(encoding="utf-8")) or {}).get("captures", {})
-SPLITS = {"dev", "holdout"}
-KINDS = {"web", "modal", "paper", "list", "mobile", "dark", "toggle"}
+ATTRS_OK = {"split": "dev", "device": "web", "control": "none", "layout": "page"}
 
 
 @pytest.mark.parametrize(
@@ -26,6 +28,7 @@ KINDS = {"web", "modal", "paper", "list", "mobile", "dark", "toggle"}
         ("conforming", "deficient", "false_positive", False),
         ("not_applicable", "deficient", "false_positive", False),
         ("deficient", "violation", "over_severity", True),
+        ("needs_review", "violation", "review_to_violation", True),  # 검수 확인필요 / 도구 위반 = 잘못된 위반
         ("violation", "conforming", "false_negative", False),
         ("deficient", "not_applicable", "false_negative", False),
         ("violation", "needs_review", "deferred", False),
@@ -33,7 +36,7 @@ KINDS = {"web", "modal", "paper", "list", "mobile", "dark", "toggle"}
         ("deficient", "deficient", "match", False),
         ("needs_review", "needs_review", "match", False),
         ("violation", "deficient", "other", False),  # 정의에 없는 조합은 오탐·미탐으로 섞지 않는다
-        ("needs_review", "violation", "other", False),
+        ("needs_review", "deficient", "other", False),
         ("needs_review", "conforming", "other", False),
         ("conforming", "not_applicable", "other", False),
     ],
@@ -54,7 +57,7 @@ def test_summary_counts_and_small_sample():
 
 
 def _analysis(findings, regions):
-    return {"order": {"b0": 1}, "findings": findings, "regions": regions}
+    return {"order": {"b0": 1}, "titles": {1: "[필수] 개인정보 수집·이용"}, "findings": findings, "regions": regions}
 
 
 def test_judged_rows_unlisted_and_ocr_signal():
@@ -63,7 +66,7 @@ def test_judged_rows_unlisted_and_ocr_signal():
     other = {"rule_id": "R-2", "status": "deficient", "consent_block_id": "b0", "reason": "x", "title": "t2", "evidence": []}
     generic = {"rule_id": "R-3", "status": "needs_review", "consent_block_id": "b0", "reason": "화면 캡처만으로 판단할 수 없는 규칙", "title": "t3", "evidence": []}
     analyses = {"a.png": _analysis([finding, other, generic], [{"id": "r0", "confidence": 0.4}])}
-    captures = {"a.png": {"split": "dev", "kind": "web", "expect": [
+    captures = {"a.png": {**ATTRS_OK, "expect": [
         {"block": 1, "rule": "R-1", "status": "conforming"}, {"block": 1, "rule": "R-9", "status": "violation", "ocr_cause": True}]}}
     rows = accuracy.judged_rows(captures, analyses, 0.55)
     assert [(row["rule"], row["category"]) for row in rows] == [("R-1", "false_positive"), ("R-9", "false_negative")]
@@ -76,22 +79,145 @@ def test_judged_rows_unlisted_and_ocr_signal():
 
 
 def test_dataset_fields_and_holdout_frozen():
-    """모든 캡처에 split·kind가 있고, holdout 은 이미지 SHA-256이 기록된 값과 같아야 한다(고정)."""
+    """모든 캡처에 split·device·control·layout 이 허용된 값으로 있고, holdout 은 이미지 SHA-256이 기록된 값과 같아야 한다(고정)."""
     for name, entry in CAPTURES.items():
-        assert entry.get("split") in SPLITS, f"{name}: split 은 dev|holdout"
-        assert entry.get("kind") in KINDS, f"{name}: kind 는 {sorted(KINDS)} 중 하나"
+        accuracy.validate_capture_entry(name, entry)
+        for item in entry.get("missed", []) or []:
+            assert item["status"] in accuracy.MISSED_STATUSES and isinstance(item["block"], int), f"{name}: missed 항목 형식"
         if entry["split"] == "holdout":
             digest = hashlib.sha256((REAL / name).read_bytes()).hexdigest()
             assert entry.get("sha256") == digest, f"{name}: holdout 캡처가 바뀌었거나 sha256이 없다(판정 후 고정)"
 
 
-@pytest.mark.ocr
-def test_no_wrong_violations_in_judged_list():
-    """게이트: 판정 목록 안의 잘못된 위반(오탐 중 도구 위반 + 과대 판정)은 0건이어야 한다. 목록 밖 지적은 실패 조건이 아니다."""
+def test_attribute_value_sets_and_validation():
+    assert (accuracy.DEVICES, accuracy.CONTROLS, accuracy.LAYOUTS) == (("web", "mobile", "paper"), ("checkbox", "toggle", "radio", "none"), ("page", "modal", "list"))
+    good = {"split": "dev", "device": "mobile", "control": "toggle", "layout": "list"}
+    accuracy.validate_capture_entry("a.png", good)
+    for key, bad in [("device", "tablet"), ("control", "switch"), ("layout", "popup"), ("split", "test")]:
+        with pytest.raises(ValueError):
+            accuracy.validate_capture_entry("a.png", {**good, key: bad})  # 허용되지 않은 값은 실패
+    with pytest.raises(ValueError):
+        accuracy.validate_capture_entry("a.png", {**good, "kind": "web"})  # 옛 kind 키는 실패
+    with pytest.raises(ValueError):
+        accuracy.validate_capture_entry("a.png", {"split": "dev", "device": "web", "control": "none"})  # layout 누락
+
+
+def test_dev_only_notice_and_wrong_violation_in_metrics():
+    rows = [{"capture": "a", "split": "dev", "device": "web", "control": "none", "layout": "page", "block": 1, "rule": "R", "title": "", "expected": e, "got": g,
+             "category": accuracy.classify(e, g), "wrong_violation": accuracy.is_wrong_violation(e, g), "reason": ""}
+            for e, g in [("needs_review", "violation"), ("deficient", "violation"), ("conforming", "deficient"), ("needs_review", "needs_review")]]
+    dev_only = accuracy.build_metrics(rows, [], holdout_captures=0)
+    assert dev_only["notice"] == accuracy.DEV_ONLY_NOTICE and "평가용 측정 전" in dev_only["notice"]
+    assert dev_only["overall"]["wrong_violation"] == 2 and dev_only["overall"]["review_to_violation"] == 1 and dev_only["overall"]["other"] == 0
+    assert accuracy.build_metrics(rows, [], holdout_captures=1)["notice"] == ""
+    assert set(dev_only) >= {"by_device", "by_control", "by_layout"} and "by_kind" not in dev_only
+
+
+def test_block_mismatch_is_separate_from_classification():
+    assert accuracy.normalise_title("[필수] 개인정보의 수집·이용") == accuracy.normalise_title("［필수］개인정보의수집·이용")
+    assert accuracy.normalise_title("(선택)  마케팅") == accuracy.normalise_title("선택 마케팅")
+    assert accuracy.normalise_title("개인정보 수집") != accuracy.normalise_title("개인정보 제공")
+    finding = {"rule_id": "R-1", "status": "violation", "consent_block_id": "b0", "reason": "", "title": "t", "evidence": []}
+    analyses = {"a.png": {"order": {"b0": 1}, "titles": {1: "[필수] 마케팅 활용"}, "findings": [finding], "regions": []}}
+    captures = {"a.png": {**ATTRS_OK, "expect": [
+        {"block": 1, "title": "[필수] 개인정보 수집·이용", "rule": "R-1", "status": "conforming"},  # 제목이 다름 -> 분류에서 제외
+        {"block": 1, "title": "필수 마케팅활용", "rule": "R-2", "status": "conforming"},  # 정규화 후 같음 -> 분류
+        {"block": 2, "title": "없는 블록", "rule": "R-1", "status": "conforming"}]}}
+    assert [(row["block"], row["rule"]) for row in accuracy.judged_rows(captures, analyses, 0.55)] == [(1, "R-2")]
+    mismatches = accuracy.block_mismatches(captures, analyses)
+    assert [(row["block"], row["rule"], row["tool_title"]) for row in mismatches] == [(1, "R-1", "[필수] 마케팅 활용"), (2, "R-1", None)]
+
+
+def _load_script(name):
+    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _sheet(path, header, rows):
+    with path.open("w", encoding="utf-8-sig", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(header)
+        writer.writerows(rows)
+
+
+BLIND_HEADER = ["구분", "파일", "블록", "블록 제목", "규칙", "규칙명", "검수 판정", "메모"]
+ATTR_ARGS = ["--split", "holdout", "--device", "mobile", "--control", "toggle", "--layout", "page"]
+
+
+def _importer(tmp_path, monkeypatch):
+    importer = _load_script("import_review_sheet")
+    monkeypatch.setattr(importer, "REAL", tmp_path)
+    monkeypatch.setattr(importer, "JUDGMENTS", tmp_path / "judgments.yaml")
+    return importer
+
+
+def test_blind_import_rejects_blank_and_stores_missed(tmp_path, monkeypatch):
+    importer = _importer(tmp_path, monkeypatch)
+    judgments = tmp_path / "judgments.yaml"
+    blank = tmp_path / "blank.csv"
+    _sheet(blank, BLIND_HEADER, [["판정", "n.png", "1", "[필수] 수집", "CMN-01-01", "x", "미흡", ""], ["판정", "n.png", "1", "[필수] 수집", "CMN-03-01", "y", "", ""]])
+    with pytest.raises(SystemExit) as error:
+        importer.main([str(blank), *ATTR_ARGS])
+    assert "3행" in str(error.value) and "CMN-03-01" in str(error.value)  # 빈 판정 행 번호(머리글이 1행)
+    assert not judgments.exists()
+    sheet = tmp_path / "ok.csv"
+    _sheet(sheet, BLIND_HEADER, [
+        ["판정", "n.png", "1", "[필수] 수집", "CMN-01-01", "x", "미흡", "메모1"], ["판정", "n.png", "1", "[필수] 수집", "CMN-03-01", "y", "적합", ""],
+        ["추가", "n.png", "", "", "", "", "", ""],  # 빈 추가 행은 무시
+        ["추가", "n.png", "2", "", "CMN-05-03", "", "위반", "도구가 못 본 마케팅"], ["추가", "n.png", "1", "", "", "", "확인필요", "규칙 모름"]])
+    importer.main([str(sheet), *ATTR_ARGS])
+    entry = yaml.safe_load(judgments.read_text(encoding="utf-8"))["captures"]["n.png"]
+    assert (entry["split"], entry["device"], entry["control"], entry["layout"]) == ("holdout", "mobile", "toggle", "page")
+    assert [(item["rule"], item["status"]) for item in entry["expect"]] == [("CMN-01-01", "deficient"), ("CMN-03-01", "conforming")]
+    assert "tool_said" not in entry["expect"][0]
+    assert entry["missed"] == [{"block": 1, "status": "needs_review", "note": "규칙 모름"}, {"block": 2, "status": "violation", "rule": "CMN-05-03", "note": "도구가 못 본 마케팅"}]
+    rows = accuracy.missed_candidates({"n.png": entry})
+    assert len(rows) == 2 and accuracy.build_metrics([], [], missed=rows)["missed_candidates"] == rows
+    assert accuracy.build_metrics([], [], missed=rows)["overall"]["total"] == 0  # 미탐 후보는 일치율 분모에 들어가지 않는다
+    other = tmp_path / "new.csv"
+    _sheet(other, BLIND_HEADER, [["판정", "other.png", "1", "t", "R", "r", "적합", ""]])
+    with pytest.raises(SystemExit):
+        importer.main([str(other), "--split", "dev"])  # 새 캡처인데 device·control·layout 이 없으면 실패
+
+
+def test_import_preserves_existing_attributes_and_rejects_bad_values(tmp_path, monkeypatch):
+    importer = _importer(tmp_path, monkeypatch)
+    judgments = tmp_path / "judgments.yaml"
+    judgments.write_text(yaml.safe_dump({"captures": {"a.png": {**ATTRS_OK, "layout": "modal", "expect": []}}}), encoding="utf-8")
+    sheet = tmp_path / "s.csv"
+    _sheet(sheet, ["파일", "블록", "블록 제목", "규칙", "규칙명", "도구 판정", "사유", "검수 판정", "메모"], [["a.png", "1", "t", "R-1", "n", "위반", "", "", ""]])
+    importer.main([str(sheet), "--split", "holdout", "--device", "paper", "--control", "radio", "--layout", "list"])  # 기존 캡처의 속성은 바꾸지 않는다
+    entry = yaml.safe_load(judgments.read_text(encoding="utf-8"))["captures"]["a.png"]
+    assert (entry["split"], entry["device"], entry["control"], entry["layout"]) == ("dev", "web", "none", "modal") and entry["expect"][0]["status"] == "violation"
+    with pytest.raises(SystemExit):
+        importer.main([str(sheet), "--device", "tablet"])  # 허용되지 않은 값(argparse)
+    judgments.write_text(yaml.safe_dump({"captures": {"a.png": {"split": "dev", "kind": "web", "expect": []}}}), encoding="utf-8")
+    with pytest.raises(SystemExit):
+        importer.main([str(sheet)])  # 옛 kind 키가 남은 판정 파일은 가져오기가 실패한다
+
+
+def _analyse_all():
     analyses = {}
     for name in sorted(CAPTURES):
         result = analyse_files([REAL / name])
-        analyses[name] = {"order": {view.id: view.index + 1 for view in result["blocks"]}, "findings": result["findings"], "regions": result["regions"]}
-    rows = accuracy.judged_rows(CAPTURES, analyses, config.thresholds()["ocr"]["minimum_confidence_for_auto_pattern"])
+        analyses[name] = {"order": {view.id: view.index + 1 for view in result["blocks"]}, "titles": {view.index + 1: view.header_text for view in result["blocks"]},
+                          "findings": result["findings"], "regions": result["regions"]}
+    return analyses
+
+
+@pytest.mark.ocr
+def test_no_wrong_violations_in_judged_list():
+    """게이트: 판정 목록 안의 잘못된 위반(오탐 중 도구 위반 + 과대 판정 + 확인필요→위반)은 0건이어야 한다. 목록 밖 지적은 실패 조건이 아니다."""
+    rows = accuracy.judged_rows(CAPTURES, _analyse_all(), config.thresholds()["ocr"]["minimum_confidence_for_auto_pattern"])
     wrong = [f"{row['capture']} 블록 {row['block']} {row['rule']}: 검수 {row['expected']} / 도구 {row['got']}" for row in rows if row["wrong_violation"]]
     assert not wrong, f"잘못된 위반 {len(wrong)}건\n" + "\n".join(wrong)
+
+
+@pytest.mark.ocr
+def test_no_block_title_mismatch():
+    """판정의 블록 제목과 도구 블록 제목이 다르면(블록 번호가 어긋난 것) 실패한다. 판정을 고치지 말고 원인을 보고한다."""
+    bad = [f"{row['capture']} 블록 {row['block']} {row['rule']}: 판정 제목 '{row['judgment_title']}' / 도구 제목 '{row['tool_title']}'"
+           for row in accuracy.block_mismatches(CAPTURES, _analyse_all())]
+    assert not bad, f"블록 불일치 {len(bad)}건\n" + "\n".join(bad)

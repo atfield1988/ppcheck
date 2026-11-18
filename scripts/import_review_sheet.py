@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
 """검수자가 채운 판정표(CSV)를 회귀 테스트 기대값(tests/fixtures/real/judgments.yaml)에 넣고 캡처를 real/ 로 옮긴다.
 
-    python scripts/import_review_sheet.py review.csv --images tests/fixtures/candidates
+    python scripts/import_review_sheet.py review.csv --images tests/fixtures/candidates \
+        --split dev|holdout --device web|mobile|paper --control checkbox|toggle|radio|none --layout page|modal|list
 
-'검수 판정'이 빈 행은 도구 판정을 그대로 기대값으로 삼는다. 적힌 행은 검수 판정을 기대값으로 삼는다.
+새 캡처는 --split --device --control --layout 이 모두 필요하다(이미 있는 캡처의 값은 바꾸지 않는다). 값 집합은 accuracy 모듈 상수다.
+일반 판정표: '검수 판정'이 빈 행은 도구 판정을 그대로 기대값으로 삼는다. 적힌 행은 검수 판정을 기대값으로 삼는다.
+블라인드 판정표(review_sheet.py --blind, '도구 판정' 열 없음): '검수 판정'이 빈 행이 있으면 행 번호와 함께 실패한다(전부 채워야 한다).
+'구분'이 '추가'인 행은 "도구 목록에 없는 문제"다. 블록·판정(필수)과 규칙·메모(선택)를 judgments.yaml 캡처별 `missed` 목록으로 저장한다(미탐 후보, 일치율 분모 아님).
 도구와 다른 판정은 tests/test_judgments.py 를 실패시키므로, 규칙을 보정할 지점이 그대로 드러난다.
 """
 from __future__ import annotations
@@ -12,46 +16,89 @@ import argparse
 import csv
 import hashlib
 import shutil
+import sys
 from pathlib import Path
 
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "backend"))
+
+from app.services import accuracy  # noqa: E402
+
 REAL = ROOT / "tests" / "fixtures" / "real"
 JUDGMENTS = REAL / "judgments.yaml"
-SPLITS = ("dev", "holdout")
-KINDS = ("web", "modal", "paper", "list", "mobile", "dark", "toggle")
 STATUS = {"위반": "violation", "미흡": "deficient", "확인필요": "needs_review", "적합": "conforming", "해당없음": "not_applicable"}
+ENTRY_KEYS = ("split", "device", "control", "layout", "sha256")
+HEADER = (
+    "# 검수자 판정 기록. 블록 번호는 도구가 나눈 동의 블록 순서(1부터)다.\n"
+    "# 새 판정은 scripts/review_sheet.py → 판정 기입 → scripts/import_review_sheet.py 로 추가한다.\n"
+    "# 각 캡처: split(dev|holdout), device(web|mobile|paper), control(checkbox|toggle|radio|none), layout(page|modal|list). holdout 은 sha256(이미지 바이트)를 함께 적어 고정한다.\n"
+    "# 선택 필드 ocr_cause(true|false)는 검수자만 적는다(틀린 건의 원인이 OCR 오인식인지).\n"
+    "# 선택 목록 missed: 검수자가 '도구 목록에 없는 문제'로 적은 것(미탐 후보, 일치율 분모에 넣지 않는다).\n"
+)
 
 
-def main() -> None:
+def fail(row_number: int, message: str) -> None:
+    raise SystemExit(f"판정표 {row_number}행: {message}")
+
+
+def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("sheet", type=Path)
     parser.add_argument("--images", type=Path, default=ROOT / "tests" / "fixtures" / "candidates")
-    parser.add_argument("--split", choices=SPLITS, help="새 캡처의 데이터셋 구분(dev|holdout). 이미 있는 캡처의 값은 바꾸지 않는다")
-    parser.add_argument("--kind", choices=KINDS, help="새 캡처의 화면 유형")
-    args = parser.parse_args()
+    parser.add_argument("--split", choices=accuracy.SPLITS, help="새 캡처의 데이터셋 구분(dev 개발용|holdout 평가용)")
+    parser.add_argument("--device", choices=accuracy.DEVICES, help="새 캡처의 기기")
+    parser.add_argument("--control", choices=accuracy.CONTROLS, help="새 캡처의 판정 대상 블록 주된 컨트롤")
+    parser.add_argument("--layout", choices=accuracy.LAYOUTS, help="새 캡처의 화면 형태")
+    args = parser.parse_args(argv)
     data = yaml.safe_load(JUDGMENTS.read_text(encoding="utf-8")) if JUDGMENTS.is_file() else {"captures": {}}
     captures = data.setdefault("captures", {}) or {}
-    changed = 0
+    changed = added = 0
     with args.sheet.open(encoding="utf-8-sig", newline="") as handle:
-        for row in csv.DictReader(handle):
+        reader = csv.DictReader(handle)
+        blind = "도구 판정" not in (reader.fieldnames or [])
+        for row in reader:
+            number = reader.line_num
+            kind = (row.get("구분") or "판정").strip()
+            name = (row.get("파일") or "").strip()
             verdict = (row.get("검수 판정") or "").strip()
+            if kind == "추가" and not any((row.get(key) or "").strip() for key in ("블록", "규칙", "검수 판정", "메모")):
+                continue  # 비어 있는 추가 행은 무시
             if verdict and verdict not in STATUS:
-                raise SystemExit(f"알 수 없는 판정 '{verdict}' ({row['파일']} 블록 {row['블록']} {row['규칙']}). 사용할 수 있는 값: {', '.join(STATUS)}")
-            expected = STATUS[verdict] if verdict else STATUS[row["도구 판정"]]
-            entry = captures.get(row["파일"])
+                fail(number, f"알 수 없는 판정 '{verdict}' ({name} 블록 {row.get('블록')} {row.get('규칙')}). 사용할 수 있는 값: {', '.join(STATUS)}")
+            if kind == "판정" and blind and not verdict:
+                fail(number, f"블라인드 판정표는 '검수 판정'을 모두 채워야 한다 ({name} 블록 {row.get('블록')} {row.get('규칙')})")
+            try:
+                block = int(row["블록"])
+            except (TypeError, ValueError):
+                fail(number, f"블록 번호가 숫자가 아니다 ({row.get('블록')!r})")
+            entry = captures.get(name)
             if entry is None:
-                if not (args.split and args.kind):
-                    raise SystemExit(f"새 캡처 '{row['파일']}' 는 --split 과 --kind 가 필요하다")
-                entry = captures[row["파일"]] = {"split": args.split, "kind": args.kind, "expect": []}
-            entry["expect"] = [item for item in entry["expect"] if not (item["block"] == int(row["블록"]) and item["rule"] == row["규칙"])]
-            item = {"block": int(row["블록"]), "title": row["블록 제목"], "rule": row["규칙"], "status": expected}
-            if row.get("메모", "").strip():
+                if not all((args.split, args.device, args.control, args.layout)):
+                    raise SystemExit(f"새 캡처 '{name}' 는 --split --device --control --layout 이 모두 필요하다")
+                entry = captures[name] = {"split": args.split, "device": args.device, "control": args.control, "layout": args.layout, "expect": []}
+            if kind == "추가":
+                if not verdict or STATUS[verdict] not in accuracy.MISSED_STATUSES:
+                    fail(number, f"'도구 목록에 없는 문제' 행의 판정은 {', '.join(k for k, v in STATUS.items() if v in accuracy.MISSED_STATUSES)} 중 하나여야 한다")
+                item = {"block": block, "status": STATUS[verdict]}
+                if (row.get("규칙") or "").strip():
+                    item["rule"] = row["규칙"].strip()
+                if (row.get("메모") or "").strip():
+                    item["note"] = row["메모"].strip()
+                missed = entry.setdefault("missed", [])
+                if item not in missed:
+                    missed.append(item)
+                added += 1
+                continue
+            expected = STATUS[verdict] if verdict else STATUS[row["도구 판정"]]
+            entry["expect"] = [item for item in entry["expect"] if not (item["block"] == block and item["rule"] == row["규칙"])]
+            item = {"block": block, "title": row["블록 제목"], "rule": row["규칙"], "status": expected}
+            if (row.get("메모") or "").strip():
                 item["note"] = row["메모"].strip()
             if (row.get("OCR 원인") or "").strip() in ("예", "아니오"):  # 선택 열: 검수자가 기입한 경우만
                 item["ocr_cause"] = row["OCR 원인"].strip() == "예"
-            if verdict and STATUS[verdict] != STATUS[row["도구 판정"]]:
+            if not blind and verdict and STATUS[verdict] != STATUS[row["도구 판정"]]:
                 item["tool_said"] = STATUS[row["도구 판정"]]
             entry["expect"].append(item)
             changed += 1
@@ -60,14 +107,23 @@ def main() -> None:
         if source.is_file() and not (REAL / name).is_file():
             shutil.move(str(source), REAL / name)
     for name, entry in captures.items():
+        try:
+            accuracy.validate_capture_entry(name, entry)
+        except ValueError as error:
+            raise SystemExit(str(error)) from error
         if entry.get("split") == "holdout" and (REAL / name).is_file():
             entry["sha256"] = entry.get("sha256") or hashlib.sha256((REAL / name).read_bytes()).hexdigest()  # holdout 은 이미지 바이트를 고정한다
-        captures[name] = {key: entry[key] for key in ("split", "kind", "sha256") if key in entry} | {"expect": entry["expect"]}
+        out = {key: entry[key] for key in ENTRY_KEYS if key in entry} | {"expect": entry["expect"]}
+        if entry.get("missed"):
+            out["missed"] = entry["missed"]
+        captures[name] = out
     for entry in captures.values():
         entry["expect"].sort(key=lambda item: (item["block"], item["rule"]))
-    header = "# 검수자 판정 기록. 블록 번호는 도구가 나눈 동의 블록 순서(1부터)다.\n# 새 판정은 scripts/review_sheet.py → 판정 기입 → scripts/import_review_sheet.py 로 추가한다.\n# 각 캡처: split(dev|holdout), kind(web|modal|paper|list|mobile|dark|toggle). holdout 은 sha256(이미지 바이트)를 함께 적어 고정한다.\n# 선택 필드 ocr_cause(true|false)는 검수자만 적는다(틀린 건의 원인이 OCR 오인식인지).\n"
-    JUDGMENTS.write_text(header + yaml.safe_dump({"captures": dict(sorted(captures.items()))}, allow_unicode=True, sort_keys=False, width=200), encoding="utf-8", newline="\n")
-    print(f"{changed} judgments -> {JUDGMENTS.relative_to(ROOT)}")
+        if "missed" in entry:
+            entry["missed"].sort(key=lambda item: (item["block"], item.get("rule", ""), item["status"], item.get("note", "")))
+    JUDGMENTS.write_text(HEADER + yaml.safe_dump({"captures": dict(sorted(captures.items()))}, allow_unicode=True, sort_keys=False, width=200), encoding="utf-8", newline="\n")
+    shown = JUDGMENTS.relative_to(ROOT) if JUDGMENTS.is_relative_to(ROOT) else JUDGMENTS
+    print(f"{changed} judgments, {added} missed -> {shown}")
 
 
 if __name__ == "__main__":

@@ -47,6 +47,14 @@ export interface AnalysisPage {
   height: number
   virtual_offset: number
   overlap: number
+  dark_background?: boolean
+}
+
+export interface AnalysisNotice {
+  code: string
+  page_index: number
+  asset_id: string
+  message: string
 }
 
 export interface Analysis {
@@ -62,6 +70,7 @@ export interface Analysis {
   result_hash: string | null
   ocr_model_version: string | null
   pages: AnalysisPage[]
+  notices?: AnalysisNotice[]
   finding_counts: Record<FindingStatus, number>
 }
 

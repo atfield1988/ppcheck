@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app import config
 from app.models import domain as m
-from app.services import rule_engine
+from app.services import pipeline, rule_engine
 
 LABELS = {"violation": "위반", "deficient": "미흡", "needs_review": "확인필요", "conforming": "적합", "not_applicable": "해당없음"}
 ANALYSIS_LABELS = {"queued": "대기 중", "running": "분석 중", "needs_review": "검수 필요", "completed": "완료", "failed": "실패"}
@@ -51,6 +51,7 @@ def _collect(session: Session, analysis: m.Analysis) -> dict[str, Any]:
         "findings": sorted(enriched, key=lambda item: order.index(item["status"])),
         "summary": [item for item in rule_engine.rollup(findings) if item["status"] != "not_applicable"],
         "counts": {status: sum(1 for finding in findings if finding["status"] == status) for status in order},
+        "notices": pipeline.analysis_notices(analysis.pages or []),
         "review_count": len(reviews),
         "correction_count": session.scalar(select(func.count()).select_from(m.Correction).where(m.Correction.analysis_id == analysis.id)) or 0,
         "manual_slot_count": session.scalar(select(func.count()).select_from(m.Slot).where(m.Slot.analysis_id == analysis.id, m.Slot.source == "manual")) or 0,
@@ -111,6 +112,8 @@ def render_csv(session: Session, analysis: m.Analysis, include_not_applicable: b
     buffer = io.StringIO()
     writer = csv.writer(buffer, lineterminator="\r\n")
     writer.writerow(CSV_COLUMNS)
+    for notice in data["notices"]:  # 판정이 아닌 안내 행(라이트 화면에는 없음)
+        writer.writerow(["안내", "", "", "", "", f"{notice['page_index'] + 1}장: {notice['message']}"] + [""] * (len(CSV_COLUMNS) - 6))
     for finding in data["findings"]:
         if finding["status"] == "not_applicable" and not include_not_applicable:
             continue

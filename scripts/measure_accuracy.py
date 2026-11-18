@@ -28,7 +28,7 @@ from app.services.pipeline import canonical_hash  # noqa: E402
 REAL = ROOT / "tests" / "fixtures" / "real"
 JUDGMENTS = REAL / "judgments.yaml"
 LABELS = {"violation": "위반", "deficient": "미흡", "needs_review": "확인필요", "conforming": "적합", "not_applicable": "해당없음"}
-CATEGORY_LABELS = {"false_positive": "오탐", "over_severity": "과대 판정", "false_negative": "미탐", "other": "기타 불일치"}
+CATEGORY_LABELS = {"false_positive": "오탐", "over_severity": "과대 판정", "review_to_violation": "확인필요→위반", "false_negative": "미탐", "other": "기타 불일치"}
 
 
 def sha256(path: Path) -> str:
@@ -51,6 +51,8 @@ def versions() -> dict[str, str]:
 
 def measure() -> dict:
     captures = (yaml.safe_load(JUDGMENTS.read_text(encoding="utf-8")) or {}).get("captures", {})
+    for name, entry in captures.items():
+        accuracy.validate_capture_entry(name, entry)  # 허용되지 않은 속성 값이면 여기서 실패한다
     low = config.thresholds()["ocr"]["minimum_confidence_for_auto_pattern"]
     info = versions()
     analyses, inputs = {}, []
@@ -58,43 +60,49 @@ def measure() -> dict:
         path = REAL / name
         first, second = analyse_files([path]), analyse_files([path])
         hashes = [result_hash(first, list(info.values())), result_hash(second, list(info.values()))]
-        analyses[name] = {"order": {view.id: view.index + 1 for view in first["blocks"]}, "findings": first["findings"], "regions": first["regions"]}
-        inputs.append({"capture": name, "sha256": sha256(path), "split": captures[name].get("split", ""), "kind": captures[name].get("kind", ""),
-                       "result_hash": hashes[0], "deterministic": hashes[0] == hashes[1]})
+        analyses[name] = {"order": {view.id: view.index + 1 for view in first["blocks"]}, "titles": {view.index + 1: view.header_text for view in first["blocks"]}, "findings": first["findings"], "regions": first["regions"]}
+        inputs.append({"capture": name, "sha256": sha256(path), "split": captures[name]["split"], "device": captures[name]["device"],
+                       "control": captures[name]["control"], "layout": captures[name]["layout"], "result_hash": hashes[0], "deterministic": hashes[0] == hashes[1]})
     rows = accuracy.judged_rows(captures, analyses, low)
     unlisted = accuracy.unlisted_findings(captures, analyses)
+    mismatches = accuracy.block_mismatches(captures, analyses)
+    missed = accuracy.missed_candidates(captures)
+    holdout = sum(1 for entry in captures.values() if entry["split"] == "holdout")
     return {
         "definition_version": 1, "low_confidence_threshold": low, "versions": info,
         "inputs": {"judgments_yaml_sha256": sha256(JUDGMENTS), "captures": inputs},
         "determinism": {"checked": len(inputs), "identical": sum(1 for item in inputs if item["deterministic"])},
-        "metrics": accuracy.build_metrics(rows, unlisted),
+        "title_normalisation": accuracy.normalise_title.__doc__, "metrics": accuracy.build_metrics(rows, unlisted, mismatches, missed, holdout),
     }
 
 
 def _table(groups: dict, title: str) -> list[str]:
-    lines = [f"| {title} | 판정 수 | 일치 | 오탐 | 과대 | 미탐 | 기타 불일치 | 보류 | 잘못된 위반 | 보류율 | 비고 |", "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |"]
+    lines = [f"| {title} | 판정 수 | 일치 | 오탐 | 과대 | 확인필요→위반 | 미탐 | 기타 불일치 | 보류 | 잘못된 위반 | 보류율 | 비고 |", "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |"]
     for key, c in groups.items():
         note = "표본 부족" if c["small_sample"] else ""
-        lines.append(f"| {key} | {c['total']} | {c['match']} | {c['false_positive']} | {c['over_severity']} | {c['false_negative']} | {c['other']} | {c['deferred']} | {c['wrong_violation']} | {c['deferred_rate']:.4f} | {note} |")
+        lines.append(f"| {key} | {c['total']} | {c['match']} | {c['false_positive']} | {c['over_severity']} | {c['review_to_violation']} | {c['false_negative']} | {c['other']} | {c['deferred']} | {c['wrong_violation']} | {c['deferred_rate']:.4f} | {note} |")
     return lines
 
 
 def render(report: dict) -> str:
     m, v = report["metrics"], report["versions"]
-    out = ["# 정확도 지표 보고서 (R1)", "", "판정 목록 안의 (캡처, 블록, 규칙) 쌍만 센다. 기대 판정은 검수 책임자가 정한 값이다. 도구 판정에 맞춰 고치지 않는다.", "",
+    out = ["# 정확도 지표 보고서 (R1)", ""]
+    if m["notice"]:
+        out += [f"> **{m['notice']}**", ""]
+    out += ["판정 목록 안의 (캡처, 블록, 규칙) 쌍만 센다. 기대 판정은 검수 책임자가 정한 값이다. 도구 판정에 맞춰 고치지 않는다.", "",
            "## 버전", "", *(f"- {key}: {value}" for key, value in v.items()), f"- OCR 저신뢰 임계값(thresholds.yaml): {report['low_confidence_threshold']}", "",
            "## 입력", "", f"- judgments.yaml SHA-256: {report['inputs']['judgments_yaml_sha256']}", "",
-           "| 캡처 | split | kind | 이미지 SHA-256 | result_hash | 재분석 동일 |", "| --- | --- | --- | --- | --- | --- |"]
-    out += [f"| {c['capture']} | {c['split']} | {c['kind']} | {c['sha256']} | {c['result_hash']} | {'예' if c['deterministic'] else '아니오'} |" for c in report["inputs"]["captures"]]
+           "| 캡처 | split | device | control | layout | 이미지 SHA-256 | result_hash | 재분석 동일 |", "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+    out += [f"| {c['capture']} | {c['split']} | {c['device']} | {c['control']} | {c['layout']} | {c['sha256']} | {c['result_hash']} | {'예' if c['deterministic'] else '아니오'} |" for c in report["inputs"]["captures"]]
     d = report["determinism"]
     out += ["", f"결정론 확인: 같은 캡처를 두 번 분석해 result_hash가 같은 것 {d['identical']}/{d['checked']}장.", "", "## 전체", ""]
     o = m["overall"]
     out += _table({"전체": o}, "구분")
-    out += ["", f"- 잘못된 위반(오탐 중 도구 위반 + 과대 판정): {o['wrong_violation']}건", f"- 보류율(보류/판정 수): {o['deferred_rate']:.4f}", f"- 일치율: {o['match_rate']:.4f}", "",
+    out += ["", f"- 잘못된 위반(오탐 중 도구 위반 + 과대 판정 + 확인필요→위반): {o['wrong_violation']}건", f"- 보류율(보류/판정 수): {o['deferred_rate']:.4f}", f"- 일치율: {o['match_rate']:.4f}", "",
             "### 판정 상태 분포", "", "| 상태 | 검수 판정 | 도구 판정 |", "| --- | ---: | ---: |"]
     out += [f"| {LABELS[s]} | {o['states'][s]['expected']} | {o['states'][s]['tool']} |" for s in accuracy.STATUS_ORDER]
-    out += ["", "## split별", "", *_table(m["by_split"], "split"), "", "## kind별", "", *_table(m["by_kind"], "kind"), "", "## 규칙별", "", *_table(m["by_rule"], "규칙"), "", "## 캡처별", "", *_table(m["by_capture"], "캡처"), "",
-            "## 틀린 건 상세 (오탐·과대·미탐·기타 불일치)", ""]
+    out += ["", "## split별", "", *_table(m["by_split"], "split"), "", "## device별", "", *_table(m["by_device"], "device"), "", "## control별", "", *_table(m["by_control"], "control"), "", "## layout별", "", *_table(m["by_layout"], "layout"), "", "## 규칙별", "", *_table(m["by_rule"], "규칙"), "", "## 캡처별", "", *_table(m["by_capture"], "캡처"), "",
+            "## 틀린 건 상세 (오탐·과대·확인필요→위반·미탐·기타 불일치)", ""]
     if not m["errors"]:
         out.append("틀린 건이 0건이라 표가 비어 있다.")
     else:
@@ -106,6 +114,15 @@ def render(report: dict) -> str:
             flag = "예" if s["suspect"] else ("근거 없음" if not s["has_evidence"] else "아니오")
             lowest = s["min_confidence"] if s["min_confidence"] is not None else "-"
             out.append(f"| {r['capture']} | {r['block']} | {r['rule']} | {LABELS[r['expected']]} | {LABELS[r['got']]} | {CATEGORY_LABELS[r['category']]} | {flag} | {lowest} | {quote} | {r.get('ocr_cause', '미기입')} |")
+    out += ["", "## 블록 불일치", "", "판정의 `title` 과 도구 블록 제목이 정규화 후 다르면 (캡처, 블록, 규칙)을 일치·오탐 등 분류에서 빼고 여기에 센다. 정규화 규칙: " + " ".join(report["title_normalisation"].split()), "",
+            f"블록 불일치: {len(m['block_mismatches'])}건"]
+    if m["block_mismatches"]:
+        out += ["", "| 캡처 | 블록 | 규칙 | 판정의 제목 | 도구 블록 제목 |", "| --- | ---: | --- | --- | --- |"]
+        out += [f"| {r['capture']} | {r['block']} | {r['rule']} | {r['judgment_title']} | {r['tool_title'] if r['tool_title'] is not None else '(도구에 이 블록 없음)'} |" for r in m["block_mismatches"]]
+    out += ["", "## 미탐 후보 (검수자가 추가로 적은 '도구 목록에 없는 문제')", "", "일치율 분모에 넣지 않는다. 도구 목록 밖이라 확정 미탐이 아니라 후보로만 센다.", "", f"미탐 후보: {len(m['missed_candidates'])}건"]
+    if m["missed_candidates"]:
+        out += ["", "| 캡처 | split | 블록 | 규칙 | 검수 판정 | 메모 |", "| --- | --- | ---: | --- | --- | --- |"]
+        out += [f"| {r['capture']} | {r['split']} | {r['block']} | {r['rule'] or '-'} | {LABELS[r['status']]} | {r['note'].replace('|', '/')} |" for r in m["missed_candidates"]]
     u = m["unlisted"]
     out += ["", "## 판정 목록 밖 지적", "", "도구가 낸 finding 중 judgments.yaml에 없는 (캡처, 블록, 규칙). 오탐으로 단정하지 않고 상태별 건수만 센다. 수동 확인 규칙·기본 확인필요는 판정표와 같은 기준으로 뺐다.", "",
             "| 상태 | 건수 |", "| --- | ---: |", *(f"| {LABELS[s]} | {u['counts'][s]} |" for s in accuracy.STATUS_ORDER), "",

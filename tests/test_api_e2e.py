@@ -387,3 +387,31 @@ def test_frontend_dist_served_without_shadowing_api(tmp_path):
     assert web.get("/uploads/x.png").status_code == 404
     assert "secret" not in web.get("/%2e%2e/secret.txt").text
     assert "/{full_path}" not in target.openapi()["paths"]
+
+
+def test_dark_background_gets_unsupported_notice_only(client, ocr):
+    """다크 모드는 지원 범위 밖: 어두운 배경이면 안내만 붙고, 라이트 화면에는 안내·표시가 없다."""
+    _, light_id = analyse(client, ocr, [standard_screen()])
+    light = client.get(f"/api/v1/analyses/{light_id}").json()
+    assert light["notices"] == [] and all("dark_background" not in page for page in light["pages"])
+    assert pipeline.DARK_MODE_NOTICE not in client.get(f"/api/v1/analyses/{light_id}/report").text
+    assert pipeline.DARK_MODE_NOTICE not in client.get(f"/api/v1/analyses/{light_id}/report", params={"format": "csv"}).content.decode("utf-8-sig")
+
+    _, dark_id = analyse(client, ocr, [standard_screen(), standard_screen(dark=True)], stitch_images=False)
+    dark = client.get(f"/api/v1/analyses/{dark_id}").json()
+    assert dark["notices"] == [{"code": "dark_mode_unsupported", "page_index": 1, "asset_id": dark["pages"][1]["asset_id"], "message": pipeline.DARK_MODE_NOTICE}]
+    assert dark["pages"][1]["dark_background"] is True and "dark_background" not in dark["pages"][0]
+    assert f"2장: {pipeline.DARK_MODE_NOTICE}" in client.get(f"/api/v1/analyses/{dark_id}/report").text
+    import csv as csv_module
+    rows = list(csv_module.reader(client.get(f"/api/v1/analyses/{dark_id}/report", params={"format": "csv"}).content.decode("utf-8-sig").splitlines()))
+    assert rows[1][0] == "안내" and pipeline.DARK_MODE_NOTICE in rows[1][5] and len(rows[1]) == len(rows[0])
+
+
+def test_page_theme_detects_dark_background_only():
+    from app.services import image_features
+
+    cfg = config.thresholds()["page_theme"]
+    light = image_features.page_theme(standard_screen().array(), cfg)
+    dark = image_features.page_theme(standard_screen(dark=True).array(), cfg)
+    assert light["dark_background"] is False and light["background_lightness"] > 90
+    assert dark["dark_background"] is True and dark["background_lightness"] < dark["foreground_lightness"]

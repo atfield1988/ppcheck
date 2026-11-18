@@ -79,6 +79,7 @@ export function ProjectPanel() {
                   {running && <span className="h-2 w-2 animate-ping rounded-full bg-accent" />}
                   {finished && <button className="btn ml-auto" onClick={() => setTab('editor')}>검수 작업면 열기</button>}
                 </div>
+                {(analysis.notices ?? []).map((notice) => <p key={`${notice.code}-${notice.page_index}`} className="mt-2 rounded border border-amber-200 bg-amber-50 px-2 py-1 text-xs text-amber-900">{notice.page_index + 1}장: {notice.message}</p>)}
                 {analysis.status === 'failed' && <p className="mt-2 text-red-700">분석에 실패했습니다 (오류 코드: {analysis.error_code}). {analysis.error_code === 'OcrModelMissingError' ? 'OCR 모델 파일이 없습니다. `python scripts/fetch_ocr_models.py`를 실행하세요.' : '백엔드 로그를 확인하세요.'}</p>}
                 {finished && (
                   <dl className="mt-3 grid grid-cols-5 gap-2 text-center">

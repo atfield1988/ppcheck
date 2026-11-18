@@ -87,6 +87,7 @@ def analysis_out(session: Session, row: m.Analysis) -> dict[str, Any]:
         "id": row.id, "project_id": row.project_id, "status": row.status, "rule_version": row.rule_version, "pattern_version": row.pattern_version,
         "threshold_version": row.threshold_version, "stitch_images": row.stitch_images, "error_code": row.error_code, "created_at": row.created_at,
         "finished_at": row.finished_at, "result_hash": row.result_hash, "ocr_model_version": row.ocr_model_version, "pages": row.pages,
+        "notices": pipeline.analysis_notices(row.pages or []),
         "finding_counts": {status: counts.get(status, 0) for status in rule_engine.STATUS_PRIORITY},
     }
 

@@ -17,7 +17,7 @@ from app import config
 from app.database import SessionLocal
 from app.models import domain as m
 from app.services import layout_cluster as layout
-from app.services import rule_engine, slot_detector
+from app.services import image_features, rule_engine, slot_detector
 from app.services.case_router import BlockView, route
 from app.services.ocr_provider import get_provider
 from app.services.textnorm import compact, marker
@@ -26,6 +26,13 @@ logger = logging.getLogger(__name__)
 ocr_lock = threading.Lock()  # CPU 전용·16GB 환경: OCR 은 한 번에 한 건만
 EMPHASIS_FLAGS = ("is_bold", "is_larger", "has_underline", "color_highlight")
 EXCLUDED_FROM_HASH = {"created_at", "finished_at", "result_hash", "duration_ms"}
+DARK_MODE_NOTICE = "지원 범위 밖(다크 모드) — 라이트 테마로 다시 캡처하세요"
+
+
+def analysis_notices(pages: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+    """분석 단위 안내(판정 아님). 어두운 배경으로 감지된 페이지마다 하나. 라이트 화면만 있으면 빈 목록이다."""
+    return [{"code": "dark_mode_unsupported", "page_index": page["page_index"], "asset_id": page["asset_id"], "message": DARK_MODE_NOTICE}
+            for page in sorted(pages, key=lambda item: item["page_index"]) if page.get("dark_background")]
 
 
 def new_id(analysis_id: str, kind: str, index: int) -> str:
@@ -194,6 +201,11 @@ def run_full_analysis(analysis_id: str) -> None:
 
             analysis.ocr_model_version = provider.version
             analysis.pages = [{"asset_id": asset.id, "page_index": index, "width": int(image.shape[1]), "height": int(image.shape[0]), "virtual_offset": offset, "overlap": overlap} for index, (asset, image, (offset, overlap)) in enumerate(zip(assets, images, offsets))]
+            # 다크 모드는 지원 범위 밖: 어두운 배경 페이지에만 표시를 붙인다(라이트 페이지의 결과·해시 구조는 그대로).
+            theme_cfg = config.thresholds()["page_theme"]
+            for page, image in zip(analysis.pages, images):
+                if image_features.page_theme(image, theme_cfg)["dark_background"]:
+                    page["dark_background"] = True
             for table in (m.Region, m.ConsentBlock, m.Slot, m.Finding, m.Correction):
                 session.execute(delete(table).where(table.analysis_id == analysis.id))
             clean_regions = []

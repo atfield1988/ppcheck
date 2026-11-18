@@ -1,11 +1,14 @@
 # 검수자 판정 기록. 블록 번호는 도구가 나눈 동의 블록 순서(1부터)다.
 # 새 판정은 scripts/review_sheet.py → 판정 기입 → scripts/import_review_sheet.py 로 추가한다.
-# 각 캡처: split(dev|holdout), kind(web|modal|paper|list|mobile|dark|toggle). holdout 은 sha256(이미지 바이트)를 함께 적어 고정한다.
+# 각 캡처: split(dev|holdout), device(web|mobile|paper), control(checkbox|toggle|radio|none), layout(page|modal|list). holdout 은 sha256(이미지 바이트)를 함께 적어 고정한다.
 # 선택 필드 ocr_cause(true|false)는 검수자만 적는다(틀린 건의 원인이 OCR 오인식인지).
+# 선택 목록 missed: 검수자가 '도구 목록에 없는 문제'로 적은 것(미탐 후보, 일치율 분모에 넣지 않는다).
 captures:
   general_consent.png:
     split: dev
-    kind: modal
+    device: web
+    control: none
+    layout: modal
     expect:
     - block: 1
       title: 개인정보의 수집·이용
@@ -19,7 +22,9 @@ captures:
       note: '"법령에 따른 보존기간"은 법률명·기간·기산점이 없어 불명확'
   list_screen.png:
     split: dev
-    kind: list
+    device: web
+    control: checkbox
+    layout: list
     expect:
     - block: 3
       title: '[선택] 마케팅 수신 동의'
@@ -41,7 +46,9 @@ captures:
       status: conforming
   notice_modal_table.png:
     split: dev
-    kind: modal
+    device: web
+    control: none
+    layout: modal
     expect:
     - block: 1
       title: '[안내] 개인정보 수집·이용'
@@ -60,7 +67,9 @@ captures:
       note: '"법령에 따른 보존기간"은 불명확'
   paper_form.png:
     split: dev
-    kind: paper
+    device: paper
+    control: checkbox
+    layout: page
     expect:
     - block: 1
       title: '[필수] 개인정보 수집 및 이용 동의'
@@ -128,7 +137,9 @@ captures:
       note: 여권번호·주민등록번호 항목이 강조되지 않음
   unique_id_consent.png:
     split: dev
-    kind: modal
+    device: web
+    control: none
+    layout: modal
     expect:
     - block: 1
       title: 고유식별정보의 수집·이용
@@ -153,7 +164,9 @@ captures:
       note: 여권번호·보유기간 강조
   user_signup_form.png:
     split: dev
-    kind: web
+    device: web
+    control: checkbox
+    layout: page
     expect:
     - block: 2
       title: '[필수] 개인정보의 수집·이용에 관한 사항'
@@ -167,12 +180,20 @@ captures:
       note: 같은 사유
     - block: 3
       title: '[필수] 고유식별정보의 수집·이용에 관한 사항'
+      rule: CMN-05-02
+      status: needs_review
+      note: 사용자가 체크한 양식(√동의)으로, 최초 진입 상태인지 알 수 없음
+      tool_said: violation
+    - block: 3
+      title: '[필수] 고유식별정보의 수집·이용에 관한 사항'
       rule: CMN-05-03
       status: needs_review
       note: '프로모션 참여 이력 관리: 운영 범위(접수·추첨·지급·분쟁)면 문제없고, 광고 발송·타깃팅·장기 보관 재활용이면 마케팅. 보유기간이 회원 탈퇴 시까지라 확인필요'
   web_aladin_table_required.png:
     split: dev
-    kind: web
+    device: web
+    control: none
+    layout: page
     expect:
     - block: 1
       title: 개인정보의 수집항목·처리목적·보유 및 이용기간

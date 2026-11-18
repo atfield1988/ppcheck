@@ -52,6 +52,21 @@ def _foreground(lab: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     return distance >= max(12.0, level / 255.0 * peak), distance, background
 
 
+def page_theme(image: np.ndarray, cfg: dict[str, Any]) -> dict[str, Any]:
+    """페이지(자산) 단위 어두운 배경 감지. 판정에는 쓰지 않고 '지원 범위 밖(다크 모드)' 안내에만 쓴다.
+
+    배경 = 페이지 최빈색(고정 간격 표본), 전경 = 그 배경과 색 거리로 가른 글자 화소의 명도 중앙값.
+    배경 명도가 상한 미만이고 전경보다 어두우면(다크 모드 정의: 배경 명도 < 전경 명도) 어두운 배경이다.
+    """
+    step = max(1, int(cfg["sample_step_px"]))
+    lab = to_lab(np.ascontiguousarray(image[::step, ::step]))
+    mask, _, background = _foreground(lab)
+    background_l = r4(background[0])
+    foreground_l = r4(float(np.median(lab[..., 0][mask]))) if mask.any() else None
+    dark = background_l < float(cfg["dark_background_lightness_max"]) and foreground_l is not None and background_l < foreground_l
+    return {"background_lightness": background_l, "foreground_lightness": foreground_l, "dark_background": bool(dark)}
+
+
 @dataclass
 class LineMetrics:
     font_height_px: float = 0.0

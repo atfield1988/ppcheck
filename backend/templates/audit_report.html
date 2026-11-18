@@ -34,6 +34,10 @@ footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-si
 
 <div class="note">이 보고서는 화면 캡처를 규칙 기반 도구(OCR·픽셀 계측·정규식)로 분석한 결과입니다. 판정은 검토자의 판단을 돕는 후보이며 최종 판정이 아닙니다. 판정 기준 카탈로그 상태: {{ catalog_status }}{% if mapping_status %} · ISMS-P 매핑: {{ mapping_status }}{% endif %}</div>
 
+{% for notice in notices %}
+<div class="note">{{ notice.page_index + 1 }}장: {{ notice.message }}</div>
+{% endfor %}
+
 <h2>1. 분석 정보</h2>
 <table class="meta"><tbody>
 <tr><td>분석 ID</td><td class="mono">{{ analysis.id }}</td></tr>

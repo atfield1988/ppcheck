@@ -4,12 +4,45 @@
 """
 from __future__ import annotations
 
+import re
+import unicodedata
 from typing import Any, Iterable, Mapping, Sequence
 
 DEFINITE_BAD = ("violation", "deficient")
 GOOD = ("conforming", "not_applicable")
-CATEGORIES = ("match", "false_positive", "over_severity", "false_negative", "deferred", "other")
-ERROR_CATEGORIES = ("false_positive", "over_severity", "false_negative", "other")
+# review_to_violation: 검수 확인필요 / 도구 위반(확정 근거 없이 위반을 낸 것). 잘못된 위반에 포함한다.
+CATEGORIES = ("match", "false_positive", "over_severity", "review_to_violation", "false_negative", "deferred", "other")
+ERROR_CATEGORIES = ("false_positive", "over_severity", "review_to_violation", "false_negative", "other")
+# 데이터셋·화면 속성(결정 3). judgments.yaml 의 캡처마다 필수이며, 이 집합 밖의 값은 import·테스트가 실패한다. 테마 속성은 두지 않는다.
+SPLITS = ("dev", "holdout")
+DEVICES = ("web", "mobile", "paper")
+CONTROLS = ("checkbox", "toggle", "radio", "none")
+LAYOUTS = ("page", "modal", "list")
+ATTRIBUTES = {"device": DEVICES, "control": CONTROLS, "layout": LAYOUTS}
+MISSED_STATUSES = ("violation", "deficient", "needs_review")
+DEV_ONLY_NOTICE = "개발용(튜닝에 쓴 데이터)이라 일치율은 정확도를 뜻하지 않음, 평가용 측정 전"
+
+
+def validate_capture_entry(name: str, entry: Mapping[str, Any]) -> None:
+    """캡처 항목의 split·device·control·layout 값 검사. 허용되지 않은 값이나 옛 `kind` 키가 있으면 ValueError."""
+    if "kind" in entry:
+        raise ValueError(f"{name}: 옛 속성 kind 는 쓰지 않는다. device·control·layout 으로 바꾼다")
+    if entry.get("split") not in SPLITS:
+        raise ValueError(f"{name}: split 은 {'|'.join(SPLITS)} 중 하나여야 한다(현재 {entry.get('split')!r})")
+    for key, allowed in ATTRIBUTES.items():
+        if entry.get(key) not in allowed:
+            raise ValueError(f"{name}: {key} 는 {'|'.join(allowed)} 중 하나여야 한다(현재 {entry.get(key)!r})")
+
+
+_BRACKETS = re.compile(r"[\[\](){}<>〈〉《》「」『』【】〔〕［］（）]")
+
+
+def normalise_title(text: str) -> str:
+    """블록 제목 비교용 정규화(최소한). ① 유니코드 NFKC(전각·반각 통일) ② 모든 공백 제거 ③ 괄호류([] () {} <> 【】 「」 〈〉 등) 제거.
+    그 밖의 글자(조사·가운뎃점 포함)는 바꾸지 않는다. OCR 오인식은 정규화로 덮지 않고 블록 불일치로 드러낸다."""
+    text = unicodedata.normalize("NFKC", text or "")
+    return _BRACKETS.sub("", "".join(text.split()))
+
 STATUS_ORDER = ("violation", "deficient", "needs_review", "conforming", "not_applicable")
 SMALL_SAMPLE_MAX = 3
 # 판정표 제외 기준(scripts/review_sheet.py 와 공유): 수동 확인 규칙·구체적 지적 없는 기본 확인필요
@@ -28,6 +61,8 @@ def classify(expected: str, got: str) -> str:
         return "false_positive"
     if expected == "deficient" and got == "violation":
         return "over_severity"
+    if expected == "needs_review" and got == "violation":
+        return "review_to_violation"
     if expected in DEFINITE_BAD and got in GOOD:
         return "false_negative"
     if expected != "needs_review" and got == "needs_review":
@@ -36,9 +71,9 @@ def classify(expected: str, got: str) -> str:
 
 
 def is_wrong_violation(expected: str, got: str) -> bool:
-    """잘못된 위반 = 오탐 중 도구 violation + 과대 판정."""
+    """잘못된 위반 = 오탐 중 도구 violation + 과대 판정 + 검수 확인필요 / 도구 위반."""
     category = classify(expected, got)
-    return category == "over_severity" or (category == "false_positive" and got == "violation")
+    return category in ("over_severity", "review_to_violation") or (category == "false_positive" and got == "violation")
 
 
 def ocr_signal(finding: Mapping[str, Any] | None, regions_by_id: Mapping[str, Mapping[str, Any]], low_threshold: float) -> dict[str, Any]:
@@ -80,19 +115,43 @@ def summarise(rows: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     return counts
 
 
+def _title_matches(item: Mapping[str, Any], analysis: Mapping[str, Any]) -> bool:
+    """판정의 title 과 도구 블록 제목이 정규화(normalise_title) 후 같은지. 판정에 title 이 없으면 비교하지 않는다. 도구에 그 블록이 없으면 불일치."""
+    if not item.get("title"):
+        return True
+    tool_title = analysis.get("titles", {}).get(item["block"])
+    return tool_title is not None and normalise_title(tool_title) == normalise_title(item["title"])
+
+
+def block_mismatches(captures: Mapping[str, Mapping[str, Any]], analyses: Mapping[str, Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """판정의 블록 제목과 도구 블록 제목이 다른 (캡처, 블록, 규칙). 일치·오탐 등 분류에서 제외하고 따로 낸다."""
+    out = []
+    for name in sorted(captures):
+        analysis = analyses[name]
+        for item in captures[name]["expect"]:
+            if not _title_matches(item, analysis):
+                out.append({"capture": name, "block": item["block"], "rule": item["rule"], "judgment_title": item.get("title", ""),
+                            "tool_title": analysis.get("titles", {}).get(item["block"])})
+    return sorted(out, key=lambda row: (row["capture"], row["block"], row["rule"]))
+
+
 def judged_rows(captures: Mapping[str, Mapping[str, Any]], analyses: Mapping[str, Mapping[str, Any]], low_threshold: float) -> list[dict[str, Any]]:
-    """captures: judgments.yaml 의 captures. analyses[이름]: {'order': {block_id: 번호}, 'findings': [...], 'regions': [...]}."""
+    """captures: judgments.yaml 의 captures. analyses[이름]: {'order': {block_id: 번호}, 'titles': {번호: 블록 제목}, 'findings': [...], 'regions': [...]}.
+    블록 제목이 다른 판정(block_mismatches)은 행에서 뺀다."""
     rows: list[dict[str, Any]] = []
     for name in sorted(captures):
         analysis = analyses[name]
         regions_by_id = {region["id"]: region for region in analysis["regions"]}
         actual = {(analysis["order"].get(finding.get("consent_block_id")), finding["rule_id"]): finding for finding in analysis["findings"]}
         for item in captures[name]["expect"]:
+            if not _title_matches(item, analysis):
+                continue
             finding = actual.get((item["block"], item["rule"]))
             got = finding["status"] if finding else "not_applicable"
             category = classify(item["status"], got)
             row = {
-                "capture": name, "split": captures[name].get("split", ""), "kind": captures[name].get("kind", ""), "block": item["block"], "title": item.get("title", ""),
+                "capture": name, "split": captures[name].get("split", ""), "device": captures[name].get("device", ""), "control": captures[name].get("control", ""),
+                "layout": captures[name].get("layout", ""), "block": item["block"], "title": item.get("title", ""),
                 "rule": item["rule"], "expected": item["status"], "got": got, "category": category, "wrong_violation": is_wrong_violation(item["status"], got),
                 "reason": (finding or {}).get("reason", ""),
             }
@@ -102,6 +161,16 @@ def judged_rows(captures: Mapping[str, Mapping[str, Any]], analyses: Mapping[str
                     row["ocr_cause"] = item["ocr_cause"]
             rows.append(row)
     return sorted(rows, key=lambda row: (row["capture"], row["block"], row["rule"]))
+
+
+def missed_candidates(captures: Mapping[str, Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """검수자가 판정표에 '도구 목록에 없는 문제'로 적은 것(judgments.yaml 의 missed). 일치율 분모에 넣지 않고 따로 센다."""
+    out = []
+    for name in sorted(captures):
+        for item in captures[name].get("missed", []) or []:
+            out.append({"capture": name, "split": captures[name].get("split", ""), "block": item.get("block"), "rule": item.get("rule", ""),
+                        "status": item["status"], "note": item.get("note", "")})
+    return sorted(out, key=lambda row: (row["capture"], row["block"] if row["block"] is not None else 0, row["rule"], row["status"], row["note"]))
 
 
 def unlisted_findings(captures: Mapping[str, Mapping[str, Any]], analyses: Mapping[str, Mapping[str, Any]]) -> list[dict[str, Any]]:
@@ -118,14 +187,18 @@ def unlisted_findings(captures: Mapping[str, Mapping[str, Any]], analyses: Mappi
     return sorted(out, key=lambda row: (row["capture"], row["block"], row["rule"]))
 
 
-def build_metrics(rows: Sequence[Mapping[str, Any]], unlisted: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+def build_metrics(rows: Sequence[Mapping[str, Any]], unlisted: Sequence[Mapping[str, Any]], mismatches: Sequence[Mapping[str, Any]] = (),
+                  missed: Sequence[Mapping[str, Any]] = (), holdout_captures: int = 0) -> dict[str, Any]:
     def group(key: str) -> dict[str, Any]:
         return {value: summarise([row for row in rows if row[key] == value]) for value in sorted({row[key] for row in rows})}
 
     unlisted_counts = {status: sum(1 for row in unlisted if row["status"] == status) for status in STATUS_ORDER}
     return {
-        "overall": summarise(rows), "by_split": group("split"), "by_kind": group("kind"), "by_rule": group("rule"), "by_capture": group("capture"),
+        "notice": DEV_ONLY_NOTICE if holdout_captures == 0 else "", "holdout_captures": holdout_captures,
+        "overall": summarise(rows), "by_split": group("split"), "by_device": group("device"), "by_control": group("control"), "by_layout": group("layout"),
+        "by_rule": group("rule"), "by_capture": group("capture"),
         "wrong_violations": [row for row in rows if row["wrong_violation"]],
         "errors": [row for row in rows if row["category"] in ERROR_CATEGORIES],
+        "block_mismatches": list(mismatches), "missed_candidates": list(missed),
         "unlisted": {"counts": unlisted_counts, "items": list(unlisted)},
     }
