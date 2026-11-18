@@ -122,3 +122,4 @@
 - **검수 판정 회귀 루프:** 웹 화면의 판정 카드에서 '검수 판정 기록' → '검수 판정 내보내기'(CSV)로도 같은 판정표를 만든다. 판정 대기 캡처는 `tests/fixtures/candidates/`(출처·수집일은 그 폴더 README), 판정이 끝난 캡처와 기대 판정은 `tests/fixtures/real/` + `judgments.yaml`. `scripts/review_sheet.py`(판정표 CSV) → 검수자 기입 → `scripts/import_review_sheet.py` → `tests/test_judgments.py`. 판정과 도구가 다르면 테스트를 고치지 말고 규칙·패턴·임계값을 고친다. 판정표에서는 수동 확인 규칙과 구체적 지적이 없는 기본 확인필요 행을 뺀다.
 - 공개 웹 화면 수집: 이 클라우드 세션에서는 데스크톱 앱의 내장 브라우저가 연결되지 않으므로 컨테이너의 헤드리스 Chromium(프록시 경유)으로 로그인 없는 가입 화면만 캡처한다. 봇 차단(올리브영 등)·로그인 필요 화면은 사용자에게 캡처를 요청한다.
 - 필요한 입력 파일이 없으면 내용을 지어내 대체하지 말고 멈춰서 무엇이 없는지 보고한다.
+- 고도화 회의 체계: .claude/agents/, /meeting, docs/meetings/decisions.md. 판정 기준은 사용자가 확정한 것만 반영한다.
