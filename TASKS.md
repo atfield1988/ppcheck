@@ -165,11 +165,7 @@
 상태: pytest 전체(실제 OCR 포함) 통과. 지표는 개발용 33/33(튜닝 데이터), 평가용(원인 분석에 사용됨) 10/10, 평가용(미사용) 0건. 결정 기록은 `docs/meetings/decisions.md`, 판정 기준은 CLAUDE.md "검수자가 확정한 판정 기준".
 
 **사용자 결정 대기**
-- [ ] 목적에 요청 응대와 회사 주도 처리가 섞인 경우(예: "고객 문의 답변 및 만족도 조사")의 CMN-01-01 판정. 지금은 기존 contract_basis 처리("회원 관리 및 만족도 조사")와 같이 미흡으로 나옴 — 확정 기준에 없는 경우(rule-engine-dev 보고)
-- [ ] `docs/openapi.yaml:612` `control_type` enum에 `glyph`(기존 누락)·`glyph_choice`(신규)를 추가할지(system-architect 검토, API 버전 0.4.2 여부)
-- [ ] 검수 화면에서 글자 선택지·글자 체크(text 영역의 `checked`) 상태를 지정할 수 있게 할지 — 지금은 `kind=control`에만 선택칸이 나옴(`frontend/src/components/editor/BlockInspectorList.tsx:23-28`). API corrections는 동작함
-- [ ] 슬롯 라벨만 있는 OCR 칸 안의 픽셀 컨트롤 후보를 버리도록 바꾼 변경(`layout_cluster.py:43-50`, 머리글의 ■·□가 체크박스로 잡히던 문제)을 ocr-vision-engineer가 검토
-- [ ] 세로 배치 선택지(□ 동의함 / 다음 줄 □ 동의하지 않음)는 미지원 — 실제 사례가 생기면 확장할지
+- (없음 — 2026-11-19 결정 5건 처리, `docs/meetings/decisions.md`)
 
 **사용자 할 일**
 - [ ] R1 캡처 수집(평가용 20 + 개발용 10, `docs/collection/r1_capture_plan.md`). 평가용은 `scripts/sanitize_capture.py` → `tests/fixtures/candidates/` → `scripts/review_sheet.py --blind` → 판정 → `scripts/import_review_sheet.py --split holdout …` 순서. 판정 전에는 도구 결과를 보지 않음
@@ -181,6 +177,12 @@
 - [ ] `scripts/measure_accuracy.py`로 재측정하고 `--history-row` 출력을 `docs/metrics/history.md`에 덧붙임(평가용(미사용) 점수가 첫 일반화 지표)
 - [ ] 틀린 건은 평가용으로 튜닝하지 않고 개발용·합성 화면으로 재현 → 고친 뒤 그 평가용에 `analysed: true` 표시
 - [ ] 색 강조 임계값 50 재검토(위 '남은 일' 항목)
+
+## R4: 검수 생산성 (사용자 결정 2026-11-19)
+- [ ] 검수 화면에서 글자 선택지·글자 체크(text 영역의 `checked`, `control_type` `glyph`·`glyph_choice`) 상태를 지정 — 지금은 `kind=control`에만 선택칸이 나옴(`frontend/src/components/editor/BlockInspectorList.tsx:23-28`). API corrections는 동작함
+
+## 보류 (사용자 결정 2026-11-19)
+- 세로 배치 선택지(□ 동의함 / 다음 줄 □ 동의하지 않음) 지원 — 개발용 실제 캡처에 나타나면 그때 재현해 고친다
 
 ## R1 범위 밖 (사용자 결정 2026-11-18)
 - 웹 여러 장 묶음 판정(R1 범위 밖, 웹은 전체 페이지 캡처 1장)

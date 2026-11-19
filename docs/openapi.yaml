@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Privacy Consent Audit API
-  version: 0.4.1
+  version: 0.4.2
   license:
     name: Internal Use
     identifier: internal
@@ -609,7 +609,10 @@ components:
             is_emphasized: { type: boolean }
             checked:
               type: [boolean, 'null']
-            control_type: { type: string, enum: [checkbox, round, toggle] }
+            control_type:
+              type: string
+              enum: [checkbox, round, toggle, glyph, glyph_choice]
+              description: "checkbox·round·toggle = 픽셀로 탐지한 컨트롤(kind=control). glyph = OCR이 체크 기호를 글자로 읽은 행('√동의', kind=text). glyph_choice = '예 / 아니오' 같은 글자 선택지 쌍(kind=text, 선택 상태를 글자로 알 수 없어 checked=null). (0.4.2)"
             fill_density: { type: number }
             saturation: { type: number }
             manual_case_id: { type: string }

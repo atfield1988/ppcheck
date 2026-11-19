@@ -347,7 +347,13 @@ def _check_nonconsent_basis(view: BlockView, check: dict[str, Any]) -> list[dict
         request_label = config.patterns()["nonconsent_basis"]["request"]
         named = ("계약 이행(" + request_label + " 포함)" if agreement else request_label) if request else "계약 이행"
         basis = f"{named}과 법령상 의무의 이행" if contract and legal else named if contract else "법령상 의무의 이행"
-        return [_issue(check["status"], f"처리 목적이 {basis}입니다. 동의가 아닌 적법근거로 처리하는 개인정보는 수집·이용 동의가 아니라 안내문 형태로 제공해야 합니다." + advice, [*contract, *legal])]
+        reason = f"처리 목적이 {basis}입니다. 동의가 아닌 적법근거로 처리하는 개인정보는 수집·이용 동의가 아니라 안내문 형태로 제공해야 합니다."
+        # 요청 응대·계약 이행과 회사 주도 처리(만족도 조사·설문)가 섞인 목적: 미흡 유지 + 분리 권고(2026-11-19 사용자 결정).
+        purpose_text = compact(view.slots.get("purpose", {}).get("value", ""))
+        company = phrase("company_driven_purpose").search(purpose_text) if contract else None
+        if company:
+            reason += config.patterns()["nonconsent_basis"]["mixed_company"].format(company=company.group(0))
+        return [_issue(check["status"], reason + advice, [*contract, *legal])]
     return []
 
 

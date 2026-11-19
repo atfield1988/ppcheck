@@ -65,7 +65,7 @@
    - 모든 체크박스는 `unchecked` 강제, 법정 중요 고지사항은 `.legal-emphasis`(`font-size: 1.2em; font-weight: 700; color: #0052cc; text-decoration: underline`) 적용, 누락 슬롯은 `[입력 필요: ...]` 플레이스홀더 유지, 하단에 버전 및 `"검토 후 사용"` 문구 포함.
    - 생성 HTML에는 `<script>`·외부 리소스(`http`/`https` 링크, 웹폰트, 이미지)를 넣지 않고 CSS는 인라인 `<style>`로만 넣는다. 생성 시각은 본문에 넣지 않는다(결정론 유지). 사용자 입력값은 autoescape로만 출력하고 `|safe`를 쓰지 않는다.
 
-## 4. API 계약 (`docs/openapi.yaml` v0.4.1 준수)
+## 4. API 계약 (`docs/openapi.yaml` v0.4.2 준수)
 - Prefix: `/api/v1`, 에러 응답: RFC 7807 `application/problem+json` (검증 오류 422 포함 — FastAPI 기본 `RequestValidationError`·`HTTPException` 핸들러를 모두 교체).
 - 필수 엔드포인트:
   - `POST /projects`, `GET /projects`
@@ -78,7 +78,7 @@
   - `GET /analyses/{analysis_id}/findings`
   - `POST /analyses/{analysis_id}/corrections` (수정 이력 `corrections` 저장 후 `rerun_rules=true` 시 규칙만 재평가)
   - `POST /analyses/{analysis_id}/html`, `GET /html/{artifact_id}/download`
-- v0.3.0에서 추가: `GET /meta`, `DELETE /projects/{project_id}`(업로드 이미지·생성 HTML 함께 삭제), `GET /projects/{project_id}/analyses`, `GET /analyses/{analysis_id}/slots`, `GET /analyses/{analysis_id}/html-fields`, (0.3.1) `GET /analyses/{analysis_id}/report?format=html|csv`(점검 보고서·판정표, CSV는 엑셀용 UTF-8 BOM), (0.4.0) 검수 판정 `GET|PUT /analyses/{analysis_id}/reviews`, `DELETE /analyses/{analysis_id}/reviews/{review_id}`, `GET /analyses/{analysis_id}/reviews/export`(판정표 CSV). 판정은 (규칙, 블록)으로 묶어 규칙 재평가 뒤에도 유지하고, 현재 도구 판정과의 일치 여부(`agrees`)를 돌려준다. (0.4.1) 자산 업로드의 `capture_state`(최초 진입 여부)와 `Asset.capture_state`·`Analysis.pages[].capture_state`, 다크 모드 안내 `Analysis.notices`·`pages[].dark_background`. `bearerAuth`는 제거했다(127.0.0.1 전용 도구, 인증 없음).
+- v0.3.0에서 추가: `GET /meta`, `DELETE /projects/{project_id}`(업로드 이미지·생성 HTML 함께 삭제), `GET /projects/{project_id}/analyses`, `GET /analyses/{analysis_id}/slots`, `GET /analyses/{analysis_id}/html-fields`, (0.3.1) `GET /analyses/{analysis_id}/report?format=html|csv`(점검 보고서·판정표, CSV는 엑셀용 UTF-8 BOM), (0.4.0) 검수 판정 `GET|PUT /analyses/{analysis_id}/reviews`, `DELETE /analyses/{analysis_id}/reviews/{review_id}`, `GET /analyses/{analysis_id}/reviews/export`(판정표 CSV). 판정은 (규칙, 블록)으로 묶어 규칙 재평가 뒤에도 유지하고, 현재 도구 판정과의 일치 여부(`agrees`)를 돌려준다. (0.4.1) 자산 업로드의 `capture_state`(최초 진입 여부)와 `Asset.capture_state`·`Analysis.pages[].capture_state`, 다크 모드 안내 `Analysis.notices`·`pages[].dark_background`. (0.4.2) `visual_features.control_type`에 `glyph`(글자로 읽은 체크 기호)·`glyph_choice`(글자 선택지 쌍) 추가. `bearerAuth`는 제거했다(127.0.0.1 전용 도구, 인증 없음).
 - `docs/openapi.yaml`과 이 목록이 다르면 `openapi.yaml`을 따른다. `tests/test_api_e2e.py`가 앱의 `app.openapi()` 경로·메서드 집합을 `docs/openapi.yaml`과 비교한다.
 - **백그라운드 작업 규칙:**
   - 작업 함수는 요청 세션을 넘겨받지 않고 **자체 DB 세션**을 연다. SQLite는 `check_same_thread=False` + `PRAGMA journal_mode=WAL` + `PRAGMA foreign_keys=ON`.
@@ -136,7 +136,7 @@
   - **안내문(A형)에는 거부권·불이익 문구가 없어야 한다(검수자 확정, 2026-11-19):** 동의 거부권 문구도, "기재하지 않을 수 있으며 … 어려울 수 있음" 같은 제공 선택·불이익 안내도 있으면 미흡이다. 동의 표현이 없어도 마찬가지다(안내문 전환 권고의 "동의 거부권 문구 삭제"와 같은 기준). 통합 안내서(2025.7.) 134쪽 변경 고지 양식도 이 기준으로 미흡이다. `CMN-01-02`(A형 한정)로 지적하고 사유는 "동의 대상과 구분되지 않아 동의 기반 처리로 오인될 수 있음(법 제22조제3항 취지, 검수 기준)"이다(법문이 직접 금지하지는 않으므로 "법 위반"으로 쓰지 않는다). 제목이 '…안내'이고 동의 표현·컨트롤이 없으면 거부권 문장이 있어도 A형으로 분류한다. 제목에 '동의'가 있거나("…동의 안내") 동의 컨트롤·"□ 예 □ 아니오"가 있으면 동의 문서다.
   - **고유식별정보 중복(검수자 확정):** 같은 화면에 고유식별정보 별도 동의가 있어도 일반 동의 항목에 같은 정보가 있으면 미흡(`B1-01`, `CMN-05-03`) — 일반 항목에서 빼고 별도로 분리해 동의 또는 안내.
   - **필수 동의 속 프로모션(검수자 기준, `CMN-05-03`):** '프로모션' 단어만으로 마케팅이 아니다. 운영 범위(참여 접수·중복 참여 제한·추첨·혜택 지급·문의·분쟁 대응)이고 보유가 프로모션 종료·지급 완료에 묶이면 문제없음. 광고·혜택 안내 발송, 타깃팅·성향 분석, 다른 프로모션 기획에 활용하면 마케팅 → 미흡(선택 동의로 분리). '참여 이력 관리'인데 보유기간이 프로모션과 무관(회원 탈퇴 시까지 등)하면 장기 보관·재활용 여부 확인필요.
-  - **정보주체 요청 응대 = 계약 이행(검수자 확정, 2026-11-19):** 정보주체가 먼저 요청한 문의·건의·민원·상담·A/S의 접수·처리·회신 목적은 법 제15조제1항제4호 후단("계약을 체결하는 과정에서 정보주체의 요청에 따른 조치")에 따른 처리로 보고 안내문 대상(`CMN-01-01`)이다. 회사가 주도하는 고객 만족도 조사·설문·이용 행태 분석을 통한 서비스 개선은 계약 이행이 아니다(동의 필요). "서비스 개선" 단어만으로 판단하지 않고 회신·답변·처리 같은 요청 응대 행위가 있어야 한다.
+  - **정보주체 요청 응대 = 계약 이행(검수자 확정, 2026-11-19):** 정보주체가 먼저 요청한 문의·건의·민원·상담·A/S의 접수·처리·회신 목적은 법 제15조제1항제4호 후단("계약을 체결하는 과정에서 정보주체의 요청에 따른 조치")에 따른 처리로 보고 안내문 대상(`CMN-01-01`)이다. 회사가 주도하는 고객 만족도 조사·설문·이용 행태 분석을 통한 서비스 개선은 계약 이행이 아니다(동의 필요). "서비스 개선" 단어만으로 판단하지 않고 회신·답변·처리 같은 요청 응대 행위가 있어야 한다. **섞인 목적(검수자 확정, 2026-11-19):** "문의 답변 및 만족도 조사"처럼 요청 응대(또는 계약 이행)와 회사 주도 처리(만족도 조사·설문)가 한 목적에 섞여 있으면 `CMN-01-01` 미흡을 유지하고, 회신 등 요청 응대는 안내문으로, 만족도 조사·설문은 별도 동의(선택)로 분리하라고 권고한다(법령상 의무가 계약 이행과 함께 적혀 있어도 미흡인 기준과 같은 논리, 패턴 `company_driven_purpose`).
   - **글자 선택지 쌍 = 동의 수단(검수자 확정, 2026-11-19, `CMN-05-01`):** '…동의' 줄 근처의 "예 / 아니오", "동의함 / 동의하지 않음" 같은 선택지 쌍은 □가 탐지되지 않아도 동의 수단으로 인정한다(시행령 제17조제1항제4호·제2항제1호). 선택 상태는 글자로 알 수 없으므로 판정 불가(`null`)로 둔다. 본문 속 '예'·'아니오' 단어나 선택지가 아닌 문장은 동의 수단이 아니다.
   - "동의하지 않으면 이용 불가"라고 하면서 같은 화면에서 "가입 이후·구매 시에도 입력 가능"이라고 안내하면 상충 → `CMN-02-02` 미흡.
   - 강조 대상은 시행령 제17조제3항의 중요한 내용뿐이다. **일반 수집 목적·일반 항목을 강조하면 미흡**(`CMN-04-01`). 제3자 제공의 제공 목적, 마케팅 목적, 고유식별·민감 항목은 강조 대상이다. **주민등록번호 항목도 강조 대상**으로 본다.

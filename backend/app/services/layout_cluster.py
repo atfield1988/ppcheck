@@ -15,6 +15,7 @@ from app.services.ocr_provider import OcrLine
 from app.services.textnorm import compact, marker, rx
 
 Region = dict[str, Any]
+CHOICE_OPTION = re.compile(r"(동의)?거부")  # 압축 텍스트(□○● 제거 후) 전체가 선택지 '거부'·'동의 거부'인 경우
 
 
 def extract_page(image: np.ndarray, lines: Sequence[OcrLine], asset_id: str, page_index: int) -> tuple[list[Region], list[float]]:
@@ -43,9 +44,13 @@ def extract_page(image: np.ndarray, lines: Sequence[OcrLine], asset_id: str, pag
     # 표 머리글 라벨 앞의 장식 기호('□ 수집 항목', '■ 이용 목적')는 OCR 영역 안에서 기호로 읽혀 컨트롤 후보가 된다. 라벨만 있는 칸의 기호는 동의 수단이 아니다.
     from app.services.slot_detector import label_of  # 순환 import 방지
 
+    def is_label(text: str) -> bool:
+        # '거부'·'동의 거부'는 거부권 라벨 정규식(refusal_right.label)에도 맞지만 '○ 동의 ○ 거부' 선택지의 한쪽이다(glyph_choice 의 거부 선택지). 진짜 컨트롤을 지우지 않는다.
+        return bool(label_of(text)) and not CHOICE_OPTION.fullmatch(compact(text))
+
     def decorates_label(control: features.Control) -> bool:
         cx, cy = (control.bbox[0] + control.bbox[2]) / 2, (control.bbox[1] + control.bbox[3]) / 2
-        return any(region["bbox"][0] <= cx <= region["bbox"][2] and region["bbox"][1] <= cy <= region["bbox"][3] and label_of(region["text"]) for region in regions)
+        return any(region["bbox"][0] <= cx <= region["bbox"][2] and region["bbox"][1] <= cy <= region["bbox"][3] and is_label(region["text"]) for region in regions)
 
     controls = [control for control in controls if not decorates_label(control)]
     # OCR 검출 박스가 라벨 옆 체크박스까지 포함하면 글자 높이·획 두께가 부풀려진다. 컨트롤을 뺀 범위로 다시 잰다.

@@ -89,7 +89,7 @@ export interface VisualFeatures {
   color_highlight?: boolean
   is_emphasized?: boolean
   checked?: boolean | null
-  control_type?: 'checkbox' | 'round' | 'toggle'
+  control_type?: 'checkbox' | 'round' | 'toggle' | 'glyph' | 'glyph_choice'
   manual_case_id?: string
 }
 

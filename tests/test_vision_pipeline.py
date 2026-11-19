@@ -265,3 +265,31 @@ def test_glyph_choice_from_drawn_boxes_that_ocr_dropped():
     t.text("배송 완료 후 3개월", x=600)
     table_regions, _, _ = analyse(t)
     assert not [region for region in table_regions if region["kind"] == "control" or "checked" in region["visual_features"]]
+
+
+def test_real_checkbox_inside_ocr_box_with_label_like_text_is_kept():
+    """OCR 박스가 그린 체크박스까지 포함하고 텍스트가 라벨처럼 보여도('□ 거부', '□ [선택] 수집 항목: 이메일') 진짜 컨트롤은 남는다.
+    머리글 라벨 장식 기호 필터는 칸 전체가 슬롯 라벨('□ 수집 항목')일 때만 컨트롤을 지운다."""
+    def boxed(s, state, label, x=40, advance=True):
+        s.checkbox(state, x=x, size=26)
+        _, top, right, bottom = s.text(label, x=x + 36, advance=False)
+        s.lines[-1] = ("□ " + label, (float(x - 2), min(top, s.y - 3.0), right, max(bottom, s.y + 29.0)))
+        if advance:
+            s.y += 50
+
+    s = Screen()
+    s.text("[선택] 마케팅 정보 수신 동의", bold=True)
+    s.text("수집 목적: 이벤트 안내")
+    boxed(s, "checked", "동의", advance=False)
+    boxed(s, "unchecked", "거부", x=240)
+    labels = ["동의 거부", "마케팅 목적 이용 동의", "이용 목적에 동의합니다", "[선택] 수집 항목: 이메일"]
+    for label in labels:
+        boxed(s, "unchecked", label)
+    boxed(s, "unchecked", "수집 항목")  # 라벨만 있는 칸: 장식 기호로 보고 지운다
+    regions, _, _ = analyse(s)
+    controls = sorted((region for region in regions if region["kind"] == "control"), key=lambda region: (region["bbox"][1], region["bbox"][0]))
+    expected_rows = [s.lines[2][1], s.lines[3][1], *(s.lines[4 + index][1] for index in range(len(labels)))]
+    assert len(controls) == len(expected_rows)
+    for control, row in zip(controls, expected_rows):
+        assert row[0] <= (control["bbox"][0] + control["bbox"][2]) / 2 <= row[2] and row[1] <= (control["bbox"][1] + control["bbox"][3]) / 2 <= row[3]
+    assert [control["visual_features"]["checked"] for control in controls] == [True, False, False, False, False, False]
