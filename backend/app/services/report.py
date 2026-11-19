@@ -58,6 +58,11 @@ def _collect(session: Session, analysis: m.Analysis) -> dict[str, Any]:
     }
 
 
+def is_explained_not_applicable(finding: dict[str, Any]) -> bool:
+    """블록에 붙은 해당없음(안내문 전환 대상이라 건너뛴 점검 등, 사유가 있음). 규칙 전체가 적용되지 않는 해당없음(블록 없음)과 달리 보고서·판정표·화면에 보인다."""
+    return finding["status"] == "not_applicable" and bool(finding.get("consent_block_id")) and bool(finding.get("reason"))
+
+
 def render_html(session: Session, analysis: m.Analysis) -> str:
     data = _collect(session, analysis)
     catalog = config.catalog()
@@ -65,6 +70,7 @@ def render_html(session: Session, analysis: m.Analysis) -> str:
         **data,
         issues=[finding for finding in data["findings"] if finding["status"] in ("violation", "deficient")],
         reviews=[finding for finding in data["findings"] if finding["status"] == "needs_review"],
+        skipped=[finding for finding in data["findings"] if is_explained_not_applicable(finding)],
         disagreements=[finding for finding in data["findings"] if finding.get("review") and not finding["review"]["agrees"]],
         labels=LABELS,
         status_order=rule_engine.STATUS_PRIORITY,
@@ -115,7 +121,7 @@ def render_csv(session: Session, analysis: m.Analysis, include_not_applicable: b
     for notice in data["notices"]:  # 판정이 아닌 안내 행(라이트 화면에는 없음)
         writer.writerow(["안내", "", "", "", "", f"{notice['page_index'] + 1}장: {notice['message']}"] + [""] * (len(CSV_COLUMNS) - 6))
     for finding in data["findings"]:
-        if finding["status"] == "not_applicable" and not include_not_applicable:
+        if finding["status"] == "not_applicable" and not include_not_applicable and not is_explained_not_applicable(finding):
             continue
         evidence = finding.get("evidence", [])
         writer.writerow([

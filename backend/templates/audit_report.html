@@ -106,6 +106,15 @@ footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-si
 {% endfor %}
 </tbody></table>
 
+{% if skipped %}
+<h2>6. 점검하지 않은 항목 (해당없음, 사유 있음)</h2>
+<table><thead><tr><th>규칙</th><th>블록</th><th>사유</th></tr></thead><tbody>
+{% for finding in skipped %}
+<tr><td><span class="mono">{{ finding.rule_id }}</span><br>{{ finding.title }}</td><td>{{ finding.block_label or "-" }}</td><td>{{ finding.reason }}</td></tr>
+{% endfor %}
+</tbody></table>
+{% endif %}
+
 <footer>검토 후 사용 · 생성형 AI 미사용, 외부 전송 없음 · 판정 수치(글자 크기 비율 등)는 도구의 탐지 기준이며 법정 기준이 아닙니다.</footer>
 </body>
 </html>

@@ -13,7 +13,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "58138fd2044446337465045b1d7140ab6196e793e34c7dbfa5327b2d2fa59bbd",
+        "result_hash": "daee15c3ddacb34b5c9cef8d79a7508e0cc22cb6c355eefef3614791699fdbc3",
         "sha256": "0a5e3c99a8835a4b42a1147a0e99ae0428f021bc3f69361056ce803a7399cc4d",
         "split": "dev"
       },
@@ -24,7 +24,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "list",
-        "result_hash": "031e9a7b83263ad76427ed170c3fd82c90ddabbca0eba4d127ab41ad3fc7d819",
+        "result_hash": "ce4cf81cd3b7483d9893e82ce70d147ad6298aa0124918e570642d42cd27fcdb",
         "sha256": "f73ad00dd5cb252870eb2e9919e4d5abcd33417d9788fd65159cffa38e3d1e41",
         "split": "dev"
       },
@@ -35,7 +35,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "fadcfb0fdf0c30d2277ea9698e9c6a238d0e96326eccb943fb022511d0fa68b9",
+        "result_hash": "cc6e8718f3ee72cd14cd40d8046079fe4d478b510f291bc9c5eb01031cedf76b",
         "sha256": "65326834f7a300b4de5b7a8a4ada4b0ec9935ca887a3e11f3adeb657a0a28850",
         "split": "dev"
       },
@@ -46,7 +46,7 @@
         "deterministic": true,
         "device": "paper",
         "layout": "page",
-        "result_hash": "94cd6d2691394247284ce532ed5a2cdef778f4a08ef9960e2e32035b5da0c6df",
+        "result_hash": "59b3ba5e1712417f35dee6c5033a0189c1659131a93086bb2cc4d7b54eb78227",
         "sha256": "06b9dbf6bcc2ae310b351da833a21fa4ae3eca5a9468eceb8e7e852a064b0263",
         "split": "dev"
       },
@@ -57,7 +57,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "bf43fc643ffec3df32dd862b4924e29b43f9d02a797586929634d63efac7dfec",
+        "result_hash": "c820a9405b4176d81131add44c76b0cb0e12b0d17d5551f5911862ff645f9fbf",
         "sha256": "982cdc25d97fac4262c1cacd3955807854e0587cc6cf8a645c9a00166294b374",
         "split": "dev"
       },
@@ -68,7 +68,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "673e031661488b8888e4244484b95bb256cc0e356e472063c25f81475d0ccb7e",
+        "result_hash": "f109840971534ca49a8720ed75bba8031d660fc8e0ea117d2ef124cef4f7109f",
         "sha256": "3cfa4fbbb012fc152e7566799cfa61f93c29f86b985b0b66272a3404379bf6dc",
         "split": "dev"
       },
@@ -79,7 +79,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "897ec78803a11896fbc27473903abaf91565167d098af7f3fcac1b8d057171f5",
+        "result_hash": "f7c5ec06c5a28702e6e77dd185cb4213450f8e86236568338a74f83302ac4fa2",
         "sha256": "16421d825f392c3a978cb8f55744112600c3050ad17041ab9fc8fe4953db286c",
         "split": "dev"
       }
@@ -1115,10 +1115,10 @@
     },
     "unlisted": {
       "counts": {
-        "conforming": 50,
+        "conforming": 48,
         "deficient": 10,
-        "needs_review": 22,
-        "not_applicable": 0,
+        "needs_review": 21,
+        "not_applicable": 3,
         "violation": 0
       },
       "items": [
@@ -1133,9 +1133,9 @@
         {
           "block": 1,
           "capture": "general_consent.png",
-          "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+          "reason": "안내문 전환 대상이라 강조를 점검하지 않음. 동의를 유지한다면 강조 필요.",
           "rule": "CMN-04-01",
-          "status": "conforming",
+          "status": "not_applicable",
           "title": "서면·전자문서 동의의 중요한 내용 강조"
         },
         {
@@ -1341,9 +1341,9 @@
         {
           "block": 1,
           "capture": "paper_form.png",
-          "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+          "reason": "안내문 전환 대상이라 강조를 점검하지 않음. 동의를 유지한다면 강조 필요.",
           "rule": "CMN-04-01",
-          "status": "conforming",
+          "status": "not_applicable",
           "title": "서면·전자문서 동의의 중요한 내용 강조"
         },
         {
@@ -1365,9 +1365,9 @@
         {
           "block": 2,
           "capture": "paper_form.png",
-          "reason": "글자가 너무 작고 짧아(저해상도) 강조 여부를 픽셀로 판정할 수 없습니다: 보유 및 이용 기간. 원본 해상도 캡처로 다시 분석하거나 검수 화면에서 강조 속성을 직접 지정하세요.",
+          "reason": "안내문 전환 대상이라 동의 거부권 고지를 점검하지 않음(안내문으로 바꾸면 삭제 대상). 동의를 유지한다면 거부권 고지 필요. 민감정보·고유식별정보 항목의 강조는 확인함. 그 밖의 항목은 안내문 전환 대상이라 강조를 점검하지 않음. 동의를 유지한다면 강조 필요.",
           "rule": "B1-02",
-          "status": "needs_review",
+          "status": "conforming",
           "title": "민감정보·고유식별정보 별도 동의 고지사항 및 강조"
         },
         {
@@ -1405,9 +1405,9 @@
         {
           "block": 3,
           "capture": "paper_form.png",
-          "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+          "reason": "안내문 전환 대상이라 강조를 점검하지 않음. 동의를 유지한다면 강조 필요.",
           "rule": "CMN-04-01",
-          "status": "conforming",
+          "status": "not_applicable",
           "title": "서면·전자문서 동의의 중요한 내용 강조"
         },
         {
@@ -1429,7 +1429,7 @@
         {
           "block": 4,
           "capture": "paper_form.png",
-          "reason": "중요한 내용이 다른 내용과 구분되도록 강조(크기·색·굵기·밑줄)되어 있지 않습니다: 민감정보·고유식별정보 항목",
+          "reason": "법령상 근거로 안내문으로 전환하면 해당없음. 별도 동의를 유지한다면 이 항목은 강조해야 함: 민감정보·고유식별정보 항목 안내문 전환 대상이라 동의 거부권 고지를 점검하지 않음(안내문으로 바꾸면 삭제 대상). 동의를 유지한다면 거부권 고지 필요.",
           "rule": "B1-02",
           "status": "deficient",
           "title": "민감정보·고유식별정보 별도 동의 고지사항 및 강조"
@@ -1461,7 +1461,7 @@
         {
           "block": 1,
           "capture": "unique_id_consent.png",
-          "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+          "reason": "안내문 전환 대상이라 동의 거부권 고지를 점검하지 않음(안내문으로 바꾸면 삭제 대상). 동의를 유지한다면 거부권 고지 필요. 민감정보·고유식별정보 항목의 강조는 확인함. 그 밖의 항목은 안내문 전환 대상이라 강조를 점검하지 않음. 동의를 유지한다면 강조 필요.",
           "rule": "B1-02",
           "status": "conforming",
           "title": "민감정보·고유식별정보 별도 동의 고지사항 및 강조"
@@ -1493,7 +1493,7 @@
         {
           "block": 2,
           "capture": "user_signup_form.png",
-          "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 동의 거부권 상세 내용이 별도 화면('>'·'보기')에 있는 것으로 보입니다. 상세 화면 캡처를 함께 올려 점검하세요. 중요한 내용이 다른 내용과 구분되도록 강조(크기·색·굵기·밑줄)되어 있지 않습니다: 민감정보·고유식별정보 항목",
+          "reason": "법령상 근거로 안내문으로 전환하면 해당없음. 별도 동의를 유지한다면 이 항목은 강조해야 함: 민감정보·고유식별정보 항목 안내문 전환 대상이라 동의 거부권 고지를 점검하지 않음(안내문으로 바꾸면 삭제 대상). 동의를 유지한다면 거부권 고지 필요.",
           "rule": "B1-02",
           "status": "deficient",
           "title": "민감정보·고유식별정보 별도 동의 고지사항 및 강조"
@@ -1525,7 +1525,7 @@
         {
           "block": 2,
           "capture": "user_signup_form.png",
-          "reason": "중요한 내용이 다른 내용과 구분되도록 강조(크기·색·굵기·밑줄)되어 있지 않습니다: 민감정보·고유식별정보 항목",
+          "reason": "법령상 근거로 안내문으로 전환하면 해당없음. 별도 동의를 유지한다면 이 항목은 강조해야 함: 민감정보·고유식별정보 항목",
           "rule": "CMN-04-01",
           "status": "deficient",
           "title": "서면·전자문서 동의의 중요한 내용 강조"
@@ -1541,7 +1541,7 @@
         {
           "block": 3,
           "capture": "user_signup_form.png",
-          "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+          "reason": "안내문 전환 대상이라 동의 거부권 고지를 점검하지 않음(안내문으로 바꾸면 삭제 대상). 동의를 유지한다면 거부권 고지 필요. 민감정보·고유식별정보 항목의 강조는 확인함. 그 밖의 항목은 안내문 전환 대상이라 강조를 점검하지 않음. 동의를 유지한다면 강조 필요.",
           "rule": "B1-02",
           "status": "conforming",
           "title": "민감정보·고유식별정보 별도 동의 고지사항 및 강조"
@@ -1573,7 +1573,7 @@
         {
           "block": 3,
           "capture": "user_signup_form.png",
-          "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+          "reason": "민감정보·고유식별정보 항목의 강조는 확인함. 그 밖의 항목은 안내문 전환 대상이라 강조를 점검하지 않음. 동의를 유지한다면 강조 필요.",
           "rule": "CMN-04-01",
           "status": "conforming",
           "title": "서면·전자문서 동의의 중요한 내용 강조"
@@ -1757,7 +1757,7 @@
         {
           "block": 1,
           "capture": "web_aladin_table_required.png",
-          "reason": "강조 대상이 아닌 내용이 강조 표시되어 있습니다: 수집·이용 목적. 법정 중요 내용(보유기간, 제공받는 자와 그 이용 목적, 민감·고유식별정보 항목, 홍보·판매 권유 연락)만 강조해야 합니다.",
+          "reason": "강조 대상이 아닌 내용이 강조 표시되어 있습니다: 수집·이용 목적. 법정 중요 내용(보유기간, 제공받는 자와 그 이용 목적, 민감·고유식별정보 항목, 홍보·판매 권유 연락)만 강조해야 합니다. 안내문 전환 대상이라 강조를 점검하지 않음. 동의를 유지한다면 강조 필요.",
           "rule": "CMN-04-01",
           "status": "deficient",
           "title": "서면·전자문서 동의의 중요한 내용 강조"
@@ -1786,7 +1786,7 @@
   "versions": {
     "ocr_model_version": "rapidocr-3.10.0/onnxruntime-1.32.0/PP-OCRv5-korean-mobile/9d6cb6329b34",
     "onnxruntime": "1.32.0",
-    "pattern_version": "1.0.12",
+    "pattern_version": "1.0.14",
     "rule_version": "1.1.0",
     "threshold_version": "1.0.7"
   }

@@ -129,3 +129,25 @@ def test_import_option_overrides_sheet_with_warning_and_overwrite_notice(importe
 
 def test_allowed_values_are_rule_engine_constants():
     assert set(CAPTURE_STATES) == {"unknown", "initial", "after_interaction"}
+
+
+def test_sheet_lists_explained_not_applicable_rows_but_blind_does_not(monkeypatch, tmp_path):
+    """2026-11-19 사용자 결정: 안내문 전환 대상이라 건너뛴 점검(블록에 붙은 해당없음 + 사유)은 일반 판정표에 싣는다. 블라인드 판정표는 도구 판정·사유 열이 없으므로 그대로 둔다."""
+    module = _load("review_sheet")
+    findings = [
+        {"consent_block_id": "b0", "status": "not_applicable", "rule_id": "CMN-04-01", "title": "강조", "reason": "안내문 전환 대상이라 강조를 점검하지 않음. 동의를 유지한다면 강조 필요."},
+        {"consent_block_id": None, "status": "not_applicable", "rule_id": "B2-01", "title": "제3자", "reason": "B-2 Case 에 해당하는 동의·고지 블록이 화면에 없습니다."},
+        {"consent_block_id": "b0", "status": "deficient", "rule_id": "CMN-01-01", "title": "규칙", "reason": "근거"},
+    ]
+    monkeypatch.setattr(module, "analyse_files", lambda paths, project=None, capture_states=None: {"blocks": [SimpleNamespace(id="b0", index=0, header_text="[필수] 수집")], "findings": findings})
+    monkeypatch.setattr(module, "JUDGMENTS", tmp_path / "judgments.yaml")
+    out = tmp_path / "s.csv"
+    for extra in ([], ["--all"]):
+        monkeypatch.setattr("sys.argv", ["review_sheet.py", str(tmp_path / "a.png"), "--output", str(out), *extra])
+        module.main()
+        rows = _read(out)
+        assert [(row["규칙"], row["도구 판정"]) for row in rows] == [("CMN-01-01", "미흡"), ("CMN-04-01", "해당없음")]
+        assert rows[1]["사유"] == findings[0]["reason"]
+    monkeypatch.setattr("sys.argv", ["review_sheet.py", str(tmp_path / "a.png"), "--output", str(out), "--blind"])
+    module.main()
+    assert [row["규칙"] for row in _read(out) if row["구분"] == "판정"] == ["CMN-01-01"]

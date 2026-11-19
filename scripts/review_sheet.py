@@ -84,11 +84,12 @@ def main() -> None:
     parser.add_argument("--unjudged", choices=["violation", "violation,deficient"], help="판정 목록에 없는 지적 중 지정한 도구 판정만 뽑는다")
     parser.add_argument("--blind", action="store_true", help="블라인드 판정표(평가용): 도구 판정·근거 열을 숨기고 추가 행을 둔다")
     parser.add_argument("--capture-state", choices=CAPTURE_STATES, help="judgments.yaml 에 값이 없는 캡처의 capture_state(기본 unknown)")
-    parser.add_argument("--all", action="store_true", help="적합·확인필요도 포함(기본: 위반·미흡·확인필요 중 자동 점검 규칙만)")
+    parser.add_argument("--all", action="store_true", help="적합·확인필요도 포함(기본: 위반·미흡·확인필요 중 자동 점검 규칙 + 사유 있는 블록 해당없음)")
     args = parser.parse_args()
     if args.blind and (args.unjudged or args.all):
         parser.error("--blind 는 --unjudged·--all 과 함께 쓰지 않는다")
-    include = set(LABELS) - {"not_applicable"} if args.all else {"violation", "deficient", "needs_review"}
+    # 블록에 붙은 해당없음(안내문 전환 대상이라 건너뛴 점검, 사유 있음)도 싣는다. 규칙 전체 해당없음은 블록이 없어 rows_for 가 뺀다.
+    include = set(LABELS) if args.all else {"violation", "deficient", "needs_review", "not_applicable"}
     judged: set[tuple[str, int, str]] = set()
     if args.unjudged:
         include = set(args.unjudged.split(","))

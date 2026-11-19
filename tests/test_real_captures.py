@@ -114,7 +114,10 @@ def test_general_consent_without_checkbox(analysed):
     basis = next(f for f in result["findings"] if f["rule_id"] == "CMN-01-01")
     assert basis["status"] == "deficient" and "계약 이행" in basis["reason"] and "안내문" in basis["reason"]
     assert "물품구매계약" in squeeze(" ".join(item["quote"] for item in basis["evidence"]))
-    assert statuses(result, "CMN-04-01") == {0: "conforming"} and statuses(result, "A1-02") == {None: "not_applicable"}
+    # 2026-11-19 사용자 결정: 안내문 전환 대상이라 강조를 점검하지 않는다(항목에 민감·고유식별정보 없음) → 해당없음 + 사유.
+    emphasis = next(f for f in result["findings"] if f["rule_id"] == "CMN-04-01")
+    assert statuses(result, "CMN-04-01") == {0: "not_applicable"} and emphasis["reason"] == config.patterns()["notice_bound"]["emphasis_skipped"]
+    assert statuses(result, "A1-02") == {None: "not_applicable"}
     assert {f["rule_id"] for f in result["findings"] if f["status"] in ("violation", "deficient")} == {"CMN-01-01", "CMN-03-01"}  # 보유기간 '법령에 따른 보존기간'도 불명확
 
 
@@ -139,14 +142,22 @@ def test_paper_form_with_four_tables(analysed):
         assert by_block[("B2-01", index)]["status"] == "deficient" and "제공받는 자의 보유·이용 기간" in by_block[("B2-01", index)]["reason"]
     # 검수 의견 ③: 둘째 표의 수집 목적은 강조 대상이 아닌데 강조돼 있다.
     assert "강조 대상이 아닌 내용이 강조 표시되어 있습니다: 수집·이용 목적" in by_block[("CMN-04-01", 1)]["reason"]
-    # 둘째 표의 '2년'(글자 높이 약 9px)은 밑줄이 글자와 붙어 계측할 수 없다 → '강조 없음'으로 단정하지 않는다.
-    assert "강조(크기·색·굵기·밑줄)되어 있지 않습니다" not in by_block[("CMN-04-01", 1)]["reason"] and "판정할 수 없습니다: 보유 및 이용 기간" in by_block[("CMN-04-01", 1)]["reason"]
-    assert by_block[("B1-02", 1)]["status"] == "needs_review"
+    # 둘째 표의 '2년'(글자 높이 약 9px)은 밑줄이 글자와 붙어 계측할 수 없지만, 2026-11-19 사용자 결정으로 안내문 전환 대상 블록에서는
+    # 일반 항목(보유기간)의 강조를 점검하지 않는다(종전 '판정할 수 없습니다: 보유 및 이용 기간' 확인필요는 해당없음으로 바뀜).
+    # 여권번호·주민등록번호 항목은 예외로 점검하며 강조돼 있다.
+    notice = config.patterns()["notice_bound"]
+    second = by_block[("CMN-04-01", 1)]
+    assert "강조(크기·색·굵기·밑줄)되어 있지 않습니다" not in second["reason"] and "판정할 수 없습니다" not in second["reason"] and notice["identifier_emphasis_ok"] in second["reason"]
+    assert by_block[("B1-02", 1)]["status"] == "conforming" and by_block[("B1-02", 1)]["reason"] == notice["skipped_slots"]["refusal_right"] + " " + notice["identifier_emphasis_ok"]
     # 검수 의견 ④: 넷째 표의 여권번호·주민등록번호 항목이 강조돼 있지 않다(관세청·제공 목적·기간은 강조돼 있다).
     fourth = by_block[("CMN-04-01", 3)]
     assert fourth["status"] == "deficient" and fourth["reason"].endswith("민감정보·고유식별정보 항목")
+    # 2026-11-19 사용자 결정: 안내문 전환 대상 블록이어도 민감·고유식별·주민번호 항목의 강조 누락은 사유를 바꿔 계속 미흡이다.
+    assert fourth["reason"] == notice["identifier_emphasis"].format(labels="민감정보·고유식별정보 항목")
     assert "여권번호,주민등록번호" in squeeze(" ".join(item["quote"] for item in fourth["evidence"]))
-    assert statuses(result, "CMN-04-01")[2] == "conforming" and statuses(result, "CMN-04-01")[0] == "conforming"
+    # 첫째·셋째 표(민감·고유식별 항목 없음)는 안내문 전환 대상이라 강조를 점검하지 않는다 → 해당없음 + 사유(종전 적합, 2026-11-19 사용자 결정).
+    for index in (0, 2):
+        assert by_block[("CMN-04-01", index)]["status"] == "not_applicable" and by_block[("CMN-04-01", index)]["reason"] == notice["emphasis_skipped"]
     # 검수 기준: 표의 보유기간 '2년'은 기산점이 없어 미흡. 하단 '수집일로부터 2년간 보유 후 파기' 문구는 표의 기간을 대신하지 않는다.
     assert statuses(result, "CMN-03-01") == {0: "deficient", 1: "deficient", 2: "deficient", 3: "deficient"}
     assert all("기산점이 없어" in f["reason"] for f in result["findings"] if f["rule_id"] == "CMN-03-01")

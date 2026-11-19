@@ -7,7 +7,7 @@
 ## 버전
 
 - rule_version: 1.1.0
-- pattern_version: 1.0.12
+- pattern_version: 1.0.14
 - threshold_version: 1.0.7
 - ocr_model_version: rapidocr-3.10.0/onnxruntime-1.32.0/PP-OCRv5-korean-mobile/9d6cb6329b34
 - onnxruntime: 1.32.0
@@ -19,13 +19,13 @@
 
 | 캡처 | split | device | control | layout | capture_state | 이미지 SHA-256 | result_hash | 재분석 동일 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| general_consent.png | dev | web | none | modal | unknown | 0a5e3c99a8835a4b42a1147a0e99ae0428f021bc3f69361056ce803a7399cc4d | 58138fd2044446337465045b1d7140ab6196e793e34c7dbfa5327b2d2fa59bbd | 예 |
-| list_screen.png | dev | web | checkbox | list | unknown | f73ad00dd5cb252870eb2e9919e4d5abcd33417d9788fd65159cffa38e3d1e41 | 031e9a7b83263ad76427ed170c3fd82c90ddabbca0eba4d127ab41ad3fc7d819 | 예 |
-| notice_modal_table.png | dev | web | none | modal | unknown | 65326834f7a300b4de5b7a8a4ada4b0ec9935ca887a3e11f3adeb657a0a28850 | fadcfb0fdf0c30d2277ea9698e9c6a238d0e96326eccb943fb022511d0fa68b9 | 예 |
-| paper_form.png | dev | paper | checkbox | page | unknown | 06b9dbf6bcc2ae310b351da833a21fa4ae3eca5a9468eceb8e7e852a064b0263 | 94cd6d2691394247284ce532ed5a2cdef778f4a08ef9960e2e32035b5da0c6df | 예 |
-| unique_id_consent.png | dev | web | none | modal | unknown | 982cdc25d97fac4262c1cacd3955807854e0587cc6cf8a645c9a00166294b374 | bf43fc643ffec3df32dd862b4924e29b43f9d02a797586929634d63efac7dfec | 예 |
-| user_signup_form.png | dev | web | checkbox | page | unknown | 3cfa4fbbb012fc152e7566799cfa61f93c29f86b985b0b66272a3404379bf6dc | 673e031661488b8888e4244484b95bb256cc0e356e472063c25f81475d0ccb7e | 예 |
-| web_aladin_table_required.png | dev | web | none | page | unknown | 16421d825f392c3a978cb8f55744112600c3050ad17041ab9fc8fe4953db286c | 897ec78803a11896fbc27473903abaf91565167d098af7f3fcac1b8d057171f5 | 예 |
+| general_consent.png | dev | web | none | modal | unknown | 0a5e3c99a8835a4b42a1147a0e99ae0428f021bc3f69361056ce803a7399cc4d | daee15c3ddacb34b5c9cef8d79a7508e0cc22cb6c355eefef3614791699fdbc3 | 예 |
+| list_screen.png | dev | web | checkbox | list | unknown | f73ad00dd5cb252870eb2e9919e4d5abcd33417d9788fd65159cffa38e3d1e41 | ce4cf81cd3b7483d9893e82ce70d147ad6298aa0124918e570642d42cd27fcdb | 예 |
+| notice_modal_table.png | dev | web | none | modal | unknown | 65326834f7a300b4de5b7a8a4ada4b0ec9935ca887a3e11f3adeb657a0a28850 | cc6e8718f3ee72cd14cd40d8046079fe4d478b510f291bc9c5eb01031cedf76b | 예 |
+| paper_form.png | dev | paper | checkbox | page | unknown | 06b9dbf6bcc2ae310b351da833a21fa4ae3eca5a9468eceb8e7e852a064b0263 | 59b3ba5e1712417f35dee6c5033a0189c1659131a93086bb2cc4d7b54eb78227 | 예 |
+| unique_id_consent.png | dev | web | none | modal | unknown | 982cdc25d97fac4262c1cacd3955807854e0587cc6cf8a645c9a00166294b374 | c820a9405b4176d81131add44c76b0cb0e12b0d17d5551f5911862ff645f9fbf | 예 |
+| user_signup_form.png | dev | web | checkbox | page | unknown | 3cfa4fbbb012fc152e7566799cfa61f93c29f86b985b0b66272a3404379bf6dc | f109840971534ca49a8720ed75bba8031d660fc8e0ea117d2ef124cef4f7109f | 예 |
+| web_aladin_table_required.png | dev | web | none | page | unknown | 16421d825f392c3a978cb8f55744112600c3050ad17041ab9fc8fe4953db286c | f7c5ec06c5a28702e6e77dd185cb4213450f8e86236568338a74f83302ac4fa2 | 예 |
 
 결정론 확인: 같은 캡처를 두 번 분석해 result_hash가 같은 것 7/7장.
 
@@ -130,9 +130,9 @@
 | --- | ---: |
 | 위반 | 0 |
 | 미흡 | 10 |
-| 확인필요 | 22 |
-| 적합 | 50 |
-| 해당없음 | 0 |
+| 확인필요 | 21 |
+| 적합 | 48 |
+| 해당없음 | 3 |
 
 | 캡처 | 블록 | 규칙 | 도구 판정 | 사유 |
 | --- | ---: | --- | --- | --- |
@@ -145,16 +145,15 @@
 | list_screen.png | 4 | CMN-02-02 | 확인필요 | 필수 고지사항을 화면에서 찾지 못했습니다: 동의 거부권 상세 내용이 별도 화면('>'·'보기')에 있는 것으로 보입니다. 상세 화면 캡처를 함께 올려 점검하세요. |
 | list_screen.png | 4 | CMN-04-01 | 확인필요 | 강조 대상인 중요한 내용(보유기간, 제공받는 자 등) 영역을 찾지 못했습니다. 슬롯을 수동으로 지정한 뒤 다시 점검하세요. |
 | paper_form.png | 1 | CMN-05-01 | 확인필요 | 동의 여부를 표시하는 수단(체크박스 등)을 화면에서 찾지 못했습니다. |
-| paper_form.png | 2 | B1-02 | 확인필요 | 글자가 너무 작고 짧아(저해상도) 강조 여부를 픽셀로 판정할 수 없습니다: 보유 및 이용 기간. 원본 해상도 캡처로 다시 분석하거나 검수 화면에서 강조 속성을 직접 지정하세요. |
 | paper_form.png | 2 | CMN-05-01 | 확인필요 | 동의 여부를 표시하는 수단(체크박스 등)을 화면에서 찾지 못했습니다. |
 | paper_form.png | 3 | CMN-05-01 | 확인필요 | 동의 여부를 표시하는 수단(체크박스 등)을 화면에서 찾지 못했습니다. |
-| paper_form.png | 4 | B1-02 | 미흡 | 중요한 내용이 다른 내용과 구분되도록 강조(크기·색·굵기·밑줄)되어 있지 않습니다: 민감정보·고유식별정보 항목 |
+| paper_form.png | 4 | B1-02 | 미흡 | 법령상 근거로 안내문으로 전환하면 해당없음. 별도 동의를 유지한다면 이 항목은 강조해야 함: 민감정보·고유식별정보 항목 안내문 전환 대상이라 동의 거부권 고지를 점검하지 않음(안내 |
 | paper_form.png | 4 | CMN-05-01 | 확인필요 | 동의 여부를 표시하는 수단(체크박스 등)을 화면에서 찾지 못했습니다. |
 | unique_id_consent.png | 1 | CMN-05-01 | 확인필요 | 동의 여부를 표시하는 수단(체크박스 등)을 화면에서 찾지 못했습니다. |
-| user_signup_form.png | 2 | B1-02 | 미흡 | 필수 고지사항을 화면에서 찾지 못했습니다: 동의 거부권 상세 내용이 별도 화면('>'·'보기')에 있는 것으로 보입니다. 상세 화면 캡처를 함께 올려 점검하세요. 중요한 내용이 다 |
+| user_signup_form.png | 2 | B1-02 | 미흡 | 법령상 근거로 안내문으로 전환하면 해당없음. 별도 동의를 유지한다면 이 항목은 강조해야 함: 민감정보·고유식별정보 항목 안내문 전환 대상이라 동의 거부권 고지를 점검하지 않음(안내 |
 | user_signup_form.png | 2 | CMN-01-01 | 미흡 | 법령상 의무에 따른 고유식별정보·민감정보 처리인데 수집·이용 동의문 형태로 운영하고 있습니다. 동의가 아니라 안내문 형태로 제공해야 합니다. 문서 제목을 '동의'가 아닌 '안내'로 |
 | user_signup_form.png | 2 | CMN-03-01 | 미흡 | 보유기간이 불명확합니다 — 법령에 따른 보존을 적으면서 다음이 빠져 있어 정보주체가 보존 기간을 예측할 수 없습니다: 구체적인 법률명, 보존 기간, 기산점(언제부터인지). 법령에  |
-| user_signup_form.png | 2 | CMN-04-01 | 미흡 | 중요한 내용이 다른 내용과 구분되도록 강조(크기·색·굵기·밑줄)되어 있지 않습니다: 민감정보·고유식별정보 항목 |
+| user_signup_form.png | 2 | CMN-04-01 | 미흡 | 법령상 근거로 안내문으로 전환하면 해당없음. 별도 동의를 유지한다면 이 항목은 강조해야 함: 민감정보·고유식별정보 항목 |
 | user_signup_form.png | 2 | CMN-05-01 | 확인필요 | 동의 여부를 표시하는 수단(체크박스 등)을 화면에서 찾지 못했습니다. |
 | user_signup_form.png | 3 | CMN-01-01 | 미흡 | 법령상 의무에 따른 고유식별정보·민감정보 처리인데 수집·이용 동의문 형태로 운영하고 있습니다. 동의가 아니라 안내문 형태로 제공해야 합니다. 문서 제목을 '동의'가 아닌 '안내'로 |
 | user_signup_form.png | 3 | CMN-03-01 | 미흡 | 보유기간이 불명확합니다 — 법령에 따른 보존을 적으면서 다음이 빠져 있어 정보주체가 보존 기간을 예측할 수 없습니다: 구체적인 법률명, 보존 기간, 기산점(언제부터인지). 법령에  |

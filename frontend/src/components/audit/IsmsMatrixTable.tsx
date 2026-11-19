@@ -40,6 +40,9 @@ function ReviewControl({ finding, review }: { finding: Finding; review: Review |
   )
 }
 
+// 블록에 붙은 해당없음(안내문 전환 대상이라 건너뛴 점검 등)은 사유가 있어 '해당없음 숨기기'에서도 보이고 검수 판정을 기록할 수 있다.
+const explainedNotApplicable = (finding: Finding) => finding.status === 'not_applicable' && finding.consent_block_id !== null && finding.reason !== ''
+
 function FindingCard({ finding, blockLabel, review }: { finding: Finding; blockLabel: string | null; review: Review | undefined }) {
   const showEvidence = useAuditStore((state) => state.showEvidence)
   return (
@@ -56,7 +59,7 @@ function FindingCard({ finding, blockLabel, review }: { finding: Finding; blockL
       {finding.evidence.length > 0 && <ul className="mt-1 space-y-0.5 text-xs text-neutral-600">{finding.evidence.slice(0, 5).map((item, index) => <li key={item.region_id ?? `area-${index}`}>{item.page_index + 1}장 [{item.bbox.map((value) => Math.round(value)).join(', ')}] {item.kind === 'search_area' ? '탐색 범위(이 안에서 찾지 못함)' : `“${item.quote || '체크박스'}”`}</li>)}</ul>}
       {finding.recommendation && <p className="mt-1 text-xs text-neutral-600"><b>충족 조건</b> {finding.recommendation}</p>}
       <p className="mt-1 text-xs text-neutral-500">근거: {finding.legal_basis} · ISMS-P {finding.isms_p_controls.join(', ')}</p>
-      {finding.status !== 'not_applicable' && <ReviewControl key={review?.id ?? 'new'} finding={finding} review={review} />}
+      {(finding.status !== 'not_applicable' || explainedNotApplicable(finding)) && <ReviewControl key={review?.id ?? 'new'} finding={finding} review={review} />}
     </li>
   )
 }
@@ -72,7 +75,7 @@ export function IsmsMatrixTable() {
   const [hideEmpty, setHideEmpty] = useState(true)
 
   const blockLabel = (blockId: string | null) => { const block = blocks.find((item) => item.id === blockId); return block ? `블록 ${block.order_index + 1}` : null }
-  const filtered = useMemo(() => findings.filter((finding) => (status === 'all' ? finding.status !== 'not_applicable' || !hideEmpty : finding.status === status) && (!control || finding.isms_p_controls.includes(control)) && (!query.trim() || `${finding.rule_id} ${finding.title} ${finding.reason}`.toLowerCase().includes(query.trim().toLowerCase()))), [findings, status, control, query, hideEmpty])
+  const filtered = useMemo(() => findings.filter((finding) => (status === 'all' ? finding.status !== 'not_applicable' || explainedNotApplicable(finding) || !hideEmpty : finding.status === status) && (!control || finding.isms_p_controls.includes(control)) && (!query.trim() || `${finding.rule_id} ${finding.title} ${finding.reason}`.toLowerCase().includes(query.trim().toLowerCase()))), [findings, status, control, query, hideEmpty])
   const rows = hideEmpty ? summary.filter((item) => item.status !== 'not_applicable') : summary
   const interview = findings.filter((finding) => finding.status === 'needs_review' || finding.status === 'violation' || finding.status === 'deficient')
 

@@ -313,11 +313,19 @@ def test_audit_report_and_csv(client, ocr):
     rows = list(csv_module.reader(sheet.content.decode("utf-8-sig").splitlines()))
     assert rows[0][:3] == ["판정", "규칙ID", "규칙명"]
     statuses = [row[0] for row in rows[1:]]
-    assert "해당없음" not in statuses and statuses == sorted(statuses, key=["위반", "미흡", "확인필요", "적합"].index)
+    assert statuses == sorted(statuses, key=["위반", "미흡", "확인필요", "적합", "해당없음"].index)
     vague = next(row for row in rows if row[1] == "C3-02")
     assert vague[0] == "미흡" and vague[3] == "블록 2" and "제휴사 등" in vague[7]
+    # 2026-11-19 사용자 결정: 블록 1('회원 가입 및 본인 확인' 필수 동의)은 안내문 전환 대상이라 강조를 점검하지 않는다.
+    # 사유 있는 블록 해당없음은 기본 판정표에도 싣고, 규칙 전체 해당없음(블록 없음)은 include_not_applicable 일 때만 싣는다.
+    skipped_reason = config.patterns()["notice_bound"]["emphasis_skipped"]
+    not_applicable = [row for row in rows[1:] if row[0] == "해당없음"]
+    assert not_applicable and all(row[3] and row[5] for row in not_applicable)
+    assert ["해당없음", skipped_reason] == [next(row for row in rows if row[1] == "CMN-04-01" and row[3] == "블록 1")[index] for index in (0, 5)]
+    assert "점검하지 않은 항목 (해당없음, 사유 있음)" in body and skipped_reason in body
     full = client.get(f"{base}/report", params={"format": "csv", "include_not_applicable": "true"})
-    assert "해당없음" in full.content.decode("utf-8-sig")
+    full_rows = list(csv_module.reader(full.content.decode("utf-8-sig").splitlines()))
+    assert any(row[0] == "해당없음" and not row[3] for row in full_rows[1:]) and len(full_rows) > len(rows)
     assert client.get(f"{base}/report", params={"format": "pdf"}).status_code == 422
     assert client.get(f"/api/v1/analyses/{MISSING}/report").status_code == 404
 

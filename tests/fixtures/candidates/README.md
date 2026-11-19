@@ -8,15 +8,15 @@
 | 파일 | 출처 | 수집일 | split(예정) | device / control / layout | 가림 처리 |
 | --- | --- | --- | --- | --- | --- |
 | `paper_guide2025_consent_01.png` | 「개인정보 처리 통합 안내서」(개인정보보호위원회, 2025.7.) PDF 134쪽(인쇄 132쪽), 좌측 "(기존) 동의 양식" | 2026-11-19 | holdout(평가용 대조 화면) | paper / none / page | 해당 없음(공개 안내서 예시, 개인정보 없음) |
-| `paper_guide2025_notice_01.png` | 같은 쪽, 우측 "(변경) 고지 양식" | 2026-11-19 | holdout(평가용 양호 기준 화면) | paper / none / page | 해당 없음 |
+| `paper_guide2025_notice_01.png` | 같은 쪽, 우측 "(변경) 고지 양식" | 2026-11-19 | holdout(평가용 미흡 기대 화면) | paper / none / page | 해당 없음 |
 
 ### paper_guide2025_consent_01.png / paper_guide2025_notice_01.png 상세
 
-- 용도: notice는 평가용(holdout) 양호 기준 화면, consent는 평가용 대조 화면(미흡 기대). 기대 판정 값은 여기에 적지 않는다(사용자 판정 후 고정). 평가용이므로 규칙·패턴·임계값 튜닝에 쓰지 않는다.
+- 용도: 둘 다 평가용(holdout)이다. notice는 미흡 기대 화면이다. 안내문(A형)인데 제공 선택·불이익 안내가 있다(2026-11-19 사용자 결정. 처음 잡은 '양호 기준 화면'에서 바꿨다). consent는 대조 화면(미흡 기대)이다. 기대 판정 값은 여기에 적지 않는다(사용자 판정 후 고정). 평가용이므로 규칙·패턴·임계값 튜닝에 쓰지 않는다.
 - 속성: device paper, control none, layout page. 사용자가 지정한 값이다. consent의 "□ 예 □ 아니오"는 글자로 그린 □(체크박스 컨트롤이 아님)라서 컨트롤로 보지 않았고, notice에는 컨트롤이 없다.
 - 작성 방법: 원문 텍스트(쪽별 `pdftotext -layout` 추출본, 저장소 밖)를 원문 그대로 손으로 HTML에 옮겼다(`source/guide2025_p134_consent_before.html`, `source/guide2025_p134_notice_after.html`). 강조(굵게·색·크기·밑줄)는 적용하지 않았고 도구의 양호 HTML 생성기는 쓰지 않았다. Chrome 헤드리스로 폭 1000px 스크린샷을 찍고(`chrome.exe --headless=new --disable-gpu --disable-lcd-text --disable-font-subpixel-positioning --hide-scrollbars --force-device-scale-factor=1 --window-size=1000,1400 --screenshot=<임시.png> file:///…/source/<파일>.html`, 회색조 안티앨리어싱) 아래 빈 여백만 잘라(마지막 비백색 행 + 40px) `scripts/sanitize_capture.py`로 저장했다. 나눔고딕에 없는 글리프(➡ ▸ ･)는 HTML에서 `color:#000000`을 명시했다(□는 나눔고딕에 있음). 두 PNG 모두 모든 픽셀의 RGB 채널 차이 최댓값이 0(순수 회색조)이다. SHA-256: consent `cb4e4aa4d8b3f619e212836c8942ac4a207a16cc174fcb1c1a613d9e5379e530`, notice `4eb5d08e9e7a8efffc510041d6f7e4ac69c0d35d62d36dc881e6d6224030e15e`. PDF·원문 이미지·추출 텍스트는 저장소에 없다. 출처는 HTML 맨 위 주석에만 있고 화면에는 없다.
-- 원문 대조 필요: 표 테두리·셀 병합·강조(추출본으로는 알 수 없다). 그 밖에 표 열 나눔(수집 항목 / 수집 목적 / 보유 및 이용 기간)과 줄바꿈 위치, notice의 "해당 개인정보는…" 문장이 앞 문단과 한 문단인지는 추출본에서 추정했다.
-- 상태: 사용자 원문 대조 대기 — 대조·판정 전에는 judgments.yaml에 넣지 않음.
+- 원문 대조: 2026-11-19 사용자가 두 장 모두 원문과 같음을 확인했다(원문에도 강조 없음). 그대로 쓴다.
+- 상태: 블라인드 판정 대기(`review_sheets/`의 판정표). 판정 전에는 judgments.yaml에 넣지 않고 도구 결과를 보고하지 않는다.
 
 ## 규칙
 

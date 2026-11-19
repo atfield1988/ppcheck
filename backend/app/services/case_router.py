@@ -93,6 +93,11 @@ def detect_type(view: BlockView) -> tuple[str, str]:
     if tagged >= 2 and not view.controls:
         mandatory = sum(1 for _, text in view.lines if re.fullmatch(r"[\[\(]?필수[\]\)]?", text))
         return ("B" if mandatory >= tagged - mandatory else "C"), "item_tags"
+    # 제목이 '…안내'이고 제목에 '동의'가 없으며 동의 컨트롤·동의 문장·'…동의' 소제목·[필수]/[선택] 표시가 없으면,
+    # 거부권·불이익 문장이 있어도 안내문(A형)이다(2026-11-19 사용자 결정: 안내문 속 거부권 문구는 CMN-01-02 로 지적).
+    if (marker("notice_title").search(header) and not marker("consent_word").search(header) and not view.controls and not has_agree
+            and not any(marker("consent_title").search(text) or marker("mandatory").search(text) or marker("optional").search(text) for _, text in view.lines)):
+        return "A", "notice_title"
     if not has_consent or (marker("notice_word").search(header) and not view.controls and not has_agree and not in_body):
         return "A", "no_consent_control"
     for _, text in view.lines:

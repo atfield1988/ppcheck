@@ -421,7 +421,8 @@ PURPOSE_ACHIEVED_QUESTION = "이용 목적이 달성되는 시점(파기 시점)
 @pytest.mark.parametrize("retention, expected, gaps", [
     # 목적 달성을 파기 시점으로 삼는 문구 단독 → 확인필요(2026-11-19 사용자 결정, 통합 안내서 2025.7. 고지 양식 예시 문구)
     ("이용 목적이 달성된 경우 지체 없이 파기", "needs_review", []),
-    ("서비스 개선 건의 의견수렴 및 회신 등 이용 목적이 달성된 경우에는 지체없이 파기", "needs_review", []),
+    # '의견수렴 및 회신 등'은 B 확장으로 양호가 됐다(2026-11-19 사용자 결정, test_retention_concrete_event_with_purpose_achieved_is_conforming). 업무 행위가 없는 같은 꼴은 A 유지
+    ("서비스 개선 등 이용 목적이 달성된 경우에는 지체없이 파기", "needs_review", []),
     ("수집·이용 목적 달성 시까지", "needs_review", []),
     ("목적 달성 후 지체 없이 파기", "needs_review", []),
     ("이용 목적이 달성되면 지체 없이 파기", "needs_review", []),
@@ -467,6 +468,16 @@ def _retention_finding(retention):
     "문의 답변 회신 완료 등 목적 달성 시 지체 없이 파기",
     "멤버십 해지 등 이용 목적 달성 시까지",
     "동의 철회 등 수집·이용 목적이 달성된 경우 지체 없이 파기",
+    # B 확장: 구체적 업무 행위 + 등 + 이용 목적 달성 → 양호(2026-11-19 사용자 결정, 결정문 예시 원문)
+    "서비스 개선 건의 의견수렴 및 회신 등 이용 목적이 달성된 경우에는 지체없이 파기",
+    "의견수렴 및 회신 등 이용 목적이 달성된 경우 지체없이 파기",
+    "경품 발송 등 이용 목적이 달성된 경우 지체 없이 파기",
+    "문의 답변 등 목적 달성 시 지체 없이 파기",
+    "당첨금 지급 등 수집·이용 목적이 달성된 경우 지체 없이 파기",
+    "상품 배송 등의 이용 목적이 달성된 경우 지체 없이 파기",
+    "경품 추첨 등 목적이 달성된 경우 파기",
+    "대금 정산 및 환불 등 이용 목적이 달성된 경우 지체 없이 파기",
+    "민원 처리 등 이용 목적이 달성된 경우 지체 없이 파기",
     # E: 기산점 + 기간 → 양호(보유 사유·길이 적정성은 룰로 보지 않음)
     "이벤트 종료일로부터 3개월",
 ])
@@ -482,8 +493,21 @@ def test_retention_concrete_event_with_purpose_achieved_is_conforming(retention)
     "이용 목적이 달성된 경우 지체 없이 파기",
     "목적 달성 시까지",
     "이용 목적 달성 완료 시 지체 없이 파기",
-    "서비스 개선 건의 의견수렴 및 회신 등 이용 목적이 달성된 경우에는 지체없이 파기",
     "처리 목적 종료 등 이용 목적이 달성된 경우 지체 없이 파기",
+    # B 확장의 경계: 업무 행위가 아닌 말 뒤의 '등'은 B로 넘기지 않는다(A 유지)
+    "수집 등 이용 목적이 달성된 경우 지체 없이 파기",
+    "서비스 제공 등 이용 목적이 달성된 경우 지체 없이 파기",
+    "수집 목적 등이 달성된 경우 지체 없이 파기",
+    "이용 목적 등이 달성된 경우 지체 없이 파기",
+    "회원 관리 등 이용 목적이 달성된 경우 지체 없이 파기",
+    "개인정보 처리 등 이용 목적이 달성된 경우 지체 없이 파기",
+    "업무 처리 등 이용 목적이 달성된 경우 지체 없이 파기",
+    "본인 확인 등 이용 목적이 달성된 경우 지체 없이 파기",
+    # 계속되는 처리(광고 발송)나, 업무 행위가 '등' 바로 앞이 아닌 경우도 A 유지
+    "광고 발송 등 이용 목적이 달성된 경우 지체 없이 파기",
+    "혜택 안내 발송 등 이용 목적이 달성된 경우 지체 없이 파기",
+    "회신 및 서비스 제공 등 이용 목적이 달성된 경우 지체 없이 파기",
+    "회신 후 이용 목적이 달성된 경우 지체 없이 파기",
     # 이벤트가 '목적 달성' 뒤에 있으면 같은 부분의 앞이 아니므로 B가 아니다
     "이용 목적이 달성된 경우 지체 없이 파기(경품 발송 완료)",
     # C: 대등 나열 → 확인필요(미흡 아님)
@@ -586,3 +610,196 @@ def test_notice_bound_blocks_do_not_require_a_refusal_clause():
     assert status_of(findings, "CMN-01-01") == "deficient" and status_of(findings, "CMN-02-02") != "deficient"
     survey = make_block(["[필수] 개인정보 수집·이용 동의", "수집 목적: 고객 만족도 조사", "수집 항목: 이름"], checked=False)
     assert status_of(rule_engine.evaluate([survey]), "CMN-02-02") == "deficient"
+
+
+# 2026-11-19 사용자 결정: 고지(A형 안내)에는 강조 의무가 없다(법 제22조제2항은 동의를 서면으로 받을 때의 의무).
+NOTICE_A = ["개인정보 수집·이용 안내", "수집 목적: 물품 배송", "수집 항목: 이름, 여권번호", "보유 및 이용 기간: 거래 종료일로부터 5년", "법적 근거: 전자상거래법 제6조"]
+EMPHASIS_RULES = ("CMN-04-01", "B1-02")
+
+
+def test_notice_type_a_has_no_emphasis_duty():
+    notice = make_block(NOTICE_A, index=0)
+    assert notice.type == "A" and "sensitive" in notice.areas
+    assert rule_engine.important_regions(notice)  # 보유기간·고유식별정보 행이 있고 강조는 없다
+    alone = rule_engine.evaluate([notice])
+    for rule_id in EMPHASIS_RULES:
+        assert status_of(alone, rule_id) == "not_applicable"
+    assert "강조(크기·색·굵기·밑줄)" not in " ".join(f["reason"] for f in alone)
+    # B·C형 블록과 함께 있어도 A형 블록에는 강조 판정이 없고, B·C형의 강조 판정은 그대로다.
+    optional = make_block(THIRD_PARTY, checked=False, index=1)
+    mixed = rule_engine.evaluate([notice, optional])
+    assert not [f for f in mixed if f["rule_id"] in EMPHASIS_RULES and f["consent_block_id"] == notice.id]
+    assert status_of(mixed, "CMN-04-01", optional.id) == "deficient"
+    sensitive_b = make_block(["[필수] 고유식별정보 수집·이용 동의", "수집 목적: 해외 배송 통관", "수집 항목: 여권번호", "보유 및 이용 기간: 수집일로부터 1년", "동의를 거부할 권리가 있으며 거부 시 해외 배송이 제한됩니다."], checked=False, index=2)
+    assert "B-1" in sensitive_b.case_ids
+    both = rule_engine.evaluate([notice, sensitive_b])
+    assert status_of(both, "B1-02", sensitive_b.id) == "deficient" and status_of(both, "CMN-04-01", sensitive_b.id) == "deficient"
+
+
+NOTICE_SKIPPED_EMPHASIS = "안내문 전환 대상이라 강조를 점검하지 않음. 동의를 유지한다면 강조 필요."
+NOTICE_SKIPPED_REFUSAL = "안내문 전환 대상이라 동의 거부권 고지를 점검하지 않음(안내문으로 바꾸면 삭제 대상). 동의를 유지한다면 거부권 고지 필요."
+NOTICE_IDENTIFIER_EMPHASIS = "법령상 근거로 안내문으로 전환하면 해당없음. 별도 동의를 유지한다면 이 항목은 강조해야 함: "
+NOTICE_IDENTIFIER_EMPHASIS_OK = "민감정보·고유식별정보 항목의 강조는 확인함. 그 밖의 항목은 안내문 전환 대상이라 강조를 점검하지 않음. 동의를 유지한다면 강조 필요."
+
+
+def test_notice_bound_reasons_live_in_patterns():
+    notice = config.patterns()["notice_bound"]
+    assert notice["emphasis_skipped"] == NOTICE_SKIPPED_EMPHASIS and notice["skipped_slots"]["refusal_right"] == NOTICE_SKIPPED_REFUSAL
+    assert notice["identifier_emphasis"].format(labels="") == NOTICE_IDENTIFIER_EMPHASIS and notice["identifier_emphasis_ok"] == NOTICE_IDENTIFIER_EMPHASIS_OK
+
+
+def test_notice_bound_blocks_do_not_require_emphasis():
+    """2026-11-19 사용자 결정: 안내문으로 바꿔야 하는 블록(CMN-01-01 미흡)에서는 거부권과 마찬가지로 강조 누락도 지적하지 않는다."""
+    membership = make_block(["개인정보 수집 및 이용 동의 (필수)", "수집 목적: 회원가입 의사 확인, 회원 관리", "수집 항목: 이름, 이메일", "보유 및 이용 기간: 회원 탈퇴 시까지"], checked=False)
+    findings = rule_engine.evaluate([membership])
+    assert status_of(findings, "CMN-01-01") == "deficient"
+    emphasis = next(f for f in findings if f["rule_id"] == "CMN-04-01")
+    # 2026-11-19 사용자 결정: 건너뛴 강조 점검은 해당없음으로 두고 사유를 남긴다.
+    assert emphasis["status"] == "not_applicable" and emphasis["reason"] == NOTICE_SKIPPED_EMPHASIS
+    assert "강조(크기·색·굵기·밑줄)" not in emphasis["reason"] and "찾지 못했습니다" not in emphasis["reason"]
+    assert emphasis["evidence"] and emphasis["consent_block_id"] == membership.id
+    assert status_of(findings, "CMN-02-02") == "needs_review"
+    # 고유식별정보 + 법령상 의무(안내문 대상): 여권번호 항목의 강조 누락은 예외로 계속 지적한다(2026-11-19 사용자 결정).
+    legal_lines = ["[필수] 고유식별정보 수집·이용 동의", "수집 목적: 관계법령상 의무 준수", "수집 항목: 여권번호", "보유 및 이용 기간: 수집일로부터 1년", "동의를 거부할 권리가 있습니다."]
+    legal_findings = rule_engine.evaluate([make_block(legal_lines, checked=False)])
+    assert status_of(legal_findings, "CMN-01-01") == "deficient"
+    for rule_id in ("CMN-04-01", "B1-02"):
+        finding = next(f for f in legal_findings if f["rule_id"] == rule_id)
+        assert finding["status"] == "deficient" and NOTICE_IDENTIFIER_EMPHASIS + "민감정보·고유식별정보 항목" in finding["reason"], finding["reason"]
+        assert "강조(크기·색·굵기·밑줄)" not in finding["reason"] and NOTICE_SKIPPED_EMPHASIS not in finding["reason"]
+        assert "여권번호" in " ".join(item["quote"] for item in finding["evidence"])
+    # 여권번호 항목을 강조하면 점검한 부분은 적합이고, 남는 강조 점검(보유기간 등 일반 항목)은 건너뛴 사유만 남긴다.
+    emphasised = rule_engine.evaluate([make_block(legal_lines, checked=False, features={2: {"is_emphasized": True}})])
+    finding = next(f for f in emphasised if f["rule_id"] == "CMN-04-01")
+    assert finding["status"] == "conforming" and finding["reason"] == NOTICE_IDENTIFIER_EMPHASIS_OK, finding["reason"]
+    b102 = next(f for f in emphasised if f["rule_id"] == "B1-02")
+    assert b102["status"] == "conforming" and b102["reason"] == NOTICE_SKIPPED_REFUSAL + " " + NOTICE_IDENTIFIER_EMPHASIS_OK
+    # 민감·고유식별 항목 문구가 없는 안내문 대상 B-1 블록: 거부권 점검도 강조 점검도 건너뛰어 해당없음 + 두 사유.
+    disability = make_block(["[필수] 민감정보 수집·이용 동의", "수집 목적: 관계법령상 의무 준수", "수집 항목: 장애 여부", "보유 및 이용 기간: 수집일로부터 1년"], checked=False)
+    assert "B-1" in disability.case_ids
+    skipped = next(f for f in rule_engine.evaluate([disability]) if f["rule_id"] == "B1-02")
+    assert skipped["status"] == "not_applicable" and skipped["reason"] == NOTICE_SKIPPED_REFUSAL + " " + NOTICE_SKIPPED_EMPHASIS and skipped["recommendation"] == ""
+    assert skipped["consent_block_id"] == disability.id and skipped["evidence"]
+    # 안내문 대상이 아닌 필수 동의의 강조 누락은 그대로 미흡이다.
+    survey = make_block(["[필수] 개인정보 수집·이용 동의", "수집 목적: 고객 만족도 조사", "수집 항목: 이름", "보유 및 이용 기간: 수집일로부터 1년"], checked=False)
+    assert status_of(rule_engine.evaluate([survey]), "CMN-04-01") == "deficient"
+    # 강조 과다(일반 목적·항목 강조)는 이 결정에 들어 있지 않아 안내문 대상 블록에서도 그대로 본다.
+    over = make_block(["개인정보 수집 및 이용 동의 (필수)", "수집 목적: 회원가입 의사 확인, 회원 관리", "수집 항목: 이름, 이메일", "보유 및 이용 기간: 회원 탈퇴 시까지"], checked=False, features={1: {"is_emphasized": True}})
+    over_finding = next(f for f in rule_engine.evaluate([over]) if f["rule_id"] == "CMN-04-01")
+    assert over_finding["status"] == "deficient" and "강조 대상이 아닌 내용이 강조 표시되어 있습니다: 수집·이용 목적" in over_finding["reason"]
+
+
+@pytest.mark.parametrize("lines", [
+    ["[필수] 개인정보 수집·이용 동의", "수집 목적: 관계법령상 의무 준수", "수집 항목: 이름, 주민등록번호", "보유 및 이용 기간: 수집일로부터 1년"],
+    ["[필수] 민감정보 수집·이용 동의", "수집 목적: 관계법령상 의무 준수", "수집 항목: 건강정보", "보유 및 이용 기간: 수집일로부터 1년"],
+    ["[필수] 고유식별정보 수집·이용 동의", "수집 목적: 계약 이행 및 관계법령상 의무 준수", "수집 항목: 운전면허번호, 외국인등록번호", "보유 및 이용 기간: 수집일로부터 1년"],
+])
+def test_notice_bound_identifier_items_still_need_emphasis(lines):
+    """2026-11-19 사용자 결정: 안내문 대상 블록이어도 민감정보·고유식별정보·주민등록번호 항목의 강조 누락은 미흡(일반 항목은 지적하지 않음)."""
+    findings = rule_engine.evaluate([make_block(lines, checked=False)])
+    assert status_of(findings, "CMN-01-01") == "deficient"
+    finding = next(f for f in findings if f["rule_id"] == "CMN-04-01")
+    assert finding["status"] == "deficient" and finding["reason"].startswith(NOTICE_IDENTIFIER_EMPHASIS), finding["reason"]
+    assert "보유 및 이용 기간" not in finding["reason"]  # 일반 항목(보유기간)의 강조 누락은 지적하지 않는다
+    assert [item["quote"] for item in finding["evidence"]] == [lines[2]]
+
+
+def test_notice_bound_b1_02_keeps_other_required_slots():
+    """B1-02: 안내문 대상이면 거부권 누락만 건너뛰고 목적·항목·보유기간 누락은 그대로 미흡이다."""
+    block = make_block(["[필수] 고유식별정보 수집·이용 동의", "수집 목적: 관계법령상 의무 준수", "수집 항목: 여권번호"], checked=False, features={2: {"is_emphasized": True}})
+    assert "B-1" in block.case_ids
+    findings = rule_engine.evaluate([block])
+    assert status_of(findings, "CMN-01-01") == "deficient"
+    b102 = next(f for f in findings if f["rule_id"] == "B1-02")
+    assert b102["status"] == "deficient", b102["reason"]
+    assert b102["reason"] == "필수 고지사항을 화면에서 찾지 못했습니다: 보유 및 이용 기간 " + NOTICE_SKIPPED_REFUSAL + " " + NOTICE_IDENTIFIER_EMPHASIS_OK
+    # 안내문 대상이 아닌 필수 동의는 거부권 누락도 미흡이다.
+    consent = make_block(["[필수] 고유식별정보 수집·이용 동의", "수집 목적: 해외 배송 통관", "수집 항목: 여권번호", "보유 및 이용 기간: 수집일로부터 1년"], checked=False, features={2: {"is_emphasized": True}, 3: {"is_emphasized": True}})
+    consent_b102 = next(f for f in rule_engine.evaluate([consent]) if f["rule_id"] == "B1-02")
+    assert consent_b102["status"] == "deficient" and consent_b102["reason"] == "필수 고지사항을 화면에서 찾지 못했습니다: 동의 거부권"
+
+
+# 2026-11-19 사용자 결정: 안내문(A형) 속 거부권·제공 선택·불이익 문구는 CMN-01-02 미흡.
+@pytest.mark.parametrize("text", [
+    "동의를 거부할 권리가 있습니다.",
+    "동의를 거부하실 수 있으며, 거부 시 상담이 제한됩니다.",
+    "귀하는 동의하지 않을 수 있습니다.",
+    "동의하지 않으실 수 있으나 서비스 이용이 제한됩니다.",
+    "정보주체는 개인정보를 기재하지 않을 수 있으며, 이 경우 상담이 어려울 수 있음",
+    "연락처는 제공하지 않으실 수 있습니다.",
+    "개인정보 제공을 거부할 수 있는 권리가 있습니다.",
+    "제공을 거부하는 경우 서비스 이용이 제한될 수 있습니다.",
+    "전화번호를 입력하지 않으시면 회신이 어려울 수 있습니다.",
+    "미제공 시 이벤트 참여가 어려울 수 있습니다.",
+    "필수 항목입니다. 거부 시 처리가 불가합니다.",
+])
+def test_notice_refusal_pattern_hits(text):
+    assert phrase("notice_refusal").search(compact(text)), text
+
+
+@pytest.mark.parametrize("text", [
+    "회신이 늦어질 수 있습니다.",
+    "법령에 따라 보관합니다.",
+    "문의는 고객센터로 연락 주십시오.",
+    "어려운 점이 있으면 연락 주십시오.",
+    "본인 확인이 되지 않으면 처리가 어려울 수 있습니다.",
+    "시스템 점검 시간에는 접속이 어려울 수 있습니다.",
+    "광고성 정보 수신 거부 시 080-000-0000으로 연락 주십시오.",
+    "수신을 거부하는 경우 무료 수신거부 번호를 이용하십시오.",
+    "수신동의를 거부하시려면 설정에서 변경하십시오.",
+    "회사는 정당한 사유가 있으면 열람 요구를 거부할 수 있습니다.",
+    "처리정지 요구를 거부할 경우 그 사유를 알려드립니다.",
+    "회사는 이용자의 동의 없이 개인정보를 제3자에게 제공하지 않습니다.",
+    "관계 법령에 따라 보존할 필요가 있으면 파기하지 않을 수 있습니다.",
+    "법 제15조제1항제4호에 따라 정보주체의 동의 없이 처리합니다.",
+    "정보주체는 열람·정정·삭제·처리정지를 요구할 수 있습니다.",
+])
+def test_notice_refusal_pattern_ignores_ordinary_notice_sentences(text):
+    assert not phrase("notice_refusal").search(compact(text)), text
+
+
+NOTICE_BODY = ["수집 목적: 상담 회신", "수집 항목: 이름, 전화번호", "보유 및 이용 기간: 상담 종료일로부터 1년", "법적 근거: 개인정보 보호법 제15조제1항제4호"]
+NOTICE_REFUSAL_REASON = "동의 대상과 구분되지 않아 동의 기반 처리로 오인될 수 있습니다(법 제22조제3항 취지, 검수 기준)"
+
+
+@pytest.mark.parametrize("refusal", [
+    "정보주체는 개인정보를 기재하지 않을 수 있으며, 이 경우 상담이 어려울 수 있음",
+    "동의를 거부할 권리가 있으며 거부 시 상담이 제한됩니다.",
+    "동의를 거부하실 수 있습니다.",
+])
+def test_notice_titled_document_with_refusal_wording_is_type_a_and_deficient(refusal):
+    """(가) 제목이 '…안내'이고 제목에 '동의'가 없으며 동의 컨트롤이 없으면, 거부권·불이익 문장이 있어도 A형이고 CMN-01-02 미흡."""
+    block = make_block(["개인정보 수집·이용 안내", *NOTICE_BODY, refusal])
+    assert (block.type, block.type_source) == ("A", "notice_title")
+    finding = next(f for f in rule_engine.evaluate([block]) if f["rule_id"] == "CMN-01-02")
+    assert finding["status"] == "deficient" and NOTICE_REFUSAL_REASON in finding["reason"]
+    assert refusal in [item["quote"] for item in finding["evidence"]]
+    # 같은 안내문에 거부권·불이익 문장이 없으면 지적하지 않는다.
+    clean = make_block(["개인정보 수집·이용 안내", *NOTICE_BODY])
+    assert clean.type == "A" and status_of(rule_engine.evaluate([clean]), "CMN-01-02") != "deficient"
+
+
+@pytest.mark.parametrize("lines, checked", [
+    (["개인정보 수집·이용 동의 안내", *NOTICE_BODY, "동의를 거부할 권리가 있습니다.", "□ 예 □ 아니오"], ...),
+    (["개인정보 수집·이용 동의 안내", *NOTICE_BODY, "동의를 거부할 권리가 있습니다.", "□ 예", "□ 아니오"], ...),
+    (["개인정보 수집·이용 동의 안내", *NOTICE_BODY, "동의를 거부할 권리가 있습니다.", "위 내용에 동의합니다"], False),
+    # 제목이 '…안내'여도 동의 컨트롤이나 '…동의' 소제목이 있으면 동의 문서다(기존 확정 기준).
+    (["개인정보 수집·이용 안내", *NOTICE_BODY, "동의를 거부할 권리가 있습니다."], False),
+    (["개인정보 수집·이용 안내", "개인정보 제3자 제공 동의", *NOTICE_BODY, "동의를 거부할 권리가 있습니다."], ...),
+])
+def test_consent_titled_or_controlled_document_is_not_type_a(lines, checked):
+    """(나) 제목에 '동의'와 '안내'가 함께 있고 □ 예 □ 아니오·동의 체크가 있는 문서는 A형이 아니라 동의 문서다."""
+    block = make_block(lines, checked=checked)
+    assert block.type in ("B", "C") and block.type_source != "notice_title", (block.type, block.type_source)
+    assert "안내문에 동의 거부권" not in next(f for f in rule_engine.evaluate([block]) if f["rule_id"] == "CMN-01-02")["reason"]
+
+
+def test_small_text_applies_to_type_a_notice():
+    """2026-11-19 사용자 결정: CMN-03-02(작은 글씨)는 A형에도 그대로 적용한다."""
+    notice = make_block(NOTICE_A, features={3: {"font_scale_ratio": 0.7}})
+    assert notice.type == "A"
+    finding = next(f for f in rule_engine.evaluate([notice]) if f["rule_id"] == "CMN-03-02")
+    assert finding["status"] == "deficient" and finding["reason"].endswith("작은 글씨로 표시되어 있습니다: 보유 및 이용 기간"), finding["reason"]
+    assert finding["consent_block_id"] == notice.id
+    plain = next(f for f in rule_engine.evaluate([make_block(NOTICE_A)]) if f["rule_id"] == "CMN-03-02")
+    assert plain["status"] == "conforming"

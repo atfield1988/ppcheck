@@ -73,22 +73,32 @@ def _issue(status: str, reason: str, regions: Sequence[Region] = (), question: s
     return {"status": status, "reason": reason, "regions": list(regions), "question": question, "missing": missing, "evidence_required": list(evidence_required)}
 
 
-def important_regions(view: BlockView) -> list[tuple[str, list[Region]]]:
-    """시행령 제17조제3항의 중요한 내용이 적힌 영역(슬롯 단위·문구 단위)."""
+def _skipped(view: BlockView, reason: str) -> dict[str, Any]:
+    """안내문 전환 대상이라 건너뛴 점검의 기록. 다른 문제가 없으면 finding 은 해당없음 + 이 사유가 된다(2026-11-19 사용자 결정)."""
+    return {**_issue("not_applicable", reason, [view.header] if view.header else []), "skipped": True}
+
+
+def _important_groups(view: BlockView) -> list[tuple[str, str, list[Region]]]:
+    """(출처 키, 표시 이름, 영역). 출처 키는 슬롯 이름 또는 important_content.phrases 의 패턴 이름."""
     cfg = config.patterns()
     labels = cfg["slot_labels"]
-    groups: list[tuple[str, list[Region]]] = []
+    groups: list[tuple[str, str, list[Region]]] = []
     for name in cfg["important_content"]["slots"]:
         regions = _slot_regions(view, name)
         if regions:
-            groups.append((labels[name], regions))
-    used = {region["id"] for _, regions in groups for region in regions}
+            groups.append((name, labels[name], regions))
+    used = {region["id"] for _, _, regions in groups for region in regions}
     names = {"important_marketing": "홍보·판매 권유 목적의 연락", "important_identifiers": "민감정보·고유식별정보 항목"}
     for key in cfg["important_content"]["phrases"]:
         regions = [region for region in view.find(phrase(key), exclude_header=True) if region["id"] not in used]
         if regions:
-            groups.append((names[key], regions))
+            groups.append((key, names[key], regions))
     return groups
+
+
+def important_regions(view: BlockView) -> list[tuple[str, list[Region]]]:
+    """시행령 제17조제3항의 중요한 내용이 적힌 영역(슬롯 단위·문구 단위)."""
+    return [(label, regions) for _, label, regions in _important_groups(view)]
 
 
 def should_be_notice(view: BlockView) -> bool:
@@ -97,13 +107,20 @@ def should_be_notice(view: BlockView) -> bool:
 
 
 def _check_require_slots(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
-    if check.get("skip_if_notice") and should_be_notice(view):
-        return []  # 안내문으로 바꿔야 하는 블록에서 동의 거부권 문구는 오히려 삭제 대상이다
+    slots, notes = list(check["slots"]), []
+    skip = check.get("skip_if_notice")
+    if skip and should_be_notice(view):
+        # 안내문으로 바꿔야 하는 블록에서 동의 거부권 문구는 오히려 삭제 대상이다.
+        if skip is True:
+            return []  # 점검 전체를 건너뛴다(CMN-02-02)
+        reasons = config.patterns()["notice_bound"]["skipped_slots"]
+        notes = [_skipped(view, reasons[name]) for name in slots if name in skip]  # 지정한 슬롯만 건너뛰고 나머지는 그대로 본다(B1-02)
+        slots = [name for name in slots if name not in skip]
     labels = config.patterns()["slot_labels"]
-    missing = [labels[name] for name in check["slots"] if not has_slot(view, name)]
+    missing = [labels[name] for name in slots if not has_slot(view, name)]
     if not missing:
-        return []
-    return [_issue(check["status"], "필수 고지사항을 화면에서 찾지 못했습니다: " + ", ".join(missing), [view.header] if view.header else [], missing=True)]
+        return notes
+    return [_issue(check["status"], "필수 고지사항을 화면에서 찾지 못했습니다: " + ", ".join(missing), [view.header] if view.header else [], missing=True), *notes]
 
 
 def _check_forbid(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
@@ -130,10 +147,25 @@ def _check_require(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any
 
 
 def _check_emphasis(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    if check.get("skip_if_notice") and should_be_notice(view):
+        # 안내문으로 바꿔야 하는 블록: 강조만 보완하고 동의를 유지하는 잘못된 수정을 막으려 강조 누락을 지적하지 않는다(2026-11-19 사용자 결정).
+        # 민감정보·고유식별정보·주민등록번호 항목(important_identifiers)은 예외로 계속 본다(별도 동의를 유지하면 강조가 의무, 2026-11-19 사용자 결정).
+        notice = config.patterns()["notice_bound"]
+        identifiers = [(label, regions) for key, label, regions in _important_groups(view) if key == "important_identifiers"]
+        issues = _emphasis_issues(view, check, identifiers, lambda labels: notice["identifier_emphasis"].format(labels=labels))
+        if issues:
+            return issues
+        if identifiers:  # 민감·고유식별·주민번호 항목은 점검했고 강조돼 있다 → 점검한 부분은 적합, 나머지는 건너뛴 사유만 남긴다
+            return [{**_skipped(view, notice["identifier_emphasis_ok"]), "status": "conforming"}]
+        return [_skipped(view, notice["emphasis_skipped"])]
     groups = important_regions(view)
     if not groups:
         return [_issue(check.get("none_status", "needs_review"), "강조 대상인 중요한 내용(보유기간, 제공받는 자 등) 영역을 찾지 못했습니다. 슬롯을 수동으로 지정한 뒤 다시 점검하세요.", [view.header] if view.header else [], missing=True)]
-    plain = [(label, regions) for label, regions in groups if not any(region.get("visual_features", {}).get("is_emphasized") for region in regions)]
+    return _emphasis_issues(view, check, groups, lambda labels: "중요한 내용이 다른 내용과 구분되도록 강조(크기·색·굵기·밑줄)되어 있지 않습니다: " + labels)
+
+
+def _emphasis_issues(view: BlockView, check: dict[str, Any], groups: list[tuple[str, list[Region]]], reason_of: Callable[[str], str]) -> list[dict[str, Any]]:
+    plain =[(label, regions) for label, regions in groups if not any(region.get("visual_features", {}).get("is_emphasized") for region in regions)]
     if not plain:
         return []
     # 판정 가능 여부는 값 셀로 본다(라벨 셀 '보유기간'이 커도 값 '2년'을 잴 수 없으면 판정 불가).
@@ -147,7 +179,7 @@ def _check_emphasis(view: BlockView, check: dict[str, Any]) -> list[dict[str, An
     unmeasurable = [(label, regions) for label, regions in plain if not can_measure(regions)]
     issues = []
     if measurable:
-        issues.append({**_issue(check["status"], "중요한 내용이 다른 내용과 구분되도록 강조(크기·색·굵기·밑줄)되어 있지 않습니다: " + ", ".join(label for label, _ in measurable), [region for _, regions in measurable for region in regions]), "emphasis": True})
+        issues.append({**_issue(check["status"], reason_of(", ".join(label for label, _ in measurable)),[region for _, regions in measurable for region in regions]), "emphasis": True})
     if unmeasurable:
         issues.append(_issue("needs_review", "글자가 너무 작고 짧아(저해상도) 강조 여부를 픽셀로 판정할 수 없습니다: " + ", ".join(label for label, _ in unmeasurable) + ". 원본 해상도 캡처로 다시 분석하거나 검수 화면에서 강조 속성을 직접 지정하세요.", [region for _, regions in unmeasurable for region in regions]))
     return issues
@@ -353,12 +385,17 @@ def purpose_achieved_kinds(value: str) -> list[tuple[str, str]]:
     - 'extra_period': '목적 달성 후 1년'처럼 추상적 기산점 + 추가 기간 → 확인필요(다른 사유)
     - '회원 탈퇴 등 이용 목적 달성 시', '경품 발송 완료 후 … 목적 달성 시'처럼 같은 부분에서 '목적 달성' 앞에
       구체적 만료·완료 이벤트(retention_concrete_event)가 있으면 해당하지 않는다(양호).
+    - '의견수렴 및 회신 등 이용 목적이 달성된 경우'처럼 '목적 달성' 바로 앞이 구체적 업무 행위 + 등(retention_task_event)이어도
+      해당하지 않는다(양호, B 확장). '수집 등 이용 목적'·'서비스 제공 등 이용 목적'은 업무 행위가 아니므로 해당한다.
     '회원 탈퇴 시까지'·'동의 철회 시까지'는 목적 달성 문구가 아니므로 해당하지 않는다.
     """
     kinds: list[tuple[str, str]] = []
     for segment in compact(value).split("또는"):
         match = phrase("retention_purpose_achieved").search(segment) if segment else None
-        if not match or phrase("retention_concrete_event").search(segment[:match.start()]):
+        if not match:
+            continue
+        before = segment[:match.start()]
+        if phrase("retention_concrete_event").search(before) or phrase("retention_task_event").search(before):
             continue
         kinds.append((segment, "extra_period" if phrase("retention_duration").search(segment) else "undetermined"))
     return kinds
@@ -570,9 +607,12 @@ def evaluate(views: Sequence[BlockView], capture_states: Mapping[int, str] | Non
         for view in selected:
             checks = [check for check in spec.get("checks", []) if (check["type"] == "forbid" or not check.get("types") or view.type in check["types"]) and (not check.get("areas") or set(view.areas) & set(check["areas"])) and (not check.get("only_areas") or (view.areas and set(view.areas) <= set(check["only_areas"])))]
             issues = [_downgrade_low_confidence(_defer_to_detail(view, issue)) for check in checks for issue in CHECKS[check["type"]](view, check)]
+            # 안내문 전환 대상이라 건너뛴 점검(skipped)은 사유만 남긴다. 다른 문제가 없으면 해당없음이다(2026-11-19 사용자 결정).
+            # 일부만 점검해 문제가 없던 기록(민감·고유식별 항목 강조 확인)은 적합으로 둔다.
+            found = [issue for issue in issues if not issue.get("skipped")]
             if issues:
-                status = worst([issue["status"] for issue in issues])
-                reason = " ".join(issue["reason"] for issue in issues)
+                status = worst([issue["status"] for issue in (found or issues)])
+                reason = " ".join(issue["reason"] for issue in [*found, *(issue for issue in issues if issue.get("skipped"))])
                 regions = [region for issue in issues for region in issue["regions"]]
                 searched = any(issue.get("missing") for issue in issues)
             else:
