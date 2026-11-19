@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """검수 판정 대비 도구 정확도를 측정해 docs/metrics/ 에 JSON·Markdown 보고서를 쓴다(실제 OCR 사용).
 
-    python scripts/measure_accuracy.py [--output-dir docs/metrics]
+    python scripts/measure_accuracy.py [--output-dir docs/metrics] [--history-row [--date YYYY-MM-DD]]
+
+--history-row: 평가용 구분별(원인 분석에 사용됨/미사용, 판정이 있는 것만) docs/metrics/history.md 표 한 줄을 표준 출력으로 낸다. 파일에는 쓰지 않는다.
 
 입력은 tests/fixtures/real/judgments.yaml 과 그 캡처. 시각·난수·절대경로는 출력하지 않는다(같은 PC·같은 버전이면 바이트 단위로 같다).
 """
@@ -62,7 +64,7 @@ def measure() -> dict:
         first, second = analyse_files([path], capture_states=[state]), analyse_files([path], capture_states=[state])
         hashes = [result_hash(first, list(info.values()), state), result_hash(second, list(info.values()), state)]
         analyses[name] = {"order": {view.id: view.index + 1 for view in first["blocks"]}, "titles": {view.index + 1: view.header_text for view in first["blocks"]}, "findings": first["findings"], "regions": first["regions"]}
-        inputs.append({"capture": name, "sha256": sha256(path), "split": captures[name]["split"], "device": captures[name]["device"],
+        inputs.append({"capture": name, "sha256": sha256(path), "split": captures[name]["split"], "dataset": accuracy.dataset_of(captures[name]), "device": captures[name]["device"],
                        "control": captures[name]["control"], "layout": captures[name]["layout"], "capture_state": state, "result_hash": hashes[0], "deterministic": hashes[0] == hashes[1]})
     rows = accuracy.judged_rows(captures, analyses, low)
     unlisted = accuracy.unlisted_findings(captures, analyses)
@@ -77,11 +79,11 @@ def measure() -> dict:
     }
 
 
-def _table(groups: dict, title: str) -> list[str]:
+def _table(groups: dict, title: str, labels: dict | None = None, dev_note: bool = False) -> list[str]:
     lines = [f"| {title} | 판정 수 | 일치 | 오탐 | 과대 | 확인필요→위반 | 미탐 | 기타 불일치 | 보류 | 잘못된 위반 | 보류율 | 비고 |", "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |"]
     for key, c in groups.items():
-        note = "표본 부족" if c["small_sample"] else ""
-        lines.append(f"| {key} | {c['total']} | {c['match']} | {c['false_positive']} | {c['over_severity']} | {c['review_to_violation']} | {c['false_negative']} | {c['other']} | {c['deferred']} | {c['wrong_violation']} | {c['deferred_rate']:.4f} | {note} |")
+        note = " ".join(part for part in ("표본 부족" if c["small_sample"] else "", accuracy.DEV_NOTE if dev_note and key == "dev" else "") if part)
+        lines.append(f"| {(labels or {}).get(key, key)} | {c['total']} | {c['match']} | {c['false_positive']} | {c['over_severity']} | {c['review_to_violation']} | {c['false_negative']} | {c['other']} | {c['deferred']} | {c['wrong_violation']} | {c['deferred_rate']:.4f} | {note} |")
     return lines
 
 
@@ -93,8 +95,8 @@ def render(report: dict) -> str:
     out += ["판정 목록 안의 (캡처, 블록, 규칙) 쌍만 센다. 기대 판정은 검수 책임자가 정한 값이다. 도구 판정에 맞춰 고치지 않는다.", "",
            "## 버전", "", *(f"- {key}: {value}" for key, value in v.items()), f"- OCR 저신뢰 임계값(thresholds.yaml): {report['low_confidence_threshold']}", "",
            "## 입력", "", f"- judgments.yaml SHA-256: {report['inputs']['judgments_yaml_sha256']}", "",
-           "| 캡처 | split | device | control | layout | capture_state | 이미지 SHA-256 | result_hash | 재분석 동일 |", "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
-    out += [f"| {c['capture']} | {c['split']} | {c['device']} | {c['control']} | {c['layout']} | {c['capture_state']} | {c['sha256']} | {c['result_hash']} | {'예' if c['deterministic'] else '아니오'} |" for c in report["inputs"]["captures"]]
+           "| 캡처 | split | 구분 | device | control | layout | capture_state | 이미지 SHA-256 | result_hash | 재분석 동일 |", "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+    out += [f"| {c['capture']} | {c['split']} | {accuracy.DATASET_LABELS[c['dataset']]} | {c['device']} | {c['control']} | {c['layout']} | {c['capture_state']} | {c['sha256']} | {c['result_hash']} | {'예' if c['deterministic'] else '아니오'} |" for c in report["inputs"]["captures"]]
     d = report["determinism"]
     out += ["", f"결정론 확인: 같은 캡처를 두 번 분석해 result_hash가 같은 것 {d['identical']}/{d['checked']}장.", "", "## 전체", ""]
     o = m["overall"]
@@ -102,7 +104,7 @@ def render(report: dict) -> str:
     out += ["", f"- 잘못된 위반(오탐 중 도구 위반 + 과대 판정 + 확인필요→위반): {o['wrong_violation']}건", f"- 보류율(보류/판정 수): {o['deferred_rate']:.4f}", f"- 일치율: {o['match_rate']:.4f}", "",
             "### 판정 상태 분포", "", "| 상태 | 검수 판정 | 도구 판정 |", "| --- | ---: | ---: |"]
     out += [f"| {LABELS[s]} | {o['states'][s]['expected']} | {o['states'][s]['tool']} |" for s in accuracy.STATUS_ORDER]
-    out += ["", "## split별", "", *_table(m["by_split"], "split"), "", "## device별", "", *_table(m["by_device"], "device"), "", "## control별", "", *_table(m["by_control"], "control"), "", "## layout별", "", *_table(m["by_layout"], "layout"), "", "## 규칙별", "", *_table(m["by_rule"], "규칙"), "", "## 캡처별", "", *_table(m["by_capture"], "캡처"), "",
+    out += ["", "## split별", "", "평가용은 도구 오류 원인 분석에 쓰였는지에 따라 둘로 나눈다(judgments.yaml 의 `analysed`). 미사용이 0건이면 0으로 둔다.", "", *_table(m["by_dataset"], "split", accuracy.DATASET_LABELS, dev_note=True), "", "## device별", "", *_table(m["by_device"], "device"), "", "## control별", "", *_table(m["by_control"], "control"), "", "## layout별", "", *_table(m["by_layout"], "layout"), "", "## 규칙별", "", *_table(m["by_rule"], "규칙"), "", "## 캡처별", "", *_table(m["by_capture"], "캡처"), "",
             "## 틀린 건 상세 (오탐·과대·확인필요→위반·미탐·기타 불일치)", ""]
     if not m["errors"]:
         out.append("틀린 건이 0건이라 표가 비어 있다.")
@@ -132,15 +134,34 @@ def render(report: dict) -> str:
     return "\n".join(out) + "\n"
 
 
+def history_rows(report: dict, date: str) -> list[str]:
+    """docs/metrics/history.md 형식의 표 줄. 판정이 있는 평가용 구분마다 한 줄."""
+    v = report["versions"]
+    short_ocr = "/".join(v["ocr_model_version"].split("/")[-2:])
+    out = []
+    for key in ("holdout_analysed", "holdout_unused"):
+        c = report["metrics"]["by_dataset"][key]
+        if not c["total"]:
+            continue
+        out.append(f"| {date} | {v['rule_version']} | {v['pattern_version']} | {v['threshold_version']} | {short_ocr} | {'원인 분석에 사용됨' if key == 'holdout_analysed' else '미사용'} | {c['total']} | {c['match']} | {c['false_positive']} | {c['over_severity']} | "
+                   f"{c['review_to_violation']} | {c['false_negative']} | {c['other']} | {c['deferred']} | {c['wrong_violation']} | {c['match_rate']:.4f} |  |")
+    return out
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--output-dir", type=Path, default=ROOT / "docs" / "metrics")
+    parser.add_argument("--history-row", action="store_true", help="평가용 history.md 표 줄을 출력한다(파일에는 쓰지 않음)")
+    parser.add_argument("--date", default=None, help="--history-row 의 측정일(기본: 오늘). 보고서 파일에는 들어가지 않는다")
     args = parser.parse_args()
     report = measure()
     args.output_dir.mkdir(parents=True, exist_ok=True)
     (args.output_dir / "accuracy_report.json").write_text(json.dumps(report, ensure_ascii=False, sort_keys=True, indent=2) + "\n", encoding="utf-8", newline="\n")
     (args.output_dir / "accuracy_report.md").write_text(render(report), encoding="utf-8", newline="\n")
     print(f"written: {args.output_dir.name}")
+    if args.history_row:
+        from datetime import date as _date
+        print(chr(10).join(history_rows(report, args.date or _date.today().isoformat())))
 
 
 if __name__ == "__main__":

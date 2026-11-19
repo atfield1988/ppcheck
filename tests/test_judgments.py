@@ -13,7 +13,11 @@ from app.services.offline import analyse_files
 
 REAL = Path(__file__).resolve().parent / "fixtures" / "real"
 JUDGMENTS = REAL / "judgments.yaml"
-CASES = (yaml.safe_load(JUDGMENTS.read_text(encoding="utf-8")) or {}).get("captures", {}) if JUDGMENTS.is_file() else {}
+ALL_CAPTURES = (yaml.safe_load(JUDGMENTS.read_text(encoding="utf-8")) or {}).get("captures", {}) if JUDGMENTS.is_file() else {}
+# 개발용(split: dev)만 기대 판정과 대조한다. 평가용(holdout)은 "판정과 다르면 규칙을 고친다"는 압력이 튜닝 신호가 되어 평가용 점수를 오염시키므로
+# skip 으로 남기지 않고 파라미터 목록에서 아예 뺀다. 평가용 점검은 지표 보고서(scripts/measure_accuracy.py)와, 평가용을 포함하는
+# tests/test_accuracy.py 의 잘못된 위반 0건·블록 불일치 0건 게이트가 맡는다.
+CASES = {name: entry for name, entry in ALL_CAPTURES.items() if entry.get("split") == "dev"}
 LABELS = {"violation": "위반", "deficient": "미흡", "needs_review": "확인필요", "conforming": "적합", "not_applicable": "해당없음"}
 
 

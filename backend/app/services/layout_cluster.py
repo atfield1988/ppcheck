@@ -40,6 +40,14 @@ def extract_page(image: np.ndarray, lines: Sequence[OcrLine], asset_id: str, pag
     heights = sorted(region["_metrics"].font_height_px for region in regions if region["_metrics"].font_height_px > 0)
     line_height = heights[len(heights) // 2] if heights else 0.0
     controls = features.detect_controls(image, text_boxes, line_height, cfg["checkbox"], [region["text"] for region in regions])
+    # 표 머리글 라벨 앞의 장식 기호('□ 수집 항목', '■ 이용 목적')는 OCR 영역 안에서 기호로 읽혀 컨트롤 후보가 된다. 라벨만 있는 칸의 기호는 동의 수단이 아니다.
+    from app.services.slot_detector import label_of  # 순환 import 방지
+
+    def decorates_label(control: features.Control) -> bool:
+        cx, cy = (control.bbox[0] + control.bbox[2]) / 2, (control.bbox[1] + control.bbox[3]) / 2
+        return any(region["bbox"][0] <= cx <= region["bbox"][2] and region["bbox"][1] <= cy <= region["bbox"][3] and label_of(region["text"]) for region in regions)
+
+    controls = [control for control in controls if not decorates_label(control)]
     # OCR 검출 박스가 라벨 옆 체크박스까지 포함하면 글자 높이·획 두께가 부풀려진다. 컨트롤을 뺀 범위로 다시 잰다.
     for region in regions:
         x1, y1, x2, y2 = region["bbox"]
@@ -269,7 +277,44 @@ def build_blocks(regions: list[Region], separators: Sequence[float], total_heigh
             region["_block"] = index
         header = segment["header"] or next(region for region in members if region["kind"] == "text")
         blocks.append({"index": index, "regions": members, "header": header, "is_master": segment["is_master"]})
+    for block in blocks:
+        if not block["is_master"]:
+            mark_glyph_choices(block["regions"], total_height)
     return blocks
+
+
+def _choice_text(regions: Sequence[Region]) -> str:
+    """선택지 비교용 텍스트: 압축 텍스트에서 괄호 '( )'와 구분자 '/'·'|'를 지운다(□○● 는 압축에서 이미 지워짐)."""
+    return re.sub(r"[()\[\]/|]", "", "".join(compact(region["text"]) for region in regions))
+
+
+def mark_glyph_choices(members: Sequence[Region], total_height: float) -> list[Region]:
+    """'…동의' 줄 근처의 글자 선택지 쌍('예 아니오', '□ 예 □ 아니오', '동의함 동의하지 않음')을 동의 수단으로 기록한다.
+
+    2026-11-19 사용자 결정(CMN-05-01): □가 탐지되지 않아도 동의 수단으로 인정하고, 선택 상태는 글자로 알 수 없으므로 checked=None.
+    선택지 줄(또는 줄 안에서 이어진 칸들)의 텍스트 전체가 markers.glyph_choice 와 일치해야 하고, 같은 블록에서 '동의'가 든 다른 줄이
+    같은 줄이거나 위로 glyph_choice_near_rows 줄 이내에 있어야 한다. 픽셀로 찾은 컨트롤이 같은 줄에 있거나 글자 체크 기호('√동의')로
+    이미 상태를 기록한 칸은 건드리지 않는다. 기록한 칸(선택지의 첫 칸)을 돌려준다.
+    """
+    pattern = marker("glyph_choice")
+    near = int(config.patterns()["markers"].get("glyph_choice_near_rows", 2))
+    texts = [region for region in members if region["kind"] == "text"]
+    controls = [region for region in members if region["kind"] == "control"]
+    rows = cluster_rows(texts, total_height)
+    marked: list[Region] = []
+    for row_index, row in enumerate(rows):
+        run = next((row[start:end] for start in range(len(row)) for end in range(len(row), start, -1) if pattern.search(_choice_text(row[start:end]))), None)
+        if run is None or any("checked" in region["visual_features"] or region.get("_controls") for region in run):
+            continue
+        top, bottom = min(region["vy1"] for region in run), max(region["vy2"] for region in run)
+        if any(min(bottom, control["vy2"]) - max(top, control["vy1"]) > 0 for control in controls):
+            continue  # 선택지 옆 체크박스를 픽셀로 찾았다(그 컨트롤이 동의 수단)
+        nearby = [region for other in rows[max(0, row_index - near):row_index + 1] for region in other if not any(region is item for item in run)]
+        if not any(marker("consent_word").search(compact(region["text"])) for region in nearby):
+            continue
+        run[0]["visual_features"].update({"checked": None, "control_type": "glyph_choice"})
+        marked.append(run[0])
+    return marked
 
 
 def apply_emphasis(regions: Sequence[Region], blocks: Sequence[dict[str, Any]]) -> None:

@@ -170,7 +170,7 @@ def _emphasis_issues(view: BlockView, check: dict[str, Any], groups: list[tuple[
     if not plain:
         return []
     # 판정 가능 여부는 값 셀로 본다(라벨 셀 '보유기간'이 커도 값 '2년'을 잴 수 없으면 판정 불가).
-    labels = {slot["region_ids"][0] for slot in view.slots.values() if len(slot.get("region_ids", [])) > 1}
+    labels = {slot["region_ids"][0] for slot in view.slots.values() if len(slot.get("region_ids", [])) > 1 and slot.get("layout") != "sentence"}
 
     def can_measure(regions: list[Region]) -> bool:
         values = [region for region in regions if region["id"] not in labels] or regions
@@ -223,8 +223,13 @@ def _check_checkbox(view: BlockView, check: dict[str, Any]) -> list[dict[str, An
             if cell and controls:
                 issues.append(_issue(cell["status"], cell["reason"], controls, cell.get("question"), evidence_required=as_list(cell.get("evidence_required"))))
     unknown = [control for control in view.controls if control["visual_features"].get("checked") is None]
-    if unknown:
-        issues.append(_issue(check["unknown_status"], check["unknown_reason"], unknown))
+    # 글자로 그린 선택지 쌍('예 / 아니오')은 선택 상태를 글자로 알 수 없다(2026-11-19 사용자 결정). 픽셀 판정불가와 사유를 나눈다.
+    glyph = [control for control in unknown if control["visual_features"].get("control_type") == "glyph_choice"]
+    pixel = [control for control in unknown if not any(control is item for item in glyph)]
+    if pixel:
+        issues.append(_issue(check["unknown_status"], check["unknown_reason"], pixel))
+    if glyph:
+        issues.append(_issue(check["unknown_status"], check.get("glyph_choice_reason", check["unknown_reason"]), glyph))
     return issues
 
 
@@ -303,6 +308,8 @@ def _check_if_present(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
 def _slot_value_regions(view: BlockView, name: str) -> list[Region]:
     """슬롯의 값 영역(라벨 셀 제외). 한 줄짜리 '라벨: 값'은 그 줄 자체."""
     regions = _slot_regions(view, name)
+    if view.slots.get(name, {}).get("layout") == "sentence":
+        return regions  # 문장 절에서 뽑은 값은 라벨 셀이 없다(걸친 줄이 모두 값)
     return regions[1:] if len(regions) > 1 else regions
 
 
@@ -318,7 +325,9 @@ def _check_nonconsent_basis(view: BlockView, check: dict[str, Any]) -> list[dict
 
     areas = set(view.areas)
     legal = hits("legal_duty_basis", ["purpose", "provision_purpose"])
-    contract = hits("contract_basis", ["purpose"])
+    # 정보주체가 먼저 요청한 문의·건의·민원·상담·A/S 의 접수·처리·회신은 법 제15조제1항제4호 후단의 처리다(2026-11-19 사용자 결정).
+    agreement, request = hits("contract_basis", ["purpose"]), hits("request_basis", ["purpose"])
+    contract = [*agreement, *(region for region in request if not any(region is other for other in agreement))]
     # 안내문으로 바꿀 때의 권고: 제목, 법적 근거 열(구체적 법률명), 동의 거부권 문구 삭제
     advice = " 문서 제목을 '동의'가 아닌 '안내'로 바꾸고, 법적 근거 열을 추가해 근거 조항과 구체적인 법률명을 함께 적는 것을 권고합니다."
     if "refusal_right" in view.slots or "refusal_right" in view.shared_slots:
@@ -335,7 +344,9 @@ def _check_nonconsent_basis(view: BlockView, check: dict[str, Any]) -> list[dict
             # 계약 이행 예외(법 제15조제1항제4호)는 일반 개인정보에만 적용된다.
             return [_issue("needs_review", "목적이 계약 이행이지만 민감정보·고유식별정보에는 계약 이행 예외가 적용되지 않습니다. 법령에 구체적 근거가 없다면 별도 고지와 별도 동의가 필요하므로 동의 형식은 맞습니다(법 제23조제1항, 제24조제1항). 법령상 근거가 따로 있는지 확인하세요.", contract)]
     elif "marketing" not in areas and (contract or legal):
-        basis = "계약 이행과 법령상 의무의 이행" if contract and legal else "계약 이행" if contract else "법령상 의무의 이행"
+        request_label = config.patterns()["nonconsent_basis"]["request"]
+        named = ("계약 이행(" + request_label + " 포함)" if agreement else request_label) if request else "계약 이행"
+        basis = f"{named}과 법령상 의무의 이행" if contract and legal else named if contract else "법령상 의무의 이행"
         return [_issue(check["status"], f"처리 목적이 {basis}입니다. 동의가 아닌 적법근거로 처리하는 개인정보는 수집·이용 동의가 아니라 안내문 형태로 제공해야 합니다." + advice, [*contract, *legal])]
     return []
 

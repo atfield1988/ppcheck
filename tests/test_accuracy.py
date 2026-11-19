@@ -107,6 +107,21 @@ def test_attribute_value_sets_and_validation():
         accuracy.validate_capture_entry("a.png", {"split": "dev", "device": "web", "control": "none"})  # layout 누락
 
 
+def test_analysed_field_holdout_only_and_dataset_split():
+    holdout = {**ATTRS_OK, "split": "holdout"}
+    accuracy.validate_capture_entry("a.png", {**holdout, "analysed": True})
+    for bad in (False, "yes", None):
+        with pytest.raises(ValueError):
+            accuracy.validate_capture_entry("a.png", {**holdout, "analysed": bad})
+    with pytest.raises(ValueError):
+        accuracy.validate_capture_entry("a.png", {**ATTRS_OK, "analysed": True})  # dev 에는 쓸 수 없다
+    assert [accuracy.dataset_of(e) for e in (ATTRS_OK, holdout, {**holdout, "analysed": True})] == ["dev", "holdout_unused", "holdout_analysed"]
+    rows = [{"capture": "a", "split": "holdout", "dataset": "holdout_analysed", "category": "match", "wrong_violation": False, "expected": "deficient", "got": "deficient", "device": "paper", "control": "none", "layout": "page", "rule": "R", "block": 1}]
+    by_dataset = accuracy.build_metrics(rows, [], holdout_captures=1)["by_dataset"]
+    assert list(by_dataset) == ["dev", "holdout_analysed", "holdout_unused"]
+    assert (by_dataset["holdout_analysed"]["total"], by_dataset["holdout_unused"]["total"], by_dataset["dev"]["total"]) == (1, 0, 0)
+
+
 def test_dev_only_notice_and_wrong_violation_in_metrics():
     rows = [{"capture": "a", "split": "dev", "device": "web", "control": "none", "layout": "page", "block": 1, "rule": "R", "title": "", "expected": e, "got": g,
              "category": accuracy.classify(e, g), "wrong_violation": accuracy.is_wrong_violation(e, g), "reason": ""}

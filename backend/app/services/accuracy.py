@@ -23,6 +23,10 @@ CONTROLS = ("checkbox", "toggle", "radio", "none")
 LAYOUTS = ("page", "modal", "list")
 ATTRIBUTES = {"device": DEVICES, "control": CONTROLS, "layout": LAYOUTS}
 MISSED_STATUSES = ("violation", "deficient", "needs_review")
+# 평가용 캡처로 도구 오류 원인을 분석한 적이 있으면 analysed: true (holdout 에만 허용). 분석에 쓴 평가용은 더 이상 미사용 평가용이 아니다.
+DATASETS = ("dev", "holdout_analysed", "holdout_unused")
+DATASET_LABELS = {"dev": "개발용", "holdout_analysed": "평가용(원인 분석에 사용됨)", "holdout_unused": "평가용(미사용)"}
+DEV_NOTE = "튜닝에 쓴 데이터라 정확도를 뜻하지 않음"
 DEV_ONLY_NOTICE = "개발용(튜닝에 쓴 데이터)이라 일치율은 정확도를 뜻하지 않음, 평가용 측정 전"
 
 
@@ -35,8 +39,20 @@ def validate_capture_entry(name: str, entry: Mapping[str, Any]) -> None:
     for key, allowed in ATTRIBUTES.items():
         if entry.get(key) not in allowed:
             raise ValueError(f"{name}: {key} 는 {'|'.join(allowed)} 중 하나여야 한다(현재 {entry.get(key)!r})")
+    if "analysed" in entry:
+        if entry["analysed"] is not True:
+            raise ValueError(f"{name}: analysed 는 true 만 허용한다(현재 {entry['analysed']!r}). 표시하지 않으려면 필드를 지운다")
+        if entry["split"] != "holdout":
+            raise ValueError(f"{name}: analysed 는 split: holdout 캡처에만 쓸 수 있다(현재 split {entry['split']})")
     if "capture_state" in entry and entry["capture_state"] not in CAPTURE_STATES:
         raise ValueError(f"{name}: capture_state 는 {'|'.join(CAPTURE_STATES)} 중 하나여야 한다(현재 {entry['capture_state']!r})")
+
+
+def dataset_of(entry: Mapping[str, Any]) -> str:
+    """judgments.yaml 캡처 항목의 데이터셋 구분: dev | holdout_analysed(analysed: true) | holdout_unused."""
+    if entry.get("split") != "holdout":
+        return "dev"
+    return "holdout_analysed" if entry.get("analysed") is True else "holdout_unused"
 
 
 def capture_state_of(entry: Mapping[str, Any]) -> str:
@@ -162,7 +178,7 @@ def judged_rows(captures: Mapping[str, Mapping[str, Any]], analyses: Mapping[str
             got = finding["status"] if finding else "not_applicable"
             category = classify(item["status"], got)
             row = {
-                "capture": name, "split": captures[name].get("split", ""), "device": captures[name].get("device", ""), "control": captures[name].get("control", ""),
+                "capture": name, "split": captures[name].get("split", ""), "dataset": dataset_of(captures[name]), "device": captures[name].get("device", ""), "control": captures[name].get("control", ""),
                 "layout": captures[name].get("layout", ""), "block": item["block"], "title": item.get("title", ""),
                 "rule": item["rule"], "expected": item["status"], "got": got, "category": category, "wrong_violation": is_wrong_violation(item["status"], got),
                 "reason": (finding or {}).get("reason", ""),
@@ -204,10 +220,14 @@ def build_metrics(rows: Sequence[Mapping[str, Any]], unlisted: Sequence[Mapping[
     def group(key: str) -> dict[str, Any]:
         return {value: summarise([row for row in rows if row[key] == value]) for value in sorted({row[key] for row in rows})}
 
+    def dataset(row: Mapping[str, Any]) -> str:
+        return row.get("dataset") or ("dev" if row["split"] == "dev" else "holdout_unused")
+
+    by_dataset = {key: summarise([row for row in rows if dataset(row) == key]) for key in DATASETS}  # 세 구분을 항상 낸다(없으면 0건)
     unlisted_counts = {status: sum(1 for row in unlisted if row["status"] == status) for status in STATUS_ORDER}
     return {
         "notice": DEV_ONLY_NOTICE if holdout_captures == 0 else "", "holdout_captures": holdout_captures,
-        "overall": summarise(rows), "by_split": group("split"), "by_device": group("device"), "by_control": group("control"), "by_layout": group("layout"),
+        "overall": summarise(rows), "by_split": group("split"), "by_dataset": by_dataset, "by_device": group("device"), "by_control": group("control"), "by_layout": group("layout"),
         "by_rule": group("rule"), "by_capture": group("capture"),
         "wrong_violations": [row for row in rows if row["wrong_violation"]],
         "errors": [row for row in rows if row["category"] in ERROR_CATEGORIES],

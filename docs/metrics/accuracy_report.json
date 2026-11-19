@@ -10,10 +10,11 @@
         "capture": "general_consent.png",
         "capture_state": "unknown",
         "control": "none",
+        "dataset": "dev",
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "0e9f0050b6a5280c2962b80e36f24220bcc2eeb66305fb53a6a3b7248cf9edb7",
+        "result_hash": "32e1ef3988d15d364e85a822ccaf25d44a6883c6ad7f534f9cb73fae825d52ee",
         "sha256": "0a5e3c99a8835a4b42a1147a0e99ae0428f021bc3f69361056ce803a7399cc4d",
         "split": "dev"
       },
@@ -21,10 +22,11 @@
         "capture": "list_screen.png",
         "capture_state": "unknown",
         "control": "checkbox",
+        "dataset": "dev",
         "deterministic": true,
         "device": "web",
         "layout": "list",
-        "result_hash": "c374d390915b95355948d787de5fedaa972f73242411268444b14e7e0bf6add6",
+        "result_hash": "7774c14132c928c19b65f8aa0ff57eb840bcc2d50b9024bb34329cc16e4b3eea",
         "sha256": "f73ad00dd5cb252870eb2e9919e4d5abcd33417d9788fd65159cffa38e3d1e41",
         "split": "dev"
       },
@@ -32,10 +34,11 @@
         "capture": "notice_modal_table.png",
         "capture_state": "unknown",
         "control": "none",
+        "dataset": "dev",
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "1e4c094dc88f1f454e90b5cf7b89db47d49adf9dc02aa782c6f2273b8bf31ee3",
+        "result_hash": "24c36faa6bc7b24d61c2fabfb0bdc2ca783bc69548b37225e78e4b78332b32d1",
         "sha256": "65326834f7a300b4de5b7a8a4ada4b0ec9935ca887a3e11f3adeb657a0a28850",
         "split": "dev"
       },
@@ -43,10 +46,11 @@
         "capture": "paper_form.png",
         "capture_state": "unknown",
         "control": "checkbox",
+        "dataset": "dev",
         "deterministic": true,
         "device": "paper",
         "layout": "page",
-        "result_hash": "3efe80cc4f7333bf8cc6cbb89f21644432ad7ca6cd10e42e045ad3aa64943156",
+        "result_hash": "dc17c25c951ecd10db94dc1c866c1115503db252152b55ae5194574f77590be5",
         "sha256": "06b9dbf6bcc2ae310b351da833a21fa4ae3eca5a9468eceb8e7e852a064b0263",
         "split": "dev"
       },
@@ -54,10 +58,11 @@
         "capture": "paper_guide2025_consent_01.png",
         "capture_state": "unknown",
         "control": "none",
+        "dataset": "holdout_analysed",
         "deterministic": true,
         "device": "paper",
         "layout": "page",
-        "result_hash": "3d4b9c94f144e4d2fa60f8e3ea7709e03183f9ebaf6b62f7ab748c5ab4582f95",
+        "result_hash": "5d76c8f16975604eb4ede654201268d1cd947122d1c436d7df74fdce77e62de7",
         "sha256": "cb4e4aa4d8b3f619e212836c8942ac4a207a16cc174fcb1c1a613d9e5379e530",
         "split": "holdout"
       },
@@ -65,10 +70,11 @@
         "capture": "paper_guide2025_notice_01.png",
         "capture_state": "unknown",
         "control": "none",
+        "dataset": "holdout_analysed",
         "deterministic": true,
         "device": "paper",
         "layout": "page",
-        "result_hash": "197f104e1cdce2b1bd4b9d3cc51f0ef743d65d01a3e6028b3bd04a330c81e351",
+        "result_hash": "54e28a5b617c4019595a7292831dd266dbe6cbd1450f42792f2bfcc2f6953ce8",
         "sha256": "4eb5d08e9e7a8efffc510041d6f7e4ac69c0d35d62d36dc881e6d6224030e15e",
         "split": "holdout"
       },
@@ -76,10 +82,11 @@
         "capture": "unique_id_consent.png",
         "capture_state": "unknown",
         "control": "none",
+        "dataset": "dev",
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "c788942765a109e8c3ac06ff51bc9dd8e0d1b51c180738bfe5517e10826819a2",
+        "result_hash": "4ea8a68680f41b6da14ddb0882a04d2fb617a8fa45c647cc6d496cbcc38e9ffa",
         "sha256": "982cdc25d97fac4262c1cacd3955807854e0587cc6cf8a645c9a00166294b374",
         "split": "dev"
       },
@@ -87,10 +94,11 @@
         "capture": "user_signup_form.png",
         "capture_state": "unknown",
         "control": "checkbox",
+        "dataset": "dev",
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "d5221f03df32eb4c2f4d96bd68e79f559fa464052aa95315b064eea954231d98",
+        "result_hash": "adebf2676f69256a90b0c065ff7bc5f942a836280b925f6384634e1c78e69754",
         "sha256": "3cfa4fbbb012fc152e7566799cfa61f93c29f86b985b0b66272a3404379bf6dc",
         "split": "dev"
       },
@@ -98,15 +106,16 @@
         "capture": "web_aladin_table_required.png",
         "capture_state": "unknown",
         "control": "none",
+        "dataset": "dev",
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "bb5e6d643d4632a2657eeaa4017bd030370ee593c25dfbe11477c50799e633fb",
+        "result_hash": "c51e9e88bf2a13bd1e60c905ff6f1b8c1b517cd027e681b03f11fe4cd9a7ffc7",
         "sha256": "16421d825f392c3a978cb8f55744112600c3050ad17041ab9fc8fe4953db286c",
         "split": "dev"
       }
     ],
-    "judgments_yaml_sha256": "be58123ad454b6b512f737246be29df584204f4b39dbe38832425e737edbd5d7"
+    "judgments_yaml_sha256": "046531fbec50e119e5bbd5cc0253cb43b95dee5724709f3676f347e8b5d0b731"
   },
   "low_confidence_threshold": 0.55,
   "metrics": {
@@ -257,12 +266,12 @@
         "wrong_violation": 0
       },
       "paper_guide2025_consent_01.png": {
-        "deferred": 2,
-        "deferred_rate": 0.3333,
+        "deferred": 0,
+        "deferred_rate": 0.0,
         "false_negative": 0,
-        "false_positive": 2,
-        "match": 2,
-        "match_rate": 0.3333,
+        "false_positive": 0,
+        "match": 6,
+        "match_rate": 1.0,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -270,19 +279,19 @@
         "states": {
           "conforming": {
             "expected": 4,
-            "tool": 2
+            "tool": 4
           },
           "deficient": {
             "expected": 1,
-            "tool": 2
+            "tool": 1
           },
           "needs_review": {
             "expected": 0,
-            "tool": 2
+            "tool": 0
           },
           "not_applicable": {
             "expected": 1,
-            "tool": 0
+            "tool": 1
           },
           "violation": {
             "expected": 0,
@@ -296,9 +305,9 @@
         "deferred": 0,
         "deferred_rate": 0.0,
         "false_negative": 0,
-        "false_positive": 1,
-        "match": 3,
-        "match_rate": 0.75,
+        "false_positive": 0,
+        "match": 4,
+        "match_rate": 1.0,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -306,11 +315,11 @@
         "states": {
           "conforming": {
             "expected": 3,
-            "tool": 2
+            "tool": 3
           },
           "deficient": {
             "expected": 1,
-            "tool": 2
+            "tool": 1
           },
           "needs_review": {
             "expected": 0,
@@ -475,12 +484,12 @@
         "wrong_violation": 0
       },
       "none": {
-        "deferred": 2,
-        "deferred_rate": 0.0952,
+        "deferred": 0,
+        "deferred_rate": 0.0,
         "false_negative": 0,
-        "false_positive": 3,
-        "match": 16,
-        "match_rate": 0.7619,
+        "false_positive": 0,
+        "match": 21,
+        "match_rate": 1.0,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -488,19 +497,19 @@
         "states": {
           "conforming": {
             "expected": 8,
-            "tool": 5
+            "tool": 8
           },
           "deficient": {
             "expected": 12,
-            "tool": 14
+            "tool": 12
           },
           "needs_review": {
             "expected": 0,
-            "tool": 2
+            "tool": 0
           },
           "not_applicable": {
             "expected": 1,
-            "tool": 0
+            "tool": 1
           },
           "violation": {
             "expected": 0,
@@ -511,14 +520,50 @@
         "wrong_violation": 0
       }
     },
-    "by_device": {
-      "paper": {
-        "deferred": 2,
-        "deferred_rate": 0.0833,
+    "by_dataset": {
+      "dev": {
+        "deferred": 0,
+        "deferred_rate": 0.0,
         "false_negative": 0,
-        "false_positive": 3,
-        "match": 19,
-        "match_rate": 0.7917,
+        "false_positive": 0,
+        "match": 33,
+        "match_rate": 1.0,
+        "other": 0,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 3,
+            "tool": 3
+          },
+          "deficient": {
+            "expected": 26,
+            "tool": 26
+          },
+          "needs_review": {
+            "expected": 2,
+            "tool": 2
+          },
+          "not_applicable": {
+            "expected": 0,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 2,
+            "tool": 2
+          }
+        },
+        "total": 33,
+        "wrong_violation": 0
+      },
+      "holdout_analysed": {
+        "deferred": 0,
+        "deferred_rate": 0.0,
+        "false_negative": 0,
+        "false_positive": 0,
+        "match": 10,
+        "match_rate": 1.0,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -526,19 +571,93 @@
         "states": {
           "conforming": {
             "expected": 7,
-            "tool": 4
+            "tool": 7
           },
           "deficient": {
-            "expected": 14,
-            "tool": 16
+            "expected": 2,
+            "tool": 2
           },
           "needs_review": {
             "expected": 0,
-            "tool": 2
+            "tool": 0
           },
           "not_applicable": {
             "expected": 1,
+            "tool": 1
+          },
+          "violation": {
+            "expected": 0,
             "tool": 0
+          }
+        },
+        "total": 10,
+        "wrong_violation": 0
+      },
+      "holdout_unused": {
+        "deferred": 0,
+        "deferred_rate": 0.0,
+        "false_negative": 0,
+        "false_positive": 0,
+        "match": 0,
+        "match_rate": 0.0,
+        "other": 0,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 0,
+            "tool": 0
+          },
+          "deficient": {
+            "expected": 0,
+            "tool": 0
+          },
+          "needs_review": {
+            "expected": 0,
+            "tool": 0
+          },
+          "not_applicable": {
+            "expected": 0,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 0,
+        "wrong_violation": 0
+      }
+    },
+    "by_device": {
+      "paper": {
+        "deferred": 0,
+        "deferred_rate": 0.0,
+        "false_negative": 0,
+        "false_positive": 0,
+        "match": 24,
+        "match_rate": 1.0,
+        "other": 0,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 7,
+            "tool": 7
+          },
+          "deficient": {
+            "expected": 14,
+            "tool": 14
+          },
+          "needs_review": {
+            "expected": 0,
+            "tool": 0
+          },
+          "not_applicable": {
+            "expected": 1,
+            "tool": 1
           },
           "violation": {
             "expected": 2,
@@ -659,12 +778,12 @@
         "wrong_violation": 0
       },
       "page": {
-        "deferred": 2,
-        "deferred_rate": 0.0667,
+        "deferred": 0,
+        "deferred_rate": 0.0,
         "false_negative": 0,
-        "false_positive": 3,
-        "match": 25,
-        "match_rate": 0.8333,
+        "false_positive": 0,
+        "match": 30,
+        "match_rate": 1.0,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -672,19 +791,19 @@
         "states": {
           "conforming": {
             "expected": 7,
-            "tool": 4
+            "tool": 7
           },
           "deficient": {
             "expected": 18,
-            "tool": 20
+            "tool": 18
           },
           "needs_review": {
             "expected": 2,
-            "tool": 4
+            "tool": 2
           },
           "not_applicable": {
             "expected": 1,
-            "tool": 0
+            "tool": 1
           },
           "violation": {
             "expected": 2,
@@ -700,9 +819,9 @@
         "deferred": 0,
         "deferred_rate": 0.0,
         "false_negative": 0,
-        "false_positive": 1,
-        "match": 1,
-        "match_rate": 0.5,
+        "false_positive": 0,
+        "match": 2,
+        "match_rate": 1.0,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -710,11 +829,11 @@
         "states": {
           "conforming": {
             "expected": 1,
-            "tool": 0
+            "tool": 1
           },
           "deficient": {
             "expected": 1,
-            "tool": 2
+            "tool": 1
           },
           "needs_review": {
             "expected": 0,
@@ -877,12 +996,12 @@
         "wrong_violation": 0
       },
       "CMN-01-01": {
-        "deferred": 1,
-        "deferred_rate": 0.125,
+        "deferred": 0,
+        "deferred_rate": 0.0,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 7,
-        "match_rate": 0.875,
+        "match": 8,
+        "match_rate": 1.0,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -894,11 +1013,11 @@
           },
           "deficient": {
             "expected": 8,
-            "tool": 7
+            "tool": 8
           },
           "needs_review": {
             "expected": 0,
-            "tool": 1
+            "tool": 0
           },
           "not_applicable": {
             "expected": 0,
@@ -988,9 +1107,9 @@
         "deferred": 0,
         "deferred_rate": 0.0,
         "false_negative": 0,
-        "false_positive": 1,
-        "match": 9,
-        "match_rate": 0.9,
+        "false_positive": 0,
+        "match": 10,
+        "match_rate": 1.0,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -998,11 +1117,11 @@
         "states": {
           "conforming": {
             "expected": 2,
-            "tool": 1
+            "tool": 2
           },
           "deficient": {
             "expected": 8,
-            "tool": 9
+            "tool": 8
           },
           "needs_review": {
             "expected": 0,
@@ -1060,9 +1179,9 @@
         "deferred": 0,
         "deferred_rate": 0.0,
         "false_negative": 0,
-        "false_positive": 1,
-        "match": 3,
-        "match_rate": 0.75,
+        "false_positive": 0,
+        "match": 4,
+        "match_rate": 1.0,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -1074,7 +1193,7 @@
           },
           "deficient": {
             "expected": 2,
-            "tool": 3
+            "tool": 2
           },
           "needs_review": {
             "expected": 0,
@@ -1082,7 +1201,7 @@
           },
           "not_applicable": {
             "expected": 1,
-            "tool": 0
+            "tool": 1
           },
           "violation": {
             "expected": 0,
@@ -1093,12 +1212,12 @@
         "wrong_violation": 0
       },
       "CMN-05-01": {
-        "deferred": 1,
-        "deferred_rate": 1.0,
+        "deferred": 0,
+        "deferred_rate": 0.0,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 0,
-        "match_rate": 0.0,
+        "match": 1,
+        "match_rate": 1.0,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -1106,7 +1225,7 @@
         "states": {
           "conforming": {
             "expected": 1,
-            "tool": 0
+            "tool": 1
           },
           "deficient": {
             "expected": 0,
@@ -1114,7 +1233,7 @@
           },
           "needs_review": {
             "expected": 0,
-            "tool": 1
+            "tool": 0
           },
           "not_applicable": {
             "expected": 0,
@@ -1239,12 +1358,12 @@
         "wrong_violation": 0
       },
       "holdout": {
-        "deferred": 2,
-        "deferred_rate": 0.2,
+        "deferred": 0,
+        "deferred_rate": 0.0,
         "false_negative": 0,
-        "false_positive": 3,
-        "match": 5,
-        "match_rate": 0.5,
+        "false_positive": 0,
+        "match": 10,
+        "match_rate": 1.0,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -1252,19 +1371,19 @@
         "states": {
           "conforming": {
             "expected": 7,
-            "tool": 4
+            "tool": 7
           },
           "deficient": {
             "expected": 2,
-            "tool": 4
+            "tool": 2
           },
           "needs_review": {
             "expected": 0,
-            "tool": 2
+            "tool": 0
           },
           "not_applicable": {
             "expected": 1,
-            "tool": 0
+            "tool": 1
           },
           "violation": {
             "expected": 0,
@@ -1275,88 +1394,17 @@
         "wrong_violation": 0
       }
     },
-    "errors": [
-      {
-        "block": 1,
-        "capture": "paper_guide2025_consent_01.png",
-        "category": "false_positive",
-        "control": "none",
-        "device": "paper",
-        "expected": "conforming",
-        "got": "deficient",
-        "layout": "page",
-        "ocr_suspect": {
-          "has_evidence": true,
-          "min_confidence": 0.9988,
-          "quotes": [
-            "<개인정보 수집·이용 동의 안내>"
-          ],
-          "suspect": false
-        },
-        "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 개인정보 항목",
-        "rule": "CMN-03-01",
-        "split": "holdout",
-        "title": "<개인정보 수집·이용 동의 안내>",
-        "wrong_violation": false
-      },
-      {
-        "block": 1,
-        "capture": "paper_guide2025_consent_01.png",
-        "category": "false_positive",
-        "control": "none",
-        "device": "paper",
-        "expected": "not_applicable",
-        "got": "deficient",
-        "layout": "page",
-        "ocr_suspect": {
-          "has_evidence": true,
-          "min_confidence": 0.9403,
-          "quotes": [
-            "보유및 이용기간",
-            "수집일로부터 1년"
-          ],
-          "suspect": false
-        },
-        "reason": "중요한 내용이 다른 내용과 구분되도록 강조(크기·색·굵기·밑줄)되어 있지 않습니다: 보유 및 이용 기간",
-        "rule": "CMN-04-01",
-        "split": "holdout",
-        "title": "<개인정보 수집·이용 동의 안내>",
-        "wrong_violation": false
-      },
-      {
-        "block": 1,
-        "capture": "paper_guide2025_notice_01.png",
-        "category": "false_positive",
-        "control": "none",
-        "device": "paper",
-        "expected": "conforming",
-        "got": "deficient",
-        "layout": "page",
-        "ocr_suspect": {
-          "has_evidence": true,
-          "min_confidence": 0.985,
-          "quotes": [
-            "<개인정보 수집·이용 안내>"
-          ],
-          "suspect": false
-        },
-        "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 개인정보 항목, 수집·이용 목적, 보유 및 이용 기간",
-        "rule": "A1-02",
-        "split": "holdout",
-        "title": "<개인정보 수집·이용 안내>",
-        "wrong_violation": false
-      }
-    ],
+    "errors": [],
     "holdout_captures": 2,
     "missed_candidates": [],
     "notice": "",
     "overall": {
-      "deferred": 2,
-      "deferred_rate": 0.0465,
+      "deferred": 0,
+      "deferred_rate": 0.0,
       "false_negative": 0,
-      "false_positive": 3,
-      "match": 38,
-      "match_rate": 0.8837,
+      "false_positive": 0,
+      "match": 43,
+      "match_rate": 1.0,
       "other": 0,
       "over_severity": 0,
       "review_to_violation": 0,
@@ -1364,19 +1412,19 @@
       "states": {
         "conforming": {
           "expected": 10,
-          "tool": 7
+          "tool": 10
         },
         "deficient": {
           "expected": 28,
-          "tool": 30
+          "tool": 28
         },
         "needs_review": {
           "expected": 2,
-          "tool": 4
+          "tool": 2
         },
         "not_applicable": {
           "expected": 1,
-          "tool": 0
+          "tool": 1
         },
         "violation": {
           "expected": 2,
@@ -1388,10 +1436,10 @@
     },
     "unlisted": {
       "counts": {
-        "conforming": 48,
+        "conforming": 49,
         "deficient": 10,
-        "needs_review": 21,
-        "not_applicable": 11,
+        "needs_review": 22,
+        "not_applicable": 12,
         "violation": 0
       },
       "items": [
@@ -1758,10 +1806,18 @@
         {
           "block": 4,
           "capture": "paper_form.png",
-          "reason": "동의 여부를 표시하는 수단(체크박스 등)을 화면에서 찾지 못했습니다.",
+          "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
           "rule": "CMN-05-01",
-          "status": "needs_review",
+          "status": "conforming",
           "title": "명시적이고 적극적인 동의 의사표시"
+        },
+        {
+          "block": 4,
+          "capture": "paper_form.png",
+          "reason": "글자로 된 선택지(예/아니오, 동의함/동의하지 않음 등)라 어느 쪽이 선택됐는지 화면에서 알 수 없습니다. 상태를 직접 지정해 주세요.",
+          "rule": "CMN-05-02",
+          "status": "needs_review",
+          "title": "웹·앱 동의 체크박스의 기본 미선택"
         },
         {
           "block": 4,
@@ -1770,6 +1826,22 @@
           "rule": "CMN-05-03",
           "status": "conforming",
           "title": "별도 동의사항의 분리 및 개별 선택권"
+        },
+        {
+          "block": 1,
+          "capture": "paper_guide2025_consent_01.png",
+          "reason": "안내문 전환 대상이라 동의 거부권 고지를 점검하지 않음(안내문으로 바꾸면 삭제 대상). 동의를 유지한다면 거부권 고지 필요.",
+          "rule": "CMN-02-02",
+          "status": "not_applicable",
+          "title": "동의 거부에 따른 불이익의 실제성 검증"
+        },
+        {
+          "block": 1,
+          "capture": "paper_guide2025_consent_01.png",
+          "reason": "글자로 된 선택지(예/아니오, 동의함/동의하지 않음 등)라 어느 쪽이 선택됐는지 화면에서 알 수 없습니다. 상태를 직접 지정해 주세요.",
+          "rule": "CMN-05-02",
+          "status": "needs_review",
+          "title": "웹·앱 동의 체크박스의 기본 미선택"
         },
         {
           "block": 1,
@@ -1814,7 +1886,7 @@
         {
           "block": 2,
           "capture": "user_signup_form.png",
-          "reason": "법령상 의무에 따른 고유식별정보·민감정보 처리인데 수집·이용 동의문 형태로 운영하고 있습니다. 동의가 아니라 안내문 형태로 제공해야 합니다. 문서 제목을 '동의'가 아닌 '안내'로 바꾸고, 법적 근거 열을 추가해 근거 조항과 구체적인 법률명을 함께 적는 것을 권고합니다.",
+          "reason": "계약 이행과 법령상 의무에 따른 고유식별정보·민감정보 처리인데 수집·이용 동의문 형태로 운영하고 있습니다. 동의가 아니라 안내문 형태로 제공해야 합니다. 문서 제목을 '동의'가 아닌 '안내'로 바꾸고, 법적 근거 열을 추가해 근거 조항과 구체적인 법률명을 함께 적는 것을 권고합니다.",
           "rule": "CMN-01-01",
           "status": "deficient",
           "title": "처리 목적·정보항목별 적법근거 식별"
@@ -2123,7 +2195,7 @@
   "versions": {
     "ocr_model_version": "rapidocr-3.10.0/onnxruntime-1.32.0/PP-OCRv5-korean-mobile/9d6cb6329b34",
     "onnxruntime": "1.32.0",
-    "pattern_version": "1.0.15",
+    "pattern_version": "1.0.16",
     "rule_version": "1.1.0",
     "threshold_version": "1.0.7"
   }

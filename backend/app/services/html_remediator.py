@@ -72,6 +72,7 @@ def suggest_legal_basis(case_id: str, detected: dict[str, str]) -> str:
     area = case_profile(case_id)["area"]
     text = compact(" ".join(detected.get(key, "") for key in ("purpose", "provision_purpose", "retention_period")))
     contract, legal = bool(phrase("contract_basis").search(text)), bool(phrase("legal_duty_basis").search(text))
+    request = bool(phrase("request_basis").search(compact(detected.get("purpose", ""))))  # 정보주체 요청 응대(2026-11-19 사용자 결정)
     if area == "rrn":
         return f"{LAW} 제24조의2제1항제1호(법령에서 구체적으로 주민등록번호 처리를 요구·허용) — {NEED_LAW}"
     if area == "sensitive":
@@ -81,6 +82,8 @@ def suggest_legal_basis(case_id: str, detected: dict[str, str]) -> str:
     parts = []
     if contract:
         parts.append(f"{LAW} 제15조제1항제4호(계약의 체결 및 이행)")
+    if request:
+        parts.append(f"{LAW} " + config.patterns()["nonconsent_basis"]["request_html"])
     if legal:
         parts.append(f"{LAW} 제15조제1항제2호(관계 법령상 의무 준수) — {NEED_LAW}")
     return " / ".join(parts)

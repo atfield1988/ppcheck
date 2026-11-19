@@ -5,6 +5,7 @@
   2. 라벨 열 표: 왼쪽 열에 라벨이 세로로 쌓이고 오른쪽에 값(여러 줄일 수 있음)이 온다.
   3. '라벨: 값' 한 줄.
   4. 문장(동의 거부권, 불이익, 법적 근거).
+  5. 문장형 고지의 절('…을 목적으로', '기재해 주신 …을', '해당 개인정보는 … 파기'): 줄바꿈으로 잘린 문장을 이어 붙여 목적·항목·보유기간을 뽑는다.
 """
 from __future__ import annotations
 
@@ -20,15 +21,23 @@ PARTICLE = re.compile(r"^(은|는|이|가|을|를|에|의|으로|로|과|와|달
 STRONG_PREFIX = {"purpose", "items", "retention_period", "recipient", "provision_purpose", "overseas_country", "overseas_method"}
 MAX_CONTINUATION = 3
 LABEL_COLUMN_TOLERANCE = 18.0
+SENTENCE_END = re.compile(r"[.?!。]$")
+TITLE_MAX = 30  # 문장 절 탐색에서 맨 앞 제목 줄로 보는 최대 글자 수(압축)
 
 
 def _labels() -> list[tuple[str, re.Pattern[str], re.Pattern[str]]]:
     return [(name, rx(f"^(?:{spec['label']})$"), rx(f"^(?:{spec['label']})")) for name, spec in config.patterns()["slots"].items() if spec.get("label")]
 
 
+def _decorations() -> str:
+    """라벨 앞뒤의 장식 기호(→ ▶ ■ ※ · - 등, regex_patterns.yaml normalize.label_decorations)."""
+    return "[]()<>-·" + config.patterns()["normalize"].get("label_decorations", "")
+
+
 def label_of(text: str) -> str | None:
-    """셀 전체가 슬롯 라벨이면 슬롯 이름."""
-    value = compact(text).rstrip(":").strip("[]()<>-·")
+    """셀 전체가 슬롯 라벨이면 슬롯 이름. 머리글 앞뒤의 장식 기호('➡ 수집 항목', '▶수집항목')는 떼고 본다."""
+    decorations = _decorations()
+    value = compact(text).strip(decorations).rstrip(":").strip(decorations)
     if not value:
         return None
     return next((name for name, full, _ in _labels() if full.match(value)), None)
@@ -43,6 +52,8 @@ def _split_inline(text: str) -> tuple[str, str] | None:
         if name:
             return name, right.strip()
     squeezed = compact(text)
+    lead = len(squeezed) - len(squeezed.lstrip(_decorations()))  # 앞의 장식 기호('▶수집 목적 …')
+    squeezed = squeezed[lead:]
     for name, _, prefix in _labels():
         if name not in STRONG_PREFIX:
             continue
@@ -50,7 +61,7 @@ def _split_inline(text: str) -> tuple[str, str] | None:
         if match and 2 <= len(squeezed) - match.end() and len(match.group(0)) >= 3 and not PARTICLE.match(squeezed[match.end():]):
             remaining, consumed = "", 0
             for index, char in enumerate(normalized):
-                if consumed >= len(match.group(0)):
+                if consumed >= lead + len(match.group(0)):
                     remaining = normalized[index:]
                     break
                 if not char.isspace():
@@ -199,6 +210,8 @@ def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str,
                 extra = continuation(row_index, cell["bbox"][0], inline[1]) if len(row) == 1 else []
                 add(inline[0], extra, label=cell, text=" ".join([inline[1], *(item["text"] for item in extra)]))
 
+    structured = set(used)  # 1~3단계(표·라벨)가 값으로 쓴 영역. 5단계 문장 절은 이 영역을 다시 읽지 않는다.
+
     # 4. 문장 ---------------------------------------------------------------------------------
     for name, spec in config.patterns()["slots"].items():
         if name in found or not spec.get("sentence"):
@@ -208,7 +221,70 @@ def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str,
         hit = next((region for region in texts if pattern.search(compact(region["text"])) and not (name == "legal_basis" and region["id"] in used)), None)
         if hit is not None:
             add(name, [], label=hit, text=hit["text"])
+
+    # 5. 문장형 고지의 절 ------------------------------------------------------------------------
+    clauses = config.patterns().get("sentence_clauses") or {}
+    missing = [name for name in clauses.get("slots", {}) if name not in found]
+    if missing:
+        free = [region for region in texts if region["id"] not in structured]
+        for sentence, spans in _sentences(free, total_height, rx(clauses["bullets"])):
+            for name in missing:
+                if name in found:
+                    continue
+                hit = _clause(sentence, name, clauses)
+                if hit is None:
+                    continue
+                start, end, value = hit
+                regions = [region for begin, finish, region in spans if begin < end and finish > start]
+                if regions:
+                    found[name] = {"slot_type": name, "value": value, "region_ids": list(dict.fromkeys(region["id"] for region in regions)), "source": "automatic", "layout": "sentence"}
+                    used.update(region["id"] for region in regions)
     return [found[name] for name in config.patterns()["slots"] if name in found]
+
+
+def _sentences(regions: Sequence[Region], total_height: float, bullets: re.Pattern[str]) -> list[tuple[str, list[tuple[int, int, Region]]]]:
+    """읽는 순서대로 줄을 공백 하나로 이어 붙인 문장 묶음과 각 영역의 글자 범위.
+
+    글머리 기호로 시작하는 줄, 문장부호(. ? !)로 끝난 줄의 다음 줄에서 새 묶음을 연다. 맨 앞의 짧은 제목 줄(문장부호 없음)은 따로 둔다.
+    """
+    groups: list[tuple[str, list[tuple[int, int, Region]]]] = []
+    text, spans = "", []
+    for row_index, row in enumerate(cluster_rows(regions, total_height)):
+        for region in row:
+            value = normalize(region["text"])
+            if not value:
+                continue
+            title_ended = row_index == 1 and len(spans) == 1 and len(compact(text)) <= TITLE_MAX and not SENTENCE_END.search(text)
+            if text and (bullets.match(value) or SENTENCE_END.search(text) or title_ended):
+                groups.append((text, spans))
+                text, spans = "", []
+            text += " " if text else ""
+            spans.append((len(text), len(text) + len(value), region))
+            text += value
+    if text:
+        groups.append((text, spans))
+    return groups
+
+
+def _clause(sentence: str, name: str, clauses: dict[str, Any]) -> tuple[int, int, str] | None:
+    """문장 묶음에서 슬롯 값(시작, 끝, 값). 값이 일반 명사뿐이거나(exclude) 보유기간에 기간·기산점 신호가 없으면 버린다."""
+    exclude = rx(clauses["exclude"])
+    signal = clauses.get("signal", {}).get(name)
+    for pattern in clauses["slots"][name]:
+        for match in rx(pattern).finditer(sentence):
+            start, end = match.span("value")
+            value = sentence[start:end]
+            stripped = value.lstrip(" ▸▹▶►▷➡➔→·※-*")
+            at_head = not sentence[:start].strip(" ▸▹▶►▷➡➔→·※-*") or bool(SENTENCE_END.search(sentence[:start].rstrip()))
+            subject = rx(clauses["subject"]).match(stripped) if at_head and clauses.get("subject") else None
+            if subject:  # 문장 머리부터 잡은 값의 주어('회사는 ', '해당 개인정보는 ')는 값이 아니다
+                stripped = stripped[subject.end():]
+            start += len(value) - len(stripped)
+            value = stripped.strip()
+            if len(compact(value)) < 2 or exclude.search(compact(value)) or (signal and not rx(signal).search(compact(value))):
+                continue
+            return start, start + len(value), value
+    return None
 
 
 def merge_manual(automatic: Sequence[dict[str, Any]], manual: Sequence[dict[str, Any]]) -> dict[str, dict[str, Any]]:

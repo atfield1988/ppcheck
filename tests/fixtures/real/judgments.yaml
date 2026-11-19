@@ -2,6 +2,7 @@
 # 새 판정은 scripts/review_sheet.py → 판정 기입 → scripts/import_review_sheet.py 로 추가한다.
 # 각 캡처: split(dev|holdout), device(web|mobile|paper), control(checkbox|toggle|radio|none), layout(page|modal|list). holdout 은 sha256(이미지 바이트)를 함께 적어 고정한다.
 # 선택 필드 capture_state(unknown|initial|after_interaction)는 검수자만 적는다(캡처가 최초 진입 상태인지, 조작 후인지). 없으면 unknown.
+# 선택 필드 analysed: true 는 평가용(holdout) 캡처가 도구 오류 원인 분석에 쓰였다는 표시다(holdout 에만 허용, 사람이 적는다).
 # 선택 필드 ocr_cause(true|false)는 검수자만 적는다(틀린 건의 원인이 OCR 오인식인지).
 # 선택 목록 missed: 검수자가 '도구 목록에 없는 문제'로 적은 것(미탐 후보, 일치율 분모에 넣지 않는다).
 captures:
@@ -142,6 +143,7 @@ captures:
     control: none
     layout: page
     sha256: cb4e4aa4d8b3f619e212836c8942ac4a207a16cc174fcb1c1a613d9e5379e530
+    analysed: true
     expect:
     - block: 1
       title: <개인정보 수집·이용 동의 안내>
@@ -178,6 +180,7 @@ captures:
     control: none
     layout: page
     sha256: 4eb5d08e9e7a8efffc510041d6f7e4ac69c0d35d62d36dc881e6d6224030e15e
+    analysed: true
     expect:
     - block: 1
       title: <개인정보 수집·이용 안내>

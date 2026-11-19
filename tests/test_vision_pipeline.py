@@ -156,3 +156,112 @@ def test_real_ocr_reads_korean_offline_and_deterministically(monkeypatch):
     lines = provider.recognize(tall.array())
     assert sum("회원 탈퇴 시까지".replace(" ", "") in line.text.replace(" ", "") for line in lines) == 55
     assert "54번" in lines[-1].text
+
+
+# 오류 4(평가용 첫 측정 원인, 개발용 합성 화면으로 재현): '…동의' 줄 근처의 글자 선택지 쌍은 □가 탐지되지 않아도 동의 수단이다.
+# 2026-11-19 사용자 결정(CMN-05-01). 선택 상태는 글자로 알 수 없으므로 checked=None(판정불가).
+def _rows(lines, controls=()):
+    regions = []
+    for index, item in enumerate(lines):
+        texts = item if isinstance(item, (list, tuple)) else [item]
+        x = 40.0
+        for column, text in enumerate(texts):
+            y = 40.0 + index * 40
+            regions.append({"id": f"t{index}-{column}", "asset_id": "asset-0", "page_index": 0, "kind": "text", "text": text, "confidence": 0.99,
+                            "bbox": [x, y, x + len(text) * 20, y + 26], "vy1": y, "vy2": y + 26, "visual_features": {}})
+            x += len(text) * 20 + 60
+    for index, row in enumerate(controls):
+        y = 40.0 + row * 40
+        regions.append({"id": f"c{index}", "asset_id": "asset-0", "page_index": 0, "kind": "control", "text": "", "confidence": 1.0,
+                        "bbox": [10.0, y, 34.0, y + 24], "vy1": y, "vy2": y + 24, "visual_features": {"checked": False, "control_type": "checkbox"}})
+    return regions
+
+
+CONSENT_QUESTION = "위와 같이 개인정보를 수집·이용하는 데 동의하십니까?"
+TITLE = "개인정보 수집·이용 동의서"
+
+
+@pytest.mark.parametrize("choice", ["예아니오", "□ 예 □ 아니오", ("□ 예", "□ 아니오"), "동의함 동의하지 않음", "○동의 ○미동의", "( ) 예  ( ) 아니오", "동의 / 미동의", "예 아니요"])
+def test_glyph_choice_pair_is_a_consent_means(choice):
+    regions = _rows([TITLE, "수집 목적: 상담 예약 확인", CONSENT_QUESTION, choice])
+    marked = layout.mark_glyph_choices(regions, 1000)
+    assert len(marked) == 1 and marked[0]["id"] == "t3-0"
+    assert marked[0]["visual_features"] == {"checked": None, "control_type": "glyph_choice"}
+    # '…동의' 제목 바로 아래(같은 블록, 다음 줄)여도 된다.
+    regions = _rows([TITLE, choice])
+    assert [region["id"] for region in layout.mark_glyph_choices(regions, 1000)] == ["t1-0"]
+    # '…동의' 줄과 같은 줄의 다른 칸이어도 된다.
+    same_row = _rows([[TITLE, *(choice if isinstance(choice, tuple) else [choice])]])
+    assert [region["id"] for region in layout.mark_glyph_choices(same_row, 1000)] == ["t0-1"]
+
+
+@pytest.mark.parametrize("lines", [
+    [TITLE, "예를 들어 상담 희망 시간을 적어 주세요.", CONSENT_QUESTION],
+    [TITLE, CONSENT_QUESTION, "'아니오'라고 답한 경우 상담 예약이 취소됩니다."],
+    [TITLE, CONSENT_QUESTION, "예약 변경을 원하시면 고객센터로 연락 바랍니다."],
+    [TITLE, "수집 목적: 상담 예약 확인", "수집 항목: 이름, 연락처", "보유 기간: 상담 완료일로부터 1년", "예 아니오"],   # '…동의' 줄과 멀다(3줄 아래)
+    ["만 14세 이상입니까?", "예 아니오"],   # 근처에 '동의' 줄이 없다
+    [TITLE, "예"],   # 쌍이 아니다
+    [TITLE, "동의함"],
+])
+def test_glyph_choice_false_positives(lines):
+    assert layout.mark_glyph_choices(_rows(lines), 1000) == []
+
+
+def test_glyph_choice_leaves_pixel_controls_and_glyph_checks_alone():
+    # 선택지 옆 체크박스를 픽셀로 찾았으면 그 컨트롤이 동의 수단이다.
+    assert layout.mark_glyph_choices(_rows([TITLE, CONSENT_QUESTION, "예 아니오"], controls=[2]), 1000) == []
+    # 글자 체크 기호로 선택 상태가 보이는 칸('√동의')은 그대로 둔다.
+    regions = _rows([TITLE, CONSENT_QUESTION, ("√동의", "동의하지 않음")])
+    regions[2]["visual_features"] = {"checked": True, "control_type": "glyph"}
+    assert layout.mark_glyph_choices(regions, 1000) == []
+    assert regions[2]["visual_features"] == {"checked": True, "control_type": "glyph"}
+
+
+def _assess(lines):
+    from app.services import pipeline
+
+    regions = _rows(lines)
+    layout.mark_glyph_choices(regions, 1000)
+    for region in regions:
+        region["consent_block_id"] = "block-0"
+    _, _, findings = pipeline.assess(regions, [{"id": "block-0", "index": 0, "header_region_id": regions[0]["id"], "is_master": False}], [], {}, 1000)
+    return {f["rule_id"]: f for f in findings if f["consent_block_id"] == "block-0"}
+
+
+def test_glyph_choice_satisfies_cmn_05_01_and_leaves_cmn_05_02_for_review():
+    body = [TITLE, "수집 목적: 상담 예약 확인", "수집 항목: 이름, 연락처", "보유 및 이용 기간: 상담 완료일로부터 1년", "동의를 거부할 권리가 있으며 거부 시 상담 예약이 제한됩니다.", CONSENT_QUESTION]
+    findings = _assess([*body, "예아니오"])
+    assert findings["CMN-05-01"]["status"] == "conforming"
+    # 선택 상태는 글자로 알 수 없다(null) → 사전 선택 점검은 확인필요(체크 상태 null 은 capture_state 와 무관하게 unknown_status).
+    cmn0502 = findings["CMN-05-02"]
+    assert cmn0502["status"] == "needs_review" and cmn0502["reason"].startswith(config.patterns()["rule_checks"]["CMN-05-02"]["checks"][0]["glyph_choice_reason"])
+    assert [item["quote"] for item in cmn0502["evidence"]] == ["예아니오"]
+    # 선택지 쌍이 없으면(본문 속 '예를 들어'만) 동의 수단을 찾지 못해 기존처럼 확인필요다.
+    without = _assess([*body, "예를 들어 오전·오후 중 희망 시간을 적어 주세요."])
+    assert without["CMN-05-01"]["status"] == "needs_review" and "CMN-05-02" not in without  # 컨트롤이 없으면 블록 단위 사전 선택 점검도 없다
+
+
+def test_glyph_choice_from_drawn_boxes_that_ocr_dropped():
+    """□를 그렸지만 OCR이 기호를 버리고 '예아니오'로 읽은 경우: 픽셀 후보는 글자 일부로 걸러지고 선택지 쌍이 동의 수단이 된다."""
+    s = Screen()
+    s.text("[필수] 상담 예약 개인정보 수집·이용 동의", bold=True)
+    s.text("수집 목적: 상담 예약 확인")
+    s.text("위 내용에 동의하십니까?")
+    left, top, _, bottom = s.text("□ 예    □ 아니오")
+    s.lines[-1] = ("예아니오", s.lines[-1][1])
+    regions, blocks, _ = analyse(s)
+    choice = by_text(regions, "예아니오")
+    assert choice["visual_features"]["checked"] is None and choice["visual_features"]["control_type"] == "glyph_choice"
+    assert choice["_block"] == 0 and len(blocks) == 1
+    # 표 머리글의 장식 기호('□ 수집 항목')는 라벨 칸 안의 기호라 컨트롤로 두지 않는다.
+    t = Screen()
+    t.text("[필수] 개인정보 수집·이용 동의", bold=True)
+    t.text("▶ 수집항목", x=40, advance=False)
+    t.text("■ 이용 목적", x=330, advance=False)
+    t.text("□ 보유 및 이용 기간", x=600)
+    t.text("성명, 연락처", x=40, advance=False)
+    t.text("상품 배송", x=330, advance=False)
+    t.text("배송 완료 후 3개월", x=600)
+    table_regions, _, _ = analyse(t)
+    assert not [region for region in table_regions if region["kind"] == "control" or "checked" in region["visual_features"]]

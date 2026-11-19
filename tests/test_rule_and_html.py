@@ -832,3 +832,139 @@ def test_small_text_applies_to_type_a_notice():
     assert finding["consent_block_id"] == notice.id
     plain = next(f for f in rule_engine.evaluate([make_block(NOTICE_A)]) if f["rule_id"] == "CMN-03-02")
     assert plain["status"] == "conforming"
+
+
+# 오류 1(평가용 첫 측정 원인, 개발용 합성 문구로 재현): 표·라벨 없는 문장형 안내문에서 목적·항목·보유기간을 뽑는다.
+# 문장이 여러 줄로 줄바꿈되고 낱말이 줄 경계에서 잘린다('「개인정보' / '보호법」', '제품 모' / '델명').
+SENTENCE_NOTICES = [
+    (["고객 문의 접수 안내",
+      "▸ 가나다몰은 고객 문의 접수 및 답변을 목적으로 기재해 주신 성명, 휴대전화번호, 문의 내용을 「개인정보",
+      "보호법」 제15조제1항제4호에 따라 정보주체의 요청에 따른 조치를 위해 수집·이용합니다.",
+      "▸ 해당 개인정보는 답변 회신 완료 후 지체 없이 파기할 예정입니다."],
+     {"purpose": "고객 문의 접수 및 답변", "items": "성명, 휴대전화번호, 문의 내용", "retention_period": "답변 회신 완료 후 지체 없이 파기"}),
+    (["A/S 접수 처리 안내",
+      "· 라마전자 서비스센터는 제품 A/S 접수·처리 및 결과 안내를 목적으로 입력하신 이름, 연락처, 주소, 제품 모",
+      "델명을 「개인정보 보호법」 제15조제1항제4호에 따라 수집·이용합니다.",
+      "· 수집한 정보는 수리 완료일로부터 1년간 보관 후 파기합니다."],
+     {"purpose": "제품 A/S 접수·처리 및 결과 안내", "items": "이름, 연락처, 주소, 제품 모델명", "retention_period": "수리 완료일로부터 1년간 보관 후 파기"}),
+    (["상담 신청 처리 안내",
+      "1. 마바사보험은 보험 상담 신청 접수 및 회신을 목적으로 개인정보를 수집합니다. 수집하는 개인정보 항목은 성명, 연",
+      "락처, 상담 희망 시간입니다.",
+      "2. 보유 기간은 상담 회신 완료 시까지입니다.",
+      "3. 이 정보는 「개인정보 보호법」 제15조제1항제4호에 따라 처리합니다."],
+     {"purpose": "보험 상담 신청 접수 및 회신", "items": "성명, 연락처, 상담 희망 시간", "retention_period": "상담 회신 완료 시까지"}),
+]
+
+
+@pytest.mark.parametrize("lines, expected", SENTENCE_NOTICES)
+def test_sentence_notice_slots(lines, expected):
+    block = make_block(lines)
+    assert block.type == "A"
+    for name, value in expected.items():
+        assert compact(block.slots[name]["value"]) == compact(value), (name, block.slots.get(name))
+        assert block.slots[name]["region_ids"]  # 원본 줄로 역추적된다
+    assert "legal_basis" in block.slots
+    findings = rule_engine.evaluate([block])
+    assert status_of(findings, "A1-02") == "conforming"
+    assert status_of(findings, "CMN-03-01") == "conforming"
+    # 문장 절의 값은 라벨 칸이 없다. 줄을 넘는 값('제품 모' / '델명')은 걸친 줄을 모두 근거로 남긴다.
+    for name in expected:
+        assert rule_engine._slot_value_regions(block, name) == rule_engine._slot_regions(block, name)
+    if "델명" in " ".join(lines):
+        assert len(block.slots["items"]["region_ids"]) == 2
+
+
+def test_sentence_notice_missing_retention_is_still_reported():
+    lines = ["고객 문의 접수 안내", "▸ 가나다몰은 고객 문의 접수 및 답변을 목적으로 기재해 주신 성명, 연락처를 「개인정보 보호법」 제15조제1항제4호에 따라 수집·이용합니다."]
+    block = make_block(lines)
+    assert {"purpose", "items", "legal_basis"} <= set(block.slots) and "retention_period" not in block.slots
+    finding = next(f for f in rule_engine.evaluate([block]) if f["rule_id"] == "A1-02")
+    assert finding["status"] == "deficient" and "보유 및 이용 기간" in finding["reason"]
+
+
+@pytest.mark.parametrize("line", [
+    "회사는 고객의 개인정보를 소중히 여기며 관련 법령을 준수합니다.",
+    "수집하는 개인정보를 안전하게 관리하기 위해 암호화하여 시스템에 보관합니다.",
+    "회사는 개인정보를 안전하게 보관합니다.",
+    "본 서비스는 다양한 목적으로 활용될 수 있습니다.",
+    "개인정보는 다음의 목적으로 이용합니다.",
+    "회원님이 입력하신 내용을 바탕으로 맞춤 서비스를 제공합니다.",
+    "제공하신 정보를 확인한 뒤 연락드립니다.",
+])
+def test_sentence_clauses_ignore_general_description(line):
+    block = make_block(["개인정보 보호 안내", line, "자세한 내용은 개인정보 처리방침을 참고하세요."])
+    assert not {"purpose", "items", "retention_period"} & set(block.slots), block.slots
+
+
+def test_sentence_clauses_do_not_override_table_slots():
+    lines = ["[필수] 개인정보 수집·이용 동의", "회사는 상품 배송을 목적으로 기재해 주신 주소를 이용하며, 해당 개인정보는 배송 완료 후 3개월 보관 후 파기합니다.",
+             "수집 목적: 회원 관리", "수집 항목: 이름, 연락처", "보유 및 이용 기간: 회원 탈퇴 시까지"]
+    block = make_block(lines, checked=False)
+    assert block.slots["purpose"]["value"] == "회원 관리" and block.slots["items"]["value"] == "이름, 연락처"
+    assert block.slots["retention_period"]["value"] == "회원 탈퇴 시까지" and "layout" not in block.slots["retention_period"]
+
+
+# 오류 2: 표 머리글·라벨 앞뒤의 장식 기호는 라벨 판정에서 떼어 낸다.
+@pytest.mark.parametrize("text, expected", [
+    ("→수집항목", "items"), ("➡ 수집 항목", "items"), ("▶ 수집항목", "items"), ("■ 이용 목적", "purpose"), ("□ 보유 및 이용 기간", "retention_period"),
+    ("※ 보유기간", "retention_period"), ("· 수집 목적", "purpose"), ("- 수집 항목 -", "items"), ("* 제공받는 자", "recipient"), ("▷ 수집 항목 :", "items"),
+])
+def test_decorated_labels(text, expected):
+    assert slot_detector.label_of(text) == expected
+
+
+def test_decorated_labels_do_not_create_labels_from_symbols_or_sentences():
+    for text in ("→", "■", "※", "▶ 회원 관리", "※ 동의를 거부할 수 있습니다", "▶ 수집 항목을 확인하세요"):
+        assert slot_detector.label_of(text) is None, text
+    # 장식 기호 뒤 '라벨 값' 한 줄
+    assert slot_detector._split_inline("▶ 수집 목적 상품 배송") == ("purpose", "상품 배송")
+    assert slot_detector._split_inline("■ 수집 항목: 이름, 연락처") == ("items", "이름, 연락처")
+
+
+def test_decorated_header_table_fills_every_column():
+    def cell(identifier, text, x, y):
+        return {"id": identifier, "asset_id": "a", "page_index": 0, "kind": "text", "text": text, "confidence": 0.99, "bbox": [x, y, x + len(text) * 22, y + 30], "vy1": y, "vy2": y + 30, "visual_features": {}}
+
+    table = [cell("h1", "▶ 수집항목", 40, 100), cell("h2", "■ 이용 목적", 320, 100), cell("h3", "※ 보유 및 이용 기간", 600, 100),
+             cell("v1", "성명, 연락처", 40, 150), cell("v2", "상품 배송", 320, 150), cell("v3", "배송 완료 후 3개월", 600, 150)]
+    slots = {slot["slot_type"]: slot for slot in slot_detector.detect_slots(table, 1000)}
+    assert slots["items"]["value"] == "성명, 연락처" and slots["items"]["region_ids"] == ["h1", "v1"]
+    assert slots["purpose"]["value"] == "상품 배송" and slots["retention_period"]["value"] == "배송 완료 후 3개월"
+    # 머리글 정규화는 글자 체크 기호 판정('■ 동의')과 압축 텍스트의 □ 제거를 바꾸지 않는다.
+    assert re.search(config.patterns()["markers"]["glyph_checked"], "■ 동의") and compact("□ 동의") == "동의"
+
+
+# 오류 3: 정보주체가 먼저 요청한 문의·건의·민원·상담·A/S 의 접수·처리·회신은 계약 이행(법 제15조제1항제4호 후단) → 안내문 대상(2026-11-19 사용자 결정).
+def _purpose_block(purpose, checked=False):
+    return make_block(["[필수] 개인정보 수집·이용 동의", f"수집 목적: {purpose}", "수집 항목: 이름, 연락처", "보유 및 이용 기간: 수집일로부터 1년"], checked=checked)
+
+
+@pytest.mark.parametrize("purpose", ["고객 문의 접수 및 답변", "A/S 접수·처리", "민원 처리 및 결과 회신", "건의 사항 접수 및 회신", "상담 신청 접수 및 처리", "불만 사항 처리 결과 안내"])
+def test_request_response_purpose_is_notice_bound(purpose):
+    findings = rule_engine.evaluate([_purpose_block(purpose)])
+    finding = next(f for f in findings if f["rule_id"] == "CMN-01-01")
+    assert finding["status"] == "deficient" and "제15조제1항제4호 후단" in finding["reason"] and "안내문" in finding["reason"]
+    assert config.patterns()["nonconsent_basis"]["request"] in finding["reason"]  # 근거 문구는 yaml 에 있다
+    # 연쇄: 안내문 대상이면 일반 항목의 강조 누락은 해당없음 + 사유(2026-11-19 사용자 결정)
+    emphasis = next(f for f in findings if f["rule_id"] == "CMN-04-01")
+    assert emphasis["status"] == "not_applicable" and emphasis["reason"] == NOTICE_SKIPPED_EMPHASIS
+    assert next(f for f in findings if f["rule_id"] == "CMN-02-02")["reason"] == NOTICE_SKIPPED_REFUSAL
+    assert "제15조제1항제4호 후단" in html_remediator.suggest_legal_basis("A-1", {"purpose": purpose})
+
+
+@pytest.mark.parametrize("purpose", ["고객 만족도 조사", "설문 조사", "서비스 이용 행태 분석을 통한 서비스 개선", "신규 서비스 개발", "서비스 개선", "고객 요구 분석"])
+def test_company_driven_purpose_is_not_request_response(purpose):
+    assert not phrase("request_basis").search(compact(purpose))
+    findings = rule_engine.evaluate([_purpose_block(purpose)])
+    finding = next(f for f in findings if f["rule_id"] == "CMN-01-01")
+    assert finding["status"] == "needs_review" and "후단" not in finding["reason"]  # 기존 판정(일반 개인정보 필수 동의 확인필요) 유지
+    assert status_of(findings, "CMN-04-01") == "deficient"  # 안내문 대상이 아니므로 보유기간 강조 누락을 지적한다
+    assert "후단" not in html_remediator.suggest_legal_basis("A-1", {"purpose": purpose})
+
+
+def test_request_response_with_membership_keeps_both_bases():
+    finding = next(f for f in rule_engine.evaluate([_purpose_block("회원 관리, 고객 문의 접수 및 답변")]) if f["rule_id"] == "CMN-01-01")
+    assert finding["status"] == "deficient" and finding["reason"].startswith("처리 목적이 계약 이행(") and "후단" in finding["reason"]
+    # 민감·고유식별정보에는 계약 이행 예외가 적용되지 않는다: 요청 응대 목적이어도 기존처럼 확인필요(별도 동의 필요).
+    sensitive = make_block(["[필수] 고유식별정보 수집·이용 동의", "수집 목적: A/S 접수 및 처리", "수집 항목: 외국인등록번호"], checked=False)
+    assert status_of(rule_engine.evaluate([sensitive]), "CMN-01-01") == "needs_review"

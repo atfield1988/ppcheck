@@ -32,12 +32,13 @@ from app.services import accuracy  # noqa: E402
 REAL = ROOT / "tests" / "fixtures" / "real"
 JUDGMENTS = REAL / "judgments.yaml"
 STATUS = {"위반": "violation", "미흡": "deficient", "확인필요": "needs_review", "적합": "conforming", "해당없음": "not_applicable"}
-ENTRY_KEYS = ("split", "device", "control", "layout", "capture_state", "sha256")
+ENTRY_KEYS = ("split", "device", "control", "layout", "capture_state", "sha256", "analysed")
 HEADER = (
     "# 검수자 판정 기록. 블록 번호는 도구가 나눈 동의 블록 순서(1부터)다.\n"
     "# 새 판정은 scripts/review_sheet.py → 판정 기입 → scripts/import_review_sheet.py 로 추가한다.\n"
     "# 각 캡처: split(dev|holdout), device(web|mobile|paper), control(checkbox|toggle|radio|none), layout(page|modal|list). holdout 은 sha256(이미지 바이트)를 함께 적어 고정한다.\n"
     "# 선택 필드 capture_state(unknown|initial|after_interaction)는 검수자만 적는다(캡처가 최초 진입 상태인지, 조작 후인지). 없으면 unknown.\n"
+    "# 선택 필드 analysed: true 는 평가용(holdout) 캡처가 도구 오류 원인 분석에 쓰였다는 표시다(holdout 에만 허용, 사람이 적는다).\n"
     "# 선택 필드 ocr_cause(true|false)는 검수자만 적는다(틀린 건의 원인이 OCR 오인식인지).\n"
     "# 선택 목록 missed: 검수자가 '도구 목록에 없는 문제'로 적은 것(미탐 후보, 일치율 분모에 넣지 않는다).\n"
 )

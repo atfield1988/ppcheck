@@ -151,14 +151,36 @@
 - [x] 블록 불일치 4건 — 헤더 인식의 OCR 오타 보정·문장부호 정규화를 제목 비교에 적용
 - [x] 통합 안내서(2025.7.) PDF 134쪽(인쇄 132쪽) 한 쌍 캡처·원문 대조 — 고지 양식(미흡 기대, 2026-11-19 용도 변경)·동의 양식(대조, 미흡 기대) (`tests/fixtures/candidates/paper_guide2025_*`)
 - [x] 위 2장 블라인드 판정·고정 (2026-11-19, holdout 판정 10건 → `tests/fixtures/real/`)
-- [ ] 평가용 첫 측정(10건: 일치 5, 오탐 3, 보류 2, 잘못된 위반 0)의 틀린 건을 개발용으로 재현해 고치기 — 평가용으로 튜닝 금지. 원인: 문장형 안내문 슬롯(A1-02), 기호가 붙은 표 머리글('➡ 수집 항목') 슬롯(CMN-03-01), 의견수렴·회신 목적의 계약 이행 판별(CMN-01-01 → CMN-04-01 연쇄), 글자로 그린 □ 예 □ 아니오(CMN-05-01)
-- [ ] `tests/test_judgments.py`가 holdout 불일치로 실패하는 문제 — 평가용은 튜닝 금지라 고칠 수 없으므로 테스트 범위를 정해야 함(사용자 결정 대기)
+- [x] 평가용 첫 측정(10건: 일치 5, 오탐 3, 보류 2, 잘못된 위반 0)의 틀린 건을 개발용·합성 화면으로 재현해 고침(패턴 1.0.16): 문장형 안내문 슬롯(A1-02), 머리글 장식 기호 제거(CMN-03-01), 요청 응대 = 계약 이행(CMN-01-01, 법 제15조제1항제4호 후단), 글자 선택지 쌍 = 동의 수단(CMN-05-01, 상태 null). 원인 분석에 쓴 2장은 `analysed: true`로 표시, 재측정 10/10 — 일반화 성능 아님(`docs/metrics/history.md`)
+- [x] `tests/test_judgments.py`는 dev만 대조, holdout은 지표 보고서·history로 봄. 잘못된 위반·블록 불일치 게이트는 holdout 포함 (2026-11-19)
 - [ ] 양호 화면: 수집 중 실제 양호 화면, 없으면 사용자 제작 3장(고지 양식 1, 마케팅 1, 제3자 제공 1) — 체크리스트 `docs/collection/optional_consent_checklist.md`
 - [x] 안내문(A형) 강조 의무 없음, 안내문 대상 블록 강조 누락 미지적(민감·고유식별·주민번호 예외), 보유기간 업무 행위 + 등 + 목적 달성 양호, 안내문 속 거부권·불이익 문구 → CMN-01-02 미흡 (2026-11-19)
 - [ ] 실제 데이터가 있는 DB로 마이그레이션 재확인 (2026-11-18 실제 PC DB는 모든 테이블 0행이었음)
 - [x] 지표 수정(개발용 안내 문구, 확인필요→위반 집계, 블록 제목 확인, 블라인드 판정표·미탐 후보)
 - [x] `scripts/sanitize_capture.py` (보안 검토 반영: 알파·투명·16bit·CMYK·다중 프레임 거부, 임시 파일 저장)
 - [x] 다크 모드 "지원 범위 밖" 안내 (판정 로직 변경 없음)
+
+## 다음 세션 시작점 (2026-11-19 마감 기준, HEAD는 이 커밋)
+
+상태: pytest 전체(실제 OCR 포함) 통과. 지표는 개발용 33/33(튜닝 데이터), 평가용(원인 분석에 사용됨) 10/10, 평가용(미사용) 0건. 결정 기록은 `docs/meetings/decisions.md`, 판정 기준은 CLAUDE.md "검수자가 확정한 판정 기준".
+
+**사용자 결정 대기**
+- [ ] 목적에 요청 응대와 회사 주도 처리가 섞인 경우(예: "고객 문의 답변 및 만족도 조사")의 CMN-01-01 판정. 지금은 기존 contract_basis 처리("회원 관리 및 만족도 조사")와 같이 미흡으로 나옴 — 확정 기준에 없는 경우(rule-engine-dev 보고)
+- [ ] `docs/openapi.yaml:612` `control_type` enum에 `glyph`(기존 누락)·`glyph_choice`(신규)를 추가할지(system-architect 검토, API 버전 0.4.2 여부)
+- [ ] 검수 화면에서 글자 선택지·글자 체크(text 영역의 `checked`) 상태를 지정할 수 있게 할지 — 지금은 `kind=control`에만 선택칸이 나옴(`frontend/src/components/editor/BlockInspectorList.tsx:23-28`). API corrections는 동작함
+- [ ] 슬롯 라벨만 있는 OCR 칸 안의 픽셀 컨트롤 후보를 버리도록 바꾼 변경(`layout_cluster.py:43-50`, 머리글의 ■·□가 체크박스로 잡히던 문제)을 ocr-vision-engineer가 검토
+- [ ] 세로 배치 선택지(□ 동의함 / 다음 줄 □ 동의하지 않음)는 미지원 — 실제 사례가 생기면 확장할지
+
+**사용자 할 일**
+- [ ] R1 캡처 수집(평가용 20 + 개발용 10, `docs/collection/r1_capture_plan.md`). 평가용은 `scripts/sanitize_capture.py` → `tests/fixtures/candidates/` → `scripts/review_sheet.py --blind` → 판정 → `scripts/import_review_sheet.py --split holdout …` 순서. 판정 전에는 도구 결과를 보지 않음
+- [ ] 양호 화면 3장 제작(고지 양식 1, 마케팅 1, 제3자 제공 1 — `docs/collection/optional_consent_checklist.md`), 실제 양호 화면을 찾으면 그것을 우선
+- [ ] 업로드 화면의 최초 진입 표시(capture_state)·다크 모드 안내를 브라우저로 직접 확인
+- [ ] 실제 데이터가 있는 DB로 마이그레이션 재확인(아래 항목)
+
+**미사용 평가용이 모이면 할 일**
+- [ ] `scripts/measure_accuracy.py`로 재측정하고 `--history-row` 출력을 `docs/metrics/history.md`에 덧붙임(평가용(미사용) 점수가 첫 일반화 지표)
+- [ ] 틀린 건은 평가용으로 튜닝하지 않고 개발용·합성 화면으로 재현 → 고친 뒤 그 평가용에 `analysed: true` 표시
+- [ ] 색 강조 임계값 50 재검토(위 '남은 일' 항목)
 
 ## R1 범위 밖 (사용자 결정 2026-11-18)
 - 웹 여러 장 묶음 판정(R1 범위 밖, 웹은 전체 페이지 캡처 1장)
