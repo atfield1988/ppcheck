@@ -449,6 +449,65 @@ def test_retention_purpose_achieved_pattern_is_narrow(retention):
     assert rule_engine.purpose_achieved_parts(retention) == []
 
 
+
+EXTRA_PERIOD_QUESTION = "목적 달성 후 추가 보유 기간의 사유가 수집·이용 목적 등에서 확인되는지, 목적 달성 시점(기산점)이 특정되는지"
+
+
+def _retention_finding(retention):
+    block = make_block(["[선택] 개인정보 수집·이용 동의", "수집 목적: 이벤트 안내", "수집 항목: 이름", f"보유 및 이용 기간: {retention}"], checked=False)
+    return next(f for f in rule_engine.evaluate([block]) if f["rule_id"] == "CMN-03-01")
+
+
+@pytest.mark.parametrize("retention", [
+    # B: 구체적 만료·완료 이벤트가 함께 적힌 목적 달성 문구 → 양호(2026-11-19 사용자 결정)
+    "경품 발송 완료 후 지체 없이 파기",
+    "문의 답변 회신 완료 후 지체 없이 파기",
+    "회원 탈퇴 등 이용 목적 달성 시 지체 없이 파기",
+    "경품 발송 완료 등 이용 목적이 달성된 경우 지체 없이 파기",
+    "문의 답변 회신 완료 등 목적 달성 시 지체 없이 파기",
+    "멤버십 해지 등 이용 목적 달성 시까지",
+    "동의 철회 등 수집·이용 목적이 달성된 경우 지체 없이 파기",
+    # E: 기산점 + 기간 → 양호(보유 사유·길이 적정성은 룰로 보지 않음)
+    "이벤트 종료일로부터 3개월",
+])
+def test_retention_concrete_event_with_purpose_achieved_is_conforming(retention):
+    assert rule_engine.purpose_achieved_parts(retention) == []
+    finding = _retention_finding(retention)
+    assert finding["status"] == "conforming", (retention, finding["reason"])
+    assert PURPOSE_ACHIEVED_QUESTION not in finding["audit_questions"] and EXTRA_PERIOD_QUESTION not in finding["audit_questions"]
+
+
+@pytest.mark.parametrize("retention", [
+    # 이벤트 패턴이 좁은지: 목적 달성만 있는 문장, '목적 달성 완료', 완료 명사 없는 '회신 등'은 B로 빠지지 않는다(A 유지)
+    "이용 목적이 달성된 경우 지체 없이 파기",
+    "목적 달성 시까지",
+    "이용 목적 달성 완료 시 지체 없이 파기",
+    "서비스 개선 건의 의견수렴 및 회신 등 이용 목적이 달성된 경우에는 지체없이 파기",
+    "처리 목적 종료 등 이용 목적이 달성된 경우 지체 없이 파기",
+    # 이벤트가 '목적 달성' 뒤에 있으면 같은 부분의 앞이 아니므로 B가 아니다
+    "이용 목적이 달성된 경우 지체 없이 파기(경품 발송 완료)",
+    # C: 대등 나열 → 확인필요(미흡 아님)
+    "목적 달성 시 또는 회원 탈퇴 시까지",
+])
+def test_retention_purpose_achieved_without_event_stays_needs_review(retention):
+    assert [kind for _, kind in rule_engine.purpose_achieved_kinds(retention)] == ["undetermined"]
+    finding = _retention_finding(retention)
+    assert finding["status"] == "needs_review", (retention, finding["reason"])
+    assert PURPOSE_ACHIEVED_QUESTION in finding["audit_questions"] and EXTRA_PERIOD_QUESTION not in finding["audit_questions"]
+    assert "통합 안내서」(2025.7.)의 고지 양식 예시" in finding["reason"] and "글자만으로 특정되는지 알 수 없어" in finding["reason"]
+
+
+@pytest.mark.parametrize("retention", ["목적 달성 후 1년", "이용 목적 달성 후 6개월간 보관 후 파기", "수집·이용 목적이 달성된 날로부터 30일"])
+def test_retention_purpose_achieved_plus_period_needs_review_with_own_reason(retention):
+    # D: 추상적 기산점(목적 달성) + 추가 기간 → 확인필요, A와 다른 사유·질의(2026-11-19 사용자 결정)
+    assert rule_engine.retention_gaps(retention) == []
+    assert [kind for _, kind in rule_engine.purpose_achieved_kinds(retention)] == ["extra_period"]
+    finding = _retention_finding(retention)
+    assert finding["status"] == "needs_review", (retention, finding["reason"])
+    assert "구체적 만료 이벤트(기산점)가 추상적이며, 목적 달성 후 추가 보유 기간에 대한 사유가 수집·이용 목적 등 문맥상 확인되는지 검토" in finding["reason"]
+    assert "통합 안내서」(2025.7.)의 고지 양식 예시" not in finding["reason"]
+    assert EXTRA_PERIOD_QUESTION in finding["audit_questions"] and PURPOSE_ACHIEVED_QUESTION not in finding["audit_questions"]
+
 def test_html_flags_unclear_retention():
     vague = html_remediator.render("A-1", {"retention_period": "회원 탈퇴 시 또는 법령에 따른 보존기간"})
     assert "[입력 필요: 구체적인 법률명, 보존 기간, 기산점(언제부터인지)]" in vague["html"] and "retention_period" in vague["placeholders"]

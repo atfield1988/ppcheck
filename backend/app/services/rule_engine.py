@@ -345,13 +345,28 @@ def retention_gaps(value: str) -> list[str]:
 law_retention_gaps = retention_gaps  # 이전 이름
 
 
-def purpose_achieved_parts(value: str) -> list[str]:
-    """보유기간 중 목적 달성을 파기 시점으로 삼는 부분('또는'으로 나눈 압축 텍스트).
+def purpose_achieved_kinds(value: str) -> list[tuple[str, str]]:
+    """보유기간 중 목적 달성을 파기 시점으로 삼아 확인이 필요한 부분('또는'으로 나눈 압축 텍스트)과 그 종류.
 
-    예: '이용 목적이 달성된 경우 지체 없이 파기', '목적 달성 시까지'(통합 안내서 2025.7. 고지 양식 예시 문구).
-    '회원 탈퇴 시까지'·'동의 철회 시까지'는 해당하지 않는다(2026-11-19 사용자 결정: 확인필요).
+    2026-11-19 사용자 결정:
+    - 'undetermined': '이용 목적이 달성된 경우 지체 없이 파기', '목적 달성 시까지'처럼 만료 이벤트가 없음 → 확인필요
+    - 'extra_period': '목적 달성 후 1년'처럼 추상적 기산점 + 추가 기간 → 확인필요(다른 사유)
+    - '회원 탈퇴 등 이용 목적 달성 시', '경품 발송 완료 후 … 목적 달성 시'처럼 같은 부분에서 '목적 달성' 앞에
+      구체적 만료·완료 이벤트(retention_concrete_event)가 있으면 해당하지 않는다(양호).
+    '회원 탈퇴 시까지'·'동의 철회 시까지'는 목적 달성 문구가 아니므로 해당하지 않는다.
     """
-    return [segment for segment in compact(value).split("또는") if segment and phrase("retention_purpose_achieved").search(segment)]
+    kinds: list[tuple[str, str]] = []
+    for segment in compact(value).split("또는"):
+        match = phrase("retention_purpose_achieved").search(segment) if segment else None
+        if not match or phrase("retention_concrete_event").search(segment[:match.start()]):
+            continue
+        kinds.append((segment, "extra_period" if phrase("retention_duration").search(segment) else "undetermined"))
+    return kinds
+
+
+def purpose_achieved_parts(value: str) -> list[str]:
+    """확인이 필요한 목적 달성 부분(purpose_achieved_kinds 의 부분 텍스트)."""
+    return [segment for segment, _ in purpose_achieved_kinds(value)]
 
 
 def _check_law_retention(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
@@ -372,8 +387,13 @@ def _check_law_retention(view: BlockView, check: dict[str, Any]) -> list[dict[st
             why = reasons["law_missing"].format(missing=", ".join(GAP_LABELS[name] for name in gaps))
         issues.append(_issue(check["status"], f"보유기간이 불명확합니다 — {why} {reasons['examples']}", regions))
     achieved = check.get("purpose_achieved")
-    if achieved and purpose_achieved_parts(value):
-        issues.append(_issue(achieved["status"], achieved["reason"], regions, question=achieved["question"]))
+    if achieved:
+        found = {kind for _, kind in purpose_achieved_kinds(value)}
+        if "undetermined" in found:
+            issues.append(_issue(achieved["status"], achieved["reason"], regions, question=achieved["question"]))
+        if "extra_period" in found:
+            extra = achieved["extra_period"]
+            issues.append(_issue(achieved["status"], extra["reason"], regions, question=extra["question"]))
     return issues
 
 
