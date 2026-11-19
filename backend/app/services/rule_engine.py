@@ -345,21 +345,36 @@ def retention_gaps(value: str) -> list[str]:
 law_retention_gaps = retention_gaps  # 이전 이름
 
 
+def purpose_achieved_parts(value: str) -> list[str]:
+    """보유기간 중 목적 달성을 파기 시점으로 삼는 부분('또는'으로 나눈 압축 텍스트).
+
+    예: '이용 목적이 달성된 경우 지체 없이 파기', '목적 달성 시까지'(통합 안내서 2025.7. 고지 양식 예시 문구).
+    '회원 탈퇴 시까지'·'동의 철회 시까지'는 해당하지 않는다(2026-11-19 사용자 결정: 확인필요).
+    """
+    return [segment for segment in compact(value).split("또는") if segment and phrase("retention_purpose_achieved").search(segment)]
+
+
 def _check_law_retention(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     slot = view.slots.get("retention_period")
     if not slot:
         return []
-    gaps = retention_gaps(slot.get("value", ""))
-    if not gaps:
-        return []
-    missing = ", ".join(GAP_LABELS[name] for name in gaps)
-    if gaps == ["기산점"] and not phrase("law_reference").search(compact(slot.get("value", ""))) and not phrase("specific_law").search(compact(slot.get("value", ""))):
-        why = "기간만 적혀 있고 기산점이 없어 파기 시점을 특정할 수 없습니다."
-    elif gaps == ["기산점"]:
-        why = "법령명과 기간은 있으나 기산점(신고일·인도일 등)이 없어, 법령을 찾아보지 않으면 파기 시점을 알 수 없습니다(보완 필요)."
-    else:
-        why = f"법령에 따른 보존을 적으면서 다음이 빠져 있어 정보주체가 보존 기간을 예측할 수 없습니다: {missing}. 법령에 근거해 보존하는 경우 그 법령과 기간을 알 수 있게 해야 합니다(표준 개인정보 보호지침 제11조제2항)."
-    return [_issue(check["status"], f"보유기간이 불명확합니다 — {why} 예: 수집·이용 동의일로부터 2년, 물품 인도일로부터 2년, 「전자상거래 등에서의 소비자보호에 관한 법률」에 따라 거래 종료일로부터 5년, 회원 탈퇴 시까지.", _slot_value_regions(view, "retention_period"))]
+    value = slot.get("value", "")
+    regions = _slot_value_regions(view, "retention_period")
+    issues: list[dict[str, Any]] = []
+    gaps = retention_gaps(value)
+    if gaps:
+        reasons = check["reasons"]
+        if gaps == ["기산점"] and not phrase("law_reference").search(compact(value)) and not phrase("specific_law").search(compact(value)):
+            why = reasons["period_only"]
+        elif gaps == ["기산점"]:
+            why = reasons["law_without_start"]
+        else:
+            why = reasons["law_missing"].format(missing=", ".join(GAP_LABELS[name] for name in gaps))
+        issues.append(_issue(check["status"], f"보유기간이 불명확합니다 — {why} {reasons['examples']}", regions))
+    achieved = check.get("purpose_achieved")
+    if achieved and purpose_achieved_parts(value):
+        issues.append(_issue(achieved["status"], achieved["reason"], regions, question=achieved["question"]))
+    return issues
 
 
 def _check_promotion_use(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:

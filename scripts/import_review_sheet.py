@@ -4,7 +4,9 @@
     python scripts/import_review_sheet.py review.csv --images tests/fixtures/candidates \
         --split dev|holdout --device web|mobile|paper --control checkbox|toggle|radio|none --layout page|modal|list
 
-선택 옵션 --capture-state unknown|initial|after_interaction 은 새 캡처에만 적고, 지정하지 않으면 적지 않는다(unknown). 기존 캡처의 값은 보존한다.
+capture_state: 판정표의 'capture_state' 칸 값(unknown|initial|after_interaction)을 judgments.yaml 에 넣는다. 허용 밖이면 행 번호와 함께 실패하고,
+같은 캡처의 행끼리 값이 다르면 실패한다. --capture-state 를 주면 판정표 값보다 우선하며(다르면 경고), 기존 값과 달라지면 덮어쓰고 그 사실을 출력한다.
+칸이 비었고 옵션도 없으면 건드리지 않는다(새 캡처는 적지 않고 unknown으로 본다).
 새 캡처는 --split --device --control --layout 이 모두 필요하다(이미 있는 캡처의 값은 바꾸지 않는다). 값 집합은 accuracy 모듈 상수다.
 일반 판정표: '검수 판정'이 빈 행은 도구 판정을 그대로 기대값으로 삼는다. 적힌 행은 검수 판정을 기대값으로 삼는다.
 블라인드 판정표(review_sheet.py --blind, '도구 판정' 열 없음): '검수 판정'이 빈 행이 있으면 행 번호와 함께 실패한다(전부 채워야 한다).
@@ -53,11 +55,12 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--device", choices=accuracy.DEVICES, help="새 캡처의 기기")
     parser.add_argument("--control", choices=accuracy.CONTROLS, help="새 캡처의 판정 대상 블록 주된 컨트롤")
     parser.add_argument("--layout", choices=accuracy.LAYOUTS, help="새 캡처의 화면 형태")
-    parser.add_argument("--capture-state", choices=accuracy.CAPTURE_STATES, help="새 캡처의 capture_state(검수자가 아는 경우만. 지정하지 않으면 적지 않고 unknown으로 본다)")
+    parser.add_argument("--capture-state", choices=accuracy.CAPTURE_STATES, help="capture_state. 판정표 값보다 우선한다(다르면 경고)")
     args = parser.parse_args(argv)
     data = yaml.safe_load(JUDGMENTS.read_text(encoding="utf-8")) if JUDGMENTS.is_file() else {"captures": {}}
     captures = data.setdefault("captures", {}) or {}
     changed = added = 0
+    sheet_states: dict[str, tuple[str, int]] = {}  # 캡처 → (판정표 capture_state, 처음 나온 행 번호)
     with args.sheet.open(encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
         blind = "도구 판정" not in (reader.fieldnames or [])
@@ -66,6 +69,13 @@ def main(argv: list[str] | None = None) -> None:
             kind = (row.get("구분") or "판정").strip()
             name = (row.get("파일") or "").strip()
             verdict = (row.get("검수 판정") or "").strip()
+            state = (row.get("capture_state") or "").strip()
+            if state:
+                if state not in accuracy.CAPTURE_STATES:
+                    fail(number, f"capture_state '{state}' 는 허용되지 않는다({name}). 사용할 수 있는 값: {', '.join(accuracy.CAPTURE_STATES)}")
+                if name in sheet_states and sheet_states[name][0] != state:
+                    fail(number, f"{name} 의 capture_state 가 행마다 다르다('{sheet_states[name][0]}'(판정표 {sheet_states[name][1]}행) ≠ '{state}')")
+                sheet_states.setdefault(name, (state, number))
             if kind == "추가" and not any((row.get(key) or "").strip() for key in ("블록", "규칙", "검수 판정", "메모")):
                 continue  # 비어 있는 추가 행은 무시
             if verdict and verdict not in STATUS:
@@ -81,8 +91,6 @@ def main(argv: list[str] | None = None) -> None:
                 if not all((args.split, args.device, args.control, args.layout)):
                     raise SystemExit(f"새 캡처 '{name}' 는 --split --device --control --layout 이 모두 필요하다")
                 entry = captures[name] = {"split": args.split, "device": args.device, "control": args.control, "layout": args.layout, "expect": []}
-                if args.capture_state:
-                    entry["capture_state"] = args.capture_state
             if kind == "추가":
                 if not verdict or STATUS[verdict] not in accuracy.MISSED_STATUSES:
                     fail(number, f"'도구 목록에 없는 문제' 행의 판정은 {', '.join(k for k, v in STATUS.items() if v in accuracy.MISSED_STATUSES)} 중 하나여야 한다")
@@ -107,6 +115,18 @@ def main(argv: list[str] | None = None) -> None:
                 item["tool_said"] = STATUS[row["도구 판정"]]
             entry["expect"].append(item)
             changed += 1
+    for name, (sheet_value, _) in sorted(sheet_states.items()):
+        value = args.capture_state or sheet_value
+        if args.capture_state and args.capture_state != sheet_value:
+            print(f"경고: {name} 의 --capture-state {args.capture_state} 가 판정표 값 {sheet_value} 보다 우선한다")
+        if name not in captures:
+            continue
+        entry = captures[name]
+        old = entry.get("capture_state")
+        if old is not None and old != value:
+            print(f"capture_state 덮어씀: {name} {old} -> {value}")
+        if old is not None or value != "unknown":
+            entry["capture_state"] = value  # 새 캡처의 unknown 은 적지 않는다(없으면 unknown)
     for name in captures:
         source = args.images / name
         if source.is_file() and not (REAL / name).is_file():

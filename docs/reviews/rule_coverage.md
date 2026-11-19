@@ -9,7 +9,8 @@
 | 계약 이행·법령상 의무 목적이면 동의가 아닌 안내문 | CMN-01-01 | `nonconsent_basis` | judgments.yaml(5종), test_rule_and_html |
 | 계약 이행 예외는 일반 정보만, 민감·고유식별은 별도 동의, 주민번호는 동의 불가(위반 유지) | CMN-01-01, A3-02 | 같은 점검 + `consent_control` | test_rule_and_html, paper_form |
 | 안내문 전환 시 '안내' 제목·거부권 삭제·법적 근거 열(조항+법률명) | CMN-01-01 사유, A1-02/A2-02, 양호 HTML | `specific_law`, `suggest_legal_basis` | test_notice_html_gets_a_legal_basis_column |
-| 보유기간: 법률명·기간·기산점(종료 사유는 양호) | CMN-03-01 | `law_retention`(`retention_gaps`) | 17개 사례 표 테스트, paper_form |
+| 보유기간: 법률명·기간·기산점(종료 사유는 양호). 근거 표기는 시행령 제17조제3항 + 표준지침 제11조제2항 취지 + 검수 기준(2026-11-19) | CMN-03-01 | `law_retention`(`retention_gaps`) | 17개 사례 표 테스트, paper_form |
+| 보유기간 '이용 목적이 달성된 경우 지체 없이 파기'는 확인필요(2026-11-19) | CMN-03-01 | `law_retention`(`purpose_achieved`, `retention_purpose_achieved`) | test_retention_purpose_achieved_needs_review |
 | 거부 시 이용 불가 vs 나중 입력 가능 상충 | CMN-02-02 | `both` | unique_id_consent |
 | 일반 목적·항목 강조는 미흡, 주민번호 항목은 강조 대상 | CMN-04-01 | `over_emphasis`, `important_identifiers` | paper_form, test_recipient_retention_label_and_over_emphasis |
 | 제3자 제공은 '제공받는 자의 보유·이용 기간' | B2-01, C3-01 | `recipient_retention_label` | paper_form |

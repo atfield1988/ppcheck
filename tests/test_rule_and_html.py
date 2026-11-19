@@ -407,7 +407,46 @@ def test_retention_needs_start_point_and_statute(retention, expected, gaps):
     if gaps == ["기산점"] and "법" in retention:
         assert "보완 필요" in finding["reason"]
     if "법률명" in gaps:
-        assert "표준 개인정보 보호지침 제11조제2항" in finding["reason"]
+        # 근거 표기(2026-11-19 사용자 결정): 시행령 제17조제3항 + 표준지침 제11조제2항 '취지' + 검수 기준. 지침이 기간·기산점을 직접 요구하는 것처럼 쓰지 않는다.
+        assert "법률명·기간·기산점을 적어야 합니다" in finding["reason"]
+        assert "보유·이용 기간은 시행령 제17조제3항의 중요한 내용, 표준 개인정보 보호지침 제11조제2항 취지, 검수 기준" in finding["reason"]
+        assert "(표준 개인정보 보호지침 제11조제2항)" not in finding["reason"]
+    if expected != "needs_review":
+        assert "이용 목적이 달성되는 시점(파기 시점)이 특정되는지" not in finding["audit_questions"]
+
+
+PURPOSE_ACHIEVED_QUESTION = "이용 목적이 달성되는 시점(파기 시점)이 특정되는지"
+
+
+@pytest.mark.parametrize("retention, expected, gaps", [
+    # 목적 달성을 파기 시점으로 삼는 문구 단독 → 확인필요(2026-11-19 사용자 결정, 통합 안내서 2025.7. 고지 양식 예시 문구)
+    ("이용 목적이 달성된 경우 지체 없이 파기", "needs_review", []),
+    ("서비스 개선 건의 의견수렴 및 회신 등 이용 목적이 달성된 경우에는 지체없이 파기", "needs_review", []),
+    ("수집·이용 목적 달성 시까지", "needs_review", []),
+    ("목적 달성 후 지체 없이 파기", "needs_review", []),
+    ("이용 목적이 달성되면 지체 없이 파기", "needs_review", []),
+    # '또는'으로 양호 부분과 섞이면 확인필요
+    ("회원 탈퇴 시까지 또는 이용 목적이 달성된 경우 지체 없이 파기", "needs_review", []),
+    # '또는'으로 미흡 부분과 섞이면 미흡이 이기고 질의는 남는다
+    ("이용 목적이 달성된 경우 지체 없이 파기 또는 2년", "deficient", ["기산점"]),
+    ("이용 목적 달성 시까지 또는 법령에 따른 보존기간", "deficient", ["법률명", "기간", "기산점"]),
+])
+def test_retention_purpose_achieved_needs_review(retention, expected, gaps):
+    block = make_block(["[선택] 개인정보 수집·이용 동의", "수집 목적: 이벤트 안내", "수집 항목: 이름", f"보유 및 이용 기간: {retention}"], checked=False)
+    assert rule_engine.retention_gaps(retention) == gaps
+    assert rule_engine.purpose_achieved_parts(retention)
+    finding = next(f for f in rule_engine.evaluate([block]) if f["rule_id"] == "CMN-03-01")
+    assert finding["status"] == expected, (retention, finding["reason"])
+    assert PURPOSE_ACHIEVED_QUESTION in finding["audit_questions"]
+    assert "통합 안내서」(2025.7.)의 고지 양식 예시" in finding["reason"] and "글자만으로 특정되는지 알 수 없어" in finding["reason"]
+    assert finding["evidence"][-1]["quote"].endswith(retention)
+    if gaps:
+        assert finding["reason"].startswith("보유기간이 불명확합니다")
+
+
+@pytest.mark.parametrize("retention", ["회원 탈퇴 시까지", "동의 철회 시까지", "회원탈퇴 시(5일 이내 삭제)", "거래 종료일로부터 5년", "2년", "목적에 따라 다름"])
+def test_retention_purpose_achieved_pattern_is_narrow(retention):
+    assert rule_engine.purpose_achieved_parts(retention) == []
 
 
 def test_html_flags_unclear_retention():
@@ -417,6 +456,11 @@ def test_html_flags_unclear_retention():
     assert "[입력 필요: 기산점(언제부터인지)]" in period_only["html"]
     clear = html_remediator.render("A-1", {"retention_period": "회원 탈퇴 시 또는 전자상거래법에 따라 거래 종료일로부터 5년"})
     assert "[입력 필요:" not in clear["html"].split("보유 및 이용 기간")[1].split("</tr>")[0] and "retention_period" not in clear["placeholders"]
+    # 목적 달성 문구는 빠진 요소(법률명·기간·기산점)가 아니라 확인필요이므로 생성기는 새 보완 칸을 만들지 않는다. '또는'의 기간 부분만 기존대로 보완한다.
+    achieved = html_remediator.render("A-1", {"retention_period": "이용 목적이 달성된 경우 지체 없이 파기"})
+    assert "[입력 필요:" not in achieved["html"].split("보유 및 이용 기간")[1].split("</tr>")[0] and "retention_period" not in achieved["placeholders"]
+    mixed = html_remediator.render("A-1", {"retention_period": "이용 목적이 달성된 경우 지체 없이 파기 또는 2년"})
+    assert "[입력 필요: 기산점(언제부터인지)]" in mixed["html"]
 
 
 def test_unmeasurable_emphasis_and_search_area_evidence():

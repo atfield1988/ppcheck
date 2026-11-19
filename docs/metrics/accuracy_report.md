@@ -7,7 +7,7 @@
 ## 버전
 
 - rule_version: 1.1.0
-- pattern_version: 1.0.10
+- pattern_version: 1.0.11
 - threshold_version: 1.0.7
 - ocr_model_version: rapidocr-3.10.0/onnxruntime-1.32.0/PP-OCRv5-korean-mobile/9d6cb6329b34
 - onnxruntime: 1.32.0
@@ -19,13 +19,13 @@
 
 | 캡처 | split | device | control | layout | capture_state | 이미지 SHA-256 | result_hash | 재분석 동일 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| general_consent.png | dev | web | none | modal | unknown | 0a5e3c99a8835a4b42a1147a0e99ae0428f021bc3f69361056ce803a7399cc4d | 5931260a75a1927898427f60e02b1ec6d6844d6e38803c51c6a1d98a3080e737 | 예 |
-| list_screen.png | dev | web | checkbox | list | unknown | f73ad00dd5cb252870eb2e9919e4d5abcd33417d9788fd65159cffa38e3d1e41 | 03a2eb1b3ea62cfc51bf60459607caa940edfab85e5654185e3f708119a56e53 | 예 |
-| notice_modal_table.png | dev | web | none | modal | unknown | 65326834f7a300b4de5b7a8a4ada4b0ec9935ca887a3e11f3adeb657a0a28850 | 9133971fd86fd4fcaf8eda4c4fef8565467cbed89b43f1c5775ee19aa7bc7752 | 예 |
-| paper_form.png | dev | paper | checkbox | page | unknown | 06b9dbf6bcc2ae310b351da833a21fa4ae3eca5a9468eceb8e7e852a064b0263 | 4d827549fba584a31375120a2deda0c9f3866f75c3f84442b374d786ddca6a09 | 예 |
-| unique_id_consent.png | dev | web | none | modal | unknown | 982cdc25d97fac4262c1cacd3955807854e0587cc6cf8a645c9a00166294b374 | 482102bb9dfc550fb9bccbf132c9fe2a47c2863a151b902c9765cbf2c3eb5521 | 예 |
-| user_signup_form.png | dev | web | checkbox | page | unknown | 3cfa4fbbb012fc152e7566799cfa61f93c29f86b985b0b66272a3404379bf6dc | 27e47478988c550b75a5ffec1822e0a0bc0b09ae3c6c7ef7e262cb70536dc61b | 예 |
-| web_aladin_table_required.png | dev | web | none | page | unknown | 16421d825f392c3a978cb8f55744112600c3050ad17041ab9fc8fe4953db286c | 316e847bfeda89ccc6282cc61420e4348140f25b7e2c6b657c831cec53661a0b | 예 |
+| general_consent.png | dev | web | none | modal | unknown | 0a5e3c99a8835a4b42a1147a0e99ae0428f021bc3f69361056ce803a7399cc4d | 35ee54b9b2108f4fc595d01ba278cdced1695d6b700f201b1afa3b1dc93e159c | 예 |
+| list_screen.png | dev | web | checkbox | list | unknown | f73ad00dd5cb252870eb2e9919e4d5abcd33417d9788fd65159cffa38e3d1e41 | 00c6f4596bfbdd5639c71dbe1f00d751e1a373c880fd94647e645e05fc9f37cb | 예 |
+| notice_modal_table.png | dev | web | none | modal | unknown | 65326834f7a300b4de5b7a8a4ada4b0ec9935ca887a3e11f3adeb657a0a28850 | 8b3810c5871e3b5be6a54eed46d1a593ef6fd9ea0fe9002c0f8b91f924c3c069 | 예 |
+| paper_form.png | dev | paper | checkbox | page | unknown | 06b9dbf6bcc2ae310b351da833a21fa4ae3eca5a9468eceb8e7e852a064b0263 | 53bb7daaf621f6091baa28ae53f58b42bad437dbb24236799520f14143cbab28 | 예 |
+| unique_id_consent.png | dev | web | none | modal | unknown | 982cdc25d97fac4262c1cacd3955807854e0587cc6cf8a645c9a00166294b374 | 022082a600e42f2294669a3b6552d34b92b6036571c27f5e6378c39de27b8241 | 예 |
+| user_signup_form.png | dev | web | checkbox | page | unknown | 3cfa4fbbb012fc152e7566799cfa61f93c29f86b985b0b66272a3404379bf6dc | 39c06666661bcf82fef52f884a962edfe06282fcf7c2cf293360e39d74729029 | 예 |
+| web_aladin_table_required.png | dev | web | none | page | unknown | 16421d825f392c3a978cb8f55744112600c3050ad17041ab9fc8fe4953db286c | f0873f5f2e8c6b909dcdee211aa2d8f64beaabd48a07bff948d7f45c7d5de989 | 예 |
 
 결정론 확인: 같은 캡처를 두 번 분석해 result_hash가 같은 것 7/7장.
 
