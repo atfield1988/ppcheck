@@ -16,7 +16,7 @@
 - 속성: device paper, control none, layout page. 사용자가 지정한 값이다. consent의 "□ 예 □ 아니오"는 글자로 그린 □(체크박스 컨트롤이 아님)라서 컨트롤로 보지 않았고, notice에는 컨트롤이 없다.
 - 작성 방법: 원문 텍스트(쪽별 `pdftotext -layout` 추출본, 저장소 밖)를 원문 그대로 손으로 HTML에 옮겼다(`source/guide2025_p134_consent_before.html`, `source/guide2025_p134_notice_after.html`). 강조(굵게·색·크기·밑줄)는 적용하지 않았고 도구의 양호 HTML 생성기는 쓰지 않았다. Chrome 헤드리스로 폭 1000px 스크린샷을 찍고(`chrome.exe --headless=new --disable-gpu --disable-lcd-text --disable-font-subpixel-positioning --hide-scrollbars --force-device-scale-factor=1 --window-size=1000,1400 --screenshot=<임시.png> file:///…/source/<파일>.html`, 회색조 안티앨리어싱) 아래 빈 여백만 잘라(마지막 비백색 행 + 40px) `scripts/sanitize_capture.py`로 저장했다. 나눔고딕에 없는 글리프(➡ ▸ ･)는 HTML에서 `color:#000000`을 명시했다(□는 나눔고딕에 있음). 두 PNG 모두 모든 픽셀의 RGB 채널 차이 최댓값이 0(순수 회색조)이다. SHA-256: consent `cb4e4aa4d8b3f619e212836c8942ac4a207a16cc174fcb1c1a613d9e5379e530`, notice `4eb5d08e9e7a8efffc510041d6f7e4ac69c0d35d62d36dc881e6d6224030e15e`. PDF·원문 이미지·추출 텍스트는 저장소에 없다. 출처는 HTML 맨 위 주석에만 있고 화면에는 없다.
 - 원문 대조: 2026-11-19 사용자가 두 장 모두 원문과 같음을 확인했다(원문에도 강조 없음). 그대로 쓴다.
-- 상태: 블라인드 판정 대기(`review_sheets/`의 판정표). 판정 전에는 judgments.yaml에 넣지 않고 도구 결과를 보고하지 않는다.
+- 상태: 2026-11-19 사용자 블라인드 판정 완료(`review_sheets/`의 판정표) → `import_review_sheet.py`로 `tests/fixtures/real/`에 평가용(holdout)으로 옮기고 judgments.yaml에 이미지 SHA-256과 함께 고정했다.
 
 ## 규칙
 

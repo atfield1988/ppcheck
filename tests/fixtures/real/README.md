@@ -12,6 +12,8 @@
 | `user_signup_form.png` | 회원가입 동의 양식(사용자 제공) — 필수·고유식별·선택 마케팅·통신사, 글자로 읽힌 `√동의` |
 | `web_aladin_table_required.png` | 알라딘 가입 화면의 필수 동의 상세 표(2026-11-18 공개 페이지 수집) — 항목별 [필수] 표시, 합친 셀 |
 | `paper_form.png` | 서면 동의서(저해상도, 표 4개, 하단 공통 거부권 문구) |
+| `paper_guide2025_consent_01.png` | **평가용(holdout)** 「개인정보 처리 통합 안내서」(개인정보보호위원회, 2025.7.) PDF 134쪽(인쇄 132쪽) "(기존) 동의 양식"을 원문 그대로 HTML로 옮겨 캡처(2026-11-19, 사용자 원문 대조·블라인드 판정) |
+| `paper_guide2025_notice_01.png` | **평가용(holdout)** 같은 쪽 "(변경) 고지 양식"(안내문 속 제공 선택·불이익 문구 → 미흡 기대). 작성 방법·HTML 원본은 `tests/fixtures/candidates/README.md`, `candidates/source/` |
 
 ## 데이터셋 구분 (`judgments.yaml`)
 
@@ -21,7 +23,7 @@
 - `control`: checkbox | toggle | radio | none (판정 대상 블록의 주된 컨트롤. 섞여 있으면 주된 것)
 - `layout`: page | modal | list (화면 형태)
 
-현재 7장은 모두 `dev`이며 속성은 다음과 같다(이미지를 직접 보고 정함).
+기존 7장은 `dev`, 통합 안내서 134쪽 2장(`paper_guide2025_*`)은 `holdout`(paper / none / page, 2026-11-19 블라인드 판정 후 고정 — 규칙 튜닝에 쓰지 않음)이다. dev 7장의 속성은 다음과 같다(이미지를 직접 보고 정함).
 
 | 파일 | device | control | layout | 근거 |
 | --- | --- | --- | --- | --- |

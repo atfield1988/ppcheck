@@ -112,9 +112,10 @@ def _check_require_slots(view: BlockView, check: dict[str, Any]) -> list[dict[st
     if skip and should_be_notice(view):
         # 안내문으로 바꿔야 하는 블록에서 동의 거부권 문구는 오히려 삭제 대상이다.
         if skip is True:
-            return []  # 점검 전체를 건너뛴다(CMN-02-02)
+            return []  # 사유 없이 점검 전체를 건너뛴다(현재 쓰는 규칙 없음)
         reasons = config.patterns()["notice_bound"]["skipped_slots"]
-        notes = [_skipped(view, reasons[name]) for name in slots if name in skip]  # 지정한 슬롯만 건너뛰고 나머지는 그대로 본다(B1-02)
+        # 지정한 슬롯만 건너뛰고 나머지는 그대로 본다(B1-02). 건너뛴 슬롯은 사유를 남긴다(B1-02·CMN-02-02, 2026-11-19 사용자 결정).
+        notes = [_skipped(view, reasons[name]) for name in slots if name in skip]
         slots = [name for name in slots if name not in skip]
     labels = config.patterns()["slot_labels"]
     missing = [labels[name] for name in slots if not has_slot(view, name)]

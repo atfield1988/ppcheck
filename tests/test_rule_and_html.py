@@ -7,7 +7,7 @@ import re
 import pytest
 
 from app import config
-from app.services import case_router, html_remediator, rule_engine, slot_detector
+from app.services import case_router, html_remediator, report, rule_engine, slot_detector
 from app.services.case_router import BlockView
 from app.services.textnorm import compact, phrase
 
@@ -612,6 +612,34 @@ def test_notice_bound_blocks_do_not_require_a_refusal_clause():
     assert status_of(rule_engine.evaluate([survey]), "CMN-02-02") == "deficient"
 
 
+def test_notice_bound_cmn_02_02_skip_leaves_reason():
+    """2026-11-19 사용자 결정: CMN-02-02 도 안내문 대상이라 거부권 점검을 건너뛸 때 B1-02 와 같은 사유를 남긴다(다른 문제가 없으면 해당없음)."""
+    membership = make_block(["개인정보 수집 및 이용 동의 (필수)", "수집 목적: 회원가입 의사 확인, 회원 관리", "수집 항목: 이름, 이메일", "보유 및 이용 기간: 회원 탈퇴 시까지"], checked=False)
+    findings = rule_engine.evaluate([membership])
+    assert status_of(findings, "CMN-01-01") == "deficient"
+    finding = next(f for f in findings if f["rule_id"] == "CMN-02-02")
+    assert finding["status"] == "not_applicable" and finding["reason"] == NOTICE_SKIPPED_REFUSAL and finding["recommendation"] == ""
+    assert finding["consent_block_id"] == membership.id and finding["evidence"]
+    assert report.is_explained_not_applicable(finding)  # 보고서·CSV·판정표·화면에 사유와 함께 보인다
+    # 거부권 문구가 있어도 안내문 대상이면 점검하지 않으므로 같은 사유다.
+    with_refusal = make_block([*membership_lines(), "동의를 거부할 권리가 있으며 거부 시 회원가입이 제한됩니다."], checked=False)
+    assert next(f for f in rule_engine.evaluate([with_refusal]) if f["rule_id"] == "CMN-02-02")["reason"] == NOTICE_SKIPPED_REFUSAL
+    # 다른 점검(필수 동의 요구와 추후 입력 안내의 상충)에서 문제가 나오면 그 판정이 앞서고 건너뛴 사유는 뒤에 붙는다.
+    clash = make_block([*membership_lines(), "동의하지 않으면 회원가입이 불가합니다.", "이메일은 가입 이후에도 입력할 수 있습니다."], checked=False)
+    clash_findings = rule_engine.evaluate([clash])
+    clash_finding = next(f for f in clash_findings if f["rule_id"] == "CMN-02-02")
+    assert status_of(clash_findings, "CMN-01-01") == "deficient"
+    assert clash_finding["status"] == "deficient" and "상충" in clash_finding["reason"] and clash_finding["reason"].endswith(NOTICE_SKIPPED_REFUSAL)
+    # 안내문 대상이 아닌 필수 동의는 거부권 누락이 그대로 미흡이고 건너뛴 사유가 없다.
+    survey = make_block(["[필수] 개인정보 수집·이용 동의", "수집 목적: 고객 만족도 조사", "수집 항목: 이름"], checked=False)
+    survey_finding = next(f for f in rule_engine.evaluate([survey]) if f["rule_id"] == "CMN-02-02")
+    assert survey_finding["status"] == "deficient" and NOTICE_SKIPPED_REFUSAL not in survey_finding["reason"]
+
+
+def membership_lines() -> list[str]:
+    return ["개인정보 수집 및 이용 동의 (필수)", "수집 목적: 회원가입 의사 확인, 회원 관리", "수집 항목: 이름, 이메일", "보유 및 이용 기간: 회원 탈퇴 시까지"]
+
+
 # 2026-11-19 사용자 결정: 고지(A형 안내)에는 강조 의무가 없다(법 제22조제2항은 동의를 서면으로 받을 때의 의무).
 NOTICE_A = ["개인정보 수집·이용 안내", "수집 목적: 물품 배송", "수집 항목: 이름, 여권번호", "보유 및 이용 기간: 거래 종료일로부터 5년", "법적 근거: 전자상거래법 제6조"]
 EMPHASIS_RULES = ("CMN-04-01", "B1-02")
@@ -658,7 +686,8 @@ def test_notice_bound_blocks_do_not_require_emphasis():
     assert emphasis["status"] == "not_applicable" and emphasis["reason"] == NOTICE_SKIPPED_EMPHASIS
     assert "강조(크기·색·굵기·밑줄)" not in emphasis["reason"] and "찾지 못했습니다" not in emphasis["reason"]
     assert emphasis["evidence"] and emphasis["consent_block_id"] == membership.id
-    assert status_of(findings, "CMN-02-02") == "needs_review"
+    cmn0202 = next(f for f in findings if f["rule_id"] == "CMN-02-02")  # 거부권 점검도 건너뛰고 사유를 남긴다(2026-11-19 사용자 결정)
+    assert cmn0202["status"] == "not_applicable" and cmn0202["reason"] == NOTICE_SKIPPED_REFUSAL
     # 고유식별정보 + 법령상 의무(안내문 대상): 여권번호 항목의 강조 누락은 예외로 계속 지적한다(2026-11-19 사용자 결정).
     legal_lines = ["[필수] 고유식별정보 수집·이용 동의", "수집 목적: 관계법령상 의무 준수", "수집 항목: 여권번호", "보유 및 이용 기간: 수집일로부터 1년", "동의를 거부할 권리가 있습니다."]
     legal_findings = rule_engine.evaluate([make_block(legal_lines, checked=False)])

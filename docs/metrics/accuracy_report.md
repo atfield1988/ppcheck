@@ -1,13 +1,11 @@
 # 정확도 지표 보고서 (R1)
 
-> **개발용(튜닝에 쓴 데이터)이라 일치율은 정확도를 뜻하지 않음, 평가용 측정 전**
-
 판정 목록 안의 (캡처, 블록, 규칙) 쌍만 센다. 기대 판정은 검수 책임자가 정한 값이다. 도구 판정에 맞춰 고치지 않는다.
 
 ## 버전
 
 - rule_version: 1.1.0
-- pattern_version: 1.0.14
+- pattern_version: 1.0.15
 - threshold_version: 1.0.7
 - ocr_model_version: rapidocr-3.10.0/onnxruntime-1.32.0/PP-OCRv5-korean-mobile/9d6cb6329b34
 - onnxruntime: 1.32.0
@@ -15,51 +13,54 @@
 
 ## 입력
 
-- judgments.yaml SHA-256: 4adfbd330115566488a87dd7598ba82547c70fa7db8eee2dde42a868c7357bb6
+- judgments.yaml SHA-256: be58123ad454b6b512f737246be29df584204f4b39dbe38832425e737edbd5d7
 
 | 캡처 | split | device | control | layout | capture_state | 이미지 SHA-256 | result_hash | 재분석 동일 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| general_consent.png | dev | web | none | modal | unknown | 0a5e3c99a8835a4b42a1147a0e99ae0428f021bc3f69361056ce803a7399cc4d | daee15c3ddacb34b5c9cef8d79a7508e0cc22cb6c355eefef3614791699fdbc3 | 예 |
-| list_screen.png | dev | web | checkbox | list | unknown | f73ad00dd5cb252870eb2e9919e4d5abcd33417d9788fd65159cffa38e3d1e41 | ce4cf81cd3b7483d9893e82ce70d147ad6298aa0124918e570642d42cd27fcdb | 예 |
-| notice_modal_table.png | dev | web | none | modal | unknown | 65326834f7a300b4de5b7a8a4ada4b0ec9935ca887a3e11f3adeb657a0a28850 | cc6e8718f3ee72cd14cd40d8046079fe4d478b510f291bc9c5eb01031cedf76b | 예 |
-| paper_form.png | dev | paper | checkbox | page | unknown | 06b9dbf6bcc2ae310b351da833a21fa4ae3eca5a9468eceb8e7e852a064b0263 | 59b3ba5e1712417f35dee6c5033a0189c1659131a93086bb2cc4d7b54eb78227 | 예 |
-| unique_id_consent.png | dev | web | none | modal | unknown | 982cdc25d97fac4262c1cacd3955807854e0587cc6cf8a645c9a00166294b374 | c820a9405b4176d81131add44c76b0cb0e12b0d17d5551f5911862ff645f9fbf | 예 |
-| user_signup_form.png | dev | web | checkbox | page | unknown | 3cfa4fbbb012fc152e7566799cfa61f93c29f86b985b0b66272a3404379bf6dc | f109840971534ca49a8720ed75bba8031d660fc8e0ea117d2ef124cef4f7109f | 예 |
-| web_aladin_table_required.png | dev | web | none | page | unknown | 16421d825f392c3a978cb8f55744112600c3050ad17041ab9fc8fe4953db286c | f7c5ec06c5a28702e6e77dd185cb4213450f8e86236568338a74f83302ac4fa2 | 예 |
+| general_consent.png | dev | web | none | modal | unknown | 0a5e3c99a8835a4b42a1147a0e99ae0428f021bc3f69361056ce803a7399cc4d | 0e9f0050b6a5280c2962b80e36f24220bcc2eeb66305fb53a6a3b7248cf9edb7 | 예 |
+| list_screen.png | dev | web | checkbox | list | unknown | f73ad00dd5cb252870eb2e9919e4d5abcd33417d9788fd65159cffa38e3d1e41 | c374d390915b95355948d787de5fedaa972f73242411268444b14e7e0bf6add6 | 예 |
+| notice_modal_table.png | dev | web | none | modal | unknown | 65326834f7a300b4de5b7a8a4ada4b0ec9935ca887a3e11f3adeb657a0a28850 | 1e4c094dc88f1f454e90b5cf7b89db47d49adf9dc02aa782c6f2273b8bf31ee3 | 예 |
+| paper_form.png | dev | paper | checkbox | page | unknown | 06b9dbf6bcc2ae310b351da833a21fa4ae3eca5a9468eceb8e7e852a064b0263 | 3efe80cc4f7333bf8cc6cbb89f21644432ad7ca6cd10e42e045ad3aa64943156 | 예 |
+| paper_guide2025_consent_01.png | holdout | paper | none | page | unknown | cb4e4aa4d8b3f619e212836c8942ac4a207a16cc174fcb1c1a613d9e5379e530 | 3d4b9c94f144e4d2fa60f8e3ea7709e03183f9ebaf6b62f7ab748c5ab4582f95 | 예 |
+| paper_guide2025_notice_01.png | holdout | paper | none | page | unknown | 4eb5d08e9e7a8efffc510041d6f7e4ac69c0d35d62d36dc881e6d6224030e15e | 197f104e1cdce2b1bd4b9d3cc51f0ef743d65d01a3e6028b3bd04a330c81e351 | 예 |
+| unique_id_consent.png | dev | web | none | modal | unknown | 982cdc25d97fac4262c1cacd3955807854e0587cc6cf8a645c9a00166294b374 | c788942765a109e8c3ac06ff51bc9dd8e0d1b51c180738bfe5517e10826819a2 | 예 |
+| user_signup_form.png | dev | web | checkbox | page | unknown | 3cfa4fbbb012fc152e7566799cfa61f93c29f86b985b0b66272a3404379bf6dc | d5221f03df32eb4c2f4d96bd68e79f559fa464052aa95315b064eea954231d98 | 예 |
+| web_aladin_table_required.png | dev | web | none | page | unknown | 16421d825f392c3a978cb8f55744112600c3050ad17041ab9fc8fe4953db286c | bb5e6d643d4632a2657eeaa4017bd030370ee593c25dfbe11477c50799e633fb | 예 |
 
-결정론 확인: 같은 캡처를 두 번 분석해 result_hash가 같은 것 7/7장.
+결정론 확인: 같은 캡처를 두 번 분석해 result_hash가 같은 것 9/9장.
 
 ## 전체
 
 | 구분 | 판정 수 | 일치 | 오탐 | 과대 | 확인필요→위반 | 미탐 | 기타 불일치 | 보류 | 잘못된 위반 | 보류율 | 비고 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| 전체 | 33 | 33 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 |  |
+| 전체 | 43 | 38 | 3 | 0 | 0 | 0 | 0 | 2 | 0 | 0.0465 |  |
 
 - 잘못된 위반(오탐 중 도구 위반 + 과대 판정 + 확인필요→위반): 0건
-- 보류율(보류/판정 수): 0.0000
-- 일치율: 1.0000
+- 보류율(보류/판정 수): 0.0465
+- 일치율: 0.8837
 
 ### 판정 상태 분포
 
 | 상태 | 검수 판정 | 도구 판정 |
 | --- | ---: | ---: |
 | 위반 | 2 | 2 |
-| 미흡 | 26 | 26 |
-| 확인필요 | 2 | 2 |
-| 적합 | 3 | 3 |
-| 해당없음 | 0 | 0 |
+| 미흡 | 28 | 30 |
+| 확인필요 | 2 | 4 |
+| 적합 | 10 | 7 |
+| 해당없음 | 1 | 0 |
 
 ## split별
 
 | split | 판정 수 | 일치 | 오탐 | 과대 | 확인필요→위반 | 미탐 | 기타 불일치 | 보류 | 잘못된 위반 | 보류율 | 비고 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | dev | 33 | 33 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 |  |
+| holdout | 10 | 5 | 3 | 0 | 0 | 0 | 0 | 2 | 0 | 0.2000 |  |
 
 ## device별
 
 | device | 판정 수 | 일치 | 오탐 | 과대 | 확인필요→위반 | 미탐 | 기타 불일치 | 보류 | 잘못된 위반 | 보류율 | 비고 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| paper | 14 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 |  |
+| paper | 24 | 19 | 3 | 0 | 0 | 0 | 0 | 2 | 0 | 0.0833 |  |
 | web | 19 | 19 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 |  |
 
 ## control별
@@ -67,7 +68,7 @@
 | control | 판정 수 | 일치 | 오탐 | 과대 | 확인필요→위반 | 미탐 | 기타 불일치 | 보류 | 잘못된 위반 | 보류율 | 비고 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | checkbox | 22 | 22 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 |  |
-| none | 11 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 |  |
+| none | 21 | 16 | 3 | 0 | 0 | 0 | 0 | 2 | 0 | 0.0952 |  |
 
 ## layout별
 
@@ -75,24 +76,26 @@
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | list | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 |  |
 | modal | 9 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 |  |
-| page | 20 | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 |  |
+| page | 30 | 25 | 3 | 0 | 0 | 0 | 0 | 2 | 0 | 0.0667 |  |
 
 ## 규칙별
 
 | 규칙 | 판정 수 | 일치 | 오탐 | 과대 | 확인필요→위반 | 미탐 | 기타 불일치 | 보류 | 잘못된 위반 | 보류율 | 비고 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| A1-02 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 | 표본 부족 |
+| A1-02 | 2 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 | 표본 부족 |
 | A3-02 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 | 표본 부족 |
 | B1-01 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 | 표본 부족 |
 | B2-01 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 | 표본 부족 |
 | C5-02 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 | 표본 부족 |
-| CMN-01-01 | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 |  |
-| CMN-01-02 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 | 표본 부족 |
+| CMN-01-01 | 8 | 7 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0.1250 |  |
+| CMN-01-02 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 | 표본 부족 |
 | CMN-02-02 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 | 표본 부족 |
-| CMN-03-01 | 8 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 |  |
-| CMN-04-01 | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 | 표본 부족 |
+| CMN-03-01 | 10 | 9 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 |  |
+| CMN-03-02 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 | 표본 부족 |
+| CMN-04-01 | 4 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 |  |
+| CMN-05-01 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1.0000 | 표본 부족 |
 | CMN-05-02 | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 | 표본 부족 |
-| CMN-05-03 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 | 표본 부족 |
+| CMN-05-03 | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 | 표본 부족 |
 
 ## 캡처별
 
@@ -102,13 +105,21 @@
 | list_screen.png | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 |  |
 | notice_modal_table.png | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 | 표본 부족 |
 | paper_form.png | 14 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 |  |
+| paper_guide2025_consent_01.png | 6 | 2 | 2 | 0 | 0 | 0 | 0 | 2 | 0 | 0.3333 |  |
+| paper_guide2025_notice_01.png | 4 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 |  |
 | unique_id_consent.png | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 |  |
 | user_signup_form.png | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 |  |
 | web_aladin_table_required.png | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 | 표본 부족 |
 
 ## 틀린 건 상세 (오탐·과대·확인필요→위반·미탐·기타 불일치)
 
-틀린 건이 0건이라 표가 비어 있다.
+OCR 의심 신호는 근거 영역 중 신뢰도가 저신뢰 임계값 미만인 것이 있는지를 뜻하며 확정 원인이 아니다. 확정은 검수자가 judgments.yaml 의 `ocr_cause` 로 기입한다.
+
+| 캡처 | 블록 | 규칙 | 검수 | 도구 | 분류 | OCR 의심 | 최저 신뢰도 | 근거 quote | ocr_cause(검수자) |
+| --- | ---: | --- | --- | --- | --- | --- | ---: | --- | --- |
+| paper_guide2025_consent_01.png | 1 | CMN-03-01 | 적합 | 미흡 | 오탐 | 아니오 | 0.9988 | <개인정보 수집·이용 동의 안내> | 미기입 |
+| paper_guide2025_consent_01.png | 1 | CMN-04-01 | 해당없음 | 미흡 | 오탐 | 아니오 | 0.9403 | 보유및 이용기간 / 수집일로부터 1년 | 미기입 |
+| paper_guide2025_notice_01.png | 1 | A1-02 | 적합 | 미흡 | 오탐 | 아니오 | 0.985 | <개인정보 수집·이용 안내> | 미기입 |
 
 ## 블록 불일치
 
@@ -132,7 +143,7 @@
 | 미흡 | 10 |
 | 확인필요 | 21 |
 | 적합 | 48 |
-| 해당없음 | 3 |
+| 해당없음 | 11 |
 
 | 캡처 | 블록 | 규칙 | 도구 판정 | 사유 |
 | --- | ---: | --- | --- | --- |

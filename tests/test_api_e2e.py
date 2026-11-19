@@ -323,6 +323,10 @@ def test_audit_report_and_csv(client, ocr):
     assert not_applicable and all(row[3] and row[5] for row in not_applicable)
     assert ["해당없음", skipped_reason] == [next(row for row in rows if row[1] == "CMN-04-01" and row[3] == "블록 1")[index] for index in (0, 5)]
     assert "점검하지 않은 항목 (해당없음, 사유 있음)" in body and skipped_reason in body
+    # 2026-11-19 사용자 결정: CMN-02-02 도 안내문 대상이라 거부권 점검을 건너뛴 사유를 보고서·판정표에 보인다.
+    refusal_reason = config.patterns()["notice_bound"]["skipped_slots"]["refusal_right"]
+    assert ["해당없음", refusal_reason] == [next(row for row in rows if row[1] == "CMN-02-02" and row[3] == "블록 1")[index] for index in (0, 5)]
+    assert refusal_reason in body
     full = client.get(f"{base}/report", params={"format": "csv", "include_not_applicable": "true"})
     full_rows = list(csv_module.reader(full.content.decode("utf-8-sig").splitlines()))
     assert any(row[0] == "해당없음" and not row[3] for row in full_rows[1:]) and len(full_rows) > len(rows)
