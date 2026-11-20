@@ -14,7 +14,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "30633c80aa8bfde0eea399b95da07356e33f8367d2630fde7d4013b50d67404d",
+        "result_hash": "d263db54a639dbc2704e6e97d08b50139c66948e09fd69b3130750c240dc352d",
         "sha256": "0a5e3c99a8835a4b42a1147a0e99ae0428f021bc3f69361056ce803a7399cc4d",
         "split": "dev"
       },
@@ -26,7 +26,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "list",
-        "result_hash": "cd2668d85b3ac1148e9f7a4c550b9983345a28e7663ec634c6ec52d65f026925",
+        "result_hash": "56a7810f57bb5f14673907f3f91556c29e7b907d92c558d4c660ad9f9516ec78",
         "sha256": "f73ad00dd5cb252870eb2e9919e4d5abcd33417d9788fd65159cffa38e3d1e41",
         "split": "dev"
       },
@@ -38,7 +38,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "daac035b4b675c3faf63eeaeba320b1e5768e478753cf440297de7551ed9c849",
+        "result_hash": "40b8f075bc91f52eaaea12d3c918b6a021b097eaf9ff1eaba1622be00915f1e3",
         "sha256": "65326834f7a300b4de5b7a8a4ada4b0ec9935ca887a3e11f3adeb657a0a28850",
         "split": "dev"
       },
@@ -50,7 +50,7 @@
         "deterministic": true,
         "device": "paper",
         "layout": "page",
-        "result_hash": "3c8ced81428c257278e16e38281f41d31281d7a8646dfd96e73777d56a1324e8",
+        "result_hash": "9d722a6fa50e2c516db5f07956c2f96ad9ff4e7c954a9c36f893382f86ea3b71",
         "sha256": "06b9dbf6bcc2ae310b351da833a21fa4ae3eca5a9468eceb8e7e852a064b0263",
         "split": "dev"
       },
@@ -62,7 +62,7 @@
         "deterministic": true,
         "device": "paper",
         "layout": "page",
-        "result_hash": "7560d7af8654746ff81663f935e6dc04b7d96d5f0af0490ea4cd938f5da0bbfb",
+        "result_hash": "24510816b3b43449cb2b874068ef1a8b038bed5c0ab4ec76ba2ff8abeec652bb",
         "sha256": "cb4e4aa4d8b3f619e212836c8942ac4a207a16cc174fcb1c1a613d9e5379e530",
         "split": "holdout"
       },
@@ -74,7 +74,7 @@
         "deterministic": true,
         "device": "paper",
         "layout": "page",
-        "result_hash": "5f963083e25bbd7a2d11a78e802848c21f0ab2b27b49685a79750fb06f863ccf",
+        "result_hash": "b0a41a4f064364831352c0265cdb0efd9e28a95544e7d25213b584ab23170481",
         "sha256": "4eb5d08e9e7a8efffc510041d6f7e4ac69c0d35d62d36dc881e6d6224030e15e",
         "split": "holdout"
       },
@@ -86,7 +86,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "caca4d15018e29ed0247184143e4e01715186bfb55566b26998e9ee28542b506",
+        "result_hash": "fd8a0735a37ffcfa5608cf8d4bb3c296ac844f136257aff21bf08a3adcbc646b",
         "sha256": "982cdc25d97fac4262c1cacd3955807854e0587cc6cf8a645c9a00166294b374",
         "split": "dev"
       },
@@ -98,7 +98,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "6700566881a896f08b304b22f2e31e4270e5e90bd9985623f9cbb767c9c9787a",
+        "result_hash": "21adfd7025f1777cf48c2bf82ee49b689d4e9b8d44c44e0ec9afdad366bb6bac",
         "sha256": "3cfa4fbbb012fc152e7566799cfa61f93c29f86b985b0b66272a3404379bf6dc",
         "split": "dev"
       },
@@ -110,7 +110,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "b663d76bf3e55f673a894ed22a1dc92c632a346827b5ee823cba502c80fc3acd",
+        "result_hash": "e6b3b8b897677c7ea1069241e5bfa88452d61b544f4d9c1947bef9aae2895526",
         "sha256": "16421d825f392c3a978cb8f55744112600c3050ad17041ab9fc8fe4953db286c",
         "split": "dev"
       }
@@ -1436,9 +1436,9 @@
     },
     "unlisted": {
       "counts": {
-        "conforming": 49,
+        "conforming": 48,
         "deficient": 10,
-        "needs_review": 22,
+        "needs_review": 23,
         "not_applicable": 12,
         "violation": 0
       },
@@ -2182,9 +2182,9 @@
         {
           "block": 1,
           "capture": "web_aladin_table_required.png",
-          "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+          "reason": "필수 동의 목적에 맞춤형 추천·개인화 서비스(맞춤형추천)가 있습니다. 서비스의 본질적 기능일 수 있어 마케팅으로 단정하지 않습니다(통합 안내서 2025.7. 127쪽). 상품 홍보·판매 권유(광고) 목적이면 필수 동의에서 빼고 선택 동의로 분리해야 하고, 계약의 본질적 내용이면 동의가 아닌 안내 대상일 수 있습니다.",
           "rule": "CMN-05-03",
-          "status": "conforming",
+          "status": "needs_review",
           "title": "별도 동의사항의 분리 및 개별 선택권"
         }
       ]
@@ -2195,7 +2195,7 @@
   "versions": {
     "ocr_model_version": "rapidocr-3.10.0/onnxruntime-1.32.0/PP-OCRv5-korean-mobile/9d6cb6329b34",
     "onnxruntime": "1.32.0",
-    "pattern_version": "1.0.17",
+    "pattern_version": "1.0.18",
     "rule_version": "1.1.0",
     "threshold_version": "1.0.7"
   }

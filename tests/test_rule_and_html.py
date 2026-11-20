@@ -97,7 +97,7 @@ def test_every_rule_is_evaluated_and_manual_rules_never_conform():
     assert len(rules) == 72 and len(manual) == 22
     assert set(specs) == {rule["rule_id"] for rule in rules} - manual
     assert {check["type"] for spec in specs.values() for check in spec["checks"]} <= set(rule_engine.CHECKS)
-    used_phrases = {name for spec in specs.values() for check in spec["checks"] for key in ("patterns", "require") for name in check.get(key, [])}
+    used_phrases = {name for spec in specs.values() for check in spec["checks"] for key in ("patterns", "require", "unless") for name in check.get(key, [])}
     assert used_phrases <= set(config.patterns()["phrases"])
 
     screens = [
@@ -239,7 +239,9 @@ def test_checkbox_emphasis_coercion_marketing_and_low_confidence():
 
     coerced = make_block(["[선택] 개인정보 수집·이용 동의", "수집 목적: 이벤트", "동의하지 않으면 회원가입이 불가합니다."], checked=False)
     findings = rule_engine.evaluate([coerced])
-    assert status_of(findings, "C1-02") == "violation" and status_of(findings, "CMN-02-01") == "violation"
+    # 2026-11-20 사용자 결정 Q5: 같은 블록에 Case 규칙(C1-02)이 있으면 CMN-02-01 은 같은 문구를 다시 세지 않는다(기본 확인필요 + 사유에 C1-02 안내).
+    assert status_of(findings, "C1-02") == "violation" and status_of(findings, "CMN-02-01") == "needs_review"
+    assert "C1-02 규칙에서 판정" in next(f for f in findings if f["rule_id"] == "CMN-02-01")["reason"]
     assert status_of(findings, "C1-01") == "deficient"
 
     marketing = make_block(["[필수] 마케팅 활용 및 광고성 정보 수신 동의", "마케팅 활용을 위해 문자, 전자우편으로 광고성 정보를 전송합니다."], checked=False)

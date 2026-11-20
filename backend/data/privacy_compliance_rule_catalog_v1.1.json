@@ -5,7 +5,7 @@
     "rule_count": 72,
     "sources": {
       "ISMS-P_인증기준_세부점검항목(2023.10.31).xlsx": "ab99cad99473eb8873d0000be42be4f13f098b26515c45a8a141d4625ff4bf2d",
-      "privacy_compliance_rule_catalog_v1.0.json": "a6f0bf71a784ae35500cfaa2758fdf3ed246ebfa5f5fd82a4d0ea7ab194d26e0",
+      "privacy_compliance_rule_catalog_v1.0.json": "d4198f90591aa21d71e5b66bdde5544e99adc961f0cd7deb8f09f6f2a81a4c97",
       "rule_isms_p_mapping.yaml": "2cde11f277455f275852aafa287499ac4da4110c278707d67d08dcde992bd90a"
     },
     "workbook_check_item_count": 328,
@@ -405,7 +405,7 @@
       "isms_p_controls": [
         "3.3.2-2"
       ],
-      "legal_basis": "법 제26조 관련 조항 및 시행령",
+      "legal_basis": "법 제26조제3항, 시행령 제28조제4항·제5항",
       "parent_id": "A-6",
       "pass_conditions": "해당 위탁 사실이 대상자에게 고지됨",
       "rule_class": "legal_obligation",
@@ -555,7 +555,7 @@
       "isms_p_controls": [
         "3.1.7-2"
       ],
-      "legal_basis": "정보통신망법 제50조제1항 단서, KISA 제7차 개정 안내서",
+      "legal_basis": "불법스팸 방지를 위한 정보통신망법 안내서(제7차 개정) 16쪽 소상공인 광고성 정보알림서비스 사전동의 예외(2028.3.31.까지 한시, 법령 근거 미확인)",
       "parent_id": "A-7",
       "pass_conditions": "모든 특례 요건과 발송량·재전송·문구 증적이 있음",
       "rule_class": "legal_obligation",
@@ -1590,7 +1590,7 @@
       "isms_p_controls": [
         "3.1.7-2"
       ],
-      "legal_basis": "정보통신망법 제50조의5 및 시행령 제63조",
+      "legal_basis": "정보통신망법 제50조의5(전단: 설치 동의, 후단: 용도·삭제방법 고지), 시행령 제63조(적용 대상 정보처리장치의 범위)",
       "parent_id": "C-8",
       "pass_conditions": "설치 전 고지와 명시적 동의, 삭제정보가 제공됨",
       "rule_class": "legal_obligation",
@@ -1636,7 +1636,7 @@
       "applicability": "일반정보의 법 제15조제1항제2호·제3호·제4호·제5호·제6호·제7호 근거 처리",
       "case_id": "A-1",
       "expected_exposure": "개인정보 수집·이용 안내/처리방침",
-      "legal_basis": "법 제15조제1항제2호~제7호, 제16조, 제21조, 제22조제3항, 표준 개인정보 보호지침 제10조",
+      "legal_basis": "법 제15조제1항제2호~제7호, 제16조, 제21조, 제22조제3항, 표준 개인정보 보호지침 제10조(파기 5일)",
       "title": "일반 개인정보 수집·이용 비동의 처리 고지",
       "type": "A"
     },
@@ -2176,7 +2176,7 @@
       "isms_p_controls": [
         "3.1.1-2"
       ],
-      "legal_basis": "시행령 제17조제1항제4호·제2항, 시행령 제17조의2",
+      "legal_basis": "시행령 제17조제1항제4호·제2항, 시행령 제17조의2제1항(법정대리인 동의 확인 시)",
       "parent_id": "CMN-05",
       "pass_conditions": "동의자/시점/대상/방법이 확인되고 명시적인 의사표시가 증빙됨",
       "rule_class": "legal_obligation",
@@ -2263,7 +2263,7 @@
       "isms_p_controls": [
         "3.1.1-7"
       ],
-      "legal_basis": "법 제22조의 동의 방식 입증, 정보통신망법 제50조 관련 증명 의무 및 내부 감사통제",
+      "legal_basis": "동의 입증 직접 조문 없음. ISMS-P 3.1.1-7(동의 기록 보관, 인증기준 안내서 190쪽 '적법 근거를 입증할 수 있도록'), 개인정보 동의 증빙 관리는 통합 안내서(2025.7.) 132쪽 권고, 광고 수신 동의 증명은 불법스팸 방지 안내서(제7차) 12·58쪽 해석. 내부 감사통제",
       "parent_id": "CMN-06",
       "pass_conditions": "사용자/대리인·일시·문구버전·처리목적·항목·매체·동의상태·출처가 감사 가능한 형태로 보존됨",
       "rule_class": "internal_control",
@@ -2328,7 +2328,7 @@
       "isms_p_controls": [
         "3.1.7-4"
       ],
-      "legal_basis": "정보통신망법 제50조제4항·제6항, 시행령 제61조 및 별표6",
+      "legal_basis": "정보통신망법 제50조제4항·제6항, 시행령 제61조제3항·제62조 및 별표6",
       "parent_id": "SPAM-CROSS-CUTTING",
       "pass_conditions": [
         "매체별 법정 표기사항이 표시되고 수신거부 방법이 작동"

@@ -69,8 +69,18 @@ def has_slot(view: BlockView, name: str) -> bool:
     return (name == "provision_purpose" and "purpose" in view.slots) or (name == "purpose" and "provision_purpose" in view.slots)
 
 
-def _issue(status: str, reason: str, regions: Sequence[Region] = (), question: str | None = None, missing: bool = False, evidence_required: Sequence[str] = ()) -> dict[str, Any]:
+def _issue(status: str, reason: str, regions: Sequence[Region] = (), question: str | Sequence[str] | None = None, missing: bool = False, evidence_required: Sequence[str] = ()) -> dict[str, Any]:
     return {"status": status, "reason": reason, "regions": list(regions), "question": question, "missing": missing, "evidence_required": list(evidence_required)}
+
+
+def _note(reason: str) -> dict[str, Any]:
+    """상태·근거에 영향 없이 사유에만 붙이는 메모(예: 같은 사실을 Case 규칙에서 본다는 안내)."""
+    return {**_issue("not_applicable", reason), "note": True}
+
+
+def _blocked(view: BlockView, check: dict[str, Any]) -> bool:
+    """unless 문구가 블록에 있으면 이 점검은 하지 않는다(더 무거운 점검이 같은 사실을 본다)."""
+    return any(view.find(phrase(name)) for name in check.get("unless", []))
 
 
 def _skipped(view: BlockView, reason: str) -> dict[str, Any]:
@@ -127,6 +137,9 @@ def _check_require_slots(view: BlockView, check: dict[str, Any]) -> list[dict[st
 def _check_forbid(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     if check.get("types") and view.type not in check["types"]:
         return []
+    if _blocked(view, check):
+        return []
+    deferred = [rule for case, rule in (check.get("unless_cases") or {}).items() if case in view.case_ids]
     hits: list[Region] = []
     for name in check["patterns"]:
         pattern = phrase(name)
@@ -138,10 +151,17 @@ def _check_forbid(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]
         else:
             skip = {region_id for slot_name in check.get("skip_slots", []) for region_id in view.slots.get(slot_name, {}).get("region_ids", [])}
             hits.extend(region for region in view.find(pattern) if region["id"] not in skip)
-    return [_issue(check["status"], check["reason"], hits)] if hits else []
+    if not hits:
+        return []
+    if deferred:
+        # 같은 블록의 Case 규칙이 같은 문구를 판정한다(2026-11-20 사용자 결정 Q5). 상태는 바꾸지 않고 사유에만 남긴다.
+        return [_note("선택 동의 거부 시 서비스 이용 제한 문구는 이 블록의 " + "·".join(deferred) + " 규칙에서 판정합니다(같은 사실을 두 번 세지 않음).")]
+    return [_issue(check["status"], check["reason"], hits, check.get("question"))]
 
 
 def _check_require(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    if _blocked(view, check):
+        return []
     present = [bool(view.find(phrase(name))) for name in check["patterns"]]
     satisfied = all(present) if check.get("all") else any(present)
     return [] if satisfied else [_issue(check["status"], check["reason"], [view.header] if view.header else [], missing=True)]
@@ -471,6 +491,30 @@ def _check_promotion_use(view: BlockView, check: dict[str, Any]) -> list[dict[st
     return []
 
 
+def _check_mandatory_marketing(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    """필수 동의 목적에 마케팅(광고 발송·타깃팅 등 홍보·판매 권유)이 섞였는가(2026-11-20 사용자 결정 Q1).
+
+    '프로모션' 단어에 한정하지 않는다. 맞춤형 추천처럼 서비스 본질일 수 있는 목적(personalized)은 지운 뒤 보고,
+    그것만 있으면 마케팅으로 단정하지 않고 확인필요다. 프로모션 이력의 마케팅 활용은 promotion_use 가 본다(중복 방지).
+    """
+    if view.type != "B":
+        return []
+    purpose = compact(" ".join(view.slots.get(name, {}).get("value", "") for name in ("purpose", "provision_purpose")))
+    if not purpose or (phrase("promotion").search(purpose) and phrase("promotion_marketing").search(purpose)):
+        return []
+    regions = _slot_value_regions(view, "purpose") or _slot_value_regions(view, "provision_purpose") or ([view.header] if view.header else [])
+    personalized = check.get("personalized") or {}
+    personal = phrase(personalized["pattern"]) if personalized else None
+    rest = personal.sub(" ", purpose) if personal else purpose
+    found = [match.group(0) for name in check["patterns"] for match in [phrase(name).search(rest)] if match]
+    if found:
+        return [_issue(check["status"], check["reason"].format(found=", ".join(dict.fromkeys(found))), regions)]
+    personal_hits = [match.group(0) for match in personal.finditer(purpose)] if personal else []
+    if personal_hits:
+        return [_issue(personalized["status"], personalized["reason"].format(found=", ".join(dict.fromkeys(personal_hits))), regions, personalized.get("question"))]
+    return []
+
+
 def _check_specific_law(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     slot = view.slots.get("legal_basis")
     if not slot or phrase("specific_law").search(compact(slot.get("value", ""))):
@@ -524,6 +568,7 @@ CHECKS: dict[str, Callable[[BlockView, dict[str, Any]], list[dict[str, Any]]]] =
     "nonconsent_basis": _check_nonconsent_basis,
     "specific_law": _check_specific_law,
     "promotion_use": _check_promotion_use,
+    "mandatory_marketing": _check_mandatory_marketing,
     "law_retention": _check_law_retention,
     "over_emphasis": _check_over_emphasis,
     "recipient_retention_label": _check_recipient_retention_label,
@@ -625,6 +670,9 @@ def evaluate(views: Sequence[BlockView], capture_states: Mapping[int, str] | Non
         for view in selected:
             checks = [check for check in spec.get("checks", []) if (check["type"] == "forbid" or not check.get("types") or view.type in check["types"]) and (not check.get("areas") or set(view.areas) & set(check["areas"])) and (not check.get("only_areas") or (view.areas and set(view.areas) <= set(check["only_areas"])))]
             issues = [_downgrade_low_confidence(_defer_to_detail(view, issue)) for check in checks for issue in CHECKS[check["type"]](view, check)]
+            # 메모(note)는 상태·근거에 넣지 않고 사유 끝에만 붙인다.
+            notes = [issue["reason"] for issue in issues if issue.get("note")]
+            issues = [issue for issue in issues if not issue.get("note")]
             # 안내문 전환 대상이라 건너뛴 점검(skipped)은 사유만 남긴다. 다른 문제가 없으면 해당없음이다(2026-11-19 사용자 결정).
             # 일부만 점검해 문제가 없던 기록(민감·고유식별 항목 강조 확인)은 적합으로 둔다.
             found = [issue for issue in issues if not issue.get("skipped")]
@@ -638,7 +686,9 @@ def evaluate(views: Sequence[BlockView], capture_states: Mapping[int, str] | Non
                 reason = "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정)." if status == "conforming" else "화면에서 문제 문구는 발견되지 않았으나, 이 규칙은 운영 사실 확인이 필요합니다."
                 regions = [view.header] if view.header else []
                 searched = False
-            questions = base["audit_questions"] + [issue["question"] for issue in issues if issue.get("question")]
+            if notes:
+                reason = " ".join([reason, *notes])
+            questions = base["audit_questions"] + [question for issue in issues for question in as_list(issue.get("question"))]
             requested = [item for issue in issues for item in issue.get("evidence_required", [])]
             evidence_required = list(dict.fromkeys([*requested, *base["evidence_required"]]))
             findings.append({

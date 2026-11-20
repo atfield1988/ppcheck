@@ -5,7 +5,7 @@
 ## 버전
 
 - rule_version: 1.1.0
-- pattern_version: 1.0.17
+- pattern_version: 1.0.18
 - threshold_version: 1.0.7
 - ocr_model_version: rapidocr-3.10.0/onnxruntime-1.32.0/PP-OCRv5-korean-mobile/9d6cb6329b34
 - onnxruntime: 1.32.0
@@ -17,15 +17,15 @@
 
 | 캡처 | split | 구분 | device | control | layout | capture_state | 이미지 SHA-256 | result_hash | 재분석 동일 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| general_consent.png | dev | 개발용 | web | none | modal | unknown | 0a5e3c99a8835a4b42a1147a0e99ae0428f021bc3f69361056ce803a7399cc4d | 30633c80aa8bfde0eea399b95da07356e33f8367d2630fde7d4013b50d67404d | 예 |
-| list_screen.png | dev | 개발용 | web | checkbox | list | unknown | f73ad00dd5cb252870eb2e9919e4d5abcd33417d9788fd65159cffa38e3d1e41 | cd2668d85b3ac1148e9f7a4c550b9983345a28e7663ec634c6ec52d65f026925 | 예 |
-| notice_modal_table.png | dev | 개발용 | web | none | modal | unknown | 65326834f7a300b4de5b7a8a4ada4b0ec9935ca887a3e11f3adeb657a0a28850 | daac035b4b675c3faf63eeaeba320b1e5768e478753cf440297de7551ed9c849 | 예 |
-| paper_form.png | dev | 개발용 | paper | checkbox | page | unknown | 06b9dbf6bcc2ae310b351da833a21fa4ae3eca5a9468eceb8e7e852a064b0263 | 3c8ced81428c257278e16e38281f41d31281d7a8646dfd96e73777d56a1324e8 | 예 |
-| paper_guide2025_consent_01.png | holdout | 평가용(원인 분석에 사용됨) | paper | none | page | unknown | cb4e4aa4d8b3f619e212836c8942ac4a207a16cc174fcb1c1a613d9e5379e530 | 7560d7af8654746ff81663f935e6dc04b7d96d5f0af0490ea4cd938f5da0bbfb | 예 |
-| paper_guide2025_notice_01.png | holdout | 평가용(원인 분석에 사용됨) | paper | none | page | unknown | 4eb5d08e9e7a8efffc510041d6f7e4ac69c0d35d62d36dc881e6d6224030e15e | 5f963083e25bbd7a2d11a78e802848c21f0ab2b27b49685a79750fb06f863ccf | 예 |
-| unique_id_consent.png | dev | 개발용 | web | none | modal | unknown | 982cdc25d97fac4262c1cacd3955807854e0587cc6cf8a645c9a00166294b374 | caca4d15018e29ed0247184143e4e01715186bfb55566b26998e9ee28542b506 | 예 |
-| user_signup_form.png | dev | 개발용 | web | checkbox | page | unknown | 3cfa4fbbb012fc152e7566799cfa61f93c29f86b985b0b66272a3404379bf6dc | 6700566881a896f08b304b22f2e31e4270e5e90bd9985623f9cbb767c9c9787a | 예 |
-| web_aladin_table_required.png | dev | 개발용 | web | none | page | unknown | 16421d825f392c3a978cb8f55744112600c3050ad17041ab9fc8fe4953db286c | b663d76bf3e55f673a894ed22a1dc92c632a346827b5ee823cba502c80fc3acd | 예 |
+| general_consent.png | dev | 개발용 | web | none | modal | unknown | 0a5e3c99a8835a4b42a1147a0e99ae0428f021bc3f69361056ce803a7399cc4d | d263db54a639dbc2704e6e97d08b50139c66948e09fd69b3130750c240dc352d | 예 |
+| list_screen.png | dev | 개발용 | web | checkbox | list | unknown | f73ad00dd5cb252870eb2e9919e4d5abcd33417d9788fd65159cffa38e3d1e41 | 56a7810f57bb5f14673907f3f91556c29e7b907d92c558d4c660ad9f9516ec78 | 예 |
+| notice_modal_table.png | dev | 개발용 | web | none | modal | unknown | 65326834f7a300b4de5b7a8a4ada4b0ec9935ca887a3e11f3adeb657a0a28850 | 40b8f075bc91f52eaaea12d3c918b6a021b097eaf9ff1eaba1622be00915f1e3 | 예 |
+| paper_form.png | dev | 개발용 | paper | checkbox | page | unknown | 06b9dbf6bcc2ae310b351da833a21fa4ae3eca5a9468eceb8e7e852a064b0263 | 9d722a6fa50e2c516db5f07956c2f96ad9ff4e7c954a9c36f893382f86ea3b71 | 예 |
+| paper_guide2025_consent_01.png | holdout | 평가용(원인 분석에 사용됨) | paper | none | page | unknown | cb4e4aa4d8b3f619e212836c8942ac4a207a16cc174fcb1c1a613d9e5379e530 | 24510816b3b43449cb2b874068ef1a8b038bed5c0ab4ec76ba2ff8abeec652bb | 예 |
+| paper_guide2025_notice_01.png | holdout | 평가용(원인 분석에 사용됨) | paper | none | page | unknown | 4eb5d08e9e7a8efffc510041d6f7e4ac69c0d35d62d36dc881e6d6224030e15e | b0a41a4f064364831352c0265cdb0efd9e28a95544e7d25213b584ab23170481 | 예 |
+| unique_id_consent.png | dev | 개발용 | web | none | modal | unknown | 982cdc25d97fac4262c1cacd3955807854e0587cc6cf8a645c9a00166294b374 | fd8a0735a37ffcfa5608cf8d4bb3c296ac844f136257aff21bf08a3adcbc646b | 예 |
+| user_signup_form.png | dev | 개발용 | web | checkbox | page | unknown | 3cfa4fbbb012fc152e7566799cfa61f93c29f86b985b0b66272a3404379bf6dc | 21adfd7025f1777cf48c2bf82ee49b689d4e9b8d44c44e0ec9afdad366bb6bac | 예 |
+| web_aladin_table_required.png | dev | 개발용 | web | none | page | unknown | 16421d825f392c3a978cb8f55744112600c3050ad17041ab9fc8fe4953db286c | e6b3b8b897677c7ea1069241e5bfa88452d61b544f4d9c1947bef9aae2895526 | 예 |
 
 결정론 확인: 같은 캡처를 두 번 분석해 result_hash가 같은 것 9/9장.
 
@@ -138,8 +138,8 @@
 | --- | ---: |
 | 위반 | 0 |
 | 미흡 | 10 |
-| 확인필요 | 22 |
-| 적합 | 49 |
+| 확인필요 | 23 |
+| 적합 | 48 |
 | 해당없음 | 12 |
 
 | 캡처 | 블록 | 규칙 | 도구 판정 | 사유 |
@@ -176,3 +176,4 @@
 | user_signup_form.png | 6 | CMN-04-01 | 확인필요 | 강조 대상인 중요한 내용(보유기간, 제공받는 자 등) 영역을 찾지 못했습니다. 슬롯을 수동으로 지정한 뒤 다시 점검하세요. |
 | web_aladin_table_required.png | 1 | CMN-04-01 | 미흡 | 강조 대상이 아닌 내용이 강조 표시되어 있습니다: 수집·이용 목적. 법정 중요 내용(보유기간, 제공받는 자와 그 이용 목적, 민감·고유식별정보 항목, 홍보·판매 권유 연락)만 강조 |
 | web_aladin_table_required.png | 1 | CMN-05-01 | 확인필요 | 동의 여부를 표시하는 수단(체크박스 등)을 화면에서 찾지 못했습니다. |
+| web_aladin_table_required.png | 1 | CMN-05-03 | 확인필요 | 필수 동의 목적에 맞춤형 추천·개인화 서비스(맞춤형추천)가 있습니다. 서비스의 본질적 기능일 수 있어 마케팅으로 단정하지 않습니다(통합 안내서 2025.7. 127쪽). 상품 홍보 |
