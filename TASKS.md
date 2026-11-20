@@ -160,31 +160,43 @@
 - [x] `scripts/sanitize_capture.py` (보안 검토 반영: 알파·투명·16bit·CMYK·다중 프레임 거부, 임시 파일 저장)
 - [x] 다크 모드 "지원 범위 밖" 안내 (판정 로직 변경 없음)
 
-## 다음 세션 시작점 (2026-11-19 마감 기준, HEAD는 이 커밋)
+## 다음 세션 시작점 (2026-11-20 마감 기준, HEAD는 이 커밋)
 
-상태: pytest 전체(실제 OCR 포함) 통과. 지표는 개발용 33/33(튜닝 데이터), 평가용(원인 분석에 사용됨) 10/10, 평가용(미사용) 0건. 결정 기록은 `docs/meetings/decisions.md`, 판정 기준은 CLAUDE.md "검수자가 확정한 판정 기준".
+상태: pytest 전체(실제 OCR 포함) 523건 통과, 프론트엔드 빌드 에러 0. 패턴 1.0.19, 임계값 1.0.7, ISMS-P 매핑 1.1.0(사용자 검토 중, 인증심사원 검토 전), API 0.4.4. 지표: 개발용 33/33(튜닝 데이터라 정확도 아님), 평가용(원인 분석에 사용됨) 10/10, 평가용(미사용) 0건(1차 수집 묶음 판정 전), 잘못된 위반 0. 결정 기록은 `docs/meetings/decisions.md`, 판정 기준은 CLAUDE.md "검수자가 확정한 판정 기준", 검토 자료는 `docs/reviews/`.
 
-**사용자 결정 대기**
-- (없음 — 2026-11-19 결정 5건 처리, `docs/meetings/decisions.md`)
+**1. 법령 OPEN API 개인 키 연결 → 보류 2건 처리**
+- [ ] 사용자가 open.law.go.kr 개인 키(OC)를 받아 환경 변수 `LAW_OC`에 저장했다(2026-11-20, 값은 대화·문서에 적지 않음). 법령 조회 MCP를 이 키로 다시 연결한다: claude.ai 커넥터 "law mcp"의 서버 URL을 사용자에게 받아(claude.ai 설정 → 커넥터) 사용자가 별도 터미널에서 `claude mcp add --transport http law-own <URL> --header "apiKey: <OC>" -s user` 형태로 추가(키를 대화에 붙여 넣지 않게. 환경 변수 확장을 쓸 수 있으면 그 방법). `/mcp`에서 연결 확인 후 `.claude/agents/privacy-lawyer.md` 도구 목록에 새 도구 이름 추가
+- [ ] 보류 ① 인용 수정 2번 — 정보통신망법 제50조의3 연혁: 구 "영리목적의 광고성 정보 전송의 위탁 등"(①관리·감독 ②소속 직원 간주, 스팸 안내서 7차 PDF 29쪽)과 2026.3.31. 개정(법률 제21500호, 전송자격인증 위탁 의무)의 관계, 카탈로그 SPAM-OUT-01(`seed_data/privacy_compliance_rule_catalog_v1.0.json` 약 2114행)·규칙집(`docs/privacy_compliance_rulebook_v1.0.md` 16·21·650·691행) 인용 항 번호. 판단 불필요한 인용 수정이면 사용자 승인 후 반영, 질의·조건이 바뀌면 배치 5 또는 7 안건으로
+- [ ] 보류 ② 배치 2 Q10 조건 — 법 제2조제2호 '처리' 정의에 '제공'이 포함되는지 원문 확인·decisions.md 기록. 포함되지 않으면 Q10(A4-02 → 3.3.1-1 + 3.1.1-8)을 사용자에게 다시 묻는다
+- [ ] 같은 연결로 배치 3 조문 원문 대조(법 제28조의8제2항, 제22조의2, 시행령 제17조의2 — 이번에는 안내서 인용본·11-19 조회 기록으로만 봄)
 
-**사용자 할 일**
-- [ ] R1 캡처 수집(평가용 20 + 개발용 10, `docs/collection/r1_capture_plan.md`). 평가용은 `scripts/sanitize_capture.py` → `tests/fixtures/candidates/` → `scripts/review_sheet.py --blind` → 판정 → `scripts/import_review_sheet.py --split holdout …` 순서. 판정 전에는 도구 결과를 보지 않음
+**2. 가림 4장 반입 + 평가용 2장 블라인드 판정표**
+- [ ] 사용자가 그림판으로 가린 뒤 `C:\Users\user\Desktop\Toolkit\02. masked`에 저장(대기). 대상: POSQR회원가입_1(평가용, 상단 주소창 전체 → `mobile_posqr_signup_01.png`), 카카오 ssgdf-04_1(평가용, 상단 상태바 → `mobile_kakao_marketing_01.png`), 카카오 ssgdf-03_2·03_3(개발용, 상단 상태바 → `mobile_kakao_signup_01.png`·`mobile_kakao_signup_02.png`). 이름은 제안
+- [ ] 가린 곳을 이미지로 확인 → 알파가 있으면 모든 픽셀 불투명(255)인지 확인 후 저장소 밖에서 RGB로 평면화 → `scripts/sanitize_capture.py --name …` → `tests/fixtures/candidates/` → README 수집 기록의 "(사용자 가림 대기)" 4줄을 실제 파일명으로 바꿈
+- [ ] 평가용 2장은 도구 결과를 보지 않고 `scripts/review_sheet.py --blind <파일> --output tests/fixtures/candidates/review_sheets/blind_<파일>.csv`만. 개발용 2장은 도구를 돌려도 됨(카카오 하단 검은 푸터 다크 모드 오탐은 03_2·03_3로 확인했고 오탐 아님)
+
+**3. 저장소 공개 여부 확인 → 캡처 PNG 커밋·푸시**
+- [ ] 사용자가 GitHub 설정(Settings → General → Danger Zone → Visibility)에서 공개 여부를 확인해 알려 줌. **그 전까지 캡처 PNG는 커밋·푸시하지 않는다**
+- [ ] 비공개로 확인되면 `tests/fixtures/candidates/`의 1차 묶음 PNG(지금 로컬에만 있는 16장: 평가용 12 — web_josun_member_01, web_restock_alert_01, web_cs_signup_01, web_hotline_report_01, web_ssgpoint_signup_01, mobile_special_order_01, mobile_beauty_trial_apply_01, mobile_voc_event_01, web_inquiry_thirdparty_01, mobile_smilepay_thirdparty_01, mobile_beauty_trial_marketing_01, mobile_offlineqr_marketing_01 / 개발용 4 — web_wedding_member_01, web_passport_info_01, mobile_employee_spouse_01, web_cathay_partner_01)와 가림 4장을 한 장씩 육안 확인한 것만 커밋·푸시(CLAUDE.md 4장 "GitHub 푸시 = 외부 전송"). README "가림 처리" 칸의 "커밋·푸시 보류"를 고친다. 공개 저장소로 확인되면 푸시하지 않고 사용자와 대책(새 비공개 저장소 등)을 정한다
+
+**4. 평가용 블라인드 판정(사용자)**
+- [ ] 평가용 14장(1차 묶음 12장 판정표 준비됨, 가림 2장은 2번 뒤) 블라인드 판정 → `scripts/import_review_sheet.py --split holdout --device … --control … --layout …`(속성은 README 수집 기록) → `tests/fixtures/real/` + judgments.yaml(SHA-256 고정). 판정 전에는 도구 결과를 보지 않는다
+- [ ] 판정 뒤 `scripts/measure_accuracy.py` 재측정, `docs/metrics/history.md`에 평가용(미사용) 첫 줄(첫 일반화 지표). 틀린 건은 평가용으로 튜닝하지 않고 개발용·합성 화면으로 재현해 고친 뒤 `analysed: true` 표시
+- [ ] 개발용 6장도 판정표(`scripts/review_sheet.py`, 블라인드 아님)로 판정 → `--split dev`
+
+**5. 부족분 수집(다음 수집 묶음, 2026-11-20 결정)**
+- [ ] 토글 화면 5장(평가용 3, 개발용 2) — 후보 폴더에 스위치형 화면 0장
+- [ ] 국외 이전 화면(제28조의8제2항 5개 호가 보이는 동의·안내)
+- [ ] 서면 동의서 촬영·스캔본 개발용 2장(평가용 서면 칸 1장도 남음 — 환급신청 서식은 paper_form.png와 같아 개발용 예비로 돌림)
+- 수집 원칙: 판정할 동의 블록이 한 이미지 안에 잘리지 않고 다 들어 있으면 된다(웹 "전체 페이지 1장" 원칙의 적용, 2026-11-20). 모바일 칸은 앱 또는 모바일 웹. 평가용과 동의문이 같은 사본은 개발용에도 쓰지 않는다. 다크 모드는 제외
+
+**6. 그 밖에 이어서 할 일**
+- [ ] R2-b 배치 4(마케팅 분리·안내문·위탁·제3자 미흡) 검토 자료 → 사용자 답 → 구현. 이어서 배치 5(R2-a 매핑: 특수 범주·임의 연결 C8-01·C8-02·SPAM-OUT-01, "고정 매핑으로 남는 문제" 목록 포함) → 배치 5 뒤 조건부 매핑 결정 → 배치 6·7(manual 22개 질의·매핑, 배치 6에서 3.1.3-3 공백을 A3-01과 재검토, 2027.3.9. AI 특례 질의 분기)
 - [ ] 양호 화면 3장 제작(고지 양식 1, 마케팅 1, 제3자 제공 1 — `docs/collection/optional_consent_checklist.md`), 실제 양호 화면을 찾으면 그것을 우선
 - [ ] 업로드 화면의 최초 진입 표시(capture_state)·다크 모드 안내를 브라우저로 직접 확인
-- [ ] 실제 데이터가 있는 DB로 마이그레이션 재확인(아래 항목)
-
-**R1 다음 수집 묶음 (2026-11-20 사용자 결정 — 1차 묶음은 평가용 14장·개발용 6장으로 먼저 진행)**
-- [ ] 토글 화면 5장(평가용 3, 개발용 2) — 후보 폴더에 스위치형 화면 0장
-- [ ] 국외 이전 화면(제28조의8제2항 5개 호가 보이는 동의·안내) — 후보에 전용 화면 0장
-- [ ] 서면 동의서 촬영·스캔본 개발용 2장(평가용 서면 칸은 1장 남음 — 환급신청 서식은 paper_form.png와 같아 개발용 예비)
-- [ ] 1차 묶음 가림 4장(POSQR회원가입_1 주소창, 카카오 ssgdf-04_1·03_2·03_3 상태바) — 사용자가 가린 뒤 sanitize → candidates
-- [ ] 1차 묶음 캡처 PNG 커밋·푸시 — 저장소 공개 여부 확인과 "GitHub 푸시 = 외부 전송" 여부 결정 후(security-engineer 보류 요청, `tests/fixtures/candidates/README.md`)
-- [ ] 배정안 승인(1번)·웹 전체 페이지 원칙(2번) 사용자 답 대기
-
-**미사용 평가용이 모이면 할 일**
-- [ ] `scripts/measure_accuracy.py`로 재측정하고 `--history-row` 출력을 `docs/metrics/history.md`에 덧붙임(평가용(미사용) 점수가 첫 일반화 지표)
-- [ ] 틀린 건은 평가용으로 튜닝하지 않고 개발용·합성 화면으로 재현 → 고친 뒤 그 평가용에 `analysed: true` 표시
-- [ ] 색 강조 임계값 50 재검토(위 '남은 일' 항목)
+- [ ] 실제 데이터가 있는 DB로 마이그레이션 재확인
+- [ ] (기록) 다크 모드 판정의 남은 위험: 검은 푸터가 화면 절반 이상인 캡처는 배경 최빈색이 검은색이 되어 다크로 잘못 잡힐 수 있음 — 실측 사례가 생기면 개발용으로 재현해 고침
+- [ ] 색 강조 임계값 50 재검토(평가용(미사용) 지표가 나온 뒤)
 
 ## R2: 판정 기준 확정 (사용자 결정 2026-11-19, `docs/meetings/2026-11-19-R2-판정기준확정-착수.md`)
 진행: 회의록 ④ 통합안의 배치 1 → 7을 표 순서대로 번갈아 진행(배치 1부터). 배치 1을 마친 뒤 실제 걸린 시간으로 나머지를 다시 나눈다.
