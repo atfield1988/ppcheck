@@ -700,20 +700,39 @@ def evaluate(views: Sequence[BlockView], capture_states: Mapping[int, str] | Non
     return findings
 
 
-def rollup(findings: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
-    """ISMS-P 세부점검항목별 집계. 상태는 위반 > 미흡 > 확인필요 > 적합 > 해당없음 우선순위로 정한다."""
+def _deciding(finding: dict[str, Any], blocks: Mapping[str, Mapping[str, Any]]) -> dict[str, Any]:
+    block = blocks.get(finding.get("consent_block_id") or "")
+    pages = sorted({item["page_index"] + 1 for item in finding.get("evidence", []) if "page_index" in item})
+    return {"rule_id": finding["rule_id"], "status": finding["status"], "block_number": block["number"] if block else None, "block_title": block["title"] if block else "", "pages": pages}
+
+
+def rollup(findings: Sequence[dict[str, Any]], blocks: Mapping[str, Mapping[str, Any]] | None = None) -> list[dict[str, Any]]:
+    """ISMS-P 세부점검항목별 집계. 상태는 위반 > 미흡 > 확인필요 > 적합 > 해당없음 우선순위로 정한다.
+
+    blocks(블록 id → {number: 1부터 순번, title}) 를 주면 코드 상태를 결정한 판정(`deciding_findings`: 최종 상태와 같은 상태의
+    (규칙, 블록, 페이지), (블록 번호, 규칙 ID) 순)과 결정에 쓰이지 않은 기여 규칙(`other_rule_ids`)을 덧붙인다.
+    blocks 를 주지 않으면 기존 필드만 낸다(result_hash 에 들어가는 요약이 바뀌지 않도록).
+    """
     definitions = config.catalog()["isms_p_definitions"]
     items: dict[str, dict[str, Any]] = {}
+    members: dict[str, list[dict[str, Any]]] = {}
     for finding in findings:
         for code in finding.get("isms_p_controls", []):
             definition = definitions.get(code, {})
             entry = items.setdefault(code, {"control_id": code, "title": definition.get("title", ""), "check_item": definition.get("check_item", ""), "status": "not_applicable", "finding_count": 0, "rule_ids": [], "status_counts": {}})
+            members.setdefault(code, []).append(finding)
             entry["status"] = worst([entry["status"], finding["status"]])
             entry["status_counts"][finding["status"]] = entry["status_counts"].get(finding["status"], 0) + 1
             if finding["status"] != "not_applicable":
                 entry["finding_count"] += 1
             if finding["rule_id"] not in entry["rule_ids"]:
                 entry["rule_ids"].append(finding["rule_id"])
-    for entry in items.values():
+    for code, entry in items.items():
         entry["rule_ids"].sort()
+        if blocks is not None:
+            deciding = [_deciding(finding, blocks) for finding in members[code] if finding["status"] == entry["status"]]
+            deciding.sort(key=lambda item: (item["block_number"] or 0, item["rule_id"]))
+            entry["deciding_findings"] = deciding
+            decided = {item["rule_id"] for item in deciding}
+            entry["other_rule_ids"] = [rule_id for rule_id in entry["rule_ids"] if rule_id not in decided]
     return [items[code] for code in sorted(items, key=lambda code: [int(part) for part in code.replace("-", ".").split(".")])]

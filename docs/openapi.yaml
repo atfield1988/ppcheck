@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Privacy Consent Audit API
-  version: 0.4.2
+  version: 0.4.3
   license:
     name: Internal Use
     identifier: internal
@@ -674,6 +674,12 @@ components:
       required: [analysis_id, items]
       properties:
         analysis_id: { type: string, format: uuid }
+        isms_p_mapping:
+          type: object
+          description: "규칙-ISMS-P 항목 매핑 파일(seed_data/rule_isms_p_mapping.yaml)의 버전과 상태(예: 1.0.0 / draft_needs_auditor_review). (0.4.3)"
+          properties:
+            version: { type: string }
+            status: { type: string }
         items:
           type: array
           items:
@@ -690,6 +696,21 @@ components:
               finding_count: { type: integer, minimum: 0 }
               rule_ids:
                 type: array
+                items: { type: string }
+              deciding_findings:
+                type: array
+                description: "코드의 최종 상태와 같은 상태인 판정(규칙·블록·페이지). (블록 번호, 규칙 ID) 순. 적합·해당없음뿐이면 그 상태의 판정이 담긴다. (0.4.3)"
+                items:
+                  type: object
+                  properties:
+                    rule_id: { type: string }
+                    status: { type: string, enum: [violation, deficient, needs_review, conforming, not_applicable] }
+                    block_number: { type: integer, nullable: true, description: "사람이 보는 블록 순번(1부터). 블록에 속하지 않은 판정은 null" }
+                    block_title: { type: string, description: "블록 제목 요지(24자까지)" }
+                    pages: { type: array, items: { type: integer }, description: "근거가 있는 페이지(1부터)" }
+              other_rule_ids:
+                type: array
+                description: "상태 결정에 쓰이지 않은 기여 규칙. (0.4.3)"
                 items: { type: string }
     Finding:
       type: object

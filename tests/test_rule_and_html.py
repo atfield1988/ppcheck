@@ -288,6 +288,37 @@ def test_rollup_uses_priority():
     assert summary["3.1.3-1"]["status"] == "not_applicable" and summary["3.1.3-1"]["finding_count"] == 0
 
 
+def _finding(rule_id, status, block, page=0, codes=("3.3.1-2",)):
+    evidence = [{"page_index": page, "bbox": [0, 0, 1, 1], "kind": "region", "region_id": "r"}] if page is not None else []
+    return {"rule_id": rule_id, "status": status, "consent_block_id": block, "isms_p_controls": list(codes), "evidence": evidence}
+
+
+def test_rollup_deciding_findings():
+    """코드 상태를 결정한 판정만 deciding_findings 에 담고, 목록은 (블록 번호, 규칙 ID) 순이다."""
+    blocks = {"b1": {"number": 1, "title": "필수 동의"}, "b2": {"number": 2, "title": "선택 동의"}}
+    # 같은 코드에 미흡 블록과 적합 블록이 섞임 → 미흡인 판정만 결정 판정
+    mixed = [_finding("B2-01", "conforming", "b1"), _finding("C3-01", "deficient", "b2", page=1), _finding("A6-01", "deficient", "b2", page=1), _finding("A6-02", "needs_review", "b1")]
+    item = rule_engine.rollup(mixed, blocks)[0]
+    assert item["status"] == "deficient"
+    assert item["deciding_findings"] == [
+        {"rule_id": "A6-01", "status": "deficient", "block_number": 2, "block_title": "선택 동의", "pages": [2]},
+        {"rule_id": "C3-01", "status": "deficient", "block_number": 2, "block_title": "선택 동의", "pages": [2]},
+    ]
+    assert item["other_rule_ids"] == ["A6-02", "B2-01"] and item["rule_ids"] == ["A6-01", "A6-02", "B2-01", "C3-01"]
+    # 위반과 미흡이 섞임 → 위반만
+    both = [_finding("CMN-05-02", "deficient", "b1"), _finding("A3-02", "violation", "b2"), _finding("CMN-01-01", "violation", "b1")]
+    item = rule_engine.rollup(both, blocks)[0]
+    assert item["status"] == "violation" and [(d["block_number"], d["rule_id"]) for d in item["deciding_findings"]] == [(1, "CMN-01-01"), (2, "A3-02")]
+    assert item["other_rule_ids"] == ["CMN-05-02"]
+    # 적합·해당없음뿐이면 그 상태의 판정이 담긴다. 블록·근거가 없는 판정은 block_number=None, pages=[]
+    only_ok = rule_engine.rollup([_finding("X-01", "conforming", "b1"), _finding("X-02", "not_applicable", None, page=None)], blocks)[0]
+    assert only_ok["status"] == "conforming" and [d["rule_id"] for d in only_ok["deciding_findings"]] == ["X-01"] and only_ok["other_rule_ids"] == ["X-02"]
+    none_only = rule_engine.rollup([_finding("X-02", "not_applicable", None, page=None)], blocks)[0]
+    assert none_only["status"] == "not_applicable" and none_only["deciding_findings"] == [{"rule_id": "X-02", "status": "not_applicable", "block_number": None, "block_title": "", "pages": []}]
+    # blocks 를 주지 않으면 기존 필드만(result_hash 에 들어가는 요약이 그대로)
+    assert "deciding_findings" not in rule_engine.rollup(mixed)[0]
+
+
 def test_consent_used_where_a_notice_is_required():
     """계약 이행·법령상 의무가 목적이면 동의가 아니라 안내문으로 제공해야 한다(검수 기준)."""
     def basis(lines):

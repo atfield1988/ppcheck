@@ -41,7 +41,7 @@ async def lifespan(_: FastAPI):
 
 
 init_db()
-app = FastAPI(title="Privacy Consent Audit API", version="0.4.2", lifespan=lifespan)
+app = FastAPI(title="Privacy Consent Audit API", version="0.4.3", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
 app.mount("/uploads", StaticFiles(directory=str(config.UPLOAD_DIR)), name="uploads")
 
@@ -312,8 +312,7 @@ def create_slot(analysis_id: UUID, payload: SlotCreate, session: Session = Depen
 @app.get("/api/v1/analyses/{analysis_id}/isms-p-summary")
 def isms_summary(analysis_id: UUID, session: Session = Depends(get_db)) -> dict[str, Any]:
     analysis = require_analysis(session, analysis_id)
-    rows = session.scalars(select(m.Finding).where(m.Finding.analysis_id == analysis.id).order_by(m.Finding.order_index)).all()
-    return {"analysis_id": analysis.id, "items": rule_engine.rollup([row.data for row in rows])}
+    return {"analysis_id": analysis.id, "isms_p_mapping": report.mapping_meta(), "items": report.summary_items(session, analysis.id)}
 
 
 @app.get("/api/v1/analyses/{analysis_id}/findings")

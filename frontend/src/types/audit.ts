@@ -170,6 +170,17 @@ export interface IsmsItem {
   finding_count: number
   rule_ids: string[]
   status_counts: Partial<Record<FindingStatus, number>>
+  deciding_findings?: DecidingFinding[]
+  other_rule_ids?: string[]
+}
+
+/** ISMS-P 코드의 최종 상태와 같은 상태인 판정(규칙·블록·페이지). */
+export interface DecidingFinding {
+  rule_id: string
+  status: FindingStatus
+  block_number: number | null
+  block_title: string
+  pages: number[]
 }
 
 export interface Review {

@@ -92,7 +92,8 @@ export function IsmsMatrixTable() {
         <label className="ml-auto flex items-center gap-1.5 text-xs"><input type="checkbox" checked={hideEmpty} onChange={(event) => setHideEmpty(event.target.checked)} />해당없음 숨기기</label>
         {view === 'interview' && <button className="btn" onClick={() => window.print()}>인쇄</button>}
       </div>
-      {meta?.isms_p_mapping.status === 'draft_needs_auditor_review' && <p className="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">규칙과 ISMS-P 세부점검항목의 연결은 초안입니다(심사원 검토 전). 카탈로그 상태: {meta.catalog_status}</p>}
+      {meta?.isms_p_mapping.status === 'draft_needs_auditor_review' && <p className="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">규칙과 ISMS-P 세부점검항목의 연결은 초안입니다(심사원 검토 전). 매핑 {meta.isms_p_mapping.version} / {meta.isms_p_mapping.status} · 카탈로그 상태: {meta.catalog_status}</p>}
+      {meta && meta.isms_p_mapping.status !== 'draft_needs_auditor_review' && meta.isms_p_mapping.version && <p className="text-xs text-neutral-500">ISMS-P 매핑 {meta.isms_p_mapping.version} / {meta.isms_p_mapping.status}</p>}
 
       {view === 'matrix' ? (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
@@ -100,14 +101,18 @@ export function IsmsMatrixTable() {
             <div className="panel-head"><div><p className="kicker">ISMS-P roll-up · 위반 &gt; 미흡 &gt; 확인필요 &gt; 적합</p><h3 className="font-semibold">세부점검항목별 상태</h3></div>{control && <button className="btn" onClick={() => setControl(null)}>필터 해제</button>}</div>
             <div className="max-h-[70vh] overflow-auto">
               <table className="w-full border-collapse text-left">
-                <thead className="sticky top-0 bg-paper text-xs text-neutral-600"><tr><th className="px-3 py-2">항목</th><th className="px-3 py-2">주요 확인사항</th><th className="px-3 py-2">상태</th><th className="px-3 py-2 text-right">규칙</th></tr></thead>
+                <thead className="sticky top-0 bg-paper text-xs text-neutral-600"><tr><th className="px-3 py-2">항목</th><th className="px-3 py-2">주요 확인사항</th><th className="px-3 py-2">상태</th><th className="px-3 py-2">상태를 결정한 판정</th></tr></thead>
                 <tbody>
                   {rows.map((item) => (
                     <tr key={item.control_id} className={`cursor-pointer border-t border-line align-top ${control === item.control_id ? 'bg-blue-50' : 'hover:bg-neutral-50'}`} onClick={() => setControl(control === item.control_id ? null : item.control_id)}>
                       <td className="whitespace-nowrap px-3 py-2 font-mono text-xs">{item.control_id}</td>
                       <td className="px-3 py-2"><strong className="block text-xs">{item.title}</strong><span className="text-xs text-neutral-600">{item.check_item}</span></td>
                       <td className="px-3 py-2"><StatusBadge status={item.status} /></td>
-                      <td className="px-3 py-2 text-right text-xs text-neutral-600" title={item.rule_ids.join(', ')}>{item.rule_ids.length}</td>
+                      <td className="px-3 py-2 text-xs text-neutral-700" title={`관련 규칙: ${item.rule_ids.join(', ')}`}>
+                        {item.status === 'conforming' && <span className="text-neutral-500">적합 판정만 있음: </span>}
+                        {(item.deciding_findings ?? []).map((decided) => <span key={`${decided.rule_id}-${decided.block_number ?? 'none'}`} className="block"><span className="font-mono">{decided.rule_id}</span> ({decided.block_number ? `블록 ${decided.block_number}${decided.block_title ? ` ${decided.block_title}` : ''}` : '블록 없음'}{decided.pages.length > 0 ? `, ${decided.pages.join('·')}장` : ''})</span>)}
+                        {(item.other_rule_ids ?? []).length > 0 && <span className="block text-neutral-400">그 밖: {(item.other_rule_ids ?? []).join(', ')}</span>}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

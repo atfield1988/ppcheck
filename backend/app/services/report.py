@@ -15,9 +15,36 @@ from app.services import pipeline, rule_engine
 
 LABELS = {"violation": "위반", "deficient": "미흡", "needs_review": "확인필요", "conforming": "적합", "not_applicable": "해당없음"}
 ANALYSIS_LABELS = {"queued": "대기 중", "running": "분석 중", "needs_review": "검수 필요", "completed": "완료", "failed": "실패"}
-CSV_COLUMNS = ["판정", "규칙ID", "규칙명", "블록", "Case", "사유", "근거 위치", "근거 문구", "충족 조건", "법적 근거", "ISMS-P", "자동화 수준", "현장 질의", "요청 증빙", "검수 판정", "검수 메모"]
+CSV_COLUMNS = ["판정", "규칙ID", "규칙명", "블록", "Case", "사유", "근거 위치", "근거 문구", "충족 조건", "법적 근거", "ISMS-P", "자동화 수준", "현장 질의", "요청 증빙", "ISMS-P 상태 결정", "ISMS-P 매핑 버전", "검수 판정", "검수 메모"]
 
 _env = Environment(loader=FileSystemLoader(str(config.TEMPLATE_DIR), encoding="utf-8"), autoescape=select_autoescape(["html", "xml"]), undefined=StrictUndefined, trim_blocks=True, lstrip_blocks=True)
+
+
+def mapping_meta() -> dict[str, str]:
+    """카탈로그 빌드에 들어 있는 ISMS-P 매핑 파일의 version·status(seed_data/rule_isms_p_mapping.yaml)."""
+    meta = config.catalog().get("isms_p_mapping", {})
+    return {"version": str(meta.get("version", "")), "status": str(meta.get("status", ""))}
+
+
+def mapping_label() -> str:
+    meta = mapping_meta()
+    return f"{meta['version']} / {meta['status']}" if meta["version"] or meta["status"] else ""
+
+
+def block_index(blocks: list[m.ConsentBlock]) -> dict[str, dict[str, Any]]:
+    """블록 id → 사람이 보는 순번(1부터)과 제목 요지."""
+    index = {}
+    for block in blocks:
+        title = ((block.data or {}).get("header_text") or "").strip()
+        index[block.id] = {"number": block.order_index + 1, "title": title if len(title) <= 24 else title[:24] + "…"}
+    return index
+
+
+def summary_items(session: Session, analysis_id: str) -> list[dict[str, Any]]:
+    """저장된 finding 에서 즉석 계산하는 ISMS-P 요약(저장하지 않으므로 result_hash 와 무관하다)."""
+    blocks = session.scalars(select(m.ConsentBlock).where(m.ConsentBlock.analysis_id == analysis_id).order_by(m.ConsentBlock.order_index)).all()
+    findings = [row.data for row in session.scalars(select(m.Finding).where(m.Finding.analysis_id == analysis_id).order_by(m.Finding.order_index)).all()]
+    return rule_engine.rollup(findings, block_index(list(blocks)))
 
 
 def _collect(session: Session, analysis: m.Analysis) -> dict[str, Any]:
@@ -49,7 +76,7 @@ def _collect(session: Session, analysis: m.Analysis) -> dict[str, Any]:
         "assets": [asset for asset in assets if asset.id in used] or list(assets),
         "blocks": block_rows,
         "findings": sorted(enriched, key=lambda item: order.index(item["status"])),
-        "summary": [item for item in rule_engine.rollup(findings) if item["status"] != "not_applicable"],
+        "summary": [item for item in rule_engine.rollup(findings, block_index(list(blocks))) if item["status"] != "not_applicable"],
         "counts": {status: sum(1 for finding in findings if finding["status"] == status) for status in order},
         "notices": pipeline.analysis_notices(analysis.pages or []),
         "review_count": len(reviews),
@@ -77,6 +104,7 @@ def render_html(session: Session, analysis: m.Analysis) -> str:
         analysis_status=ANALYSIS_LABELS.get(analysis.status, analysis.status),
         catalog_status=catalog.get("status", ""),
         mapping_status=catalog.get("isms_p_mapping", {}).get("status", ""),
+        mapping_version=mapping_meta()["version"],
     )
 
 
@@ -118,6 +146,7 @@ def render_csv(session: Session, analysis: m.Analysis, include_not_applicable: b
     buffer = io.StringIO()
     writer = csv.writer(buffer, lineterminator="\r\n")
     writer.writerow(CSV_COLUMNS)
+    version = mapping_label()
     for notice in data["notices"]:  # 판정이 아닌 안내 행(라이트 화면에는 없음)
         writer.writerow(["안내", "", "", "", "", f"{notice['page_index'] + 1}장: {notice['message']}"] + [""] * (len(CSV_COLUMNS) - 6))
     for finding in data["findings"]:
@@ -129,6 +158,8 @@ def render_csv(session: Session, analysis: m.Analysis, include_not_applicable: b
             finding.get("reason", ""), " / ".join(_location(item) for item in evidence), " / ".join(item.get("quote", "") for item in evidence if item.get("quote")),
             finding.get("recommendation", ""), finding.get("legal_basis", ""), ", ".join(finding.get("isms_p_controls", [])), finding.get("automation_level", ""),
             " / ".join(finding.get("audit_questions", [])), " / ".join(finding.get("evidence_required", [])),
+            ", ".join(f"{item['control_id']}({LABELS[item['status']]})" for item in data["summary"] if any(d["rule_id"] == finding["rule_id"] and (f"블록 {d['block_number']}" if d["block_number"] else None) == finding.get("block_label") and d["status"] == finding["status"] for d in item["deciding_findings"])),
+            version,
             (LABELS[finding["review"]["expected"]] + ("" if finding["review"]["agrees"] else " (도구와 다름)")) if finding.get("review") else "",
             finding["review"]["note"] if finding.get("review") else "",
         ])

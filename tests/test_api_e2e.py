@@ -306,12 +306,25 @@ def test_audit_report_and_csv(client, ocr):
     for text in ("개인정보 동의문 점검 보고서", "커머스 회원가입", "C3-02", "제공받는 자: 제휴사 등", "3.3.1-2", "현장 확인 질의서", "검토 후 사용", client.get(base).json()["result_hash"]):
         assert text in body, text
     assert "<script" not in body and "http" not in body.replace("http-equiv", "")
+    # 2026-11-19 사용자 결정: ISMS-P 요약에 매핑 파일 버전과 코드 상태를 결정한 규칙·블록을 보인다(0.4.3).
+    mapping = config.catalog()["isms_p_mapping"]
+    assert f"ISMS-P 매핑 {mapping['version']} / {mapping['status']}" in body and "상태를 결정한 판정" in body
+    summary = client.get(f"{base}/isms-p-summary").json()
+    assert summary["isms_p_mapping"] == {"version": mapping["version"], "status": mapping["status"]}
+    item = next(entry for entry in summary["items"] if entry["control_id"] == "3.3.1-2")
+    assert item["status"] != "not_applicable" and item["deciding_findings"] and all(d["status"] == item["status"] for d in item["deciding_findings"])
+    decided = next(d for d in item["deciding_findings"] if d["rule_id"] == "C3-02")
+    assert decided["block_number"] == 2 and decided["pages"] and f"C3-02 (블록 2 {decided['block_title']}, {decided['pages'][0]}장" in body
+    keys = [(d["block_number"] or 0, d["rule_id"]) for d in item["deciding_findings"]]
+    assert keys == sorted(keys)
 
     sheet = client.get(f"{base}/report", params={"format": "csv"})
     assert sheet.status_code == 200 and sheet.content.startswith("\ufeff".encode("utf-8"))
     import csv as csv_module
     rows = list(csv_module.reader(sheet.content.decode("utf-8-sig").splitlines()))
-    assert rows[0][:3] == ["판정", "규칙ID", "규칙명"]
+    assert rows[0][:3] == ["판정", "규칙ID", "규칙명"] and rows[0][-4:-2] == ["ISMS-P 상태 결정", "ISMS-P 매핑 버전"]
+    assert all(row[-3] == f"{mapping['version']} / {mapping['status']}" for row in rows[1:])
+    assert "3.3.1-2(미흡)" in next(row for row in rows if row[1] == "C3-02")[-4]
     statuses = [row[0] for row in rows[1:]]
     assert statuses == sorted(statuses, key=["위반", "미흡", "확인필요", "적합", "해당없음"].index)
     vague = next(row for row in rows if row[1] == "C3-02")

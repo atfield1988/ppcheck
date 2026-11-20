@@ -67,7 +67,7 @@
    - 모든 체크박스는 `unchecked` 강제, 법정 중요 고지사항은 `.legal-emphasis`(`font-size: 1.2em; font-weight: 700; color: #0052cc; text-decoration: underline`) 적용, 누락 슬롯은 `[입력 필요: ...]` 플레이스홀더 유지, 하단에 버전 및 `"검토 후 사용"` 문구 포함.
    - 생성 HTML에는 `<script>`·외부 리소스(`http`/`https` 링크, 웹폰트, 이미지)를 넣지 않고 CSS는 인라인 `<style>`로만 넣는다. 생성 시각은 본문에 넣지 않는다(결정론 유지). 사용자 입력값은 autoescape로만 출력하고 `|safe`를 쓰지 않는다.
 
-## 4. API 계약 (`docs/openapi.yaml` v0.4.2 준수)
+## 4. API 계약 (`docs/openapi.yaml` v0.4.3 준수)
 - Prefix: `/api/v1`, 에러 응답: RFC 7807 `application/problem+json` (검증 오류 422 포함 — FastAPI 기본 `RequestValidationError`·`HTTPException` 핸들러를 모두 교체).
 - 필수 엔드포인트:
   - `POST /projects`, `GET /projects`
@@ -80,7 +80,7 @@
   - `GET /analyses/{analysis_id}/findings`
   - `POST /analyses/{analysis_id}/corrections` (수정 이력 `corrections` 저장 후 `rerun_rules=true` 시 규칙만 재평가)
   - `POST /analyses/{analysis_id}/html`, `GET /html/{artifact_id}/download`
-- v0.3.0에서 추가: `GET /meta`, `DELETE /projects/{project_id}`(업로드 이미지·생성 HTML 함께 삭제), `GET /projects/{project_id}/analyses`, `GET /analyses/{analysis_id}/slots`, `GET /analyses/{analysis_id}/html-fields`, (0.3.1) `GET /analyses/{analysis_id}/report?format=html|csv`(점검 보고서·판정표, CSV는 엑셀용 UTF-8 BOM), (0.4.0) 검수 판정 `GET|PUT /analyses/{analysis_id}/reviews`, `DELETE /analyses/{analysis_id}/reviews/{review_id}`, `GET /analyses/{analysis_id}/reviews/export`(판정표 CSV). 판정은 (규칙, 블록)으로 묶어 규칙 재평가 뒤에도 유지하고, 현재 도구 판정과의 일치 여부(`agrees`)를 돌려준다. (0.4.1) 자산 업로드의 `capture_state`(최초 진입 여부)와 `Asset.capture_state`·`Analysis.pages[].capture_state`, 다크 모드 안내 `Analysis.notices`·`pages[].dark_background`. (0.4.2) `visual_features.control_type`에 `glyph`(글자로 읽은 체크 기호)·`glyph_choice`(글자 선택지 쌍) 추가. `bearerAuth`는 제거했다(127.0.0.1 전용 도구, 인증 없음).
+- v0.3.0에서 추가: `GET /meta`, `DELETE /projects/{project_id}`(업로드 이미지·생성 HTML 함께 삭제), `GET /projects/{project_id}/analyses`, `GET /analyses/{analysis_id}/slots`, `GET /analyses/{analysis_id}/html-fields`, (0.3.1) `GET /analyses/{analysis_id}/report?format=html|csv`(점검 보고서·판정표, CSV는 엑셀용 UTF-8 BOM), (0.4.0) 검수 판정 `GET|PUT /analyses/{analysis_id}/reviews`, `DELETE /analyses/{analysis_id}/reviews/{review_id}`, `GET /analyses/{analysis_id}/reviews/export`(판정표 CSV). 판정은 (규칙, 블록)으로 묶어 규칙 재평가 뒤에도 유지하고, 현재 도구 판정과의 일치 여부(`agrees`)를 돌려준다. (0.4.1) 자산 업로드의 `capture_state`(최초 진입 여부)와 `Asset.capture_state`·`Analysis.pages[].capture_state`, 다크 모드 안내 `Analysis.notices`·`pages[].dark_background`. (0.4.2) `visual_features.control_type`에 `glyph`(글자로 읽은 체크 기호)·`glyph_choice`(글자 선택지 쌍) 추가. (0.4.3) ISMS-P 요약에 코드 상태를 결정한 판정 `items[].deciding_findings`·`other_rule_ids`와 매핑 파일 버전 `isms_p_mapping`(보고서 HTML·CSV에도 표시). `bearerAuth`는 제거했다(127.0.0.1 전용 도구, 인증 없음).
 - `docs/openapi.yaml`과 이 목록이 다르면 `openapi.yaml`을 따른다. `tests/test_api_e2e.py`가 앱의 `app.openapi()` 경로·메서드 집합을 `docs/openapi.yaml`과 비교한다.
 - **백그라운드 작업 규칙:**
   - 작업 함수는 요청 세션을 넘겨받지 않고 **자체 DB 세션**을 연다. SQLite는 `check_same_thread=False` + `PRAGMA journal_mode=WAL` + `PRAGMA foreign_keys=ON`.
