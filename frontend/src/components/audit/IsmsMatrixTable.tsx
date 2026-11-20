@@ -5,6 +5,10 @@ import { useAuditStore } from '../../store/useAuditStore'
 import type { Finding, FindingStatus, Review } from '../../types/audit'
 import { STATUS_LABEL, StatusBadge } from '../StatusBadge'
 
+// 인증심사원 검토 완료 값은 없으므로 허용된 세 상태(초안·사용자 검토 중·사용자 검토 완료) 모두 '인증심사원 검토 전'이다.
+const AWAITING_AUDITOR = ['draft_needs_auditor_review', 'user_review_in_progress', 'user_reviewed_pending_auditor']
+const isAwaitingAuditor = (status: string | undefined) => status !== undefined && AWAITING_AUDITOR.includes(status)
+
 const FILTERS: (FindingStatus | 'all')[] = ['all', 'violation', 'deficient', 'needs_review', 'conforming', 'not_applicable']
 
 const VERDICTS: FindingStatus[] = ['violation', 'deficient', 'needs_review', 'conforming', 'not_applicable']
@@ -65,7 +69,7 @@ function FindingCard({ finding, blockLabel, review }: { finding: Finding; blockL
 }
 
 export function IsmsMatrixTable() {
-  const { summary, findings, blocks, meta, analysis, reviews } = useAuditStore()
+  const { summary, unchecked, uncheckedNote, findings, blocks, meta, analysis, reviews } = useAuditStore()
   const reviewOf = (finding: Finding) => reviews.find((review) => review.rule_id === finding.rule_id && review.consent_block_id === finding.consent_block_id)
   const disagreements = reviews.filter((review) => !review.agrees).length
   const [view, setView] = useState<'matrix' | 'interview'>('matrix')
@@ -92,8 +96,8 @@ export function IsmsMatrixTable() {
         <label className="ml-auto flex items-center gap-1.5 text-xs"><input type="checkbox" checked={hideEmpty} onChange={(event) => setHideEmpty(event.target.checked)} />해당없음 숨기기</label>
         {view === 'interview' && <button className="btn" onClick={() => window.print()}>인쇄</button>}
       </div>
-      {meta?.isms_p_mapping.status === 'draft_needs_auditor_review' && <p className="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">규칙과 ISMS-P 세부점검항목의 연결은 초안입니다(심사원 검토 전). 매핑 {meta.isms_p_mapping.version} / {meta.isms_p_mapping.status} · 카탈로그 상태: {meta.catalog_status}</p>}
-      {meta && meta.isms_p_mapping.status !== 'draft_needs_auditor_review' && meta.isms_p_mapping.version && <p className="text-xs text-neutral-500">ISMS-P 매핑 {meta.isms_p_mapping.version} / {meta.isms_p_mapping.status}</p>}
+      {meta && isAwaitingAuditor(meta.isms_p_mapping.status) && <p className="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">규칙과 ISMS-P 세부점검항목의 연결은 {meta.isms_p_mapping.status_label || '인증심사원 검토 전'}입니다. 매핑 {meta.isms_p_mapping.version} / {meta.isms_p_mapping.status} · 카탈로그 상태: {meta.catalog_status}</p>}
+      {meta && !isAwaitingAuditor(meta.isms_p_mapping.status) && meta.isms_p_mapping.version && <p className="text-xs text-neutral-500">ISMS-P 매핑 {meta.isms_p_mapping.version} / {meta.isms_p_mapping.status_label || meta.isms_p_mapping.status}</p>}
 
       {view === 'matrix' ? (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
@@ -118,6 +122,19 @@ export function IsmsMatrixTable() {
                 </tbody>
               </table>
             </div>
+            <details className="border-t border-line" data-testid="isms-unchecked">
+              <summary className="cursor-pointer px-4 py-2 text-xs font-semibold">도구가 점검하지 않는 확인사항 ({unchecked.length}건) — 표에 없는 코드는 적합이 아닙니다</summary>
+              <p className="px-4 pb-2 text-xs text-neutral-600">{uncheckedNote}</p>
+              <ul className="max-h-[40vh] divide-y divide-line overflow-auto text-xs">
+                {unchecked.map((item) => (
+                  <li key={item.code} className="px-4 py-2">
+                    <span className="font-mono">{item.code}</span> <strong>{item.title}</strong>
+                    <span className="block text-neutral-600">{item.check_item}</span>
+                    <span className="block text-neutral-500">사유: {item.reason}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
           </section>
           <section className="panel overflow-hidden">
             <div className="panel-head">

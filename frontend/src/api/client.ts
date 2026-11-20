@@ -1,5 +1,5 @@
 import axios, { AxiosError } from 'axios'
-import type { Analysis, Asset, CaptureState, ConsentBlock, CorrectionPatch, Finding, FindingStatus, HtmlArtifact, HtmlFieldPlan, IsmsItem, Meta, Page, Project, Region, Review, SemanticSlot, SlotType } from '../types/audit'
+import type { Analysis, Asset, CaptureState, ConsentBlock, CorrectionPatch, Finding, FindingStatus, HtmlArtifact, HtmlFieldPlan, IsmsSummary, Meta, Page, Project, Region, Review, SemanticSlot, SlotType } from '../types/audit'
 
 const http = axios.create({ baseURL: '/api/v1' })
 
@@ -46,7 +46,7 @@ export const api = {
   listBlocks: async (analysisId: string) => (await http.get<ConsentBlock[]>(`/analyses/${analysisId}/consent-blocks`)).data,
   listSlots: async (analysisId: string) => (await http.get<SemanticSlot[]>(`/analyses/${analysisId}/slots`)).data,
   listFindings: (analysisId: string) => allPages<Finding>(`/analyses/${analysisId}/findings`),
-  summary: async (analysisId: string) => (await http.get<{ items: IsmsItem[] }>(`/analyses/${analysisId}/isms-p-summary`)).data.items,
+  summary: async (analysisId: string) => (await http.get<IsmsSummary>(`/analyses/${analysisId}/isms-p-summary`)).data,
   saveCorrection: async (analysisId: string, regionId: string, patch: CorrectionPatch) => (await http.post<Analysis>(`/analyses/${analysisId}/corrections`, { region_id: regionId, patch, rerun_rules: true })).data,
   tagSlot: async (analysisId: string, slotType: SlotType, regionIds: string[], blockId: string | null) => (await http.post<SemanticSlot>(`/analyses/${analysisId}/slots`, { slot_type: slotType, region_ids: regionIds, source: 'manual', consent_block_id: blockId })).data,
   htmlFields: async (analysisId: string, blockId: string | null, caseId: string | null) => (await http.get<HtmlFieldPlan>(`/analyses/${analysisId}/html-fields`, { params: { ...(blockId ? { consent_block_id: blockId } : {}), ...(caseId ? { target_case_id: caseId } : {}) } })).data,

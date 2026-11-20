@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Privacy Consent Audit API
-  version: 0.4.3
+  version: 0.4.4
   license:
     name: Internal Use
     identifier: internal
@@ -676,10 +676,24 @@ components:
         analysis_id: { type: string, format: uuid }
         isms_p_mapping:
           type: object
-          description: "규칙-ISMS-P 항목 매핑 파일(seed_data/rule_isms_p_mapping.yaml)의 버전과 상태(예: 1.0.0 / draft_needs_auditor_review). (0.4.3)"
+          description: "규칙-ISMS-P 항목 매핑 파일(seed_data/rule_isms_p_mapping.yaml)의 버전과 상태(예: 1.1.0 / user_review_in_progress). (0.4.3) status_label은 사람이 읽는 상태(예: 사용자 검토 중(R2-a 배치 2 완료, 인증심사원 검토 전)); 인증심사원 검토 완료 값은 없다. (0.4.4)"
           properties:
             version: { type: string }
-            status: { type: string }
+            status: { type: string, enum: [draft_needs_auditor_review, user_review_in_progress, user_reviewed_pending_auditor] }
+            status_label: { type: string, description: "(0.4.4)" }
+        isms_p_unchecked:
+          type: array
+          description: "도구가 점검하지 않는 확인사항: ISMS-P 3장 확인사항 중 매핑 파일의 어떤 규칙에도 연결되지 않은 것(코드 순). 목록에 없는 코드는 적합이 아니라 점검 대상이 아니다. (0.4.4)"
+          items:
+            type: object
+            required: [code, control_id, title, check_item, reason]
+            properties:
+              code: { type: string, example: '3.1.3-3' }
+              control_id: { type: string, example: '3.1.3' }
+              title: { type: string }
+              check_item: { type: string }
+              reason: { type: string, description: "개별 사유(매핑 파일 unchecked_notes), 없으면 매핑된 규칙 없음" }
+        isms_p_unchecked_note: { type: string, description: "범위 안내(1·2장은 화면 점검 도구 범위 밖). (0.4.4)" }
         items:
           type: array
           items:
@@ -822,7 +836,7 @@ components:
         slot_labels: { type: object, additionalProperties: { type: string } }
         cases: { type: array, items: { type: object } }
         legal_baseline: { type: array, items: { type: object } }
-        isms_p_mapping: { type: object }
+        isms_p_mapping: { type: object, description: "version·status·status_label. (0.4.4: status_label)" }
     PageProjects:
       type: object
       required: [data, pagination]

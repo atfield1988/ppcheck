@@ -10,7 +10,8 @@ from openpyxl import Workbook
 import import_isms_p_xlsx as importer
 
 
-def write_inputs(tmp_path: Path, mapping_override: dict | None = None) -> tuple[Path, Path, Path]:
+def write_inputs(tmp_path: Path, mapping_override: dict | None = None, wrapper: dict | None = None) -> tuple[Path, Path, Path]:
+    """wrapper: 주면 매핑 파일을 `{**wrapper, "rules": 매핑}` 정식 형식으로 쓴다(status·status_label·unchecked_notes 검사용)."""
     rule_ids = [f"CMN-{i:02d}" for i in range(12)] + [f"X-{i}" for i in range(3)]
     catalog = {
         "catalog_version": "1.0.0",
@@ -35,7 +36,7 @@ def write_inputs(tmp_path: Path, mapping_override: dict | None = None) -> tuple[
     sheet.merge_cells("C4:C5")
     paths = (tmp_path / "catalog.json", tmp_path / "mapping.yaml", tmp_path / "isms.xlsx")
     paths[0].write_text(json.dumps(catalog, ensure_ascii=False), encoding="utf-8")
-    paths[1].write_text(yaml.safe_dump(mapping, allow_unicode=True), encoding="utf-8")
+    paths[1].write_text(yaml.safe_dump({**wrapper, "rules": mapping} if wrapper is not None else mapping, allow_unicode=True), encoding="utf-8")
     workbook.save(paths[2])
     return paths
 
@@ -65,3 +66,61 @@ def test_build_fails_loudly(tmp_path, override, message):
     with pytest.raises(SystemExit) as error:
         importer.main(["--catalog", str(catalog_path), "--mapping", str(mapping_path), "--xlsx", str(xlsx_path), "--output", str(output)])
     assert message in str(error.value) and not output.exists()
+
+
+GOOD = {"version": "9.9.9", "status": "user_review_in_progress", "status_label": "사용자 검토 중(인증심사원 검토 전)"}
+
+
+def build(tmp_path: Path, wrapper: dict, name: str = "out.json") -> dict:
+    catalog_path, mapping_path, xlsx_path = write_inputs(tmp_path, wrapper=wrapper)
+    importer.main(["--catalog", str(catalog_path), "--mapping", str(mapping_path), "--xlsx", str(xlsx_path), "--output", str(tmp_path / name)])
+    return json.loads((tmp_path / name).read_text(encoding="utf-8"))
+
+
+def test_unchecked_list_is_chapter_3_items_without_rule_and_reproducible(tmp_path):
+    # 합성 엑셀: 3.1.1-1·3.1.1-2·3.1.2-2 만 규칙에 연결된다 -> 3.1.2-1 이 미점검. 3장이 아닌 코드는 목록에 없다.
+    catalog = build(tmp_path, {**GOOD, "unchecked_notes": {"3.1.2-1": "매핑된 규칙 없음 — 테스트 사유"}})
+    unchecked = catalog["isms_p_unchecked"]
+    assert [item["code"] for item in unchecked] == ["3.1.2-1"]
+    assert unchecked[0] == {"code": "3.1.2-1", "control_id": "3.1.2", "title": "개인정보 수집 제한", "check_item": "최소한의 정보만 수집하는가?", "note": "매핑된 규칙 없음 — 테스트 사유"}
+    assert not {item["code"] for item in unchecked} & set(catalog["isms_p_definitions"])
+    assert catalog["build_info"]["unchecked_code_count"] == 1
+    assert catalog["isms_p_mapping"] == GOOD | {} and set(catalog["isms_p_mapping"]) == {"version", "status", "status_label"}
+    second = build(tmp_path, {**GOOD, "unchecked_notes": {"3.1.2-1": "매핑된 규칙 없음 — 테스트 사유"}}, "again.json")
+    assert (tmp_path / "out.json").read_bytes() == (tmp_path / "again.json").read_bytes() and second == catalog
+
+
+@pytest.mark.parametrize("status", ["draft_needs_auditor_review", "user_review_in_progress", "user_reviewed_pending_auditor"])
+def test_allowed_mapping_statuses(tmp_path, status):
+    assert build(tmp_path, {**GOOD, "status": status})["isms_p_mapping"]["status"] == status
+
+
+@pytest.mark.parametrize("wrapper, message", [
+    ({**GOOD, "status": "auditor_reviewed"}, "mapping status must be one of"),
+    ({**GOOD, "status": "user_reviewed"}, "mapping status must be one of"),
+    ({k: v for k, v in GOOD.items() if k != "status"}, "mapping status must be one of"),
+    ({k: v for k, v in GOOD.items() if k != "status_label"}, "status_label is required"),
+    ({**GOOD, "unchecked_notes": {"3.1.1-1": "이미 매핑된 코드"}}, "unchecked_notes codes are not unchecked chapter-3 items: 3.1.1-1"),
+    ({**GOOD, "unchecked_notes": {"9.9.9-9": "없는 코드"}}, "unchecked_notes codes are not unchecked chapter-3 items: 9.9.9-9"),
+])
+def test_build_rejects_bad_status_and_notes(tmp_path, wrapper, message):
+    catalog_path, mapping_path, xlsx_path = write_inputs(tmp_path, wrapper=wrapper)
+    output = tmp_path / "out.json"
+    with pytest.raises(SystemExit) as error:
+        importer.main(["--catalog", str(catalog_path), "--mapping", str(mapping_path), "--xlsx", str(xlsx_path), "--output", str(output)])
+    assert message in str(error.value) and not output.exists()
+
+
+def test_real_seed_mapping_has_status_label_and_chapter_3_unchecked_list():
+    """저장소의 실제 매핑 파일·엑셀: 허용 상태, 사람이 읽는 라벨, 3.1.3-3 포함, 1·2장 코드 없음."""
+    from app import config
+
+    catalog = config.catalog()
+    mapping = catalog["isms_p_mapping"]
+    assert mapping["status"] in importer.MAPPING_STATUSES and "인증심사원 검토 전" in mapping["status_label"] and "인증심사원 검토 완료" not in mapping["status_label"]
+    unchecked = catalog["isms_p_unchecked"]
+    codes = [item["code"] for item in unchecked]
+    assert codes == sorted(codes, key=importer.code_sort_key) and all(code.startswith("3.") for code in codes)
+    assert not set(codes) & set(catalog["isms_p_definitions"])
+    first = next(item for item in unchecked if item["code"] == "3.1.3-3")
+    assert "배치 6" in first["note"] and "A3-01" in first["note"] and first["check_item"]

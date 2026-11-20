@@ -28,6 +28,9 @@ ITEM_CODE_RE = re.compile(r"^(\d\.\d{1,2}\.\d{1,2})-(\d{1,2})$")
 BULLET_RE = re.compile(r"^\s*(?:[-•·ㆍ○▪■□*]|\d{1,2}[.)]|[①-⑳])\s*")
 CHECK_HEADERS = ("세부점검항목", "주요확인사항", "확인사항", "점검항목", "점검내용")
 HEADER_SCAN_ROWS = 20
+# 매핑 파일 status 허용 값. 인증심사원 검토 완료 값은 두지 않는다(심사원이 검토하기 전에는 만들 수 없는 상태).
+MAPPING_STATUSES = ("draft_needs_auditor_review", "user_review_in_progress", "user_reviewed_pending_auditor")
+SCOPE_CHAPTER = "3."  # 도구 범위: 3장 개인정보 처리단계별 요구사항(1·2장은 화면 점검 도구 범위 밖)
 
 
 def normalize(value: Any) -> str:
@@ -171,10 +174,19 @@ def build_catalog(catalog_path: Path, mapping_path: Path, xlsx_path: Path) -> di
 
     catalog = copy.deepcopy(json.loads(catalog_path.read_text(encoding="utf-8")))
     mapping = yaml.safe_load(mapping_path.read_text(encoding="utf-8")) or {}
-    mapping_meta = {key: mapping[key] for key in ("version", "status") if key in mapping}
+    mapping_meta = {key: mapping[key] for key in ("version", "status", "status_label") if key in mapping}
+    unchecked_notes = mapping.get("unchecked_notes") or {}
+    errors: list[str] = []
+    if "rules" in mapping:  # 평면 형식(규칙 ID만 나열)이 아닌 정식 매핑 파일은 상태 표기를 요구한다.
+        if mapping.get("status") not in MAPPING_STATUSES:
+            errors.append(f"mapping status must be one of {', '.join(MAPPING_STATUSES)}: {mapping.get('status')!r}")
+        if not isinstance(mapping.get("status_label"), str) or not mapping["status_label"].strip():
+            errors.append("mapping status_label is required")
+        if not isinstance(unchecked_notes, dict):
+            errors.append("unchecked_notes must be a mapping of code -> reason")
+            unchecked_notes = {}
     mapping = mapping.get("rules", mapping)
     definitions = parse_workbook(xlsx_path)
-    errors: list[str] = []
 
     rules: list[dict[str, Any]] = []
     for section, expected in RULE_SECTIONS.items():
@@ -203,16 +215,24 @@ def build_catalog(catalog_path: Path, mapping_path: Path, xlsx_path: Path) -> di
             codes.sort(key=code_sort_key)
         rule["isms_p_controls"] = codes
         used.update(code for code in codes if code in definitions)
+    unchecked = [code for code in sorted(definitions, key=code_sort_key) if code.startswith(SCOPE_CHAPTER) and code not in used]
+    stray = sorted(str(code) for code in unchecked_notes if str(code) not in unchecked)
+    if stray:
+        errors.append(f"unchecked_notes codes are not unchecked chapter-3 items: {', '.join(stray)}")
     if errors:
         raise SystemExit("catalog build failed:\n  - " + "\n  - ".join(errors))
 
     catalog["catalog_version"] = "1.1.0"
     catalog["isms_p_mapping"] = mapping_meta
     catalog["isms_p_definitions"] = {code: {key: definitions[code][key] for key in ("control_id", "title", "check_item")} for code in sorted(used, key=code_sort_key)}
+    catalog["isms_p_unchecked"] = [
+        {"code": code, **{key: definitions[code][key] for key in ("control_id", "title", "check_item")}, "note": str(unchecked_notes.get(code, "")).strip()} for code in unchecked
+    ]
     catalog["build_info"] = {
         "sources": {path.name: sha256(path) for path in (catalog_path, mapping_path, xlsx_path)},
         "rule_count": len(rules),
         "mapped_code_count": len(used),
+        "unchecked_code_count": len(unchecked),
         "workbook_check_item_count": len(definitions),
         "workbook_control_count": len({item["control_id"] for item in definitions.values()}),
     }

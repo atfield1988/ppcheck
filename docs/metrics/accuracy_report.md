@@ -17,15 +17,15 @@
 
 | 캡처 | split | 구분 | device | control | layout | capture_state | 이미지 SHA-256 | result_hash | 재분석 동일 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| general_consent.png | dev | 개발용 | web | none | modal | unknown | 0a5e3c99a8835a4b42a1147a0e99ae0428f021bc3f69361056ce803a7399cc4d | d263db54a639dbc2704e6e97d08b50139c66948e09fd69b3130750c240dc352d | 예 |
-| list_screen.png | dev | 개발용 | web | checkbox | list | unknown | f73ad00dd5cb252870eb2e9919e4d5abcd33417d9788fd65159cffa38e3d1e41 | 56a7810f57bb5f14673907f3f91556c29e7b907d92c558d4c660ad9f9516ec78 | 예 |
-| notice_modal_table.png | dev | 개발용 | web | none | modal | unknown | 65326834f7a300b4de5b7a8a4ada4b0ec9935ca887a3e11f3adeb657a0a28850 | 40b8f075bc91f52eaaea12d3c918b6a021b097eaf9ff1eaba1622be00915f1e3 | 예 |
-| paper_form.png | dev | 개발용 | paper | checkbox | page | unknown | 06b9dbf6bcc2ae310b351da833a21fa4ae3eca5a9468eceb8e7e852a064b0263 | 9d722a6fa50e2c516db5f07956c2f96ad9ff4e7c954a9c36f893382f86ea3b71 | 예 |
-| paper_guide2025_consent_01.png | holdout | 평가용(원인 분석에 사용됨) | paper | none | page | unknown | cb4e4aa4d8b3f619e212836c8942ac4a207a16cc174fcb1c1a613d9e5379e530 | 24510816b3b43449cb2b874068ef1a8b038bed5c0ab4ec76ba2ff8abeec652bb | 예 |
-| paper_guide2025_notice_01.png | holdout | 평가용(원인 분석에 사용됨) | paper | none | page | unknown | 4eb5d08e9e7a8efffc510041d6f7e4ac69c0d35d62d36dc881e6d6224030e15e | b0a41a4f064364831352c0265cdb0efd9e28a95544e7d25213b584ab23170481 | 예 |
-| unique_id_consent.png | dev | 개발용 | web | none | modal | unknown | 982cdc25d97fac4262c1cacd3955807854e0587cc6cf8a645c9a00166294b374 | fd8a0735a37ffcfa5608cf8d4bb3c296ac844f136257aff21bf08a3adcbc646b | 예 |
-| user_signup_form.png | dev | 개발용 | web | checkbox | page | unknown | 3cfa4fbbb012fc152e7566799cfa61f93c29f86b985b0b66272a3404379bf6dc | 21adfd7025f1777cf48c2bf82ee49b689d4e9b8d44c44e0ec9afdad366bb6bac | 예 |
-| web_aladin_table_required.png | dev | 개발용 | web | none | page | unknown | 16421d825f392c3a978cb8f55744112600c3050ad17041ab9fc8fe4953db286c | e6b3b8b897677c7ea1069241e5bfa88452d61b544f4d9c1947bef9aae2895526 | 예 |
+| general_consent.png | dev | 개발용 | web | none | modal | unknown | 0a5e3c99a8835a4b42a1147a0e99ae0428f021bc3f69361056ce803a7399cc4d | 96eae452ac70889315b9eb2c30ee4df604fa43647674ac2f437b384aca266586 | 예 |
+| list_screen.png | dev | 개발용 | web | checkbox | list | unknown | f73ad00dd5cb252870eb2e9919e4d5abcd33417d9788fd65159cffa38e3d1e41 | 1ba43d08557ca57e8ee1e4487a3edee03650e2a82719f556d6556f3c54030021 | 예 |
+| notice_modal_table.png | dev | 개발용 | web | none | modal | unknown | 65326834f7a300b4de5b7a8a4ada4b0ec9935ca887a3e11f3adeb657a0a28850 | ab7a477fd3cce2be2fb4ec766c833e6caac3d34108ee63e8431e1b5d5a9004ae | 예 |
+| paper_form.png | dev | 개발용 | paper | checkbox | page | unknown | 06b9dbf6bcc2ae310b351da833a21fa4ae3eca5a9468eceb8e7e852a064b0263 | a53d3cb1fc29f6ced34435a291b4252b42a63825ab4bec32a0af11cdc6866def | 예 |
+| paper_guide2025_consent_01.png | holdout | 평가용(원인 분석에 사용됨) | paper | none | page | unknown | cb4e4aa4d8b3f619e212836c8942ac4a207a16cc174fcb1c1a613d9e5379e530 | 8ead2becc8b92c3cd555a311a2c4b6a43a86ca7b4b6a904c17e3fbf1a0062963 | 예 |
+| paper_guide2025_notice_01.png | holdout | 평가용(원인 분석에 사용됨) | paper | none | page | unknown | 4eb5d08e9e7a8efffc510041d6f7e4ac69c0d35d62d36dc881e6d6224030e15e | 6f54a4b737173acb23f5e18b9f03e751380a7ad400a1ccad89e4e4bf8035eca6 | 예 |
+| unique_id_consent.png | dev | 개발용 | web | none | modal | unknown | 982cdc25d97fac4262c1cacd3955807854e0587cc6cf8a645c9a00166294b374 | 35614fed2da112a2ffdeb2abcb3b432366ed38452f359afb417ac9719cc205bb | 예 |
+| user_signup_form.png | dev | 개발용 | web | checkbox | page | unknown | 3cfa4fbbb012fc152e7566799cfa61f93c29f86b985b0b66272a3404379bf6dc | 2783b17fc0a41693960435a77118caf8876e1798edd17ef91b3f7d36d64bd5cf | 예 |
+| web_aladin_table_required.png | dev | 개발용 | web | none | page | unknown | 16421d825f392c3a978cb8f55744112600c3050ad17041ab9fc8fe4953db286c | 069240784f1a8de014f9e48e8ee99a64a476142ac1d672162b56782e584649e4 | 예 |
 
 결정론 확인: 같은 캡처를 두 번 분석해 result_hash가 같은 것 9/9장.
 

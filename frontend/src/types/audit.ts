@@ -15,7 +15,7 @@ export interface Meta {
   status_priority: FindingStatus[]
   slot_labels: Record<SlotType, string>
   cases: { case_id: string; type: 'A' | 'B' | 'C'; title: string }[]
-  isms_p_mapping: { status?: string; version?: string }
+  isms_p_mapping: { status?: string; status_label?: string; version?: string }
 }
 
 export interface Project {
@@ -160,6 +160,20 @@ export interface Finding {
   evidence_required: string[]
   consent_block_id: string | null
   case_id: string | null
+}
+
+export interface IsmsUncheckedItem {
+  code: string
+  control_id: string
+  title: string
+  check_item: string
+  reason: string
+}
+
+export interface IsmsSummary {
+  items: IsmsItem[]
+  isms_p_unchecked?: IsmsUncheckedItem[]
+  isms_p_unchecked_note?: string
 }
 
 export interface IsmsItem {

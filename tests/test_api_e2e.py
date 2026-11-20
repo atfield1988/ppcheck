@@ -308,9 +308,21 @@ def test_audit_report_and_csv(client, ocr):
     assert "<script" not in body and "http" not in body.replace("http-equiv", "")
     # 2026-11-19 사용자 결정: ISMS-P 요약에 매핑 파일 버전과 코드 상태를 결정한 규칙·블록을 보인다(0.4.3).
     mapping = config.catalog()["isms_p_mapping"]
-    assert f"ISMS-P 매핑 {mapping['version']} / {mapping['status']}" in body and "상태를 결정한 판정" in body
+    # 2026-11-20 사용자 결정(0.4.4): 상태는 사람이 읽는 라벨로 보이고(인증심사원 검토 전 구분), 기계 값도 함께 남긴다.
+    assert f"ISMS-P 매핑 {mapping['version']} / {mapping['status_label']} [{mapping['status']}]" in body
+    assert "인증심사원 검토 전" in mapping["status_label"] and "상태를 결정한 판정" in body
     summary = client.get(f"{base}/isms-p-summary").json()
-    assert summary["isms_p_mapping"] == {"version": mapping["version"], "status": mapping["status"]}
+    assert summary["isms_p_mapping"] == {"version": mapping["version"], "status": mapping["status"], "status_label": mapping["status_label"]}
+    assert client.get("/api/v1/meta").json()["isms_p_mapping"]["status_label"] == mapping["status_label"]
+    # 도구가 점검하지 않는 확인사항(0.4.4): API·보고서 HTML·CSV 모두에 3.1.3-3 이 사유와 함께 있다.
+    unchecked = summary["isms_p_unchecked"]
+    assert len(unchecked) == len(config.catalog()["isms_p_unchecked"]) > 0 and "1·2장" in summary["isms_p_unchecked_note"]
+    codes = [entry["code"] for entry in unchecked]
+    assert "3.1.3-3" in codes and not set(codes) & {entry["control_id"] for entry in summary["items"]}
+    resident = next(entry for entry in unchecked if entry["code"] == "3.1.3-3")
+    assert set(resident) == {"code", "control_id", "title", "check_item", "reason"} and "배치 6에서 A3-01과 재검토" in resident["reason"]
+    assert all(entry["reason"] for entry in unchecked)
+    assert "도구가 점검하지 않는 확인사항" in body and f"({len(unchecked)}건)" in body and "3.1.3-3" in body and "배치 6에서 A3-01과 재검토" in body
     item = next(entry for entry in summary["items"] if entry["control_id"] == "3.3.1-2")
     assert item["status"] != "not_applicable" and item["deciding_findings"] and all(d["status"] == item["status"] for d in item["deciding_findings"])
     decided = next(d for d in item["deciding_findings"] if d["rule_id"] == "C3-02")
@@ -323,16 +335,25 @@ def test_audit_report_and_csv(client, ocr):
     import csv as csv_module
     rows = list(csv_module.reader(sheet.content.decode("utf-8-sig").splitlines()))
     assert rows[0][:3] == ["판정", "규칙ID", "규칙명"] and rows[0][-4:-2] == ["ISMS-P 상태 결정", "ISMS-P 매핑 버전"]
-    assert all(row[-3] == f"{mapping['version']} / {mapping['status']}" for row in rows[1:])
+    label = f"{mapping['version']} / {mapping['status_label']} [{mapping['status']}]"
+    section = rows.index(next(row for row in rows if row and row[0] == "구간"))
+    judged = [row for row in rows[1:section - 1] if row[0] != "안내"]
+    assert judged and all(row[-3] == label for row in judged)
+    # 미점검 구간: 판정 행 뒤에 별도 구간(열 순서 유지, 규칙ID 열=코드, 사유 열=사유).
+    assert rows[section][1] == "도구가 점검하지 않는 확인사항" and rows[section - 1] == []
+    codes_in_csv = [row[1] for row in rows[section + 2:] if row[0] == "미점검"]
+    assert codes_in_csv == [entry["code"] for entry in unchecked] and len(codes_in_csv) == len(unchecked)
+    row_3_1_3_3 = next(row for row in rows[section + 2:] if row[1] == "3.1.3-3")
+    assert "배치 6에서 A3-01과 재검토" in row_3_1_3_3[5]
     assert "3.3.1-2(미흡)" in next(row for row in rows if row[1] == "C3-02")[-4]
-    statuses = [row[0] for row in rows[1:]]
+    statuses = [row[0] for row in judged]  # 미점검 구간(빈 줄 뒤)은 판정 정렬 대상이 아니다.
     assert statuses == sorted(statuses, key=["위반", "미흡", "확인필요", "적합", "해당없음"].index)
     vague = next(row for row in rows if row[1] == "C3-02")
     assert vague[0] == "미흡" and vague[3] == "블록 2" and "제휴사 등" in vague[7]
     # 2026-11-19 사용자 결정: 블록 1('회원 가입 및 본인 확인' 필수 동의)은 안내문 전환 대상이라 강조를 점검하지 않는다.
     # 사유 있는 블록 해당없음은 기본 판정표에도 싣고, 규칙 전체 해당없음(블록 없음)은 include_not_applicable 일 때만 싣는다.
     skipped_reason = config.patterns()["notice_bound"]["emphasis_skipped"]
-    not_applicable = [row for row in rows[1:] if row[0] == "해당없음"]
+    not_applicable = [row for row in judged if row[0] == "해당없음"]
     assert not_applicable and all(row[3] and row[5] for row in not_applicable)
     assert ["해당없음", skipped_reason] == [next(row for row in rows if row[1] == "CMN-04-01" and row[3] == "블록 1")[index] for index in (0, 5)]
     assert "점검하지 않은 항목 (해당없음, 사유 있음)" in body and skipped_reason in body
@@ -342,7 +363,7 @@ def test_audit_report_and_csv(client, ocr):
     assert refusal_reason in body
     full = client.get(f"{base}/report", params={"format": "csv", "include_not_applicable": "true"})
     full_rows = list(csv_module.reader(full.content.decode("utf-8-sig").splitlines()))
-    assert any(row[0] == "해당없음" and not row[3] for row in full_rows[1:]) and len(full_rows) > len(rows)
+    assert any(row and row[0] == "해당없음" and not row[3] for row in full_rows[1:]) and len(full_rows) > len(rows)
     assert client.get(f"{base}/report", params={"format": "pdf"}).status_code == 422
     assert client.get(f"/api/v1/analyses/{MISSING}/report").status_code == 404
 
