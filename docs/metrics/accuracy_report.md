@@ -5,7 +5,7 @@
 ## 버전
 
 - rule_version: 1.1.0
-- pattern_version: 1.0.18
+- pattern_version: 1.0.19
 - threshold_version: 1.0.7
 - ocr_model_version: rapidocr-3.10.0/onnxruntime-1.32.0/PP-OCRv5-korean-mobile/9d6cb6329b34
 - onnxruntime: 1.32.0
@@ -17,15 +17,15 @@
 
 | 캡처 | split | 구분 | device | control | layout | capture_state | 이미지 SHA-256 | result_hash | 재분석 동일 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| general_consent.png | dev | 개발용 | web | none | modal | unknown | 0a5e3c99a8835a4b42a1147a0e99ae0428f021bc3f69361056ce803a7399cc4d | 96eae452ac70889315b9eb2c30ee4df604fa43647674ac2f437b384aca266586 | 예 |
-| list_screen.png | dev | 개발용 | web | checkbox | list | unknown | f73ad00dd5cb252870eb2e9919e4d5abcd33417d9788fd65159cffa38e3d1e41 | 1ba43d08557ca57e8ee1e4487a3edee03650e2a82719f556d6556f3c54030021 | 예 |
-| notice_modal_table.png | dev | 개발용 | web | none | modal | unknown | 65326834f7a300b4de5b7a8a4ada4b0ec9935ca887a3e11f3adeb657a0a28850 | ab7a477fd3cce2be2fb4ec766c833e6caac3d34108ee63e8431e1b5d5a9004ae | 예 |
-| paper_form.png | dev | 개발용 | paper | checkbox | page | unknown | 06b9dbf6bcc2ae310b351da833a21fa4ae3eca5a9468eceb8e7e852a064b0263 | a53d3cb1fc29f6ced34435a291b4252b42a63825ab4bec32a0af11cdc6866def | 예 |
-| paper_guide2025_consent_01.png | holdout | 평가용(원인 분석에 사용됨) | paper | none | page | unknown | cb4e4aa4d8b3f619e212836c8942ac4a207a16cc174fcb1c1a613d9e5379e530 | 8ead2becc8b92c3cd555a311a2c4b6a43a86ca7b4b6a904c17e3fbf1a0062963 | 예 |
-| paper_guide2025_notice_01.png | holdout | 평가용(원인 분석에 사용됨) | paper | none | page | unknown | 4eb5d08e9e7a8efffc510041d6f7e4ac69c0d35d62d36dc881e6d6224030e15e | 6f54a4b737173acb23f5e18b9f03e751380a7ad400a1ccad89e4e4bf8035eca6 | 예 |
-| unique_id_consent.png | dev | 개발용 | web | none | modal | unknown | 982cdc25d97fac4262c1cacd3955807854e0587cc6cf8a645c9a00166294b374 | 35614fed2da112a2ffdeb2abcb3b432366ed38452f359afb417ac9719cc205bb | 예 |
-| user_signup_form.png | dev | 개발용 | web | checkbox | page | unknown | 3cfa4fbbb012fc152e7566799cfa61f93c29f86b985b0b66272a3404379bf6dc | 2783b17fc0a41693960435a77118caf8876e1798edd17ef91b3f7d36d64bd5cf | 예 |
-| web_aladin_table_required.png | dev | 개발용 | web | none | page | unknown | 16421d825f392c3a978cb8f55744112600c3050ad17041ab9fc8fe4953db286c | 069240784f1a8de014f9e48e8ee99a64a476142ac1d672162b56782e584649e4 | 예 |
+| general_consent.png | dev | 개발용 | web | none | modal | unknown | 0a5e3c99a8835a4b42a1147a0e99ae0428f021bc3f69361056ce803a7399cc4d | c39a38d3759a2cf9253f8a7e209ce5e4dfb49e8b77a7d1d3c6476aedff57092c | 예 |
+| list_screen.png | dev | 개발용 | web | checkbox | list | unknown | f73ad00dd5cb252870eb2e9919e4d5abcd33417d9788fd65159cffa38e3d1e41 | c968db0dc13835c299ecf3be9f52a92efd85863fae975ebf0a439d38f31cacfb | 예 |
+| notice_modal_table.png | dev | 개발용 | web | none | modal | unknown | 65326834f7a300b4de5b7a8a4ada4b0ec9935ca887a3e11f3adeb657a0a28850 | e3fda9632810e168e129da5702d878d8141168b7e1a3c858ffa653f56ae53c29 | 예 |
+| paper_form.png | dev | 개발용 | paper | checkbox | page | unknown | 06b9dbf6bcc2ae310b351da833a21fa4ae3eca5a9468eceb8e7e852a064b0263 | 541351796737ec1cc3c74c5f1db3bfa323e33987fa76c031b71fb0dddc94049a | 예 |
+| paper_guide2025_consent_01.png | holdout | 평가용(원인 분석에 사용됨) | paper | none | page | unknown | cb4e4aa4d8b3f619e212836c8942ac4a207a16cc174fcb1c1a613d9e5379e530 | 241c4718a1681b29a89fd937f015995a0203d93353f91cc7f419abe0dd15f430 | 예 |
+| paper_guide2025_notice_01.png | holdout | 평가용(원인 분석에 사용됨) | paper | none | page | unknown | 4eb5d08e9e7a8efffc510041d6f7e4ac69c0d35d62d36dc881e6d6224030e15e | fe34633eae284931a272e243f12b5087017eca03c49e83f0aab20fdb13f5d067 | 예 |
+| unique_id_consent.png | dev | 개발용 | web | none | modal | unknown | 982cdc25d97fac4262c1cacd3955807854e0587cc6cf8a645c9a00166294b374 | 34748ef2c723dbcbd956a247e6dfb1d4a55eec73f674a8bc3f0f400931a04bdc | 예 |
+| user_signup_form.png | dev | 개발용 | web | checkbox | page | unknown | 3cfa4fbbb012fc152e7566799cfa61f93c29f86b985b0b66272a3404379bf6dc | f399c643f95c0ae08d3df04b0b2618ba91c83afd32ea9b45e5078ceb16e9bd77 | 예 |
+| web_aladin_table_required.png | dev | 개발용 | web | none | page | unknown | 16421d825f392c3a978cb8f55744112600c3050ad17041ab9fc8fe4953db286c | d505ec9365e5a10795c4c7d2dd5d307c4ee00ea12719957cc089d0ce1dca5a2a | 예 |
 
 결정론 확인: 같은 캡처를 두 번 분석해 result_hash가 같은 것 9/9장.
 

@@ -140,8 +140,15 @@ def _check_forbid(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]
     if _blocked(view, check):
         return []
     deferred = [rule for case, rule in (check.get("unless_cases") or {}).items() if case in view.case_ids]
+    patterns, exempt_note = list(check["patterns"]), None
+    exempt = next((spec for area, spec in (check.get("exempt_areas") or {}).items() if area in view.areas), None)
+    if exempt:
+        # 법령이 고지를 요구하는 문구는 이 영역에서 지적하지 않는다(CMN-01-02 국외 이전 안내, 2026-11-20 사용자 결정 배치 3 Q3).
+        if any(view.find(phrase(name)) for name in patterns):
+            exempt_note = exempt.get("note")
+        patterns = list(exempt.get("patterns", []))
     hits: list[Region] = []
-    for name in check["patterns"]:
+    for name in patterns:
         pattern = phrase(name)
         if check.get("in_slots"):
             for slot_name in check["in_slots"]:
@@ -152,7 +159,7 @@ def _check_forbid(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]
             skip = {region_id for slot_name in check.get("skip_slots", []) for region_id in view.slots.get(slot_name, {}).get("region_ids", [])}
             hits.extend(region for region in view.find(pattern) if region["id"] not in skip)
     if not hits:
-        return []
+        return [_note(exempt_note)] if exempt_note else []
     if deferred:
         # 같은 블록의 Case 규칙이 같은 문구를 판정한다(2026-11-20 사용자 결정 Q5). 상태는 바꾸지 않고 사유에만 남긴다.
         return [_note("선택 동의 거부 시 서비스 이용 제한 문구는 이 블록의 " + "·".join(deferred) + " 규칙에서 판정합니다(같은 사실을 두 번 세지 않음).")]
@@ -164,7 +171,13 @@ def _check_require(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any
         return []
     present = [bool(view.find(phrase(name))) for name in check["patterns"]]
     satisfied = all(present) if check.get("all") else any(present)
-    return [] if satisfied else [_issue(check["status"], check["reason"], [view.header] if view.header else [], missing=True)]
+    if satisfied:
+        return []
+    notice = check.get("if_notice")
+    if notice and should_be_notice(view):
+        # 안내문 전환 대상 블록(CMN-01-01 미흡)에서는 낮춰서 묻는다(B4-01, 2026-11-20 사용자 결정 배치 3 Q5).
+        return [_issue(notice["status"], notice["reason"], [view.header] if view.header else [], notice.get("question"), missing=True)]
+    return [_issue(check["status"], check["reason"], [view.header] if view.header else [], missing=True)]
 
 
 def _check_emphasis(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
@@ -310,6 +323,8 @@ def _check_multi_media(view: BlockView, check: dict[str, Any]) -> list[dict[str,
 
 
 def _check_if_present(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    if _blocked(view, check):
+        return []
     hits = [region for name in check["patterns"] for region in view.find(phrase(name))]
     if not hits:
         return []
@@ -322,7 +337,91 @@ def _check_if_present(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
         dedicated = phrase(check["dedicated_header"])
         if any(dedicated.search(compact(other.header_text)) and (other.controls or other is view) for other in _screen):
             return []
+    return [_issue(check["status"], check["reason"], hits, check.get("question"))]
+
+
+def _dedicated_night(view: BlockView, pattern_name: str) -> bool:
+    """이 블록 자체가 전용 동의(예: 야간 수신 동의)이거나, 화면에 전용 동의 블록이 따로 있는가."""
+    dedicated = phrase(pattern_name)
+    return any(dedicated.search(compact(other.header_text)) and (other.controls or other is view) for other in _screen)
+
+
+def _check_night_ad(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    """야간(21시~익일 8시) 광고 전송 별도 동의(C5-04, 2026-11-20 사용자 결정 배치 3 Q7·Q8·Q9).
+
+    - 고객센터·상담 운영 시간 줄('운영: 평일 오전 8시~오후 6시')의 시각은 야간 전송 문구가 아니다(광고·발송 문구가 함께 있는 줄은 그대로 본다).
+    - 남은 야간 문구 줄이 모두 '야간에는 발송하지 않습니다' 같은 부정문이면 해당없음 + 질의.
+    - 전송 매체가 전자우편뿐이면 해당없음(정보통신망법 제50조제3항 단서, 시행령 제61조제2항).
+    - 그 밖에 별도 동의 수단(컨트롤 2개 이상, 야간 전용 동의 블록)이 없으면 미흡(전송 사실은 화면으로 알 수 없어 위반은 내지 않음).
+    """
+    operating, ad_words = phrase(check["operating"]), phrase(check["ad_words"])
+    hits = [region for name in check["patterns"] for region in view.find(phrase(name))]
+    hits = [region for region in dict((region["id"], region) for region in hits).values()
+            if not (operating.search(compact(region["text"])) and not ad_words.search(compact(region["text"])))]
+    if not hits:
+        return []
+    negated = {region["id"] for region in view.find(phrase(check["negation"]))}
+    if all(region["id"] in negated for region in hits):
+        return [_issue("not_applicable", check["negated"]["reason"], hits, check["negated"].get("question"))]
+    others = [name for name in check.get("other_media", []) if view.find(phrase(name))]
+    if view.find(phrase(check["email"])) and not others:
+        return [_issue("not_applicable", check["email_only"]["reason"], hits, check["email_only"].get("question"))]
+    if len(view.controls) > 1 or (check.get("dedicated_header") and _dedicated_night(view, check["dedicated_header"])):
+        return []
     return [_issue(check["status"], check["reason"], hits)]
+
+
+def _check_overseas_notice(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    """국외 이전 고지(법 제28조의8제2항 각 호(5개 호), 2026-11-20 사용자 결정 배치 3 Q2). 실제로 빠진 것만 지적한다.
+
+    - 제1·2·4호와 제3호 성명은 슬롯(결합 라벨 '이전되는 국가, 시기 및 방법' 등 포함)
+    - 제3호 연락처: 수령자 칸(라벨·값)에 연락처 표시(연락처·전화·전자우편·주소·@·전화번호)가 있거나 '연락처: …' 줄이 있으면 충족
+    - 제5호: 이전 거부 문장(거부권 슬롯 또는 overseas_refusal) + 방법(요청 경로 등) 또는 효과(거부 시 …). 방법·효과는 거부 문장 줄·거부권/불이익 슬롯 줄과 그 바로 다음 줄에서만 찾는다
+    """
+    missing: list[str] = []
+    contact_cfg, refusal_cfg = check["contact"], check["refusal"]
+
+    def has_contact() -> bool:
+        if not has_slot(view, "recipient"):
+            return False
+        text = compact(" ".join([view.slots.get("recipient", {}).get("value", ""), *(region["text"] for region in _slot_regions(view, "recipient"))]))
+        if any(phrase(name).search(text) for name in contact_cfg["patterns"]):
+            return True
+        line = phrase(contact_cfg["line"])
+        decorations = "[]()<>-·" + config.patterns()["normalize"].get("label_decorations", "")
+        return any(line.search(text.strip(decorations)) for _, text in view.lines)
+
+    def refusal_state() -> str:
+        statement = view.find(phrase(refusal_cfg["statement"]))
+        slotted = [*_slot_regions(view, "refusal_right"), *_slot_regions(view, "disadvantage")]
+        if not statement and not has_slot(view, "refusal_right"):
+            return "missing"
+        order = [region["id"] for region in view.texts]
+        scope_ids = {region["id"] for region in [*statement, *slotted]}
+        scope_ids |= {order[order.index(region_id) + 1] for region_id in list(scope_ids) if region_id in order and order.index(region_id) + 1 < len(order)}
+        text = compact(" ".join(region["text"] for region in view.texts if region["id"] in scope_ids))
+        text += compact(" ".join(view.shared_slots.get(name, {}).get("value", "") for name in ("refusal_right", "disadvantage")))
+        if phrase(refusal_cfg["method"]).search(text) or phrase(refusal_cfg["effect"]).search(text):
+            return "ok"
+        return "detail"
+
+    refusal = None
+    for item in check["items"]:
+        if item.get("contact"):
+            ok = has_contact()
+        elif item.get("refusal"):
+            refusal = refusal_state()
+            ok = refusal == "ok"
+        else:
+            ok = all(has_slot(view, name) for name in item["slots"])
+        if not ok:
+            label = f"제{item['ho']}호 {item['label']}"
+            if item.get("refusal") and refusal == "detail":
+                label += "(" + check["refusal_detail"] + ")"
+            missing.append(label)
+    if not missing:
+        return []
+    return [_issue(check["status"], check["reason"].format(missing=", ".join(missing)), [view.header] if view.header else [], missing=True)]
 
 
 def _slot_value_regions(view: BlockView, name: str) -> list[Region]:
@@ -572,6 +671,8 @@ CHECKS: dict[str, Callable[[BlockView, dict[str, Any]], list[dict[str, Any]]]] =
     "law_retention": _check_law_retention,
     "over_emphasis": _check_over_emphasis,
     "recipient_retention_label": _check_recipient_retention_label,
+    "night_ad": _check_night_ad,
+    "overseas_notice": _check_overseas_notice,
 }
 
 

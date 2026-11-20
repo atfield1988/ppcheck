@@ -26,7 +26,15 @@ TITLE_MAX = 30  # 문장 절 탐색에서 맨 앞 제목 줄로 보는 최대 �
 
 
 def _labels() -> list[tuple[str, re.Pattern[str], re.Pattern[str]]]:
-    return [(name, rx(f"^(?:{spec['label']})$"), rx(f"^(?:{spec['label']})")) for name, spec in config.patterns()["slots"].items() if spec.get("label")]
+    """(슬롯 이름, 전체 일치, 앞부분 일치). 결합 라벨(combined_slot_labels)은 이름을 '+'로 이어 먼저 둔다('overseas_country+overseas_method')."""
+    combined = [("+".join(spec["slots"]), spec["label"]) for spec in config.patterns().get("combined_slot_labels") or []]
+    single = [(name, spec["label"]) for name, spec in config.patterns()["slots"].items() if spec.get("label")]
+    return [(name, rx(f"^(?:{label})$"), rx(f"^(?:{label})")) for name, label in [*combined, *single]]
+
+
+def slot_names(name: str) -> list[str]:
+    """label_of 가 돌려준 이름의 슬롯 목록(결합 라벨이면 여러 개)."""
+    return name.split("+")
 
 
 def _decorations() -> str:
@@ -55,7 +63,7 @@ def _split_inline(text: str) -> tuple[str, str] | None:
     lead = len(squeezed) - len(squeezed.lstrip(_decorations()))  # 앞의 장식 기호('▶수집 목적 …')
     squeezed = squeezed[lead:]
     for name, _, prefix in _labels():
-        if name not in STRONG_PREFIX:
+        if not set(slot_names(name)) <= STRONG_PREFIX:
             continue
         match = prefix.match(squeezed)
         if match and 2 <= len(squeezed) - match.end() and len(match.group(0)) >= 3 and not PARTICLE.match(squeezed[match.end():]):
@@ -102,14 +110,17 @@ def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str,
     used: set[str] = set()
 
     def add(name: str, values: Sequence[Region], label: Region | None = None, text: str | None = None) -> None:
-        if name in found:
+        if all(slot in found for slot in slot_names(name)):
             return
         ordered = sorted(values, key=lambda region: (_center_y(region), region["bbox"][0]))
         value = text if text is not None else " ".join(region["text"] for region in ordered)
         regions = ([label] if label is not None else []) + list(ordered)
         if not value and not regions:
             return
-        found[name] = {"slot_type": name, "value": normalize(value), "region_ids": list(dict.fromkeys(region["id"] for region in regions)), "source": "automatic"}
+        # 결합 라벨('이전되는 국가, 시기 및 방법')은 같은 값을 슬롯마다 채운다(배치 3 Q2). 이미 채운 슬롯은 건너뛴다.
+        for slot in slot_names(name):
+            if slot not in found:
+                found[slot] = {"slot_type": slot, "value": normalize(value), "region_ids": list(dict.fromkeys(region["id"] for region in regions)), "source": "automatic"}
         used.update(region["id"] for region in regions)
 
     def continuation(row_index: int, start_x: float, opened: str = "") -> list[Region]:

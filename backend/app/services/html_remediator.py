@@ -14,11 +14,14 @@ AREA_FIELDS = {
     "sensitive": ["purpose", "items", "retention_period"],
     "third_party": ["recipient", "provision_purpose", "items", "retention_period"],
     "out_of_purpose": ["purpose", "items", "retention_period"],
-    "overseas": ["items", "overseas_country", "overseas_method", "recipient", "provision_purpose", "retention_period"],
+    # 법 제28조의8제2항 각 호(5개 호): 제3호 법인 수령자의 연락처, 제5호 이전을 거부하는 방법·절차·효과(2026-11-20 사용자 결정 배치 3 Q2)
+    "overseas": ["items", "overseas_country", "overseas_method", "recipient", "overseas_contact", "provision_purpose", "retention_period", "overseas_refusal"],
     "marketing": ["purpose", "items", "retention_period"],
     "child": ["purpose", "items", "retention_period"],
     "special_media": ["purpose", "items", "retention_period"],
 }
+# 슬롯이 아닌 보완 필드의 라벨(화면에서 탐지하지 않으므로 값이 없으면 [입력 필요] 로 남는다).
+EXTRA_LABELS = {"overseas_contact": "이전받는 자의 연락처(법인인 경우)", "overseas_refusal": "이전을 거부하는 방법, 절차 및 거부의 효과"}
 ALWAYS_EMPHASIZED = {"retention_period", "recipient", "provision_purpose"}
 EMPHASIZED_BY_AREA = {"sensitive": {"items"}, "marketing": {"purpose"}}
 
@@ -52,6 +55,8 @@ def field_label(profile: dict[str, Any], key: str) -> str:
         return "이전받는 자의 보유 및 이용 기간"
     if key == "legal_basis":
         return "처리의 법적 근거(조항·구체적 법률명)"
+    if key in EXTRA_LABELS:
+        return EXTRA_LABELS[key]
     return config.patterns()["slot_labels"][key]
 
 
