@@ -5,7 +5,7 @@
     "rule_count": 72,
     "sources": {
       "ISMS-P_인증기준_세부점검항목(2023.10.31).xlsx": "ab99cad99473eb8873d0000be42be4f13f098b26515c45a8a141d4625ff4bf2d",
-      "privacy_compliance_rule_catalog_v1.0.json": "d4198f90591aa21d71e5b66bdde5544e99adc961f0cd7deb8f09f6f2a81a4c97",
+      "privacy_compliance_rule_catalog_v1.0.json": "8deb613096ba66869c969b9b325367ad7e14e1872a29056e52a5fd7e12078dae",
       "rule_isms_p_mapping.yaml": "ab9537b45ed2605ef7421f78fa14edde4b95ceb837f89692550c5397ea967dcd"
     },
     "unchecked_code_count": 55,
@@ -2292,7 +2292,7 @@
       "isms_p_controls": [
         "3.1.7-4"
       ],
-      "legal_basis": "정보통신망법 제50조의3제1항·제2항(2026-10-02 시행 법률 제21988호), 전기통신사업법 제22조의11",
+      "legal_basis": "정보통신망법 제50조의3제1항·제2항(법률 제21500호로 신설·개정, 2026.3.31. 공포, 2026.10.1. 시행. 현행본은 법률 제21988호), 전기통신사업법 제22조의11",
       "parent_id": "SPAM-CROSS-CUTTING",
       "pass_conditions": [
         "전송자격인증 상태를 확인하고 위탁 범위·유효성·관리감독 증적이 존재"

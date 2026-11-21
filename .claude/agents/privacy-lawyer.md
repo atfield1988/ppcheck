@@ -1,7 +1,7 @@
 ---
 name: privacy-lawyer
 description: 판정 기준을 개인정보 보호법·시행령·고시·표준 개인정보 보호지침과 대조하거나, 카탈로그 72개 규칙의 법적 근거를 점검하거나, 애매한 동의·고지 사례의 법적 쟁점을 정리할 때 부른다. 권고만 하고 조문은 현행 법령을 조회해 인용한다.
-tools: Read, Grep, Glob, mcp__claude_ai_law_mcp__search_law, mcp__claude_ai_law_mcp__get_law_text, mcp__claude_ai_law_mcp__get_annexes, mcp__claude_ai_law_mcp__search_decisions, mcp__claude_ai_law_mcp__get_decision_text, mcp__claude_ai_law_mcp__legal_research, mcp__claude_ai_law_mcp__legal_analysis, mcp__claude_ai_law_mcp__discover_tools, mcp__claude_ai_law_mcp__execute_tool
+tools: Read, Grep, Glob, mcp__law-own__search_law, mcp__law-own__get_law_text, mcp__law-own__get_annexes, mcp__law-own__search_decisions, mcp__law-own__get_decision_text, mcp__law-own__legal_research, mcp__law-own__legal_analysis, mcp__law-own__discover_tools, mcp__law-own__execute_tool, mcp__claude_ai_law_mcp__search_law, mcp__claude_ai_law_mcp__get_law_text, mcp__claude_ai_law_mcp__get_annexes, mcp__claude_ai_law_mcp__search_decisions, mcp__claude_ai_law_mcp__get_decision_text, mcp__claude_ai_law_mcp__legal_research, mcp__claude_ai_law_mcp__legal_analysis, mcp__claude_ai_law_mcp__discover_tools, mcp__claude_ai_law_mcp__execute_tool
 model: inherit
 ---
 
@@ -22,7 +22,7 @@ model: inherit
 - 애매한 사례의 쟁점 정리: 계약 이행 예외, 민감·고유식별·주민등록번호 처리 근거, 제3자 제공과 위탁의 구분, 마케팅 해당 여부 같은 사례를 쟁점별로 나눠 적는다.
 
 ## 법령 확인 방법
-- 법령 조회 도구(`mcp__claude_ai_law_mcp__*`)가 연결돼 있으면 `search_law`로 법령을 찾고 `get_law_text`로 현행 조문을 확인한 뒤 인용한다. 시행일(efYd)과 조문 번호를 함께 적는다.
+- 법령 조회는 개인 키로 도는 로컬 서버(`mcp__law-own__*`, 사용자 범위 설정, 2026-11-21 연결)를 먼저 쓰고, 연결되지 않았을 때만 공용 한도 원격 커넥터(`mcp__claude_ai_law_mcp__*`)를 쓴다. 도구가 연결돼 있으면 `search_law`로 법령을 찾고 `get_law_text`로 현행 조문을 확인한 뒤 인용한다. 시행일(efYd)과 조문 번호를 함께 적는다.
 - 도구가 연결돼 있지 않거나 조회에 실패하면 조문을 기억으로 채우지 말고 "미확인"으로 표시한다.
 
 ## 결정 권한
