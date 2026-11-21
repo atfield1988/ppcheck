@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import re
 import threading
 from typing import Any, Sequence
 from uuid import NAMESPACE_URL, uuid5
@@ -88,6 +89,7 @@ def assess(regions: Sequence[dict[str, Any]], block_defs: Sequence[dict[str, Any
             view.primary_case, view.type, view.type_source = forced, case_types[forced], "manual"
             view.routing_notes.append(f"검수자가 Case 를 {forced}(으)로 지정했습니다.")
         views.append(view)
+    mark_fragments(views)
     # 문서 맨 아래의 공통 고지("위 동의를 거부하실 수 있으나 …")는 앞의 블록들에도 적용된다.
     active = [view for view in views if not view.is_master and not view.skip_reason]
     if len(active) >= 2:
@@ -99,6 +101,49 @@ def assess(regions: Sequence[dict[str, Any]], block_defs: Sequence[dict[str, Any
                     if name not in view.slots:
                         view.shared_slots[name] = slot
     return views, automatic, rule_engine.evaluate(views, capture_states)
+
+
+def mark_fragments(views: Sequence[BlockView]) -> None:
+    """조각 블록을 규칙 평가에서 뺀다(1.0.22). 레이아웃 분할이 한 동의를 여러 블록으로 나눴을 때 생기는 오탐을 막는다.
+
+    - 이어지는 문단: 동의 컨트롤이 없고, 제목 줄이 거부권·동의 간주 문장으로 시작하며, 목적·항목·보유기간·제공받는 자 슬롯이 없는 블록.
+      거부권·불이익 슬롯은 앞 블록에 합친다(공통 범위 문구 '위 동의' 등이면 앞의 모든 블록에).
+    - 입력란: 제목 줄이 '…을 입력해 주세요' 같은 입력 안내이고 동의 컨트롤·내용 슬롯이 없는 블록.
+    - 개인정보 문구가 없는 안내(A형): 어느 줄에도 개인정보 처리 낱말이 없고 슬롯이 없는 블록(페이지 제목·유의사항).
+    """
+    spec = config.patterns()["fragments"]
+    continuation, prompt, privacy = (re.compile(spec[key]) for key in ("continuation", "input_prompt", "privacy_words"))
+    shared = marker("shared_scope")
+    previous: list[BlockView] = []
+    pending_title = ""
+    for view in views:
+        if view.is_master or view.skip_reason:
+            continue
+        substantive = any(name in view.slots for name in spec["substantive_slots"])
+        header = compact(view.header_text)
+        if not view.controls and not substantive and previous and continuation.search(header):
+            for name in ("refusal_right", "disadvantage"):
+                slot = view.slots.get(name)
+                if not slot:
+                    continue
+                targets = previous if shared.search(compact(slot.get("value", ""))) else previous[-1:]
+                for target in targets:
+                    if name not in target.slots:
+                        target.shared_slots[name] = slot
+            view.skip_reason = spec["reasons"]["continuation"]
+        elif not view.controls and not substantive and prompt.search(header):
+            view.skip_reason = spec["reasons"]["input_prompt"]
+        elif view.type == "A" and not view.slots and not any(privacy.search(compact(text)) for _, text in view.lines):
+            view.skip_reason = spec["reasons"]["no_privacy"]
+        if view.skip_reason:
+            view.routing_notes.append(view.skip_reason)
+            if view.skip_reason == spec["reasons"]["no_privacy"] and len(view.texts) <= 2:
+                pending_title = view.header_text  # 제목 조각(팝업 제목 등): 다음 블록의 맥락으로 넘긴다
+            continue
+        if pending_title:
+            view.context_titles.append(pending_title)
+            pending_title = ""
+        previous.append(view)
 
 
 def block_payload(view: BlockView) -> dict[str, Any]:

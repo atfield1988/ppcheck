@@ -345,6 +345,8 @@ def _check_if_present(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
 def _dedicated_night(view: BlockView, pattern_name: str) -> bool:
     """이 블록 자체가 전용 동의(예: 야간 수신 동의)이거나, 화면에 전용 동의 블록이 따로 있는가."""
     dedicated = phrase(pattern_name)
+    if any(dedicated.search(compact(title)) for title in view.context_titles):
+        return True  # 팝업 제목(앞 제목 조각)이 전용 동의를 가리킨다
     return any(dedicated.search(compact(other.header_text)) and (other.controls or other is view) for other in _screen)
 
 
@@ -495,7 +497,7 @@ def retention_gaps(value: str) -> list[str]:
         if name not in gaps:
             gaps.append(name)
 
-    for segment in compact(value).split("또는"):
+    for segment in compact(without_law_proviso(value)).split("또는"):
         if not segment:
             continue
         has_law = bool(phrase("law_reference").search(segment) or phrase("specific_law").search(segment))
@@ -511,6 +513,16 @@ def retention_gaps(value: str) -> list[str]:
         elif has_duration and not has_start:
             add("기산점")
     return [name for name in GAP_LABELS if name in gaps]
+
+
+def without_law_proviso(value: str) -> str:
+    """주 문장 뒤의 법령 보존 단서('(단, 관계법령에 … 따라 보관)')를 뺀 보유기간(2026-11-22 사용자 결정).
+    단서를 빼고 남는 주 문장이 없으면(법령 보존이 보유기간의 전부) 그대로 둔다."""
+    text = compact(value)
+    main = phrase("retention_law_proviso").sub("", text)
+    if main == text or not main.strip("(),"):
+        return value
+    return main  # 여러 줄(행)마다 붙은 단서도 모두 뺀다
 
 
 law_retention_gaps = retention_gaps  # 이전 이름

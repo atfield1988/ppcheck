@@ -43,8 +43,7 @@ HEADER = (
     "# 선택 필드 capture_state(unknown|initial|after_interaction)는 검수자만 적는다(캡처가 최초 진입 상태인지, 조작 후인지). 없으면 unknown.\n"
     "# 선택 필드 analysed: true 는 평가용(holdout) 캡처가 도구 오류 원인 분석에 쓰였다는 표시다(holdout 에만 허용, 사람이 적는다).\n"
     "# 선택 필드 ocr_cause(true|false)는 검수자만 적는다(틀린 건의 원인이 OCR 오인식인지).\n"
-    "# 선택 필드 adjudicated: true + blind_status 는 첫 측정 뒤 검수자가 재검토로 바꾼 판정이다(blind_status = 처음 블라인드 판정). 지표는 재검토 전·후를 함께 낸다.
-"
+    "# 선택 필드 adjudicated: true + blind_status 는 첫 측정 뒤 검수자가 재검토로 바꾼 판정이다(blind_status = 처음 블라인드 판정). 지표는 재검토 전·후를 함께 낸다.\n"
     "# 선택 목록 missed: 검수자가 '도구 목록에 없는 문제'로 적은 것(미탐 후보, 일치율 분모에 넣지 않는다).\n"
 )
 

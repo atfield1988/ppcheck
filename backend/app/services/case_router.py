@@ -35,6 +35,7 @@ class BlockView:
     info_types: list[str] = field(default_factory=list)  # 정보 유형(sensitive·unique_id): 조건부 ISMS-P 매핑에 쓴다
     skip_reason: str | None = None  # 개인정보 동의가 아닌 블록(이용약관 등): 규칙 평가 제외
     has_detail_link: bool = False  # '>'·'보기' 등 상세 내용이 다른 화면에 있다는 표시
+    context_titles: list[str] = field(default_factory=list)  # 바로 앞 제목 조각 블록(팝업 제목 등)의 제목. 규칙 평가에서 그 블록을 빼고 이 블록의 맥락으로 쓴다(1.0.22)
 
     @property
     def is_ad_only(self) -> bool:
@@ -159,6 +160,12 @@ def route(view: BlockView, project: dict[str, Any] | None = None) -> BlockView:
     sensitive = cfg["areas"]["sensitive"]
     cleaned_lines = [_strip_excluded(text, sensitive.get("exclude", [])) for _, text in view.lines]
     view.info_types = sorted(name for name, pattern in (sensitive.get("info_types") or {}).items() if any(rx(pattern).search(text) for text in cleaned_lines))
+    # 체크박스 없는 제3자 제공 상세(팝업)가 법적 근거 없이 안내문으로 분류되면 동의 문서로 본다(1.0.22, 첫 평가용 측정 유형 오분류 재현).
+    if view.type == "A" and view.type_source == "no_consent_control" and "third_party" in matched:
+        legal = re.compile(cfg["third_party_consent"]["legal_basis"])
+        if not any(legal.search(compact(text)) for _, text in view.lines):
+            view.type, view.type_source = "B", "third_party_assumed"
+            view.routing_notes.append(cfg["third_party_consent"]["note"])
     names = list(cfg["areas"])
     order = sorted(matched, key=lambda name: (cfg["areas"][name]["priority"], names.index(name)))
     view.areas = order

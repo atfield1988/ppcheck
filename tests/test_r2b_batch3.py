@@ -214,22 +214,23 @@ EXCLUSIONS = [
 @pytest.mark.parametrize("sentence", EXCLUSIONS)
 @pytest.mark.parametrize("header, rule_id", [("[필수] 개인정보 수집·이용 동의", "B4-01"), ("[선택] 개인정보 수집·이용 동의", "C7-01")])
 def test_child_exclusion_is_not_applicable_with_age_check_question(sentence, header, rule_id):
-    block, found = judge([header, "수집 목적: 이벤트 경품 발송", "수집 항목: 이름", sentence], rule_id)
+    block, found = judge([header, "수집 목적: 고객 선호도 분석", "수집 항목: 이름", sentence], rule_id)
     assert found["status"] == "not_applicable", found["reason"]
     assert Q4 in found["audit_questions"] and Q4 in found["reason"]
 
 
 @pytest.mark.parametrize("header, rule_id", [("[필수] 아동 개인정보 수집·이용 동의", "B4-01"), ("[선택] 아동 개인정보 수집·이용 동의", "C7-01")])
 def test_guardian_wording_is_not_an_exclusion(header, rule_id):
-    _, found = judge([header, "수집 목적: 이벤트 경품 발송", "만 14세 미만 아동은 법정대리인 동의 없이 가입할 수 없습니다."], rule_id)
+    _, found = judge([header, "수집 목적: 고객 선호도 분석", "만 14세 미만 아동은 법정대리인 동의 없이 가입할 수 없습니다."], rule_id)
     assert found["status"] == "needs_review" and Q4 not in found["audit_questions"]
 
 
 CHILD_ITEMS = "수집 항목: 이름, 생년월일(만 14세 미만 아동 포함)"
+# 안내문 전환 대상이 아닌 목적의 예. 2026-11-22 사용자 결정(이벤트·경품 응모의 경품 지급 = 계약 이행)으로 '이벤트 경품 발송'은 안내문 전환 대상이 되어 '고객 선호도 분석'으로 바꿨다.
 
 
 def test_child_block_without_guardian_is_deficient():
-    _, found = judge(["[필수] 개인정보 수집·이용 동의", "수집 목적: 이벤트 경품 발송", CHILD_ITEMS], "B4-01")
+    _, found = judge(["[필수] 개인정보 수집·이용 동의", "수집 목적: 고객 선호도 분석", CHILD_ITEMS], "B4-01")
     assert found["status"] == "deficient" and Q5 not in found["audit_questions"]
 
 
@@ -333,8 +334,8 @@ def test_example_child():
     assert finding(findings, "B4-01")["status"] == "not_applicable" and Q4 in finding(findings, "B4-01")["audit_questions"]
     assert finding(findings, "CMN-01-01")["status"] == "deficient"
     # (나) 프로젝트 age_group=includes_under_14: 법정대리인 언급이 없는 B·C형 블록은 미흡(정의상, 변경 없음)
-    mandatory = case_router.route(make_block(["[필수] 개인정보 수집·이용 동의", "수집 목적: 이벤트 경품 발송"], checked=False), {"age_group": "includes_under_14"})
-    optional = case_router.route(make_block(["[선택] 개인정보 수집·이용 동의", "수집 목적: 이벤트 경품 발송"], checked=False, index=1), {"age_group": "includes_under_14"})
+    mandatory = case_router.route(make_block(["[필수] 개인정보 수집·이용 동의", "수집 목적: 고객 선호도 분석"], checked=False), {"age_group": "includes_under_14"})
+    optional = case_router.route(make_block(["[선택] 개인정보 수집·이용 동의", "수집 목적: 고객 선호도 분석"], checked=False, index=1), {"age_group": "includes_under_14"})
     findings = rule_engine.evaluate([mandatory, optional])
     assert finding(findings, "B4-01", mandatory.id)["status"] == "deficient" and finding(findings, "C7-01", optional.id)["status"] == "deficient"
     # (다) 제목 '만 14세 이상입니다'는 평가에서 빠짐
