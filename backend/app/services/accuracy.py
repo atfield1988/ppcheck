@@ -77,7 +77,13 @@ SMALL_SAMPLE_MAX = 3
 GENERIC_REASONS = ("화면 캡처만으로 판단할 수 없는 규칙", "화면에서 문제 문구는 발견되지 않았으나")
 
 
-def is_default_review(status: str, reason: str) -> bool:
+# 거의 모든 광고 수신 동의 화면에서 나오는 확인필요라 판정표에서만 빼는 규칙(보고서에는 남긴다, 배치 4 Q9 2026-11-21 사용자 결정)
+DEFAULT_REVIEW_RULES = ("C5-05",)
+
+
+def is_default_review(status: str, reason: str, rule_id: str = "") -> bool:
+    if status == "needs_review" and rule_id in DEFAULT_REVIEW_RULES:
+        return True
     return status == "needs_review" and any(text in (reason or "") for text in GENERIC_REASONS)
 
 
@@ -209,7 +215,7 @@ def unlisted_findings(captures: Mapping[str, Mapping[str, Any]], analyses: Mappi
         listed = {(item["block"], item["rule"]) for item in captures.get(name, {}).get("expect", [])}
         for finding in analysis["findings"]:
             block = analysis["order"].get(finding.get("consent_block_id"))
-            if block is None or (block, finding["rule_id"]) in listed or is_default_review(finding["status"], finding.get("reason", "")):
+            if block is None or (block, finding["rule_id"]) in listed or is_default_review(finding["status"], finding.get("reason", ""), finding["rule_id"]):
                 continue
             out.append({"capture": name, "block": block, "rule": finding["rule_id"], "title": finding.get("title", ""), "status": finding["status"], "reason": finding.get("reason", "")})
     return sorted(out, key=lambda row: (row["capture"], row["block"], row["rule"]))

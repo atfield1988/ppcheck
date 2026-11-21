@@ -36,6 +36,11 @@ class BlockView:
     has_detail_link: bool = False  # '>'·'보기' 등 상세 내용이 다른 화면에 있다는 표시
 
     @property
+    def is_ad_only(self) -> bool:
+        """광고 메시지 자체('(광고)'로 시작하는 줄이 있고 동의 컨트롤·'동의' 제목이 없음). SPAM 규칙만 평가한다(배치 4 Q8)."""
+        return self.is_ad_message and not self.controls and "동의" not in compact(self.header_text)
+
+    @property
     def header_text(self) -> str:
         return self.header["text"] if self.header else ""
 
@@ -118,6 +123,8 @@ def route(view: BlockView, project: dict[str, Any] | None = None) -> BlockView:
     project = project or {}
     view.type, view.type_source = detect_type(view)
     view.is_ad_message = any(marker("ad_message").search(text) for _, text in view.lines)
+    if view.is_ad_only:
+        view.routing_notes.append("광고 메시지('(광고)' 표기)로 보여 개인정보 처리 규칙은 평가하지 않고 광고 전송 규칙(SPAM-OUT)만 평가합니다.")
     # 상세 내용이 다른 화면에 있다는 표시('>'·'보기'), 또는 제목과 한두 줄 설명뿐인 목록 항목
     view.has_detail_link = any(marker("detail_link").search(text) for _, text in view.lines) or (not view.slots and len(view.texts) <= 3)
 

@@ -69,7 +69,7 @@ def write_blind(images: list[Path], output: Path, option: str | None = None) -> 
         captures = load_captures()
         for path in images:
             state = capture_state_for(path.name, option, captures)
-            found = [row for row in rows_for(path, include, state) if not (row[6] == "확인필요" and is_default_review("needs_review", row[7]))]
+            found = [row for row in rows_for(path, include, state) if not (row[6] == "확인필요" and is_default_review("needs_review", row[7], row[4]))]
             for row in sorted(found, key=lambda row: (int(row[2]), row[4])):
                 writer.writerow(["판정", row[0], row[1], row[2], row[3], row[4], row[5], "", ""])
             for _ in range(ADD_ROWS_PER_CAPTURE):
@@ -106,7 +106,7 @@ def main() -> None:
             for row in rows_for(path, include, capture_state_for(path.name, args.capture_state, known)):
                 if (row[0], int(row[2]), row[4]) in judged:
                     continue
-                if not args.all and row[6] == "확인필요" and is_default_review("needs_review", row[7]):
+                if not args.all and row[6] == "확인필요" and is_default_review("needs_review", row[7], row[4]):
                     continue  # 수동 확인 규칙·기본 확인필요(구체적 지적 없음)는 판정표에서 뺀다
                 writer.writerow(row)
     print(f"written: {args.output}")

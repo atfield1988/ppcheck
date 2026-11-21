@@ -5,7 +5,7 @@
 ## 버전
 
 - rule_version: 1.1.0
-- pattern_version: 1.0.19
+- pattern_version: 1.0.20
 - threshold_version: 1.0.7
 - ocr_model_version: rapidocr-3.10.0/onnxruntime-1.32.0/PP-OCRv5-korean-mobile/9d6cb6329b34
 - onnxruntime: 1.32.0
@@ -17,15 +17,15 @@
 
 | 캡처 | split | 구분 | device | control | layout | capture_state | 이미지 SHA-256 | result_hash | 재분석 동일 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| general_consent.png | dev | 개발용 | web | none | modal | unknown | 0a5e3c99a8835a4b42a1147a0e99ae0428f021bc3f69361056ce803a7399cc4d | c39a38d3759a2cf9253f8a7e209ce5e4dfb49e8b77a7d1d3c6476aedff57092c | 예 |
-| list_screen.png | dev | 개발용 | web | checkbox | list | unknown | f73ad00dd5cb252870eb2e9919e4d5abcd33417d9788fd65159cffa38e3d1e41 | c968db0dc13835c299ecf3be9f52a92efd85863fae975ebf0a439d38f31cacfb | 예 |
-| notice_modal_table.png | dev | 개발용 | web | none | modal | unknown | 65326834f7a300b4de5b7a8a4ada4b0ec9935ca887a3e11f3adeb657a0a28850 | e3fda9632810e168e129da5702d878d8141168b7e1a3c858ffa653f56ae53c29 | 예 |
-| paper_form.png | dev | 개발용 | paper | checkbox | page | unknown | 06b9dbf6bcc2ae310b351da833a21fa4ae3eca5a9468eceb8e7e852a064b0263 | 541351796737ec1cc3c74c5f1db3bfa323e33987fa76c031b71fb0dddc94049a | 예 |
-| paper_guide2025_consent_01.png | holdout | 평가용(원인 분석에 사용됨) | paper | none | page | unknown | cb4e4aa4d8b3f619e212836c8942ac4a207a16cc174fcb1c1a613d9e5379e530 | 241c4718a1681b29a89fd937f015995a0203d93353f91cc7f419abe0dd15f430 | 예 |
-| paper_guide2025_notice_01.png | holdout | 평가용(원인 분석에 사용됨) | paper | none | page | unknown | 4eb5d08e9e7a8efffc510041d6f7e4ac69c0d35d62d36dc881e6d6224030e15e | fe34633eae284931a272e243f12b5087017eca03c49e83f0aab20fdb13f5d067 | 예 |
-| unique_id_consent.png | dev | 개발용 | web | none | modal | unknown | 982cdc25d97fac4262c1cacd3955807854e0587cc6cf8a645c9a00166294b374 | 34748ef2c723dbcbd956a247e6dfb1d4a55eec73f674a8bc3f0f400931a04bdc | 예 |
-| user_signup_form.png | dev | 개발용 | web | checkbox | page | unknown | 3cfa4fbbb012fc152e7566799cfa61f93c29f86b985b0b66272a3404379bf6dc | f399c643f95c0ae08d3df04b0b2618ba91c83afd32ea9b45e5078ceb16e9bd77 | 예 |
-| web_aladin_table_required.png | dev | 개발용 | web | none | page | unknown | 16421d825f392c3a978cb8f55744112600c3050ad17041ab9fc8fe4953db286c | d505ec9365e5a10795c4c7d2dd5d307c4ee00ea12719957cc089d0ce1dca5a2a | 예 |
+| general_consent.png | dev | 개발용 | web | none | modal | unknown | 0a5e3c99a8835a4b42a1147a0e99ae0428f021bc3f69361056ce803a7399cc4d | 12e4cb5f0e9594f0f98ca565a1aed1ee508b1ea61c7ea092c7c569d1adc58e4e | 예 |
+| list_screen.png | dev | 개발용 | web | checkbox | list | unknown | f73ad00dd5cb252870eb2e9919e4d5abcd33417d9788fd65159cffa38e3d1e41 | 6c0eb730cb7273a1bf04d02f066d5a0aacabf44b7c852eb184f16d75444a495a | 예 |
+| notice_modal_table.png | dev | 개발용 | web | none | modal | unknown | 65326834f7a300b4de5b7a8a4ada4b0ec9935ca887a3e11f3adeb657a0a28850 | 2b878b7da00b9708fce54a75e0590ad04a138708554ebe981ef8d13d0b46890a | 예 |
+| paper_form.png | dev | 개발용 | paper | checkbox | page | unknown | 06b9dbf6bcc2ae310b351da833a21fa4ae3eca5a9468eceb8e7e852a064b0263 | b9b1dd689ef0b6a5b53bedfe8c7ab3f0a33ccaa415831b24a1d5753429465421 | 예 |
+| paper_guide2025_consent_01.png | holdout | 평가용(원인 분석에 사용됨) | paper | none | page | unknown | cb4e4aa4d8b3f619e212836c8942ac4a207a16cc174fcb1c1a613d9e5379e530 | 34cb21baf4722154ff14ac890257c2c7aecddc004cae92d3f6b6d62caba832e5 | 예 |
+| paper_guide2025_notice_01.png | holdout | 평가용(원인 분석에 사용됨) | paper | none | page | unknown | 4eb5d08e9e7a8efffc510041d6f7e4ac69c0d35d62d36dc881e6d6224030e15e | d8cb73bdb7214fa1fdce6aeb868ab3e4ef88c396f52fd2d312160b07db124a13 | 예 |
+| unique_id_consent.png | dev | 개발용 | web | none | modal | unknown | 982cdc25d97fac4262c1cacd3955807854e0587cc6cf8a645c9a00166294b374 | b9361134a9fb37f8fb3f986a95e189187fd539ff16f823fa0093edc39acd85c8 | 예 |
+| user_signup_form.png | dev | 개발용 | web | checkbox | page | unknown | 3cfa4fbbb012fc152e7566799cfa61f93c29f86b985b0b66272a3404379bf6dc | 89c7a0780487f66d5a4387e6fa2bb2b2a2df2643b541743ca78537230ce082b0 | 예 |
+| web_aladin_table_required.png | dev | 개발용 | web | none | page | unknown | 16421d825f392c3a978cb8f55744112600c3050ad17041ab9fc8fe4953db286c | 11975c4f5521c915f7ccf15556fffd79cb93fff952a6d2bff84966fe1278de2f | 예 |
 
 결정론 확인: 같은 캡처를 두 번 분석해 result_hash가 같은 것 9/9장.
 
@@ -138,18 +138,18 @@
 | --- | ---: |
 | 위반 | 0 |
 | 미흡 | 10 |
-| 확인필요 | 23 |
-| 적합 | 48 |
+| 확인필요 | 22 |
+| 적합 | 46 |
 | 해당없음 | 12 |
 
 | 캡처 | 블록 | 규칙 | 도구 판정 | 사유 |
 | --- | ---: | --- | --- | --- |
 | general_consent.png | 1 | CMN-05-01 | 확인필요 | 동의 여부를 표시하는 수단(체크박스 등)을 화면에서 찾지 못했습니다. |
-| list_screen.png | 1 | A1-02 | 확인필요 | 필수 고지사항을 화면에서 찾지 못했습니다: 개인정보 항목, 수집·이용 목적, 보유 및 이용 기간, 법적 근거 상세 내용이 별도 화면('>'·'보기')에 있는 것으로 보입니다. 상세 |
-| list_screen.png | 3 | C5-05 | 확인필요 | 수신거부·동의 철회 방법이 화면에 없습니다. |
+| list_screen.png | 1 | A1-02 | 확인필요 | 필수 고지사항을 화면에서 찾지 못했습니다: 개인정보 항목, 법적 근거 상세 내용이 별도 화면('>'·'보기')에 있는 것으로 보입니다. 상세 화면 캡처를 함께 올려 점검하세요. ( |
+| list_screen.png | 3 | C5-01 | 확인필요 | 광고성 정보 수신 동의만 있고, 화면에서 홍보·판매 권유 목적의 개인정보 이용 동의(법 제22조제1항제7호)를 찾지 못했습니다. 두 동의는 근거 법률이 다른 별개의 동의입니다. |
 | list_screen.png | 3 | CMN-02-02 | 확인필요 | 필수 고지사항을 화면에서 찾지 못했습니다: 동의 거부권 상세 내용이 별도 화면('>'·'보기')에 있는 것으로 보입니다. 상세 화면 캡처를 함께 올려 점검하세요. |
 | list_screen.png | 3 | CMN-04-01 | 확인필요 | 강조 대상인 중요한 내용(보유기간, 제공받는 자 등) 영역을 찾지 못했습니다. 슬롯을 수동으로 지정한 뒤 다시 점검하세요. |
-| list_screen.png | 4 | C5-05 | 확인필요 | 수신거부·동의 철회 방법이 화면에 없습니다. |
+| list_screen.png | 4 | C5-01 | 확인필요 | 광고성 정보 수신 동의만 있고, 화면에서 홍보·판매 권유 목적의 개인정보 이용 동의(법 제22조제1항제7호)를 찾지 못했습니다. 두 동의는 근거 법률이 다른 별개의 동의입니다. |
 | list_screen.png | 4 | CMN-02-02 | 확인필요 | 필수 고지사항을 화면에서 찾지 못했습니다: 동의 거부권 상세 내용이 별도 화면('>'·'보기')에 있는 것으로 보입니다. 상세 화면 캡처를 함께 올려 점검하세요. |
 | list_screen.png | 4 | CMN-04-01 | 확인필요 | 강조 대상인 중요한 내용(보유기간, 제공받는 자 등) 영역을 찾지 못했습니다. 슬롯을 수동으로 지정한 뒤 다시 점검하세요. |
 | paper_form.png | 1 | CMN-05-01 | 확인필요 | 동의 여부를 표시하는 수단(체크박스 등)을 화면에서 찾지 못했습니다. |
@@ -168,7 +168,6 @@
 | user_signup_form.png | 3 | CMN-03-01 | 미흡 | 보유기간이 불명확합니다 — 법령에 따른 보존을 적으면서 다음이 빠져 있어 정보주체가 보존 기간을 예측할 수 없습니다: 구체적인 법률명, 보존 기간, 기산점(언제부터인지). 법령에  |
 | user_signup_form.png | 5 | C5-01 | 미흡 | 개인정보의 마케팅 활용 동의와 광고성 정보 수신 동의가 하나의 동의로 묶여 있습니다. |
 | user_signup_form.png | 5 | C5-03 | 확인필요 | 여러 전송매체가 하나의 동의로 묶여 있습니다. 매체별 선택은 안내서 권고사항입니다. |
-| user_signup_form.png | 5 | C5-05 | 확인필요 | 수신거부·동의 철회 방법이 화면에 없습니다. |
 | user_signup_form.png | 5 | CMN-02-02 | 확인필요 | 필수 고지사항을 화면에서 찾지 못했습니다: 동의 거부권 상세 내용이 별도 화면('>'·'보기')에 있는 것으로 보입니다. 상세 화면 캡처를 함께 올려 점검하세요. |
 | user_signup_form.png | 5 | CMN-03-01 | 미흡 | 보유기간이 불명확합니다 — 법령에 따른 보존을 적으면서 다음이 빠져 있어 정보주체가 보존 기간을 예측할 수 없습니다: 구체적인 법률명, 보존 기간, 기산점(언제부터인지). 법령에  |
 | user_signup_form.png | 6 | C3-01 | 확인필요 | 필수 고지사항을 화면에서 찾지 못했습니다: 제공받는 자, 제공받는 자의 이용 목적, 개인정보 항목, 보유 및 이용 기간, 동의 거부권 상세 내용이 별도 화면('>'·'보기')에 있 |

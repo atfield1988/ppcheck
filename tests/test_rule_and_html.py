@@ -56,8 +56,11 @@ def test_vague_recipient_is_deficient_with_traceable_evidence():
     finding = next(f for f in rule_engine.evaluate([block]) if f["rule_id"] == "C3-02")
     assert finding["status"] == "deficient"
     assert finding["evidence"][0] == {"asset_id": "asset-0", "page_index": 0, "bbox": block.texts[1]["bbox"], "quote": "제공받는 자: 제휴사 등", "region_id": "b0-t1", "kind": "region"}
-    specific = make_block([line.replace("제휴사 등", "주식회사 가나다페이") for line in THIRD_PARTY], checked=False)
+    specific = make_block([line.replace("제휴사 등", "주식회사 가나다페이(02-1234-5678)") for line in THIRD_PARTY], checked=False)
     assert status_of(rule_engine.evaluate([specific]), "C3-02") == "conforming"
+    # 배치 4 Q6(2026-11-21): 연락처가 없으면 확인필요
+    no_contact = make_block([line.replace("제휴사 등", "주식회사 가나다페이") for line in THIRD_PARTY], checked=False)
+    assert status_of(rule_engine.evaluate([no_contact]), "C3-02") == "needs_review"
     assert not phrase("vague_recipient").search(compact("제휴사 등록 절차 안내"))
 
 
@@ -912,7 +915,8 @@ def test_sentence_notice_missing_retention_is_still_reported():
     block = make_block(lines)
     assert {"purpose", "items", "legal_basis"} <= set(block.slots) and "retention_period" not in block.slots
     finding = next(f for f in rule_engine.evaluate([block]) if f["rule_id"] == "A1-02")
-    assert finding["status"] == "deficient" and "보유 및 이용 기간" in finding["reason"]
+    # 배치 4 Q3(2026-11-21): 안내문의 보유기간 누락은 법정 필수(항목·법적 근거)가 아니라 권고 → 확인필요로 계속 보고한다.
+    assert finding["status"] == "needs_review" and "보유 및 이용 기간" in finding["reason"] and "(권고)" in finding["reason"]
 
 
 @pytest.mark.parametrize("line", [

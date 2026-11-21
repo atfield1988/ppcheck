@@ -1,6 +1,6 @@
 # 패턴 사전. 모든 정규식은 "압축 텍스트"(NFC, 기호 통일, 공백 제거)에 적용한다.
 # 증거의 quote 는 정규화 전 원문을 보존한다.
-version: "1.0.19"
+version: "1.0.20"
 
 normalize:
   char_map:
@@ -226,6 +226,11 @@ phrases:
   coercion_soft: '(동의하지않|미동의|동의를?거부).{0,20}(회원가입|가입|서비스(의)?이용|서비스제공|본서비스|기본서비스).{0,6}제한'
   deemed_consent: '동의(한|하는|하신)것으로(간주|봅니다|본다|처리)|동의로간주|(계속|다음|가입).{0,8}(하시면|하면|누르시면|누르면).{0,12}동의(한|하는|하게)'
   vague_recipient: '(제휴사|협력사|계열사|파트너사|관계사|그룹사|자회사|가맹점|제휴업체|협력업체|제휴처)(등(?![록급장기])|및기타)|기타제휴|등제3자|제3자등(?![록급장기])|패밀리사이트'
+  # 제공받는 자를 유형만으로 적음('당사 계열사', '제휴사', '금융기관'): 이름·상호가 없어 포괄 표현과 같다(배치 4 Q6(가), 통합 안내서 68쪽). 값 전체가 이것뿐일 때만.
+  recipient_type_only: '^(당사|회사|자사|본사|그룹)?(의)?(제휴사|협력사|계열사|파트너사|관계사|그룹사|자회사|가맹점|제휴업체|협력업체|제휴처|제휴기관|금융기관|금융회사|정부기관|공공기관|관계기관|보험사|카드사|통신사)(들)?$'
+  # 제공받는 자를 링크·목록·팝업으로 안내(배치 4 Q6(a), 통합 안내서 68쪽 "홈페이지 링크 등을 안내하는 것도 가능"). 판정 전에 값에서 지운다.
+  recipient_link: '\([^)]*(링크|목록|보기|팝업|바로가기|참조|참고|홈페이지)[^)]*\)|(목록|전체)?(링크|보기|팝업|바로가기|참조|참고)|https?://\S+|www\.\S+|홈페이지(에서|참조|참고)?'
+  recipient_contact: '\d{2,4}-\d{3,4}-\d{4}|\d{4}-\d{4}|연락처|전화|Tel|TEL|tel|☎|@|전자우편|메일|주소|소재지'
   vague_purpose: '등(의)?(목적)?$|기타(서비스|목적|업무|부가)|회사가정(한|하는)|필요한경우|제반(서비스|업무)'
   vague_items: '(등|기타)$|기타(개인)?정보|등의정보|일체|서비스이용과정에서(생성|수집)되는정보등'
   vague_retention: '필요(한|시)(기간|까지)|별도(통지|고지|안내)시까지|회사(가)?정(한|하는)|영구|반영구|무기한|준영구'
@@ -250,6 +255,7 @@ phrases:
   request_basis: '(문의|건의|민원|상담|A/S|AS|불만|고충|요청)(?:사항|내용|의견|수렴|신청|접수|및|·|,|/|에대한|에|의|건)*(접수|처리|답변|회신|응대|해결|결과통보|결과안내)'
   # 회사가 주도하는 만족도 조사·설문(동의 필요). 요청 응대·계약 이행과 한 목적에 섞이면 분리 권고에 쓴다(2026-11-19 사용자 결정).
   company_driven_purpose: '만족도(조사|평가|설문)|설문(조사)?|(이용)?행태분석'
+  contract_provision: '제15조제1항제4호|계약(의)?(체결|이행)|구매계약'   # 법령상 제공(A-4) 안내의 근거가 계약 이행인지(배치 4 Q4: 법 제17조제1항제2호는 제15조제1항제4호를 제외)
   contract_basis: '계약(의)?(체결|이행)|구매계약|회원(가입|관리|제서비스|식별)|가입의사(확인)?|회원서비스(제공|이용)'   # 회원가입 단계의 처리는 계약 이행(검수 기준)
   legal_duty_basis: '법령상(의)?(의무)?(의)?(이행|준수)|관계법령|법령에(따라|따른|의하여|근거)|자료제출(의)?요구|법적의무'
   recipient_scope: '제공받는|이전받는|수령'
@@ -257,6 +263,8 @@ phrases:
   marketing_use: '마케팅(및광고)?(에)?(의)?(활용|이용)|(홍보|판매권유|마케팅)(을)?(위한|목적)|맞춤(형)?(광고|서비스|혜택)'
   # 맞춤형 추천처럼 서비스 본질일 수 있는 목적(2026-11-20 사용자 결정, 통합 안내서 127쪽). 필수 동의 목적에 이것만 있으면 마케팅으로 단정하지 않는다(CMN-05-03 확인필요).
   personalized_recommendation: '맞춤(형)?(상품)?(추천|콘텐츠|컨텐츠|서비스)|개인화(된)?(상품)?(추천|콘텐츠|컨텐츠|서비스)'
+  # C5-01 동의 문구 줄(배치 4 Q1): 묶음 여부는 제목과 이 줄에서만 본다. '아래에서 따로 받습니다' 같은 안내 문장·수신 목적 설명은 쓰지 않는다.
+  consent_statement: '동의(합니다|함|하십니까|하시겠습니까|여부)|동의[)\]]?$'
   ad_reception: '광고성정보(의)?수신|수신(에)?동의|(SMS|문자|전자우편|푸시|알림톡|전화)(등)?(을통한)?(광고|정보|혜택)?(의)?수신'
   ad_label: '광고성정보|광고(성)?.{0,4}수신|\(광고\)'
   night: '야간|21시|오후9시|밤9시|오전8시'
@@ -272,13 +280,21 @@ phrases:
   # 아동 가입·이용을 받지 않는다는 안내(배치 3 Q4). 법정대리인·보호자 문구가 있는 블록('법정대리인 동의 없이 가입할 수 없습니다')은 rule_checks 의 unless 로 뺀다.
   child_excluded: '만?14세미만.{0,20}(가입|이용|등록|참여|신청|수집)(을|를|이|은|는)?(하실수없|할수없|하실수|받지않|불가|하지않|되지않)'
   consignee: '수탁(자|업체|사|기관)|위탁받는(자|업체)'
-  consign_task: '위탁(하는)?(업무|내용|사항)'
+  consign_task: '위탁(하는)?(업무|내용|사항)|위탁:.{0,20}업무'   # '개인정보 처리 위탁: 배송 업무(택배사)'(배치 4 Q5)
+  # 홍보·판매 권유 업무의 위탁(법 제26조제3항: 서면등의 방법으로 정보주체에게 알려야 함, 배치 4 Q5). 마케팅 영역 블록의 위탁도 같은 것으로 본다.
+  consign_promotion: '(홍보|판매권유|마케팅|광고|이벤트안내).{0,20}(위탁|수탁)|(위탁|수탁).{0,30}(홍보|판매권유|마케팅|광고)'
   transferee: '(이전|양수)받는자|양수인|양수회사|영업양수|(존속|신설)(법인|회사)'
   transfer_optout: '이전을원(하지|치)않|동의(를)?철회|처리정지|회원탈퇴'
   existing_relation: '6개월|기존거래|거래관계'
   consent_date: '(수신)?(동의|거부|철회)(한)?(일자|일시|날짜|날|일)(?![가-힣])'
   process_result: '처리결과|처리(가)?(완료|되었)|(수신동의|수신거부|철회)(가|이)?(처리|완료)'
   sender_name: '전송자|발신자|\(주\)|㈜|주식회사'
+  # 광고 메시지 표기(SPAM-OUT-02, 배치 4 Q7). '(광고)' 뒤(광고성 정보가 시작되는 부분)의 업체명·서비스명도 전송자 명칭으로 본다(스팸 안내서 19쪽 "업체명, 서비스명 등").
+  ad_sender_after_mark: '^[\(\[]광고[\)\]][^\s\d]{2,}'
+  ad_contact: '(?<![\d-])(0(?!80)\d{1,2}-\d{3,4}-\d{4}|1[568]\d{2}-\d{4})|전화번호|연락처|주소|전자우편|@'   # 080(무료 수신거부 번호)은 연락처로 세지 않는다
+  ad_unsubscribe_settings: '설정|마이페이지'
+  ad_unsubscribe_phone: '080|\d{2,4}-\d{3,4}-\d{4}'
+  ad_free: '무료'
   keep_or_withdraw: '(유지|철회|수신거부)(하시려면|하려면|방법|의사)'
   program_purpose: '(프로그램|소프트웨어|앱)(의)?(용도|기능|목적)|설치(되는)?프로그램의용도'
   program_removal: '삭제(방법|하는방법|절차)|제거방법'
@@ -362,6 +378,17 @@ phrases:
 #                     (선택 동의로 분리, 2026-11-20 사용자 결정 Q1. '프로모션' 단어에 한정하지 않음). personalized 문구(맞춤형 추천 등)는 지운 뒤 본다.
 #                     personalized 만 있으면 personalized.status(확인필요). 프로모션 목적의 마케팅 활용(promotion + promotion_marketing)은 promotion_use 가 본다.
 #   recipient_retention_label  제3자 제공 블록의 보유기간 라벨이 '제공받는 자의 보유·이용 기간'이 아니면 status
+#   require_slots 의 reason / question: 주면 기본 사유("필수 고지사항을 화면에서 찾지 못했습니다") 대신 reason({missing} = 빠진 슬롯 이름)과 질의를 쓴다(A1-02·A2-02·A4-02 권고, 배치 4).
+#   bundled_marketing  C5-01(배치 4 Q1·Q2): 제목·consent_statement 줄에 marketing_use 와 ad_reception 이 함께 있고 컨트롤이 1개 이하면 status.
+#                   personalized_recommendation(맞춤형 서비스 등)만으로 마케팅이 잡히면 확인필요. 광고 수신 동의뿐이고 화면 어느 블록의 제목·동의 문구에도
+#                   마케팅 활용이 없으면 확인필요(마케팅 처리 동의를 다른 곳에서 받는지).
+#   consignment_disclosure  A6-02(배치 4 Q5): consignee·consign_task 가 모두 있으면 통과. 없으면 홍보·판매 권유 위탁(marketing 영역 또는 consign_promotion)은 status,
+#                   일반 위탁은 해당없음 + 처리방침 공개 질의.
+#   recipient_specificity  C3-02(배치 4 Q6): 제공받는 자 칸(없으면 '제공받는' 줄)의 값만 본다. 링크 표현(recipient_link)을 지운 값이 vague_recipient 또는
+#                   recipient_type_only 이면, 링크가 있었으면 확인필요, 없었으면 status. 특정돼 있는데 recipient_contact 가 값·'연락처' 줄에 없으면 확인필요.
+#   ad_message_labels  SPAM-OUT-02(배치 4 Q7): 전송자 명칭(sender_name 또는 '(광고)' 뒤 업체명)·수신거부 방법이 없으면 status. 연락처(ad_contact) 없음,
+#                   수신거부가 설정 메뉴 안내뿐(ad_unsubscribe_settings, 전화번호 없음), 무료 명시(ad_free) 없음(전자우편뿐인 광고 제외)은 확인필요.
+# 광고 메시지 블록(제목이 '(광고)'로 시작하고 동의 컨트롤·'동의' 제목이 없는 블록)은 SPAM 규칙만 평가한다(배치 4 Q8).
 # 점검마다 types / areas 를 주면 해당 유형·영역의 블록에서만 실행한다.
 # 안내문으로 바꿔야 하는 블록(CMN-01-01 안내문 전환 대상)에서 건너뛴 점검의 사유. 건너뛴 점검만 있으면 finding 은 해당없음(not_applicable)이고
 # 이 사유를 남긴다(2026-11-19 사용자 결정). identifier_emphasis: 민감정보·고유식별정보·주민등록번호 항목(important_identifiers)의 강조 누락은
@@ -487,29 +514,38 @@ rule_checks:
           status: needs_review
           reason: "필수 동의 목적에 맞춤형 추천·개인화 서비스({found})가 있습니다. 서비스의 본질적 기능일 수 있어 마케팅으로 단정하지 않습니다(통합 안내서 2025.7. 127쪽). 상품 홍보·판매 권유(광고) 목적이면 필수 동의에서 빼고 선택 동의로 분리해야 하고, 계약의 본질적 내용이면 동의가 아닌 안내 대상일 수 있습니다."
           question: "맞춤형 추천·개인화가 서비스(계약)의 본질적 기능인지, 상품 홍보·판매 권유(광고) 목적인지"
+  # 동의 없이 처리하는 안내(A형): 법 제22조제3항이 요구하는 것은 항목과 처리의 법적 근거 → 누락 미흡. 목적·보유기간은 권고 → 확인필요(배치 4 Q3).
   A1-02:
     when: {types: [A]}
     pass: conforming
     checks:
-      - {type: require_slots, slots: [items, purpose, retention_period, legal_basis], status: deficient}
+      - {type: require_slots, slots: [items, legal_basis], status: deficient}
+      - {type: require_slots, slots: [purpose, retention_period], status: needs_review, reason: "(권고) 화면에서 찾지 못했습니다: {missing}. 법 제22조제3항이 요구하는 것은 항목과 처리의 법적 근거이며, 목적·보유기간은 법정 필수는 아니나 함께 적기를 권고합니다(처리방침(법 제30조)으로 공개 가능).", question: "수집·이용 목적과 보유기간을 개인정보 처리방침 등에 공개하는지"}
       - {type: specific_law, status: needs_review}
   A2-02:
     pass: needs_review
     checks:
-      - {type: require_slots, slots: [purpose, items, retention_period, legal_basis], status: deficient}
+      - {type: require_slots, slots: [items, legal_basis], status: deficient}
+      - {type: require_slots, slots: [purpose, retention_period], status: needs_review, reason: "(권고) 화면에서 찾지 못했습니다: {missing}. 법 제22조제3항이 요구하는 것은 항목과 처리의 법적 근거이며, 목적·보유기간은 법정 필수는 아니나 함께 적기를 권고합니다(처리방침(법 제30조)으로 공개 가능).", question: "수집·이용 목적과 보유기간을 개인정보 처리방침 등에 공개하는지"}
       - {type: specific_law, status: needs_review}
   A3-02:
     pass: needs_review
     checks:
       - {type: consent_control, status: violation, reason: "주민등록번호를 동의(체크박스·동의 문구)를 근거로 처리하고 있습니다. 주민등록번호는 동의로 적법화할 수 없습니다(법 제24조의2제1항)."}
+  # 법령상 제공 안내(A형, 배치 4 Q4): 항목·법적 근거 누락 미흡(법 제22조제3항), 받는 자·목적은 카탈로그 내부 강화 공개기준 → 확인필요.
+  # 근거가 계약 이행이면 확인필요(법 제17조제1항제2호는 제15조제1항제4호를 제외).
   A4-02:
     pass: conforming
     checks:
-      - {type: require_slots, slots: [recipient, provision_purpose, legal_basis], status: deficient}
+      - {type: require_slots, slots: [items, legal_basis], status: deficient}
+      - {type: require_slots, slots: [recipient, provision_purpose], status: needs_review, reason: "(권고) 화면에서 찾지 못했습니다: {missing}. 내부 강화 공개기준: 제공 관계를 이해할 수 있도록 제공받는 자와 그 이용 목적을 함께 알리는 것이 바람직합니다(법 제17조제2항의 고지사항은 동의를 받을 때의 의무).", question: "개인정보 처리방침 등에 제공받는 자와 제공 목적을 공개하는지"}
+      - {type: if_present, patterns: [contract_provision], status: needs_review, reason: "제3자 제공의 근거가 계약 이행으로 적혀 있습니다. 동의 없는 제3자 제공 근거(법 제17조제1항제2호)는 제15조제1항제2호·제3호·제5호~제7호만 가리키고 계약 이행(제4호)은 제외합니다.", question: "계약 이행을 근거로 한 제공이 동의가 필요한 제3자 제공인지, 실제로는 처리위탁인지"}
+  # 위탁 공개(배치 4 Q5): 일반 위탁은 처리방침(홈페이지) 공개 사항이라 화면 누락은 해당없음 + 질의(법 제26조제2항, 영 제28조제2항).
+  # 홍보·판매 권유 업무 위탁은 정보주체에게 알려야 하므로(법 제26조제3항, 서면등의 방법) 화면 누락은 확인필요.
   A6-02:
     pass: needs_review
     checks:
-      - {type: require, patterns: [consignee, consign_task], all: true, status: deficient, reason: "수탁자 또는 위탁 업무 내용이 표시되지 않았습니다."}
+      - {type: consignment_disclosure, status: needs_review}
   A6-04:
     pass: needs_review
     checks:
@@ -613,10 +649,12 @@ rule_checks:
     checks:
       - {type: require_slots, slots: [recipient, provision_purpose, items, retention_period, refusal_right], status: deficient}
       - {type: recipient_retention_label, status: deficient}
+  # 수령자 특정(배치 4 Q6): 제공받는 자 칸(없으면 '제공받는' 줄)에서만 본다. 포괄 표현·유형만 적음 = 미흡, 링크·목록 안내 = 확인필요,
+  # 수령자 연락처 없음 = 확인필요(표준 개인정보 보호지침 제7조제3항 현행 원문 "그 성명(법인 또는 단체인 경우에는 그 명칭)과 연락처를 함께 알려야 한다").
   C3-02:
     pass: conforming
     checks:
-      - {type: forbid, patterns: [vague_recipient], status: deficient, reason: "제공받는 자가 '제휴사 등'과 같은 포괄 표현으로 적혀 있어 수령 법인을 식별할 수 없습니다."}
+      - {type: recipient_specificity, status: deficient, reason: "제공받는 자가 '제휴사 등'과 같은 포괄 표현으로 적혀 있어 수령 법인을 식별할 수 없습니다.", type_only_reason: "제공받는 자가 '{value}'처럼 유형으로만 적혀 있어 수령 법인을 식별할 수 없습니다(이름 또는 상호를 각각 적어야 함)."}
   C3-03:
     pass: needs_review
     checks:
@@ -633,10 +671,12 @@ rule_checks:
     checks:
       - {type: forbid, patterns: [coercion_hard], status: violation, reason: "목적 외 처리 동의를 거부하면 본래 서비스(회원가입·구매 등)를 이용할 수 없다고 안내합니다."}
       - {type: forbid, patterns: [coercion_other], unless: [coercion_hard], status: needs_review, reason: "동의를 거부하면 서비스 이용이 불가하다고 안내하나, 대상이 본래 서비스(회원가입·가입·본 서비스·기본 서비스·구매·결제)로 명시되어 있지 않습니다. 그 선택 정보로 제공되는 서비스(해당 기능)의 이용 제한을 알리는 것은 가능하고, 관련 없는 기능까지 제한하면 불이익입니다(통합 안내서 2025.7. 64·118~119쪽).", question: "제한되는 서비스가 그 선택 정보로 제공되는 기능에 한정되는지"}
+  # 묶음 판단(배치 4 Q1·Q2): 제목과 동의 문구 줄(consent_statement)에서만 본다. 맞춤형 서비스만 걸리면 확인필요.
+  # 광고 수신 동의만 있고 화면 어디에도 마케팅 처리 동의(법 제22조제1항제7호)가 없으면 확인필요.
   C5-01:
     pass: conforming
     checks:
-      - {type: both, patterns: [marketing_use, ad_reception], status: deficient, reason: "개인정보의 마케팅 활용 동의와 광고성 정보 수신 동의가 하나의 동의로 묶여 있습니다."}
+      - {type: bundled_marketing, status: deficient, reason: "개인정보의 마케팅 활용 동의와 광고성 정보 수신 동의가 하나의 동의로 묶여 있습니다."}
   C5-02:
     pass: conforming
     checks:
@@ -716,7 +756,7 @@ rule_checks:
     when: {ad_message: true}
     pass: needs_review
     checks:
-      - {type: require, patterns: [sender_name, unsubscribe], all: true, status: deficient, reason: "광고 메시지에 전송자 명칭 또는 수신거부 방법이 없습니다."}
+      - {type: ad_message_labels, status: deficient}   # 배치 4 Q7
 
 slot_labels:
   purpose: 수집·이용 목적

@@ -136,7 +136,10 @@ def test_corrections_and_slots_rerun_rules_without_ocr(client, ocr):
     response = client.post(f"{base}/corrections", json={"region_id": recipient_line["id"], "patch": {"text": "제공받는 자: 주식회사 가나다페이"}})
     assert response.status_code == 202
     findings = all_pages(client, f"{base}/findings")
-    assert status_of(findings, "C3-02") == ["conforming"]
+    # 배치 4 Q6(2026-11-21): 수령자가 특정돼도 연락처가 없으면 확인필요(표준 개인정보 보호지침 제7조제3항)
+    assert status_of(findings, "C3-02") == ["needs_review"]
+    client.post(f"{base}/corrections", json={"region_id": recipient_line["id"], "patch": {"text": "제공받는 자: 주식회사 가나다페이(02-1234-5678)"}})
+    assert status_of(all_pages(client, f"{base}/findings"), "C3-02") == ["conforming"]
 
     checkbox_id = blocks[0]["checkbox_region_ids"][0]
     client.post(f"{base}/corrections", json={"region_id": checkbox_id, "patch": {"checked": None}})
@@ -437,7 +440,7 @@ def test_reviewer_verdicts_survive_reruns_and_export(client, ocr):
 
     # 수정 후 규칙을 다시 돌려도 판정 기록은 남고, 현재 도구 판정과 비교된다.
     region = next(r for r in all_pages(client, f"{base}/regions") if r["text"] == "제공받는 자: 제휴사 등")
-    client.post(f"{base}/corrections", json={"region_id": region["id"], "patch": {"text": "제공받는 자: 주식회사 가나다"}})
+    client.post(f"{base}/corrections", json={"region_id": region["id"], "patch": {"text": "제공받는 자: 주식회사 가나다(02-1234-5678)"}})
     review = next(r for r in client.get(f"{base}/reviews").json() if r["rule_id"] == "C3-02")
     assert review["current_status"] == "conforming" and review["expected_status"] == "violation" and not review["agrees"]
 

@@ -131,7 +131,9 @@ def _check_require_slots(view: BlockView, check: dict[str, Any]) -> list[dict[st
     missing = [labels[name] for name in slots if not has_slot(view, name)]
     if not missing:
         return notes
-    return [_issue(check["status"], "필수 고지사항을 화면에서 찾지 못했습니다: " + ", ".join(missing), [view.header] if view.header else [], missing=True), *notes]
+    # reason 을 주면 그 문구({missing})와 질의를 쓴다(법정 필수가 아닌 권고 항목, A1-02·A2-02·A4-02 배치 4).
+    reason = check["reason"].format(missing=", ".join(missing)) if check.get("reason") else "필수 고지사항을 화면에서 찾지 못했습니다: " + ", ".join(missing)
+    return [_issue(check["status"], reason, [view.header] if view.header else [], check.get("question"), missing=True), *notes]
 
 
 def _check_forbid(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
@@ -650,6 +652,108 @@ def _check_recipient_retention_label(view: BlockView, check: dict[str, Any]) -> 
     return [_issue(check["status"], "제3자 제공 동의의 보유기간이 '제공받는 자의 보유·이용 기간'으로 표시되어 있지 않습니다(법 제17조제2항제4호).", [regions[0]])]
 
 
+def _statement_lines(view: BlockView) -> list[tuple[Region, str]]:
+    """제목과 동의 문구 줄('…에 동의합니다', '…동의'). C5-01 묶음 판단은 이 줄에서만 한다(배치 4 Q1)."""
+    statement = phrase("consent_statement")
+    return [(region, text) for region, text in view.lines if region is view.header or statement.search(text)]
+
+
+def _marketing_in_statements(view: BlockView) -> bool:
+    text = phrase("personalized_recommendation").sub(" ", "".join(text for _, text in _statement_lines(view)))
+    return bool(phrase("marketing_use").search(text))
+
+
+def _check_bundled_marketing(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    """개인정보 마케팅 활용 동의(법 제22조제1항제7호)와 광고성 정보 수신 동의(정보통신망법 제50조제1항)를 한 동의로 묶었는가(배치 4 Q1·Q2)."""
+    lines = _statement_lines(view)
+    joined = "".join(text for _, text in lines)
+    if not lines or not phrase("ad_reception").search(joined):
+        return []
+    regions = [region for region, _ in lines]
+    single = len(view.controls) <= 1
+    if _marketing_in_statements(view):
+        return [_issue(check["status"], check["reason"], regions)] if single else []
+    if phrase("personalized_recommendation").search(joined):
+        if not single:
+            return []
+        return [_issue("needs_review", "'맞춤형 서비스' 안내와 광고성 정보 수신 동의가 하나의 동의로 묶여 있습니다. 맞춤형 서비스 안내가 홍보·판매 권유(마케팅)라면 개인정보 마케팅 활용 동의와 광고 수신 동의를 각각 받아야 합니다.",
+                       regions, "맞춤형 서비스 안내가 재화·서비스의 홍보·판매 권유인지(그렇다면 마케팅 활용 동의와 광고 수신 동의를 구분하는지)")]
+    if any(_marketing_in_statements(other) for other in _screen if other is not view and not other.is_master):
+        return []
+    return [_issue("needs_review", "광고성 정보 수신 동의만 있고, 화면에서 홍보·판매 권유 목적의 개인정보 이용 동의(법 제22조제1항제7호)를 찾지 못했습니다. 두 동의는 근거 법률이 다른 별개의 동의입니다.",
+                   regions, "홍보 목적의 개인정보 이용 동의(법 제22조제1항제7호)를 다른 곳에서 받는지")]
+
+
+def _check_consignment_disclosure(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    """위탁 업무 내용·수탁자의 공개(법 제26조제2항)와 홍보·판매 권유 위탁의 고지(같은 조 제3항)(배치 4 Q5)."""
+    if view.find(phrase("consignee")) and view.find(phrase("consign_task")):
+        return []
+    header = [view.header] if view.header else []
+    if "marketing" in view.areas or view.find(phrase("consign_promotion")):
+        return [_issue(check["status"], "홍보·판매 권유 업무를 위탁하는 경우 위탁하는 업무의 내용과 수탁자를 정보주체에게 알려야 합니다(법 제26조제3항, 서면등의 방법). 화면에 수탁자 또는 위탁 업무 내용이 없습니다.",
+                       header, "서면등의 방법(서면·전자우편·문자전송 등)으로 위탁하는 업무의 내용과 수탁자를 정보주체에게 알렸는지", missing=True)]
+    return [_issue("not_applicable", "일반 처리위탁의 위탁 업무 내용과 수탁자는 개인정보 처리방침(홈페이지) 공개 사항이며, 동의·안내 화면에 적을 의무는 없습니다(법 제26조제2항, 영 제28조제2항).",
+                   header, "홈페이지(개인정보 처리방침)에 위탁하는 업무의 내용과 수탁자(재수탁자 포함)를 지속적으로 게재하는지")]
+
+
+def _recipient_value(view: BlockView) -> tuple[str, list[Region]]:
+    """제공받는 자 칸의 값(없으면 '제공받는' 줄). C3-02 는 이 값에서만 본다(배치 4 Q6: 목적 줄의 '가맹점 등' 오탐 방지)."""
+    slot = view.slots.get("recipient")
+    if slot:
+        return compact(slot.get("value", "")), _slot_regions(view, "recipient") or ([view.header] if view.header else [])
+    scope = phrase("recipient_scope")
+    lines = [(region, text) for region, text in view.lines if region is not view.header and scope.search(text)]
+    return "".join(text.split(":", 1)[-1] for _, text in lines), [region for region, _ in lines]
+
+
+def _check_recipient_specificity(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    value, regions = _recipient_value(view)
+    if not value:
+        return []  # 제공받는 자가 없으면 C3-01 이 본다
+    link = phrase("recipient_link")
+    stripped = link.sub("", value).strip(" .,:;·/()[]")
+    has_link = bool(link.search(value))
+    vague = phrase("vague_recipient").search(stripped)
+    type_only = phrase("recipient_type_only").search(stripped)
+    if vague or type_only or (has_link and not stripped):
+        if has_link:
+            return [_issue("needs_review", "제공받는 자를 링크·목록으로 안내하고 있습니다(통합 안내서: 제공받는 제3자를 확인할 수 있는 홈페이지 링크 등을 안내하는 것도 가능).",
+                           regions, "링크·목록에 제공받는 자가 모두 이름(법인은 명칭)과 연락처로 특정되는지(목록 화면 캡처 첨부)")]
+        reason = check["reason"] if vague else check["type_only_reason"].format(value=stripped)
+        return [_issue(check["status"], reason, regions)]
+    contact = phrase("recipient_contact")
+    contact_lines = [region for region, text in view.lines if phrase("overseas_contact_line").search(text)]
+    if contact.search(value) or contact_lines:
+        return []
+    return [_issue("needs_review", "제공받는 자의 연락처가 표시되지 않았습니다(표준 개인정보 보호지침 제7조제3항: \"그 성명(법인 또는 단체인 경우에는 그 명칭)과 연락처를 함께 알려야 한다\". 통합 안내서는 '바람직'으로 안내).",
+                   regions, "제공받는 자의 연락처를 동의 화면 또는 처리방침 등에서 알리는지")]
+
+
+def _check_ad_message_labels(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    """광고 메시지 자체의 표기(정보통신망법 제50조제4항, 시행령 별표6)(배치 4 Q7)."""
+    header = [view.header] if view.header else []
+    named = bool(view.find(phrase("sender_name"))) or any(phrase("ad_sender_after_mark").search(text) for _, text in view.lines)
+    unsubscribe = [(region, text) for region, text in view.lines if phrase("unsubscribe").search(text)]
+    missing = [label for label, ok in (("전송자 명칭", named), ("수신거부 방법", bool(unsubscribe))) if not ok]
+    issues = []
+    if missing:
+        issues.append(_issue(check["status"], "광고 메시지에 " + "·".join(missing) + "이(가) 없습니다(정보통신망법 제50조제4항, 시행령 별표6).", header, missing=True))
+    if not view.find(phrase("ad_contact")):
+        issues.append(_issue("needs_review", "전송자의 연락처(전화번호 또는 주소)가 보이지 않습니다. 발신번호가 연락처 기능을 하면 따로 적지 않아도 됩니다(불법스팸 방지 안내서 Q&A 06-04).",
+                             header, "발신번호(회신번호)로 전송자에게 직접 연락이 닿는지"))
+    if unsubscribe:
+        lines = [region for region, _ in unsubscribe]
+        joined = "".join(text for _, text in unsubscribe)
+        if phrase("ad_unsubscribe_settings").search(joined) and not phrase("ad_unsubscribe_phone").search(joined):
+            issues.append(_issue("needs_review", "수신거부 방법이 앱·서비스 설정 메뉴 안내입니다. 시행령 별표6의 '전화를 갈음하여 쉽게 수신의 거부 또는 수신동의의 철회를 할 수 있는 방식'인지 확인이 필요합니다.",
+                                 lines, "설정 메뉴에서 로그인 등 복잡한 절차 없이 바로 수신거부할 수 있는지"))
+        email_only = view.find(phrase("media_email")) and not any(view.find(phrase(name)) for name in MEDIA if name != "media_email")
+        if not view.find(phrase("ad_free")) and not email_only:
+            issues.append(_issue("needs_review", "수신거부·수신동의 철회 시 수신자가 비용을 부담하지 않는다는 사실(무료)이 표시되지 않았습니다(시행령 별표6).",
+                                 lines, "수신거부 방법이 무료이며 그 사실을 광고에 명시하는지"))
+    return issues
+
+
 CHECKS: dict[str, Callable[[BlockView, dict[str, Any]], list[dict[str, Any]]]] = {
     "require_slots": _check_require_slots,
     "forbid": _check_forbid,
@@ -673,6 +777,10 @@ CHECKS: dict[str, Callable[[BlockView, dict[str, Any]], list[dict[str, Any]]]] =
     "recipient_retention_label": _check_recipient_retention_label,
     "night_ad": _check_night_ad,
     "overseas_notice": _check_overseas_notice,
+    "bundled_marketing": _check_bundled_marketing,
+    "consignment_disclosure": _check_consignment_disclosure,
+    "recipient_specificity": _check_recipient_specificity,
+    "ad_message_labels": _check_ad_message_labels,
 }
 
 
@@ -694,6 +802,9 @@ def _applicable(rule: dict[str, Any], spec: dict[str, Any] | None, views: Sequen
     else:
         selected = candidates
         reason = "적용 조건에 해당하는 블록이 화면에 없습니다."
+    if not parent.startswith("SPAM"):
+        # 광고 메시지 블록은 개인정보 처리 안내가 아니므로 SPAM 규칙만 평가한다(배치 4 Q8).
+        selected = [view for view in selected if not view.is_ad_only]
     if when.get("types"):
         selected = [view for view in selected if view.type in when["types"]]
         reason = f"{'/'.join(when['types'])}형 블록이 화면에 없습니다."
