@@ -46,6 +46,702 @@ captures:
       title: '[선택] 야간 마케팅 수신 동의'
       rule: CMN-05-02
       status: conforming
+  mobile_beauty_trial_apply_01.png:
+    split: holdout
+    device: mobile
+    control: none
+    layout: modal
+    sha256: 47a824244b19397b03e836382b6be24245726bb7c58297e4a209562ad9931c39
+    expect:
+    - block: 1
+      title: ×
+      rule: A1-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: ×
+      rule: CMN-03-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: ×
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: 필수 개인정보 수집 및 이용에 동의하신 것으로
+      rule: C5-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: 필수 개인정보 수집 및 이용에 동의하신 것으로
+      rule: C5-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: 필수 개인정보 수집 및 이용에 동의하신 것으로
+      rule: C5-03
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: 필수 개인정보 수집 및 이용에 동의하신 것으로
+      rule: C5-08
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: 필수 개인정보 수집 및 이용에 동의하신 것으로
+      rule: CMN-02-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: 필수 개인정보 수집 및 이용에 동의하신 것으로
+      rule: CMN-03-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: 필수 개인정보 수집 및 이용에 동의하신 것으로
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: 필수 개인정보 수집 및 이용에 동의하신 것으로
+      rule: CMN-04-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: 필수 개인정보 수집 및 이용에 동의하신 것으로
+      rule: CMN-05-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: 필수 개인정보 수집 및 이용에 동의하신 것으로
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
+    missed:
+    - block: 2
+      status: deficient
+      rule: CMN-01-02
+      note: '보고서 슬라이드 71: ''개인정보 수집 및 이용 안내''인데 ''동의하신 것으로 간주됩니다. 동의하지 않으실 경우, 체험단 응모를 직접 취소하실 수 있습니다'' 문구가 있음 → 동의를 받지 않으므로 거부권(불이익) 문구 삭제(안내문에 거부권·불이익 문구, 검수 기준)'
+  mobile_beauty_trial_marketing_01.png:
+    split: holdout
+    device: mobile
+    control: none
+    layout: modal
+    sha256: bd30b0560092bbefbe2add23d343b0a798339d4d0dcb6e42aa9a6611384c0c6f
+    analysed: true
+    expect:
+    - block: 1
+      title: 개인정보 마케팅 활용을 위한 동의
+      rule: C5-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 개인정보 마케팅 활용을 위한 동의
+      rule: C5-02
+      status: deficient
+      note: '보고서 슬라이드 74 ⓐ: 개인정보 보호법상 마케팅 활용 동의만 있고 정보통신망법상 광고성 정보 수신 동의가 없음. 거부 문구 ''마케팅/홍보 안내를 받을 수 없습니다''가 광고 발송을 전제함(R2-c: 처리 동의만 있는 화면 → 미흡). 질의: 광고성 정보 수신 동의를 다른 화면에서 받는지'
+    - block: 1
+      title: 개인정보 마케팅 활용을 위한 동의
+      rule: C5-03
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 개인정보 마케팅 활용을 위한 동의
+      rule: CMN-03-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 개인정보 마케팅 활용을 위한 동의
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 개인정보 마케팅 활용을 위한 동의
+      rule: CMN-04-01
+      status: deficient
+      note: '보고서 슬라이드 75 ⓑ: 목적 중 홍보·판매 권유 연락 사실(''행사 및 상품정보 안내 및 마케팅 활동'')을 강조하지 않음(보유·이용기간만 굵게)'
+    - block: 1
+      title: 개인정보 마케팅 활용을 위한 동의
+      rule: CMN-05-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 개인정보 마케팅 활용을 위한 동의
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
+  mobile_kakao_marketing_01.png:
+    split: holdout
+    device: mobile
+    control: none
+    layout: page
+    sha256: 7c150faecf1c16ef95bf00bf81874bc4aa2eadb76390bd248b0589a4d9f8bb7f
+    expect:
+    - block: 1
+      title: '4:33'
+      rule: C5-01
+      status: deficient
+      note: '보고서 슬라이드 4 ⓒ-⑵(같은 동의의 목록 화면): 개인정보 마케팅 활용 동의와 광고성 정보 수신 동의를 구분하지 않음. 이 캡처에서도 ''마케팅 수신 동의'' 하나에 목적·항목·보유기간(처리 동의 내용)과 수신 동의가 함께 있음'
+    - block: 1
+      title: '4:33'
+      rule: C5-02
+      status: violation
+      note: '보고서 슬라이드 8 ⓐ: 제목 ''마케팅 수신 동의'', 목적 ''행사 및 상품정보안내 및 마케팅 활동'', 거부 문구 ''마케팅/홍보 안내'' — 화면 어디에도 ''광고''가 없음(명시적 사전 동의 아님, 스팸 안내서 인쇄 12쪽, R2-c 기준 1)'
+    - block: 1
+      title: '4:33'
+      rule: C5-03
+      status: needs_review
+      note: '보고서 슬라이드 8 ⓑ: 광고성 정보 전송 채널별 별도 동의를 받지 않음(매체별 선택은 안내서 권장사항, 인쇄 13쪽)'
+    - block: 1
+      title: '4:33'
+      rule: CMN-02-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: '4:33'
+      rule: CMN-03-01
+      status: conforming
+      note: 보유기간 '정보제공 동의일로부터 회원탈퇴 및 동의 철회 시'는 사유 종료 시점(회원 탈퇴·동의 철회 시까지)이라 양호. 보고서 슬라이드 8 ⓒ '보유기간 불명확' 지적은 판단 착오(2026-11-22 사용자)
+    - block: 1
+      title: '4:33'
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: '4:33'
+      rule: CMN-04-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: '4:33'
+      rule: CMN-05-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: '4:33'
+      rule: CMN-05-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: '4:33'
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: 고객님은 동의를 거부할 권리가 있으며,동의를 거부할
+      rule: C5-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: 고객님은 동의를 거부할 권리가 있으며,동의를 거부할
+      rule: C5-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: 고객님은 동의를 거부할 권리가 있으며,동의를 거부할
+      rule: C5-03
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: 고객님은 동의를 거부할 권리가 있으며,동의를 거부할
+      rule: CMN-03-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: 고객님은 동의를 거부할 권리가 있으며,동의를 거부할
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: 고객님은 동의를 거부할 권리가 있으며,동의를 거부할
+      rule: CMN-04-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: 고객님은 동의를 거부할 권리가 있으며,동의를 거부할
+      rule: CMN-05-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: 고객님은 동의를 거부할 권리가 있으며,동의를 거부할
+      rule: CMN-05-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: 고객님은 동의를 거부할 권리가 있으며,동의를 거부할
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
+  mobile_offlineqr_marketing_01.png:
+    split: holdout
+    device: mobile
+    control: none
+    layout: modal
+    sha256: a7823508192398a66c2f8f73a3f2830b291a4f0eda531222a2ee71e38b1a8b2f
+    expect:
+    - block: 1
+      title: 야간 마케팅 정보 수신
+      rule: A7-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 야간 마케팅 정보 수신
+      rule: A8-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 야간 마케팅 정보 수신
+      rule: A8-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 야간 마케팅 정보 수신
+      rule: CMN-03-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 야간 마케팅 정보 수신
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: 선택동의철회 시까지
+      rule: C5-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: 선택동의철회 시까지
+      rule: C5-02
+      status: violation
+      note: '보고서 슬라이드 17 ⓓ(목록의 ''[선택] 야간 마케팅 정보 수신''): 명시적 사전 동의 아님. 이 상세 캡처도 제목 ''야간 마케팅 정보 수신'', 목적 ''행사 및 상품정보안내 및 마케팅 활동'', 거부 문구 ''마케팅/홍보 안내'' — 화면 어디에도 ''광고''가 없음(R2-c 기준 1)'
+    - block: 2
+      title: 선택동의철회 시까지
+      rule: C5-03
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: 선택동의철회 시까지
+      rule: C5-04
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: 선택동의철회 시까지
+      rule: CMN-03-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: 선택동의철회 시까지
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: 선택동의철회 시까지
+      rule: CMN-04-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: 선택동의철회 시까지
+      rule: CMN-05-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: 선택동의철회 시까지
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
+    - block: 3
+      title: (선택)-문자에 동의하지 않으실 경우 내부 방침에 따라 야간 문자
+      rule: C1-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 3
+      title: (선택)-문자에 동의하지 않으실 경우 내부 방침에 따라 야간 문자
+      rule: CMN-02-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 3
+      title: (선택)-문자에 동의하지 않으실 경우 내부 방침에 따라 야간 문자
+      rule: CMN-03-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 3
+      title: (선택)-문자에 동의하지 않으실 경우 내부 방침에 따라 야간 문자
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 3
+      title: (선택)-문자에 동의하지 않으실 경우 내부 방침에 따라 야간 문자
+      rule: CMN-04-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 3
+      title: (선택)-문자에 동의하지 않으실 경우 내부 방침에 따라 야간 문자
+      rule: CMN-05-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 3
+      title: (선택)-문자에 동의하지 않으실 경우 내부 방침에 따라 야간 문자
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
+  mobile_posqr_signup_01.png:
+    split: holdout
+    device: mobile
+    control: checkbox
+    layout: list
+    sha256: fe44d87ec8a4351fecc1d62ae85332512f9eafc2fb2002bba07ff2f6d39d0abc
+    expect:
+    - block: 1
+      title: 신세계면세점 회원가입
+      rule: A1-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 신세계면세점 회원가입
+      rule: CMN-03-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 신세계면세점 회원가입
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 4
+      title: '[필수]개인정보 수집·이용'
+      rule: CMN-01-01
+      status: needs_review
+      note: '[캡처 밖 확인] 보고서 슬라이드 23 ⓐ: 계약 이행 처리인데 수집·이용 동의 형태(목적은 상세에 있음, 이 캡처는 목록뿐). 슬라이드 27 ⓒ: 거부권 문구 삭제'
+    - block: 4
+      title: '[필수]개인정보 수집·이용'
+      rule: CMN-02-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 4
+      title: '[필수]개인정보 수집·이용'
+      rule: CMN-03-01
+      status: needs_review
+      note: '[캡처 밖 확인] 보고서 슬라이드 27 ⓑ: 보유기간이 명확하지 않음(상세 ''회원탈퇴/제명시(5일 이내 삭제) 또는 법령에 따른 보존기간까지'' — 법령 언급뿐)'
+    - block: 4
+      title: '[필수]개인정보 수집·이용'
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 4
+      title: '[필수]개인정보 수집·이용'
+      rule: CMN-04-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 4
+      title: '[필수]개인정보 수집·이용'
+      rule: CMN-05-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 4
+      title: '[필수]개인정보 수집·이용'
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
+    - block: 5
+      title: '[필수]고유식별정보의 수집 ·이용'
+      rule: B1-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 5
+      title: '[필수]고유식별정보의 수집 ·이용'
+      rule: CMN-02-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 5
+      title: '[필수]고유식별정보의 수집 ·이용'
+      rule: CMN-03-01
+      status: needs_review
+      note: '[캡처 밖 확인] 보고서 슬라이드 28 ⓑ: 보유기간이 명확하지 않음(상세 ''회원탈퇴/제명시 또는 관계 법령에 따른 보존기간'' — 법령 언급뿐)'
+    - block: 5
+      title: '[필수]고유식별정보의 수집 ·이용'
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 5
+      title: '[필수]고유식별정보의 수집 ·이용'
+      rule: CMN-04-01
+      status: needs_review
+      note: '[캡처 밖 확인] 보고서 슬라이드 28 ⓐ: 여권번호 강조 표시 없음(상세)'
+    - block: 5
+      title: '[필수]고유식별정보의 수집 ·이용'
+      rule: CMN-05-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 5
+      title: '[필수]고유식별정보의 수집 ·이용'
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
+    - block: 6
+      title: '[선택]마케팅 정보 수신'
+      rule: C5-01
+      status: needs_review
+      note: '[캡처 밖 확인] 보고서 슬라이드 25 ⓒ-⑵: 개인정보 마케팅 활용 동의와 광고성 정보 수신 동의를 구분하지 않음(상세에서 보임)'
+    - block: 6
+      title: '[선택]마케팅 정보 수신'
+      rule: C5-02
+      status: deficient
+      note: '보고서 슬라이드 25 ⓒ-⑴: 체크하는 줄 ''[선택] 마케팅 정보 수신''에 ''광고''가 없음(R2-c 기준 1). [캡처 밖 확인] 상세에도 ''광고''가 없으면 위반(보고서 슬라이드 29 ⓐ: 상세 ''마케팅 정보 수신''에도 ''광고'' 없음)'
+    - block: 6
+      title: '[선택]마케팅 정보 수신'
+      rule: C5-03
+      status: conforming
+      note: 보고서 무지적
+    - block: 6
+      title: '[선택]마케팅 정보 수신'
+      rule: CMN-02-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 6
+      title: '[선택]마케팅 정보 수신'
+      rule: CMN-03-01
+      status: conforming
+      note: '[캡처 밖 확인] 보고서 슬라이드 30 ⓒ: 상세 보유기간 ''정보제공 동의일로부터 회원탈퇴 및 동의 철회시''는 사유 종료 시점이라 양호(보고서 ''보유기간 불명확'' 지적은 판단 착오, 2026-11-22)'
+    - block: 6
+      title: '[선택]마케팅 정보 수신'
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 6
+      title: '[선택]마케팅 정보 수신'
+      rule: CMN-04-01
+      status: needs_review
+      note: '[캡처 밖 확인] 보고서 슬라이드 30 ⓑ: 홍보·판매 권유 연락 사실(시행령 제17조제3항제1호)을 강조하지 않음(상세)'
+    - block: 6
+      title: '[선택]마케팅 정보 수신'
+      rule: CMN-05-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 6
+      title: '[선택]마케팅 정보 수신'
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
+    - block: 7
+      title: '[선택] 야간 마케팅 정보 수신'
+      rule: C5-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 7
+      title: '[선택] 야간 마케팅 정보 수신'
+      rule: C5-02
+      status: deficient
+      note: '보고서 슬라이드 25 ⓓ: 체크하는 줄 ''[선택] 야간 마케팅 정보 수신''에 ''광고''가 없음(R2-c 기준 1). [캡처 밖 확인] 상세에도 ''광고''가 없으면 위반(보고서 슬라이드 25)'
+    - block: 7
+      title: '[선택] 야간 마케팅 정보 수신'
+      rule: C5-03
+      status: conforming
+      note: 보고서 무지적
+    - block: 7
+      title: '[선택] 야간 마케팅 정보 수신'
+      rule: CMN-02-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 7
+      title: '[선택] 야간 마케팅 정보 수신'
+      rule: CMN-03-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 7
+      title: '[선택] 야간 마케팅 정보 수신'
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 7
+      title: '[선택] 야간 마케팅 정보 수신'
+      rule: CMN-04-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 7
+      title: '[선택] 야간 마케팅 정보 수신'
+      rule: CMN-05-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 7
+      title: '[선택] 야간 마케팅 정보 수신'
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
+    - block: 8
+      title: 추천인 코드를 등록해 주세요.(선택)
+      rule: C1-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 8
+      title: 추천인 코드를 등록해 주세요.(선택)
+      rule: CMN-02-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 8
+      title: 추천인 코드를 등록해 주세요.(선택)
+      rule: CMN-03-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 8
+      title: 추천인 코드를 등록해 주세요.(선택)
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 8
+      title: 추천인 코드를 등록해 주세요.(선택)
+      rule: CMN-04-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 8
+      title: 추천인 코드를 등록해 주세요.(선택)
+      rule: CMN-05-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 8
+      title: 추천인 코드를 등록해 주세요.(선택)
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
+    missed:
+    - block: 5
+      status: needs_review
+      rule: CMN-01-01
+      note: '[캡처 밖 확인] 보고서 슬라이드 24 ⓑ: 법령상 처리하는 고유식별정보인데 수집·이용 동의 형태. 슬라이드 28 ⓒ: 거부권 문구 삭제(5번 블록에 CMN-01-01 행이 없어 추가 행)'
+  mobile_smilepay_thirdparty_01.png:
+    split: holdout
+    device: mobile
+    control: none
+    layout: modal
+    sha256: 505a68e6ded29b720b7063c92c171b7f5c737fa3a52ef0b8ffbc1b34017974a8
+    expect:
+    - block: 1
+      title: ×
+      rule: A1-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: ×
+      rule: CMN-03-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: ×
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    missed:
+    - block: 1
+      status: needs_review
+      note: '유형 오분류: 선택 제3자 제공 동의(C형)인데 도구는 안내문으로 분류'
+    - block: 1
+      status: deficient
+      rule: C3-01
+      note: '''제공받는 자의 보유·이용 기간''이 아닌 ''제공기간'' 라벨(슬라이드 67 ⓒ)'
+    - block: 1
+      status: deficient
+      rule: C3-01
+      note: '''제공받는 자의 이용 목적''이 아닌 ''제공 이용 목적'' 라벨(슬라이드 67 ⓑ)'
+    - block: 1
+      status: deficient
+      rule: C3-01
+      note: 동의를 받으므로 동의 거부권(거부할 권리·거부 시 불이익) 문구 추가 필요(슬라이드 67 ⓓ)
+    - block: 1
+      status: deficient
+      rule: C3-02
+      note: 제공받는 자를 '제공 업체(제휴사)'로 표기해 제공받는 자인지 알 수 없음(슬라이드 66 ⓐ-⑴). [캡처 밖 확인] 처리방침의 제공받는 자 이름(㈜스마일페이먼츠)과 동의문 이름(주식회사 지마켓)이 다름(보고서 슬라이드 66)
+    - block: 1
+      status: deficient
+      rule: CMN-04-01
+      note: 제공받는 자, 이용 목적, 보유·이용 기간에 강조 표시 없음(슬라이드 67 ⓐ-⑵·ⓑ·ⓒ)
+  mobile_special_order_01.png:
+    split: holdout
+    device: mobile
+    control: checkbox
+    layout: modal
+    sha256: 6dba52410db3cca345d4c2da3bcc7c228609ba949321a2862c065293be613938
+    expect:
+    - block: 1
+      title: '[필수] 개인정보 수집 및 활용에 동의합니다.'
+      rule: CMN-01-01
+      status: deficient
+      note: '보고서 슬라이드 64: 목적 ''상품구매를 위한 연락''은 계약 이행 처리인데 수집·이용 동의 형태 → 안내문 전환'
+    - block: 1
+      title: '[필수] 개인정보 수집 및 활용에 동의합니다.'
+      rule: CMN-02-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: '[필수] 개인정보 수집 및 활용에 동의합니다.'
+      rule: CMN-03-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: '[필수] 개인정보 수집 및 활용에 동의합니다.'
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: '[필수] 개인정보 수집 및 활용에 동의합니다.'
+      rule: CMN-04-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: '[필수] 개인정보 수집 및 활용에 동의합니다.'
+      rule: CMN-05-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: '[필수] 개인정보 수집 및 활용에 동의합니다.'
+      rule: CMN-05-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: '[필수] 개인정보 수집 및 활용에 동의합니다.'
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
+  mobile_voc_event_01.png:
+    split: holdout
+    device: mobile
+    control: none
+    layout: modal
+    sha256: 1201213faa37eaf13f7b819a3fb8ae9ac6bb3e656d274222359465fd357bab36
+    expect:
+    - block: 1
+      title: 개인정보 수집 및 이동 동의
+      rule: CMN-01-01
+      status: deficient
+      note: '보고서 슬라이드 81: 목적 ''이벤트 당첨자 선정 및 경품 당첨 안내''는 계약 이행 처리(이벤트·경품 응모의 접수·추첨·당첨 안내·경품 지급, 2026-11-22 기준)인데 수집·이용 동의 형태 → 안내문 전환'
+    - block: 1
+      title: 개인정보 수집 및 이동 동의
+      rule: CMN-02-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 개인정보 수집 및 이동 동의
+      rule: CMN-03-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 개인정보 수집 및 이동 동의
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 개인정보 수집 및 이동 동의
+      rule: CMN-04-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 개인정보 수집 및 이동 동의
+      rule: CMN-05-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 개인정보 수집 및 이동 동의
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
   notice_modal_table.png:
     split: dev
     device: web
@@ -271,3 +967,384 @@ captures:
       rule: CMN-03-01
       status: deficient
       note: '''회원 탈퇴 시까지(단 관계 법령에 따름)'' — 법령 부분 불명확'
+  web_hotline_report_01.png:
+    split: holdout
+    device: web
+    control: none
+    layout: page
+    sha256: 65060e414a6a91b860ab1968cbf6f7099812640b6139f36e6c24c25e5cff094b
+    expect:
+    - block: 1
+      title: 신세계면세점 핫라인
+      rule: CMN-01-01
+      status: deficient
+      note: '보고서 슬라이드 82 ⓐ: ''개인정보 수집·이용안내''와 ''개인정보 수집·이용동의''를 섞어 안내문인지 동의인지 불분명하고 항목을 ''수집 항목''으로 명시하지 않음. 제보 접수·처리(정보주체 요청 응대)는 안내문 대상. ⓑ 동의를 받지 않으므로 ''개인정보 수집 이용이 불가능한 경우 제보 접수가 제한됩니다'' 문구 삭제'
+    - block: 1
+      title: 신세계면세점 핫라인
+      rule: CMN-03-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 신세계면세점 핫라인
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 신세계면세점 핫라인
+      rule: CMN-05-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 신세계면세점 핫라인
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
+  web_inquiry_thirdparty_01.png:
+    split: holdout
+    device: web
+    control: none
+    layout: modal
+    sha256: 6d4aa82c08da3e81fa8894d528c4a8d1c0dcffd9c2b155b52c526656c8bee124
+    expect:
+    - block: 1
+      title: 개인정보제3자제공 동의
+      rule: B2-01
+      status: deficient
+      note: '보고서 슬라이드 79 ⓐ: ''제공받는 자의 보유·이용 기간''이 아닌 ''보유 및 이용 기간''으로 표시. ⓑ 동의를 받으므로 동의 거부권 문구 추가(현재 문구는 미동의 시 처리 방법만 안내)'
+    - block: 1
+      title: 개인정보제3자제공 동의
+      rule: CMN-02-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 개인정보제3자제공 동의
+      rule: CMN-03-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 개인정보제3자제공 동의
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 개인정보제3자제공 동의
+      rule: CMN-04-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 개인정보제3자제공 동의
+      rule: CMN-05-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 개인정보제3자제공 동의
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
+  web_josun_member_01.png:
+    split: holdout
+    device: web
+    control: checkbox
+    layout: page
+    sha256: 6a9f784102bb6011a5c30faeb847eaf6db88b81218efc4e62c2acec75e7264a7
+    expect:
+    - block: 1
+      title: 신세계면세점 공동회원 가입(선택)
+      rule: C1-01
+      status: not_applicable
+      note: 전체동의 영역(개별 동의 아님)
+    - block: 1
+      title: 신세계면세점 공동회원 가입(선택)
+      rule: CMN-02-02
+      status: not_applicable
+    - block: 1
+      title: 신세계면세점 공동회원 가입(선택)
+      rule: CMN-03-01
+      status: not_applicable
+    - block: 1
+      title: 신세계면세점 공동회원 가입(선택)
+      rule: CMN-03-02
+      status: not_applicable
+    - block: 1
+      title: 신세계면세점 공동회원 가입(선택)
+      rule: CMN-04-01
+      status: not_applicable
+    - block: 1
+      title: 신세계면세점 공동회원 가입(선택)
+      rule: CMN-05-01
+      status: not_applicable
+    - block: 1
+      title: 신세계면세점 공동회원 가입(선택)
+      rule: CMN-05-03
+      status: not_applicable
+    - block: 3
+      title: '[선택] 개인정보 제3자 제공 동의'
+      rule: C3-01
+      status: needs_review
+      note: 상세가 접혀 있어 내용 확인 불가
+    - block: 3
+      title: '[선택] 개인정보 제3자 제공 동의'
+      rule: C3-02
+      status: needs_review
+      note: 상세가 접혀 있음
+    - block: 3
+      title: '[선택] 개인정보 제3자 제공 동의'
+      rule: CMN-02-02
+      status: needs_review
+      note: 상세가 접혀 있음
+    - block: 3
+      title: '[선택] 개인정보 제3자 제공 동의'
+      rule: CMN-03-01
+      status: needs_review
+      note: 상세가 접혀 있음
+    - block: 3
+      title: '[선택] 개인정보 제3자 제공 동의'
+      rule: CMN-03-02
+      status: needs_review
+      note: 상세가 접혀 있어 가독성 판단 불가
+    - block: 3
+      title: '[선택] 개인정보 제3자 제공 동의'
+      rule: CMN-04-01
+      status: needs_review
+      note: 강조 대상 내용이 보이지 않음
+    - block: 3
+      title: '[선택] 개인정보 제3자 제공 동의'
+      rule: CMN-05-01
+      status: conforming
+    - block: 3
+      title: '[선택] 개인정보 제3자 제공 동의'
+      rule: CMN-05-03
+      status: conforming
+    - block: 5
+      title: '[선택] 공동회원 마케팅 활용 및 광고성 정보 수신 동의'
+      rule: C5-01
+      status: conforming
+    - block: 5
+      title: '[선택] 공동회원 마케팅 활용 및 광고성 정보 수신 동의'
+      rule: C5-02
+      status: needs_review
+      note: 상세가 접혀 있음
+    - block: 5
+      title: '[선택] 공동회원 마케팅 활용 및 광고성 정보 수신 동의'
+      rule: C5-03
+      status: needs_review
+      note: 매체 선택이 상세에 있는지 확인 필요
+    - block: 5
+      title: '[선택] 공동회원 마케팅 활용 및 광고성 정보 수신 동의'
+      rule: CMN-02-02
+      status: needs_review
+      note: 상세가 접혀 있음
+    - block: 5
+      title: '[선택] 공동회원 마케팅 활용 및 광고성 정보 수신 동의'
+      rule: CMN-03-01
+      status: needs_review
+      note: 상세가 접혀 있음
+    - block: 5
+      title: '[선택] 공동회원 마케팅 활용 및 광고성 정보 수신 동의'
+      rule: CMN-03-02
+      status: needs_review
+      note: 상세가 접혀 있음
+    - block: 5
+      title: '[선택] 공동회원 마케팅 활용 및 광고성 정보 수신 동의'
+      rule: CMN-04-01
+      status: needs_review
+      note: 상세가 접혀 있음
+    - block: 5
+      title: '[선택] 공동회원 마케팅 활용 및 광고성 정보 수신 동의'
+      rule: CMN-05-01
+      status: conforming
+    - block: 5
+      title: '[선택] 공동회원 마케팅 활용 및 광고성 정보 수신 동의'
+      rule: CMN-05-03
+      status: needs_review
+      note: 마케팅·광고 묶음은 16번(C5-01)에서 지적함. 그 밖에 다른 동의가 섞였는지는 상세가 접혀 있어 확인 불가
+    missed:
+    - block: 3
+      status: needs_review
+      rule: CMN-02-02
+      note: 설명에 '가입 시 회원정보는 신세계면세점에 제공'이라 했는데 제3자 제공이 [선택]임. [캡처 밖 확인] 사용자가 직접 확인한 결과 제3자 제공을 거부하면 공동회원 가입이 불가함 → 사실상 필수인데 [선택]으로 표시(실제 점검에서는 미흡, [필수] 표시 권고). 캡처만으로는 알 수 없어 판정은 확인필요
+  web_restock_alert_01.png:
+    split: holdout
+    device: web
+    control: checkbox
+    layout: modal
+    sha256: 776d2dbb98d417e6ed8d9b741acd2acfe377298cc6ee7c092b05b978f8293881
+    expect:
+    - block: 1
+      title: 개인정보수집 및이용동의 (필수)
+      rule: CMN-01-01
+      status: deficient
+      note: '보고서 슬라이드 61 ⓐ: 재입고 알림 신청(정보주체 요청에 따른 조치)은 계약 이행 처리인데 수집·이용 동의로 받음 → 안내문 전환. 슬라이드 62 ⓒ: 동의를 받지 않으므로 거부권 문구 삭제'
+    - block: 1
+      title: 개인정보수집 및이용동의 (필수)
+      rule: CMN-03-01
+      status: conforming
+      note: 기산점(알림 신청시점)+기간(90일)
+    - block: 1
+      title: 개인정보수집 및이용동의 (필수)
+      rule: CMN-03-02
+      status: conforming
+    - block: 1
+      title: 개인정보수집 및이용동의 (필수)
+      rule: CMN-04-01
+      status: not_applicable
+      note: 안내문 전환 대상. 보유기간은 굵게 표시돼 있음
+    - block: 1
+      title: 개인정보수집 및이용동의 (필수)
+      rule: CMN-05-01
+      status: conforming
+    - block: 1
+      title: 개인정보수집 및이용동의 (필수)
+      rule: CMN-05-02
+      status: conforming
+      note: 체크박스가 연한 회색으로 선택 전 상태로 보임
+    - block: 1
+      title: 개인정보수집 및이용동의 (필수)
+      rule: CMN-05-03
+      status: conforming
+    - block: 2
+      title: '! 유의사항'
+      rule: A1-02
+      status: not_applicable
+      note: 알림 내역 확인 방법 안내로 개인정보 처리 안내 아님
+    - block: 2
+      title: '! 유의사항'
+      rule: CMN-03-01
+      status: not_applicable
+    - block: 2
+      title: '! 유의사항'
+      rule: CMN-03-02
+      status: not_applicable
+    missed:
+    - block: 1
+      status: deficient
+      rule: CMN-02-02
+      note: '보고서 슬라이드 62 ⓑ: 거부권 문구의 ''입력하신 휴대 전화 번호로의 재입고 알림 서비스'' 이용 불가와 항목(휴대폰 번호, 이메일 주소)이 상충함'
+  web_ssgpoint_signup_01.png:
+    split: holdout
+    device: web
+    control: radio
+    layout: page
+    sha256: 7a96b9b917cbeafba84eaa5709bff8ae0866d5212f2aa735f62c3c30cf00e25f
+    analysed: true
+    expect:
+    - block: 1
+      title: '[안내] 개인정보 수집·이용'
+      rule: A1-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: '[안내] 개인정보 수집·이용'
+      rule: CMN-03-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: '[안내] 개인정보 수집·이용'
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 3
+      title: '[선택] 마케팅 수신 동의'
+      rule: C5-01
+      status: needs_review
+      note: '[캡처 밖 확인] 보고서 슬라이드 11 ⓐ-⑵: 개인정보 마케팅 활용 동의와 광고성 정보 수신 동의를 구분하지 않음(묶임은 상세 화면에서 보임, 이 캡처는 목록뿐)'
+    - block: 3
+      title: '[선택] 마케팅 수신 동의'
+      rule: C5-02
+      status: deficient
+      note: '보고서 슬라이드 11 ⓐ-⑴: 체크하는 줄 ''[선택] 마케팅 수신 동의''에 ''광고''가 없음(명시적 사전 동의 아님, R2-c 기준 1). [캡처 밖 확인] 상세에도 ''광고''가 없으면 위반(보고서 슬라이드 11)'
+    - block: 3
+      title: '[선택] 마케팅 수신 동의'
+      rule: C5-03
+      status: conforming
+      note: 보고서 무지적
+    - block: 3
+      title: '[선택] 마케팅 수신 동의'
+      rule: CMN-02-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 3
+      title: '[선택] 마케팅 수신 동의'
+      rule: CMN-03-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 3
+      title: '[선택] 마케팅 수신 동의'
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 3
+      title: '[선택] 마케팅 수신 동의'
+      rule: CMN-04-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 3
+      title: '[선택] 마케팅 수신 동의'
+      rule: CMN-05-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 3
+      title: '[선택] 마케팅 수신 동의'
+      rule: CMN-05-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 3
+      title: '[선택] 마케팅 수신 동의'
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
+    - block: 4
+      title: '[선택] 야간 마케팅 수신 동의'
+      rule: C5-01
+      status: needs_review
+      note: '[캡처 밖 확인] 보고서 슬라이드 11 ⓐ-⑵: 개인정보 마케팅 활용 동의와 광고성 정보 수신 동의를 구분하지 않음(3번 블록과 같은 지적)'
+    - block: 4
+      title: '[선택] 야간 마케팅 수신 동의'
+      rule: C5-02
+      status: deficient
+      note: '보고서 슬라이드 11 ⓐ-⑴: 체크하는 줄 ''[선택] 야간 마케팅 수신 동의''에 ''광고''가 없음(R2-c 기준 1). [캡처 밖 확인] 상세에도 ''광고''가 없으면 위반(보고서 슬라이드 11)'
+    - block: 4
+      title: '[선택] 야간 마케팅 수신 동의'
+      rule: C5-03
+      status: conforming
+      note: 보고서 무지적
+    - block: 4
+      title: '[선택] 야간 마케팅 수신 동의'
+      rule: CMN-02-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 4
+      title: '[선택] 야간 마케팅 수신 동의'
+      rule: CMN-03-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 4
+      title: '[선택] 야간 마케팅 수신 동의'
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 4
+      title: '[선택] 야간 마케팅 수신 동의'
+      rule: CMN-04-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 4
+      title: '[선택] 야간 마케팅 수신 동의'
+      rule: CMN-05-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 4
+      title: '[선택] 야간 마케팅 수신 동의'
+      rule: CMN-05-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 4
+      title: '[선택] 야간 마케팅 수신 동의'
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
+    missed:
+    - block: 1
+      status: needs_review
+      rule: CMN-01-02
+      note: '[캡처 밖 확인] 보고서 슬라이드 12: [안내] 상세에 동의 거부권 문구가 있음 → 동의를 받지 않으므로 삭제(안내문에 거부권 문구, 검수 기준). 상세는 이 캡처에 없음'

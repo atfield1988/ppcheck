@@ -1,8 +1,8 @@
 {
   "definition_version": 1,
   "determinism": {
-    "checked": 9,
-    "identical": 9
+    "checked": 22,
+    "identical": 22
   },
   "inputs": {
     "captures": [
@@ -29,6 +29,102 @@
         "result_hash": "50b2bf00223f14f528f33bd5ca8b625414fe7d871896d79e9d31e67a86693b65",
         "sha256": "f73ad00dd5cb252870eb2e9919e4d5abcd33417d9788fd65159cffa38e3d1e41",
         "split": "dev"
+      },
+      {
+        "capture": "mobile_beauty_trial_apply_01.png",
+        "capture_state": "unknown",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "deterministic": true,
+        "device": "mobile",
+        "layout": "modal",
+        "result_hash": "3d866581f1b9190aec80129e7c4b57b9accd3222d53a2857efcba544732b0047",
+        "sha256": "47a824244b19397b03e836382b6be24245726bb7c58297e4a209562ad9931c39",
+        "split": "holdout"
+      },
+      {
+        "capture": "mobile_beauty_trial_marketing_01.png",
+        "capture_state": "unknown",
+        "control": "none",
+        "dataset": "holdout_analysed",
+        "deterministic": true,
+        "device": "mobile",
+        "layout": "modal",
+        "result_hash": "9572f043730fc589c8869a45f612a68df1d5329e6aa8aecca9907533f6786474",
+        "sha256": "bd30b0560092bbefbe2add23d343b0a798339d4d0dcb6e42aa9a6611384c0c6f",
+        "split": "holdout"
+      },
+      {
+        "capture": "mobile_kakao_marketing_01.png",
+        "capture_state": "unknown",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "deterministic": true,
+        "device": "mobile",
+        "layout": "page",
+        "result_hash": "05f305d13c94228c1e4979ecc53bc43890043f98a29b847931f24a55645fb708",
+        "sha256": "7c150faecf1c16ef95bf00bf81874bc4aa2eadb76390bd248b0589a4d9f8bb7f",
+        "split": "holdout"
+      },
+      {
+        "capture": "mobile_offlineqr_marketing_01.png",
+        "capture_state": "unknown",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "deterministic": true,
+        "device": "mobile",
+        "layout": "modal",
+        "result_hash": "4c6c031b42e4e504d23e1b539c0346a376c83817323426361e43bff99080004c",
+        "sha256": "a7823508192398a66c2f8f73a3f2830b291a4f0eda531222a2ee71e38b1a8b2f",
+        "split": "holdout"
+      },
+      {
+        "capture": "mobile_posqr_signup_01.png",
+        "capture_state": "unknown",
+        "control": "checkbox",
+        "dataset": "holdout_unused",
+        "deterministic": true,
+        "device": "mobile",
+        "layout": "list",
+        "result_hash": "f54417c8908343c06d2220bdc389a52f0f71f2188ea928fd28d59398aa8ce181",
+        "sha256": "fe44d87ec8a4351fecc1d62ae85332512f9eafc2fb2002bba07ff2f6d39d0abc",
+        "split": "holdout"
+      },
+      {
+        "capture": "mobile_smilepay_thirdparty_01.png",
+        "capture_state": "unknown",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "deterministic": true,
+        "device": "mobile",
+        "layout": "modal",
+        "result_hash": "9525620df7a9398eea0aa2163f2aaf7101830e61c6ec236afceb961eccd63b56",
+        "sha256": "505a68e6ded29b720b7063c92c171b7f5c737fa3a52ef0b8ffbc1b34017974a8",
+        "split": "holdout"
+      },
+      {
+        "capture": "mobile_special_order_01.png",
+        "capture_state": "unknown",
+        "control": "checkbox",
+        "dataset": "holdout_unused",
+        "deterministic": true,
+        "device": "mobile",
+        "layout": "modal",
+        "result_hash": "ce43f422174112c023559ee607e259546e7b2a907645edb0dd33f5abd9a59c41",
+        "sha256": "6dba52410db3cca345d4c2da3bcc7c228609ba949321a2862c065293be613938",
+        "split": "holdout"
+      },
+      {
+        "capture": "mobile_voc_event_01.png",
+        "capture_state": "unknown",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "deterministic": true,
+        "device": "mobile",
+        "layout": "modal",
+        "result_hash": "50fd255f8c8048dd27a5cda2551317f1fe49ccda73cba02214252cf8ccae77a1",
+        "sha256": "1201213faa37eaf13f7b819a3fb8ae9ac6bb3e656d274222359465fd357bab36",
+        "split": "holdout"
       },
       {
         "capture": "notice_modal_table.png",
@@ -113,9 +209,69 @@
         "result_hash": "94b7183235d9911e2ca89b3eab5ad2d93b059dbda4e904600f55ccfbce582312",
         "sha256": "16421d825f392c3a978cb8f55744112600c3050ad17041ab9fc8fe4953db286c",
         "split": "dev"
+      },
+      {
+        "capture": "web_hotline_report_01.png",
+        "capture_state": "unknown",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "deterministic": true,
+        "device": "web",
+        "layout": "page",
+        "result_hash": "06ef076814f277bcd3fe92536c1bbf4576d7121a996d08cc3a4b38a63399983f",
+        "sha256": "65060e414a6a91b860ab1968cbf6f7099812640b6139f36e6c24c25e5cff094b",
+        "split": "holdout"
+      },
+      {
+        "capture": "web_inquiry_thirdparty_01.png",
+        "capture_state": "unknown",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "deterministic": true,
+        "device": "web",
+        "layout": "modal",
+        "result_hash": "c911c59ccb09eabe468bede5c5c09ada337561e2e1ef618458fd3a9e7dfc0479",
+        "sha256": "6d4aa82c08da3e81fa8894d528c4a8d1c0dcffd9c2b155b52c526656c8bee124",
+        "split": "holdout"
+      },
+      {
+        "capture": "web_josun_member_01.png",
+        "capture_state": "unknown",
+        "control": "checkbox",
+        "dataset": "holdout_unused",
+        "deterministic": true,
+        "device": "web",
+        "layout": "page",
+        "result_hash": "c772026fb80260654985f140474e65965c0db97874efcc6d0e0c11ca3f3bd7f5",
+        "sha256": "6a9f784102bb6011a5c30faeb847eaf6db88b81218efc4e62c2acec75e7264a7",
+        "split": "holdout"
+      },
+      {
+        "capture": "web_restock_alert_01.png",
+        "capture_state": "unknown",
+        "control": "checkbox",
+        "dataset": "holdout_unused",
+        "deterministic": true,
+        "device": "web",
+        "layout": "modal",
+        "result_hash": "23a6082a55c9e55248d819e81032c0ea7f567781281d3bb97062f05ec6340fd3",
+        "sha256": "776d2dbb98d417e6ed8d9b741acd2acfe377298cc6ee7c092b05b978f8293881",
+        "split": "holdout"
+      },
+      {
+        "capture": "web_ssgpoint_signup_01.png",
+        "capture_state": "unknown",
+        "control": "radio",
+        "dataset": "holdout_analysed",
+        "deterministic": true,
+        "device": "web",
+        "layout": "page",
+        "result_hash": "68c8daf28ff365477ed72a93d0a97fc91178d8c729a6fabc5d6da63bfa2721fe",
+        "sha256": "7a96b9b917cbeafba84eaa5709bff8ae0866d5212f2aa735f62c3c30cf00e25f",
+        "split": "holdout"
       }
     ],
-    "judgments_yaml_sha256": "046531fbec50e119e5bbd5cc0253cb43b95dee5724709f3676f347e8b5d0b731"
+    "judgments_yaml_sha256": "9ace90f1dbf1a591e7b95dc7289a4b926c5580735af624c72f16784953acb290"
   },
   "low_confidence_threshold": 0.55,
   "metrics": {
@@ -191,6 +347,294 @@
           }
         },
         "total": 4,
+        "wrong_violation": 0
+      },
+      "mobile_beauty_trial_apply_01.png": {
+        "deferred": 3,
+        "deferred_rate": 0.2308,
+        "false_negative": 0,
+        "false_positive": 4,
+        "match": 6,
+        "match_rate": 0.4615,
+        "other": 0,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 13,
+            "tool": 6
+          },
+          "deficient": {
+            "expected": 0,
+            "tool": 3
+          },
+          "needs_review": {
+            "expected": 0,
+            "tool": 3
+          },
+          "not_applicable": {
+            "expected": 0,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 1
+          }
+        },
+        "total": 13,
+        "wrong_violation": 1
+      },
+      "mobile_beauty_trial_marketing_01.png": {
+        "deferred": 1,
+        "deferred_rate": 0.125,
+        "false_negative": 1,
+        "false_positive": 1,
+        "match": 5,
+        "match_rate": 0.625,
+        "other": 0,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 6,
+            "tool": 5
+          },
+          "deficient": {
+            "expected": 2,
+            "tool": 2
+          },
+          "needs_review": {
+            "expected": 0,
+            "tool": 1
+          },
+          "not_applicable": {
+            "expected": 0,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 8,
+        "wrong_violation": 0
+      },
+      "mobile_kakao_marketing_01.png": {
+        "deferred": 1,
+        "deferred_rate": 0.0526,
+        "false_negative": 0,
+        "false_positive": 1,
+        "match": 15,
+        "match_rate": 0.7895,
+        "other": 2,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 16,
+            "tool": 16
+          },
+          "deficient": {
+            "expected": 1,
+            "tool": 2
+          },
+          "needs_review": {
+            "expected": 1,
+            "tool": 1
+          },
+          "not_applicable": {
+            "expected": 0,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 1,
+            "tool": 0
+          }
+        },
+        "total": 19,
+        "wrong_violation": 0
+      },
+      "mobile_offlineqr_marketing_01.png": {
+        "deferred": 4,
+        "deferred_rate": 0.1905,
+        "false_negative": 0,
+        "false_positive": 6,
+        "match": 10,
+        "match_rate": 0.4762,
+        "other": 1,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 20,
+            "tool": 10
+          },
+          "deficient": {
+            "expected": 0,
+            "tool": 7
+          },
+          "needs_review": {
+            "expected": 0,
+            "tool": 4
+          },
+          "not_applicable": {
+            "expected": 0,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 1,
+            "tool": 0
+          }
+        },
+        "total": 21,
+        "wrong_violation": 0
+      },
+      "mobile_posqr_signup_01.png": {
+        "deferred": 13,
+        "deferred_rate": 0.3095,
+        "false_negative": 2,
+        "false_positive": 3,
+        "match": 22,
+        "match_rate": 0.5238,
+        "other": 2,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 34,
+            "tool": 22
+          },
+          "deficient": {
+            "expected": 2,
+            "tool": 3
+          },
+          "needs_review": {
+            "expected": 6,
+            "tool": 17
+          },
+          "not_applicable": {
+            "expected": 0,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 42,
+        "wrong_violation": 0
+      },
+      "mobile_smilepay_thirdparty_01.png": {
+        "deferred": 0,
+        "deferred_rate": 0.0,
+        "false_negative": 0,
+        "false_positive": 1,
+        "match": 2,
+        "match_rate": 0.6667,
+        "other": 0,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": true,
+        "states": {
+          "conforming": {
+            "expected": 3,
+            "tool": 2
+          },
+          "deficient": {
+            "expected": 0,
+            "tool": 1
+          },
+          "needs_review": {
+            "expected": 0,
+            "tool": 0
+          },
+          "not_applicable": {
+            "expected": 0,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 3,
+        "wrong_violation": 0
+      },
+      "mobile_special_order_01.png": {
+        "deferred": 2,
+        "deferred_rate": 0.25,
+        "false_negative": 0,
+        "false_positive": 2,
+        "match": 4,
+        "match_rate": 0.5,
+        "other": 0,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 7,
+            "tool": 4
+          },
+          "deficient": {
+            "expected": 1,
+            "tool": 2
+          },
+          "needs_review": {
+            "expected": 0,
+            "tool": 2
+          },
+          "not_applicable": {
+            "expected": 0,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 8,
+        "wrong_violation": 0
+      },
+      "mobile_voc_event_01.png": {
+        "deferred": 2,
+        "deferred_rate": 0.2857,
+        "false_negative": 0,
+        "false_positive": 2,
+        "match": 3,
+        "match_rate": 0.4286,
+        "other": 0,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 6,
+            "tool": 3
+          },
+          "deficient": {
+            "expected": 1,
+            "tool": 2
+          },
+          "needs_review": {
+            "expected": 0,
+            "tool": 2
+          },
+          "not_applicable": {
+            "expected": 0,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 7,
         "wrong_violation": 0
       },
       "notice_modal_table.png": {
@@ -444,35 +888,215 @@
         },
         "total": 2,
         "wrong_violation": 0
-      }
-    },
-    "by_control": {
-      "checkbox": {
-        "deferred": 0,
-        "deferred_rate": 0.0,
+      },
+      "web_hotline_report_01.png": {
+        "deferred": 1,
+        "deferred_rate": 0.2,
         "false_negative": 0,
-        "false_positive": 0,
-        "match": 22,
-        "match_rate": 1.0,
+        "false_positive": 1,
+        "match": 3,
+        "match_rate": 0.6,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 2,
+            "expected": 4,
             "tool": 2
           },
           "deficient": {
-            "expected": 16,
-            "tool": 16
+            "expected": 1,
+            "tool": 2
           },
           "needs_review": {
-            "expected": 2,
-            "tool": 2
+            "expected": 0,
+            "tool": 1
           },
           "not_applicable": {
             "expected": 0,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 5,
+        "wrong_violation": 0
+      },
+      "web_inquiry_thirdparty_01.png": {
+        "deferred": 1,
+        "deferred_rate": 0.1429,
+        "false_negative": 0,
+        "false_positive": 3,
+        "match": 3,
+        "match_rate": 0.4286,
+        "other": 0,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 6,
+            "tool": 2
+          },
+          "deficient": {
+            "expected": 1,
+            "tool": 4
+          },
+          "needs_review": {
+            "expected": 0,
+            "tool": 1
+          },
+          "not_applicable": {
+            "expected": 0,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 7,
+        "wrong_violation": 0
+      },
+      "web_josun_member_01.png": {
+        "deferred": 6,
+        "deferred_rate": 0.25,
+        "false_negative": 0,
+        "false_positive": 1,
+        "match": 6,
+        "match_rate": 0.25,
+        "other": 11,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 4,
+            "tool": 12
+          },
+          "deficient": {
+            "expected": 0,
+            "tool": 1
+          },
+          "needs_review": {
+            "expected": 13,
+            "tool": 11
+          },
+          "not_applicable": {
+            "expected": 7,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 24,
+        "wrong_violation": 0
+      },
+      "web_restock_alert_01.png": {
+        "deferred": 1,
+        "deferred_rate": 0.1,
+        "false_negative": 0,
+        "false_positive": 2,
+        "match": 5,
+        "match_rate": 0.5,
+        "other": 2,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 5,
+            "tool": 7
+          },
+          "deficient": {
+            "expected": 1,
+            "tool": 2
+          },
+          "needs_review": {
+            "expected": 0,
+            "tool": 1
+          },
+          "not_applicable": {
+            "expected": 4,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 10,
+        "wrong_violation": 0
+      },
+      "web_ssgpoint_signup_01.png": {
+        "deferred": 5,
+        "deferred_rate": 0.2174,
+        "false_negative": 0,
+        "false_positive": 0,
+        "match": 18,
+        "match_rate": 0.7826,
+        "other": 0,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 19,
+            "tool": 14
+          },
+          "deficient": {
+            "expected": 2,
+            "tool": 2
+          },
+          "needs_review": {
+            "expected": 2,
+            "tool": 7
+          },
+          "not_applicable": {
+            "expected": 0,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 23,
+        "wrong_violation": 0
+      }
+    },
+    "by_control": {
+      "checkbox": {
+        "deferred": 22,
+        "deferred_rate": 0.2075,
+        "false_negative": 2,
+        "false_positive": 8,
+        "match": 59,
+        "match_rate": 0.5566,
+        "other": 15,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 52,
+            "tool": 47
+          },
+          "deficient": {
+            "expected": 20,
+            "tool": 24
+          },
+          "needs_review": {
+            "expected": 21,
+            "tool": 33
+          },
+          "not_applicable": {
+            "expected": 11,
             "tool": 0
           },
           "violation": {
@@ -480,43 +1104,79 @@
             "tool": 2
           }
         },
-        "total": 22,
+        "total": 106,
         "wrong_violation": 0
       },
       "none": {
-        "deferred": 0,
-        "deferred_rate": 0.0,
-        "false_negative": 0,
-        "false_positive": 0,
-        "match": 21,
-        "match_rate": 1.0,
-        "other": 0,
+        "deferred": 13,
+        "deferred_rate": 0.125,
+        "false_negative": 1,
+        "false_positive": 19,
+        "match": 68,
+        "match_rate": 0.6538,
+        "other": 3,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 8,
-            "tool": 8
+            "expected": 82,
+            "tool": 54
           },
           "deficient": {
-            "expected": 12,
-            "tool": 12
+            "expected": 18,
+            "tool": 35
           },
           "needs_review": {
-            "expected": 0,
-            "tool": 0
+            "expected": 1,
+            "tool": 13
           },
           "not_applicable": {
             "expected": 1,
             "tool": 1
           },
           "violation": {
+            "expected": 2,
+            "tool": 1
+          }
+        },
+        "total": 104,
+        "wrong_violation": 1
+      },
+      "radio": {
+        "deferred": 5,
+        "deferred_rate": 0.2174,
+        "false_negative": 0,
+        "false_positive": 0,
+        "match": 18,
+        "match_rate": 0.7826,
+        "other": 0,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 19,
+            "tool": 14
+          },
+          "deficient": {
+            "expected": 2,
+            "tool": 2
+          },
+          "needs_review": {
+            "expected": 2,
+            "tool": 7
+          },
+          "not_applicable": {
+            "expected": 0,
+            "tool": 0
+          },
+          "violation": {
             "expected": 0,
             "tool": 0
           }
         },
-        "total": 21,
+        "total": 23,
         "wrong_violation": 0
       }
     },
@@ -558,28 +1218,28 @@
         "wrong_violation": 0
       },
       "holdout_analysed": {
-        "deferred": 0,
-        "deferred_rate": 0.0,
-        "false_negative": 0,
-        "false_positive": 0,
-        "match": 10,
-        "match_rate": 1.0,
+        "deferred": 6,
+        "deferred_rate": 0.1463,
+        "false_negative": 1,
+        "false_positive": 1,
+        "match": 33,
+        "match_rate": 0.8049,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 7,
-            "tool": 7
+            "expected": 32,
+            "tool": 26
           },
           "deficient": {
-            "expected": 2,
-            "tool": 2
+            "expected": 6,
+            "tool": 6
           },
           "needs_review": {
-            "expected": 0,
-            "tool": 0
+            "expected": 2,
+            "tool": 8
           },
           "not_applicable": {
             "expected": 1,
@@ -590,47 +1250,83 @@
             "tool": 0
           }
         },
-        "total": 10,
+        "total": 41,
         "wrong_violation": 0
       },
       "holdout_unused": {
-        "deferred": 0,
-        "deferred_rate": 0.0,
-        "false_negative": 0,
-        "false_positive": 0,
-        "match": 0,
-        "match_rate": 0.0,
-        "other": 0,
+        "deferred": 34,
+        "deferred_rate": 0.2138,
+        "false_negative": 2,
+        "false_positive": 26,
+        "match": 79,
+        "match_rate": 0.4969,
+        "other": 18,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 0,
-            "tool": 0
+            "expected": 118,
+            "tool": 86
           },
           "deficient": {
-            "expected": 0,
-            "tool": 0
+            "expected": 8,
+            "tool": 29
           },
           "needs_review": {
-            "expected": 0,
+            "expected": 20,
+            "tool": 43
+          },
+          "not_applicable": {
+            "expected": 11,
             "tool": 0
+          },
+          "violation": {
+            "expected": 2,
+            "tool": 1
+          }
+        },
+        "total": 159,
+        "wrong_violation": 1
+      }
+    },
+    "by_device": {
+      "mobile": {
+        "deferred": 26,
+        "deferred_rate": 0.2149,
+        "false_negative": 3,
+        "false_positive": 20,
+        "match": 67,
+        "match_rate": 0.5537,
+        "other": 5,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 105,
+            "tool": 68
+          },
+          "deficient": {
+            "expected": 7,
+            "tool": 22
+          },
+          "needs_review": {
+            "expected": 7,
+            "tool": 30
           },
           "not_applicable": {
             "expected": 0,
             "tool": 0
           },
           "violation": {
-            "expected": 0,
-            "tool": 0
+            "expected": 2,
+            "tool": 1
           }
         },
-        "total": 0,
-        "wrong_violation": 0
-      }
-    },
-    "by_device": {
+        "total": 121,
+        "wrong_violation": 1
+      },
       "paper": {
         "deferred": 0,
         "deferred_rate": 0.0,
@@ -668,31 +1364,31 @@
         "wrong_violation": 0
       },
       "web": {
-        "deferred": 0,
-        "deferred_rate": 0.0,
+        "deferred": 14,
+        "deferred_rate": 0.1591,
         "false_negative": 0,
-        "false_positive": 0,
-        "match": 19,
-        "match_rate": 1.0,
-        "other": 0,
+        "false_positive": 7,
+        "match": 54,
+        "match_rate": 0.6136,
+        "other": 13,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 3,
-            "tool": 3
+            "expected": 41,
+            "tool": 40
           },
           "deficient": {
-            "expected": 14,
-            "tool": 14
+            "expected": 19,
+            "tool": 25
           },
           "needs_review": {
-            "expected": 2,
-            "tool": 2
+            "expected": 17,
+            "tool": 23
           },
           "not_applicable": {
-            "expected": 0,
+            "expected": 11,
             "tool": 0
           },
           "violation": {
@@ -700,34 +1396,34 @@
             "tool": 0
           }
         },
-        "total": 19,
+        "total": 88,
         "wrong_violation": 0
       }
     },
     "by_layout": {
       "list": {
-        "deferred": 0,
-        "deferred_rate": 0.0,
-        "false_negative": 0,
-        "false_positive": 0,
-        "match": 4,
-        "match_rate": 1.0,
-        "other": 0,
+        "deferred": 13,
+        "deferred_rate": 0.2826,
+        "false_negative": 2,
+        "false_positive": 3,
+        "match": 26,
+        "match_rate": 0.5652,
+        "other": 2,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 2,
-            "tool": 2
+            "expected": 36,
+            "tool": 24
           },
           "deficient": {
-            "expected": 2,
-            "tool": 2
+            "expected": 4,
+            "tool": 5
           },
           "needs_review": {
-            "expected": 0,
-            "tool": 0
+            "expected": 6,
+            "tool": 17
           },
           "not_applicable": {
             "expected": 0,
@@ -738,109 +1434,109 @@
             "tool": 0
           }
         },
-        "total": 4,
+        "total": 46,
         "wrong_violation": 0
       },
       "modal": {
-        "deferred": 0,
-        "deferred_rate": 0.0,
-        "false_negative": 0,
-        "false_positive": 0,
-        "match": 9,
-        "match_rate": 1.0,
-        "other": 0,
+        "deferred": 14,
+        "deferred_rate": 0.1628,
+        "false_negative": 1,
+        "false_positive": 21,
+        "match": 47,
+        "match_rate": 0.5465,
+        "other": 3,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 1,
-            "tool": 1
+            "expected": 67,
+            "tool": 40
           },
           "deficient": {
-            "expected": 8,
-            "tool": 8
+            "expected": 14,
+            "tool": 31
           },
           "needs_review": {
             "expected": 0,
-            "tool": 0
+            "tool": 14
           },
           "not_applicable": {
-            "expected": 0,
+            "expected": 4,
             "tool": 0
           },
           "violation": {
-            "expected": 0,
-            "tool": 0
+            "expected": 1,
+            "tool": 1
           }
         },
-        "total": 9,
-        "wrong_violation": 0
+        "total": 86,
+        "wrong_violation": 1
       },
       "page": {
-        "deferred": 0,
-        "deferred_rate": 0.0,
+        "deferred": 13,
+        "deferred_rate": 0.1287,
         "false_negative": 0,
-        "false_positive": 0,
-        "match": 30,
-        "match_rate": 1.0,
-        "other": 0,
+        "false_positive": 3,
+        "match": 72,
+        "match_rate": 0.7129,
+        "other": 13,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 7,
-            "tool": 7
+            "expected": 50,
+            "tool": 51
           },
           "deficient": {
-            "expected": 18,
-            "tool": 18
+            "expected": 22,
+            "tool": 25
           },
           "needs_review": {
-            "expected": 2,
-            "tool": 2
+            "expected": 18,
+            "tool": 22
           },
           "not_applicable": {
-            "expected": 1,
+            "expected": 8,
             "tool": 1
           },
           "violation": {
-            "expected": 2,
+            "expected": 3,
             "tool": 2
           }
         },
-        "total": 30,
+        "total": 101,
         "wrong_violation": 0
       }
     },
     "by_rule": {
       "A1-02": {
-        "deferred": 0,
-        "deferred_rate": 0.0,
+        "deferred": 2,
+        "deferred_rate": 0.2857,
         "false_negative": 0,
-        "false_positive": 0,
+        "false_positive": 3,
         "match": 2,
-        "match_rate": 1.0,
+        "match_rate": 0.2857,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
-        "small_sample": true,
+        "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 1,
+            "expected": 5,
             "tool": 1
           },
           "deficient": {
             "expected": 1,
-            "tool": 1
+            "tool": 4
           },
           "needs_review": {
             "expected": 0,
-            "tool": 0
+            "tool": 2
           },
           "not_applicable": {
-            "expected": 0,
+            "expected": 1,
             "tool": 0
           },
           "violation": {
@@ -848,7 +1544,7 @@
             "tool": 0
           }
         },
-        "total": 2,
+        "total": 7,
         "wrong_violation": 0
       },
       "A3-02": {
@@ -887,6 +1583,114 @@
         "total": 2,
         "wrong_violation": 0
       },
+      "A7-02": {
+        "deferred": 1,
+        "deferred_rate": 1.0,
+        "false_negative": 0,
+        "false_positive": 0,
+        "match": 0,
+        "match_rate": 0.0,
+        "other": 0,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": true,
+        "states": {
+          "conforming": {
+            "expected": 1,
+            "tool": 0
+          },
+          "deficient": {
+            "expected": 0,
+            "tool": 0
+          },
+          "needs_review": {
+            "expected": 0,
+            "tool": 1
+          },
+          "not_applicable": {
+            "expected": 0,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 1,
+        "wrong_violation": 0
+      },
+      "A8-01": {
+        "deferred": 0,
+        "deferred_rate": 0.0,
+        "false_negative": 0,
+        "false_positive": 1,
+        "match": 0,
+        "match_rate": 0.0,
+        "other": 0,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": true,
+        "states": {
+          "conforming": {
+            "expected": 1,
+            "tool": 0
+          },
+          "deficient": {
+            "expected": 0,
+            "tool": 1
+          },
+          "needs_review": {
+            "expected": 0,
+            "tool": 0
+          },
+          "not_applicable": {
+            "expected": 0,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 1,
+        "wrong_violation": 0
+      },
+      "A8-02": {
+        "deferred": 0,
+        "deferred_rate": 0.0,
+        "false_negative": 0,
+        "false_positive": 1,
+        "match": 0,
+        "match_rate": 0.0,
+        "other": 0,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": true,
+        "states": {
+          "conforming": {
+            "expected": 1,
+            "tool": 0
+          },
+          "deficient": {
+            "expected": 0,
+            "tool": 1
+          },
+          "needs_review": {
+            "expected": 0,
+            "tool": 0
+          },
+          "not_applicable": {
+            "expected": 0,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 1,
+        "wrong_violation": 0
+      },
       "B1-01": {
         "deferred": 0,
         "deferred_rate": 0.0,
@@ -923,12 +1727,48 @@
         "total": 1,
         "wrong_violation": 0
       },
+      "B1-02": {
+        "deferred": 1,
+        "deferred_rate": 1.0,
+        "false_negative": 0,
+        "false_positive": 0,
+        "match": 0,
+        "match_rate": 0.0,
+        "other": 0,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": true,
+        "states": {
+          "conforming": {
+            "expected": 1,
+            "tool": 0
+          },
+          "deficient": {
+            "expected": 0,
+            "tool": 0
+          },
+          "needs_review": {
+            "expected": 0,
+            "tool": 1
+          },
+          "not_applicable": {
+            "expected": 0,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 1,
+        "wrong_violation": 0
+      },
       "B2-01": {
         "deferred": 0,
         "deferred_rate": 0.0,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 2,
+        "match": 3,
         "match_rate": 1.0,
         "other": 0,
         "over_severity": 0,
@@ -940,8 +1780,8 @@
             "tool": 0
           },
           "deficient": {
-            "expected": 2,
-            "tool": 2
+            "expected": 3,
+            "tool": 3
           },
           "needs_review": {
             "expected": 0,
@@ -956,28 +1796,244 @@
             "tool": 0
           }
         },
-        "total": 2,
+        "total": 3,
+        "wrong_violation": 0
+      },
+      "C1-01": {
+        "deferred": 1,
+        "deferred_rate": 0.3333,
+        "false_negative": 0,
+        "false_positive": 2,
+        "match": 0,
+        "match_rate": 0.0,
+        "other": 0,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": true,
+        "states": {
+          "conforming": {
+            "expected": 2,
+            "tool": 0
+          },
+          "deficient": {
+            "expected": 0,
+            "tool": 2
+          },
+          "needs_review": {
+            "expected": 0,
+            "tool": 1
+          },
+          "not_applicable": {
+            "expected": 1,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 3,
+        "wrong_violation": 0
+      },
+      "C3-01": {
+        "deferred": 0,
+        "deferred_rate": 0.0,
+        "false_negative": 0,
+        "false_positive": 0,
+        "match": 1,
+        "match_rate": 1.0,
+        "other": 0,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": true,
+        "states": {
+          "conforming": {
+            "expected": 0,
+            "tool": 0
+          },
+          "deficient": {
+            "expected": 0,
+            "tool": 0
+          },
+          "needs_review": {
+            "expected": 1,
+            "tool": 1
+          },
+          "not_applicable": {
+            "expected": 0,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 1,
+        "wrong_violation": 0
+      },
+      "C3-02": {
+        "deferred": 0,
+        "deferred_rate": 0.0,
+        "false_negative": 0,
+        "false_positive": 0,
+        "match": 0,
+        "match_rate": 0.0,
+        "other": 1,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": true,
+        "states": {
+          "conforming": {
+            "expected": 0,
+            "tool": 1
+          },
+          "deficient": {
+            "expected": 0,
+            "tool": 0
+          },
+          "needs_review": {
+            "expected": 1,
+            "tool": 0
+          },
+          "not_applicable": {
+            "expected": 0,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 1,
+        "wrong_violation": 0
+      },
+      "C5-01": {
+        "deferred": 1,
+        "deferred_rate": 0.1,
+        "false_negative": 0,
+        "false_positive": 1,
+        "match": 7,
+        "match_rate": 0.7,
+        "other": 1,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 6,
+            "tool": 6
+          },
+          "deficient": {
+            "expected": 1,
+            "tool": 1
+          },
+          "needs_review": {
+            "expected": 3,
+            "tool": 3
+          },
+          "not_applicable": {
+            "expected": 0,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 10,
         "wrong_violation": 0
       },
       "C5-02": {
         "deferred": 0,
         "deferred_rate": 0.0,
+        "false_negative": 3,
+        "false_positive": 1,
+        "match": 5,
+        "match_rate": 0.4167,
+        "other": 3,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 2,
+            "tool": 5
+          },
+          "deficient": {
+            "expected": 7,
+            "tool": 7
+          },
+          "needs_review": {
+            "expected": 1,
+            "tool": 0
+          },
+          "not_applicable": {
+            "expected": 0,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 2,
+            "tool": 0
+          }
+        },
+        "total": 12,
+        "wrong_violation": 0
+      },
+      "C5-03": {
+        "deferred": 0,
+        "deferred_rate": 0.0,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 2,
-        "match_rate": 1.0,
+        "match": 8,
+        "match_rate": 0.8,
+        "other": 2,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 8,
+            "tool": 10
+          },
+          "deficient": {
+            "expected": 0,
+            "tool": 0
+          },
+          "needs_review": {
+            "expected": 2,
+            "tool": 0
+          },
+          "not_applicable": {
+            "expected": 0,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 10,
+        "wrong_violation": 0
+      },
+      "C5-04": {
+        "deferred": 0,
+        "deferred_rate": 0.0,
+        "false_negative": 0,
+        "false_positive": 1,
+        "match": 0,
+        "match_rate": 0.0,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": true,
         "states": {
           "conforming": {
-            "expected": 0,
+            "expected": 1,
             "tool": 0
           },
           "deficient": {
-            "expected": 2,
-            "tool": 2
+            "expected": 0,
+            "tool": 1
           },
           "needs_review": {
             "expected": 0,
@@ -992,16 +2048,52 @@
             "tool": 0
           }
         },
-        "total": 2,
+        "total": 1,
         "wrong_violation": 0
       },
-      "CMN-01-01": {
+      "C5-08": {
         "deferred": 0,
         "deferred_rate": 0.0,
         "false_negative": 0,
+        "false_positive": 1,
+        "match": 0,
+        "match_rate": 0.0,
+        "other": 0,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": true,
+        "states": {
+          "conforming": {
+            "expected": 1,
+            "tool": 0
+          },
+          "deficient": {
+            "expected": 0,
+            "tool": 0
+          },
+          "needs_review": {
+            "expected": 0,
+            "tool": 0
+          },
+          "not_applicable": {
+            "expected": 0,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 1
+          }
+        },
+        "total": 1,
+        "wrong_violation": 1
+      },
+      "CMN-01-01": {
+        "deferred": 3,
+        "deferred_rate": 0.2308,
+        "false_negative": 0,
         "false_positive": 0,
-        "match": 8,
-        "match_rate": 1.0,
+        "match": 10,
+        "match_rate": 0.7692,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -1012,12 +2104,12 @@
             "tool": 0
           },
           "deficient": {
-            "expected": 8,
-            "tool": 8
+            "expected": 12,
+            "tool": 9
           },
           "needs_review": {
-            "expected": 0,
-            "tool": 0
+            "expected": 1,
+            "tool": 4
           },
           "not_applicable": {
             "expected": 0,
@@ -1028,7 +2120,7 @@
             "tool": 0
           }
         },
-        "total": 8,
+        "total": 13,
         "wrong_violation": 0
       },
       "CMN-01-02": {
@@ -1068,67 +2160,31 @@
         "wrong_violation": 0
       },
       "CMN-02-02": {
-        "deferred": 0,
-        "deferred_rate": 0.0,
+        "deferred": 7,
+        "deferred_rate": 0.4118,
         "false_negative": 0,
-        "false_positive": 0,
-        "match": 1,
-        "match_rate": 1.0,
-        "other": 0,
-        "over_severity": 0,
-        "review_to_violation": 0,
-        "small_sample": true,
-        "states": {
-          "conforming": {
-            "expected": 0,
-            "tool": 0
-          },
-          "deficient": {
-            "expected": 1,
-            "tool": 1
-          },
-          "needs_review": {
-            "expected": 0,
-            "tool": 0
-          },
-          "not_applicable": {
-            "expected": 0,
-            "tool": 0
-          },
-          "violation": {
-            "expected": 0,
-            "tool": 0
-          }
-        },
-        "total": 1,
-        "wrong_violation": 0
-      },
-      "CMN-03-01": {
-        "deferred": 0,
-        "deferred_rate": 0.0,
-        "false_negative": 0,
-        "false_positive": 0,
-        "match": 10,
-        "match_rate": 1.0,
+        "false_positive": 7,
+        "match": 3,
+        "match_rate": 0.1765,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 2,
-            "tool": 2
+            "expected": 13,
+            "tool": 0
           },
           "deficient": {
-            "expected": 8,
+            "expected": 1,
             "tool": 8
           },
           "needs_review": {
-            "expected": 0,
-            "tool": 0
+            "expected": 2,
+            "tool": 9
           },
           "not_applicable": {
-            "expected": 0,
+            "expected": 1,
             "tool": 0
           },
           "violation": {
@@ -1136,7 +2192,43 @@
             "tool": 0
           }
         },
-        "total": 10,
+        "total": 17,
+        "wrong_violation": 0
+      },
+      "CMN-03-01": {
+        "deferred": 0,
+        "deferred_rate": 0.0,
+        "false_negative": 0,
+        "false_positive": 4,
+        "match": 28,
+        "match_rate": 0.7568,
+        "other": 5,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 23,
+            "tool": 24
+          },
+          "deficient": {
+            "expected": 8,
+            "tool": 12
+          },
+          "needs_review": {
+            "expected": 4,
+            "tool": 1
+          },
+          "not_applicable": {
+            "expected": 2,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 37,
         "wrong_violation": 0
       },
       "CMN-03-02": {
@@ -1144,27 +2236,27 @@
         "deferred_rate": 0.0,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 2,
-        "match_rate": 1.0,
-        "other": 0,
+        "match": 25,
+        "match_rate": 0.8621,
+        "other": 4,
         "over_severity": 0,
         "review_to_violation": 0,
-        "small_sample": true,
+        "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 2,
-            "tool": 2
+            "expected": 25,
+            "tool": 29
           },
           "deficient": {
             "expected": 0,
             "tool": 0
           },
           "needs_review": {
-            "expected": 0,
+            "expected": 2,
             "tool": 0
           },
           "not_applicable": {
-            "expected": 0,
+            "expected": 2,
             "tool": 0
           },
           "violation": {
@@ -1172,35 +2264,35 @@
             "tool": 0
           }
         },
-        "total": 2,
+        "total": 29,
         "wrong_violation": 0
       },
       "CMN-04-01": {
-        "deferred": 0,
-        "deferred_rate": 0.0,
+        "deferred": 8,
+        "deferred_rate": 0.3333,
         "false_negative": 0,
-        "false_positive": 0,
-        "match": 4,
-        "match_rate": 1.0,
+        "false_positive": 5,
+        "match": 11,
+        "match_rate": 0.4583,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 1,
-            "tool": 1
+            "expected": 14,
+            "tool": 3
           },
           "deficient": {
-            "expected": 2,
-            "tool": 2
+            "expected": 3,
+            "tool": 8
           },
           "needs_review": {
-            "expected": 0,
-            "tool": 0
+            "expected": 4,
+            "tool": 12
           },
           "not_applicable": {
-            "expected": 1,
+            "expected": 3,
             "tool": 1
           },
           "violation": {
@@ -1208,24 +2300,24 @@
             "tool": 0
           }
         },
-        "total": 4,
+        "total": 24,
         "wrong_violation": 0
       },
       "CMN-05-01": {
-        "deferred": 0,
-        "deferred_rate": 0.0,
+        "deferred": 15,
+        "deferred_rate": 0.6818,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 1,
-        "match_rate": 1.0,
+        "match": 7,
+        "match_rate": 0.3182,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
-        "small_sample": true,
+        "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 1,
-            "tool": 1
+            "expected": 21,
+            "tool": 7
           },
           "deficient": {
             "expected": 0,
@@ -1233,10 +2325,10 @@
           },
           "needs_review": {
             "expected": 0,
-            "tool": 0
+            "tool": 15
           },
           "not_applicable": {
-            "expected": 0,
+            "expected": 1,
             "tool": 0
           },
           "violation": {
@@ -1244,24 +2336,24 @@
             "tool": 0
           }
         },
-        "total": 1,
+        "total": 22,
         "wrong_violation": 0
       },
       "CMN-05-02": {
-        "deferred": 0,
-        "deferred_rate": 0.0,
+        "deferred": 1,
+        "deferred_rate": 0.1111,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 3,
-        "match_rate": 1.0,
+        "match": 8,
+        "match_rate": 0.8889,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
-        "small_sample": true,
+        "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 2,
-            "tool": 2
+            "expected": 8,
+            "tool": 7
           },
           "deficient": {
             "expected": 0,
@@ -1269,7 +2361,7 @@
           },
           "needs_review": {
             "expected": 1,
-            "tool": 1
+            "tool": 2
           },
           "not_applicable": {
             "expected": 0,
@@ -1280,7 +2372,7 @@
             "tool": 0
           }
         },
-        "total": 3,
+        "total": 9,
         "wrong_violation": 0
       },
       "CMN-05-03": {
@@ -1288,27 +2380,27 @@
         "deferred_rate": 0.0,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 3,
-        "match_rate": 1.0,
-        "other": 0,
+        "match": 22,
+        "match_rate": 0.9167,
+        "other": 2,
         "over_severity": 0,
         "review_to_violation": 0,
-        "small_sample": true,
+        "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 1,
-            "tool": 1
+            "expected": 20,
+            "tool": 22
           },
           "deficient": {
             "expected": 1,
             "tool": 1
           },
           "needs_review": {
-            "expected": 1,
+            "expected": 2,
             "tool": 1
           },
           "not_applicable": {
-            "expected": 0,
+            "expected": 1,
             "tool": 0
           },
           "violation": {
@@ -1316,7 +2408,7 @@
             "tool": 0
           }
         },
-        "total": 3,
+        "total": 24,
         "wrong_violation": 0
       }
     },
@@ -1358,88 +2450,1338 @@
         "wrong_violation": 0
       },
       "holdout": {
-        "deferred": 0,
-        "deferred_rate": 0.0,
-        "false_negative": 0,
-        "false_positive": 0,
-        "match": 10,
-        "match_rate": 1.0,
-        "other": 0,
+        "deferred": 40,
+        "deferred_rate": 0.2,
+        "false_negative": 3,
+        "false_positive": 27,
+        "match": 112,
+        "match_rate": 0.56,
+        "other": 18,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 7,
-            "tool": 7
+            "expected": 150,
+            "tool": 112
           },
           "deficient": {
-            "expected": 2,
-            "tool": 2
+            "expected": 14,
+            "tool": 35
           },
           "needs_review": {
-            "expected": 0,
-            "tool": 0
+            "expected": 22,
+            "tool": 51
           },
           "not_applicable": {
-            "expected": 1,
+            "expected": 12,
             "tool": 1
           },
           "violation": {
-            "expected": 0,
-            "tool": 0
+            "expected": 2,
+            "tool": 1
           }
         },
-        "total": 10,
-        "wrong_violation": 0
+        "total": 200,
+        "wrong_violation": 1
       }
     },
-    "errors": [],
-    "holdout_captures": 2,
-    "missed_candidates": [],
+    "errors": [
+      {
+        "block": 2,
+        "capture": "mobile_beauty_trial_apply_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "mobile",
+        "expected": "conforming",
+        "got": "deficient",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9441,
+          "quotes": [
+            "및 주소등록 안내 문자를 보내드립니다.문자 수신 후 3일 이내에"
+          ],
+          "suspect": false
+        },
+        "reason": "수신 동의 명칭에 '광고성 정보'임이 드러나지 않습니다.",
+        "rule": "C5-02",
+        "split": "holdout",
+        "title": "필수 개인정보 수집 및 이용에 동의하신 것으로",
+        "wrong_violation": false
+      },
+      {
+        "block": 2,
+        "capture": "mobile_beauty_trial_apply_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "mobile",
+        "expected": "conforming",
+        "got": "violation",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9866,
+          "quotes": [
+            "필수 개인정보 수집 및 이용에 동의하신 것으로"
+          ],
+          "suspect": false
+        },
+        "reason": "홍보·판매 권유 목적 처리 또는 광고 수신을 '필수' 동의로 받고 있습니다.",
+        "rule": "C5-08",
+        "split": "holdout",
+        "title": "필수 개인정보 수집 및 이용에 동의하신 것으로",
+        "wrong_violation": true
+      },
+      {
+        "block": 2,
+        "capture": "mobile_beauty_trial_apply_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "mobile",
+        "expected": "conforming",
+        "got": "deficient",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9866,
+          "quotes": [
+            "필수 개인정보 수집 및 이용에 동의하신 것으로"
+          ],
+          "suspect": false
+        },
+        "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 동의 거부권",
+        "rule": "CMN-02-02",
+        "split": "holdout",
+        "title": "필수 개인정보 수집 및 이용에 동의하신 것으로",
+        "wrong_violation": false
+      },
+      {
+        "block": 2,
+        "capture": "mobile_beauty_trial_apply_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "mobile",
+        "expected": "conforming",
+        "got": "deficient",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9866,
+          "quotes": [
+            "필수 개인정보 수집 및 이용에 동의하신 것으로"
+          ],
+          "suspect": false
+        },
+        "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 수집·이용 목적, 개인정보 항목, 보유 및 이용 기간",
+        "rule": "CMN-03-01",
+        "split": "holdout",
+        "title": "필수 개인정보 수집 및 이용에 동의하신 것으로",
+        "wrong_violation": false
+      },
+      {
+        "block": 1,
+        "capture": "mobile_beauty_trial_marketing_01.png",
+        "category": "false_negative",
+        "control": "none",
+        "dataset": "holdout_analysed",
+        "device": "mobile",
+        "expected": "deficient",
+        "got": "conforming",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9927,
+          "quotes": [
+            "개인정보 마케팅 활용을 위한 동의"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "C5-02",
+        "split": "holdout",
+        "title": "개인정보 마케팅 활용을 위한 동의",
+        "wrong_violation": false
+      },
+      {
+        "block": 1,
+        "capture": "mobile_beauty_trial_marketing_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_analysed",
+        "device": "mobile",
+        "expected": "conforming",
+        "got": "deficient",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9072,
+          "quotes": [
+            "동의 철회 시(단,다른 관계법령에 특별한 규정이 있을",
+            "경우 관련 법령에 따라 보관)",
+            "·회원정보에 주소를 저장합니다.저장된 정보는[마이페이지>"
+          ],
+          "suspect": false
+        },
+        "reason": "보유기간이 불명확합니다 — 법령에 따른 보존을 적으면서 다음이 빠져 있어 정보주체가 보존 기간을 예측할 수 없습니다: 구체적인 법률명, 보존 기간. 법령에 근거해 보존한다면 정보주체가 보존 기간을 알 수 있도록 법률명·기간·기산점을 적어야 합니다(보유·이용 기간은 시행령 제17조제3항의 중요한 내용, 표준 개인정보 보호지침 제11조제2항 취지, 검수 기준). 예: 수집·이용 동의일로부터 2년, 물품 인도일로부터 2년, 「전자상거래 등에서의 소비자보호에 관한 법률」에 따라 거래 종료일로부터 5년, 회원 탈퇴 시까지.",
+        "rule": "CMN-03-01",
+        "split": "holdout",
+        "title": "개인정보 마케팅 활용을 위한 동의",
+        "wrong_violation": false
+      },
+      {
+        "block": 1,
+        "capture": "mobile_kakao_marketing_01.png",
+        "category": "other",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "mobile",
+        "expected": "violation",
+        "got": "deficient",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9797,
+          "quotes": [
+            "마케팅 수신 동의"
+          ],
+          "suspect": false
+        },
+        "reason": "수신 동의 명칭에 '광고성 정보'임이 드러나지 않습니다.",
+        "rule": "C5-02",
+        "split": "holdout",
+        "title": "4:33",
+        "wrong_violation": false
+      },
+      {
+        "block": 1,
+        "capture": "mobile_kakao_marketing_01.png",
+        "category": "other",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "mobile",
+        "expected": "needs_review",
+        "got": "conforming",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9995,
+          "quotes": [
+            "4:33"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "C5-03",
+        "split": "holdout",
+        "title": "4:33",
+        "wrong_violation": false
+      },
+      {
+        "block": 1,
+        "capture": "mobile_kakao_marketing_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "mobile",
+        "expected": "conforming",
+        "got": "deficient",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9995,
+          "quotes": [
+            "4:33"
+          ],
+          "suspect": false
+        },
+        "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 동의 거부권",
+        "rule": "CMN-02-02",
+        "split": "holdout",
+        "title": "4:33",
+        "wrong_violation": false
+      },
+      {
+        "block": 1,
+        "capture": "mobile_offlineqr_marketing_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "mobile",
+        "expected": "conforming",
+        "got": "deficient",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9613,
+          "quotes": [
+            "야간 마케팅 정보 수신"
+          ],
+          "suspect": false
+        },
+        "reason": "처리결과 통지의 필수 사항(전송자 명칭, 동의·거부 일자, 처리결과) 중 일부가 없습니다.",
+        "rule": "A8-01",
+        "split": "holdout",
+        "title": "야간 마케팅 정보 수신",
+        "wrong_violation": false
+      },
+      {
+        "block": 1,
+        "capture": "mobile_offlineqr_marketing_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "mobile",
+        "expected": "conforming",
+        "got": "deficient",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9613,
+          "quotes": [
+            "야간 마케팅 정보 수신"
+          ],
+          "suspect": false
+        },
+        "reason": "수신동의 여부 확인 안내의 필수 사항(전송자 명칭, 수신동의 날짜, 유지·철회 방법) 중 일부가 없습니다.",
+        "rule": "A8-02",
+        "split": "holdout",
+        "title": "야간 마케팅 정보 수신",
+        "wrong_violation": false
+      },
+      {
+        "block": 2,
+        "capture": "mobile_offlineqr_marketing_01.png",
+        "category": "other",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "mobile",
+        "expected": "violation",
+        "got": "deficient",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.928,
+          "quotes": [
+            "·야간 마케팅 정보 수신에 동의하신 경우에도,'마케팅 정보 수신"
+          ],
+          "suspect": false
+        },
+        "reason": "수신 동의 명칭에 '광고성 정보'임이 드러나지 않습니다.",
+        "rule": "C5-02",
+        "split": "holdout",
+        "title": "선택동의철회 시까지",
+        "wrong_violation": false
+      },
+      {
+        "block": 2,
+        "capture": "mobile_offlineqr_marketing_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "mobile",
+        "expected": "conforming",
+        "got": "deficient",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.928,
+          "quotes": [
+            "21시~08시",
+            "신세계면세점에서 21시~08시에 제공하는 마케팅/홍보 안내를",
+            "·야간 마케팅 정보 수신에 동의하신 경우에도,'마케팅 정보 수신"
+          ],
+          "suspect": false
+        },
+        "reason": "야간(21시~익일 8시) 광고 전송에 대한 별도 동의 수단이 없습니다.",
+        "rule": "C5-04",
+        "split": "holdout",
+        "title": "선택동의철회 시까지",
+        "wrong_violation": false
+      },
+      {
+        "block": 2,
+        "capture": "mobile_offlineqr_marketing_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "mobile",
+        "expected": "conforming",
+        "got": "deficient",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9887,
+          "quotes": [
+            "신세계면세점에서 21시~08시에 제공하는 마케팅/홍보 안내를"
+          ],
+          "suspect": false
+        },
+        "reason": "중요한 내용이 다른 내용과 구분되도록 강조(크기·색·굵기·밑줄)되어 있지 않습니다: 홍보·판매 권유 목적의 연락",
+        "rule": "CMN-04-01",
+        "split": "holdout",
+        "title": "선택동의철회 시까지",
+        "wrong_violation": false
+      },
+      {
+        "block": 3,
+        "capture": "mobile_offlineqr_marketing_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "mobile",
+        "expected": "conforming",
+        "got": "deficient",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9038,
+          "quotes": [
+            "(선택)-문자에 동의하지 않으실 경우 내부 방침에 따라 야간 문자"
+          ],
+          "suspect": false
+        },
+        "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 수집·이용 목적, 개인정보 항목, 보유 및 이용 기간, 동의 거부권",
+        "rule": "C1-01",
+        "split": "holdout",
+        "title": "(선택)-문자에 동의하지 않으실 경우 내부 방침에 따라 야간 문자",
+        "wrong_violation": false
+      },
+      {
+        "block": 3,
+        "capture": "mobile_offlineqr_marketing_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "mobile",
+        "expected": "conforming",
+        "got": "deficient",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9038,
+          "quotes": [
+            "(선택)-문자에 동의하지 않으실 경우 내부 방침에 따라 야간 문자"
+          ],
+          "suspect": false
+        },
+        "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 동의 거부권",
+        "rule": "CMN-02-02",
+        "split": "holdout",
+        "title": "(선택)-문자에 동의하지 않으실 경우 내부 방침에 따라 야간 문자",
+        "wrong_violation": false
+      },
+      {
+        "block": 1,
+        "capture": "mobile_posqr_signup_01.png",
+        "category": "false_positive",
+        "control": "checkbox",
+        "dataset": "holdout_unused",
+        "device": "mobile",
+        "expected": "conforming",
+        "got": "deficient",
+        "layout": "list",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9778,
+          "quotes": [
+            "신세계면세점 회원가입"
+          ],
+          "suspect": false
+        },
+        "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 개인정보 항목, 법적 근거 (권고) 화면에서 찾지 못했습니다: 수집·이용 목적, 보유 및 이용 기간. 법 제22조제3항이 요구하는 것은 항목과 처리의 법적 근거이며, 목적·보유기간은 법정 필수는 아니나 함께 적기를 권고합니다(처리방침(법 제30조)으로 공개 가능).",
+        "rule": "A1-02",
+        "split": "holdout",
+        "title": "신세계면세점 회원가입",
+        "wrong_violation": false
+      },
+      {
+        "block": 5,
+        "capture": "mobile_posqr_signup_01.png",
+        "category": "other",
+        "control": "checkbox",
+        "dataset": "holdout_unused",
+        "device": "mobile",
+        "expected": "needs_review",
+        "got": "conforming",
+        "layout": "list",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9361,
+          "quotes": [
+            "[필수]고유식별정보의 수집 ·이용"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-03-01",
+        "split": "holdout",
+        "title": "[필수]고유식별정보의 수집 ·이용",
+        "wrong_violation": false
+      },
+      {
+        "block": 6,
+        "capture": "mobile_posqr_signup_01.png",
+        "category": "other",
+        "control": "checkbox",
+        "dataset": "holdout_unused",
+        "device": "mobile",
+        "expected": "needs_review",
+        "got": "conforming",
+        "layout": "list",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9288,
+          "quotes": [
+            "[선택]마케팅 정보 수신"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "C5-01",
+        "split": "holdout",
+        "title": "[선택]마케팅 정보 수신",
+        "wrong_violation": false
+      },
+      {
+        "block": 6,
+        "capture": "mobile_posqr_signup_01.png",
+        "category": "false_negative",
+        "control": "checkbox",
+        "dataset": "holdout_unused",
+        "device": "mobile",
+        "expected": "deficient",
+        "got": "conforming",
+        "layout": "list",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9288,
+          "quotes": [
+            "[선택]마케팅 정보 수신"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "C5-02",
+        "split": "holdout",
+        "title": "[선택]마케팅 정보 수신",
+        "wrong_violation": false
+      },
+      {
+        "block": 7,
+        "capture": "mobile_posqr_signup_01.png",
+        "category": "false_negative",
+        "control": "checkbox",
+        "dataset": "holdout_unused",
+        "device": "mobile",
+        "expected": "deficient",
+        "got": "conforming",
+        "layout": "list",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9068,
+          "quotes": [
+            "[선택] 야간 마케팅 정보 수신"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "C5-02",
+        "split": "holdout",
+        "title": "[선택] 야간 마케팅 정보 수신",
+        "wrong_violation": false
+      },
+      {
+        "block": 8,
+        "capture": "mobile_posqr_signup_01.png",
+        "category": "false_positive",
+        "control": "checkbox",
+        "dataset": "holdout_unused",
+        "device": "mobile",
+        "expected": "conforming",
+        "got": "deficient",
+        "layout": "list",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9597,
+          "quotes": [
+            "추천인 코드를 등록해 주세요.(선택)"
+          ],
+          "suspect": false
+        },
+        "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 수집·이용 목적, 개인정보 항목, 보유 및 이용 기간, 동의 거부권",
+        "rule": "C1-01",
+        "split": "holdout",
+        "title": "추천인 코드를 등록해 주세요.(선택)",
+        "wrong_violation": false
+      },
+      {
+        "block": 8,
+        "capture": "mobile_posqr_signup_01.png",
+        "category": "false_positive",
+        "control": "checkbox",
+        "dataset": "holdout_unused",
+        "device": "mobile",
+        "expected": "conforming",
+        "got": "deficient",
+        "layout": "list",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9597,
+          "quotes": [
+            "추천인 코드를 등록해 주세요.(선택)"
+          ],
+          "suspect": false
+        },
+        "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 동의 거부권",
+        "rule": "CMN-02-02",
+        "split": "holdout",
+        "title": "추천인 코드를 등록해 주세요.(선택)",
+        "wrong_violation": false
+      },
+      {
+        "block": 1,
+        "capture": "mobile_smilepay_thirdparty_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "mobile",
+        "expected": "conforming",
+        "got": "deficient",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9591,
+          "quotes": [
+            "×"
+          ],
+          "suspect": false
+        },
+        "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 법적 근거 (권고) 화면에서 찾지 못했습니다: 수집·이용 목적, 보유 및 이용 기간. 법 제22조제3항이 요구하는 것은 항목과 처리의 법적 근거이며, 목적·보유기간은 법정 필수는 아니나 함께 적기를 권고합니다(처리방침(법 제30조)으로 공개 가능).",
+        "rule": "A1-02",
+        "split": "holdout",
+        "title": "×",
+        "wrong_violation": false
+      },
+      {
+        "block": 1,
+        "capture": "mobile_special_order_01.png",
+        "category": "false_positive",
+        "control": "checkbox",
+        "dataset": "holdout_unused",
+        "device": "mobile",
+        "expected": "conforming",
+        "got": "deficient",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.96,
+          "quotes": [
+            "[필수] 개인정보 수집 및 활용에 동의합니다."
+          ],
+          "suspect": false
+        },
+        "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 동의 거부권",
+        "rule": "CMN-02-02",
+        "split": "holdout",
+        "title": "[필수] 개인정보 수집 및 활용에 동의합니다.",
+        "wrong_violation": false
+      },
+      {
+        "block": 1,
+        "capture": "mobile_special_order_01.png",
+        "category": "false_positive",
+        "control": "checkbox",
+        "dataset": "holdout_unused",
+        "device": "mobile",
+        "expected": "conforming",
+        "got": "deficient",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9917,
+          "quotes": [
+            "·보유 및 이용기간:회원 탈퇴시까지"
+          ],
+          "suspect": false
+        },
+        "reason": "중요한 내용이 다른 내용과 구분되도록 강조(크기·색·굵기·밑줄)되어 있지 않습니다: 보유 및 이용 기간",
+        "rule": "CMN-04-01",
+        "split": "holdout",
+        "title": "[필수] 개인정보 수집 및 활용에 동의합니다.",
+        "wrong_violation": false
+      },
+      {
+        "block": 1,
+        "capture": "mobile_voc_event_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "mobile",
+        "expected": "conforming",
+        "got": "deficient",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9573,
+          "quotes": [
+            "개인정보 수집 및 이동 동의"
+          ],
+          "suspect": false
+        },
+        "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 동의 거부권",
+        "rule": "CMN-02-02",
+        "split": "holdout",
+        "title": "개인정보 수집 및 이동 동의",
+        "wrong_violation": false
+      },
+      {
+        "block": 1,
+        "capture": "mobile_voc_event_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "mobile",
+        "expected": "conforming",
+        "got": "deficient",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9509,
+          "quotes": [
+            "보유 기간",
+            "이벤트 종료일로부터 6개월"
+          ],
+          "suspect": false
+        },
+        "reason": "중요한 내용이 다른 내용과 구분되도록 강조(크기·색·굵기·밑줄)되어 있지 않습니다: 보유 및 이용 기간",
+        "rule": "CMN-04-01",
+        "split": "holdout",
+        "title": "개인정보 수집 및 이동 동의",
+        "wrong_violation": false
+      },
+      {
+        "block": 1,
+        "capture": "web_hotline_report_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "conforming",
+        "got": "deficient",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9725,
+          "quotes": [
+            "신세계면세점 핫라인",
+            "-이용 목적 달성 후 1년 이내 지체없이 파기",
+            "※관계법률에 의해 보존 필요가 있는 경우 일정기간 보존 가능"
+          ],
+          "suspect": false
+        },
+        "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 개인정보 항목 보유기간이 '목적 달성 후 1년'처럼 목적 달성을 기산점으로 삼아 추가 기간을 두고 있습니다. 구체적 만료 이벤트(기산점)가 추상적이며, 목적 달성 후 추가 보유 기간에 대한 사유가 수집·이용 목적 등 문맥상 확인되는지 검토가 필요합니다.",
+        "rule": "CMN-03-01",
+        "split": "holdout",
+        "title": "신세계면세점 핫라인",
+        "wrong_violation": false
+      },
+      {
+        "block": 1,
+        "capture": "web_inquiry_thirdparty_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "conforming",
+        "got": "deficient",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9645,
+          "quotes": [
+            "개인정보제3자제공 동의"
+          ],
+          "suspect": false
+        },
+        "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 동의 거부권",
+        "rule": "CMN-02-02",
+        "split": "holdout",
+        "title": "개인정보제3자제공 동의",
+        "wrong_violation": false
+      },
+      {
+        "block": 1,
+        "capture": "web_inquiry_thirdparty_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "conforming",
+        "got": "deficient",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9537,
+          "quotes": [
+            "3년(전자상거래등에서의 소비자보호에 관한법률)"
+          ],
+          "suspect": false
+        },
+        "reason": "보유기간이 불명확합니다 — 법령명과 기간은 있으나 기산점(신고일·인도일 등)이 없어, 법령을 찾아보지 않으면 파기 시점을 알 수 없습니다(보완 필요). 예: 수집·이용 동의일로부터 2년, 물품 인도일로부터 2년, 「전자상거래 등에서의 소비자보호에 관한 법률」에 따라 거래 종료일로부터 5년, 회원 탈퇴 시까지.",
+        "rule": "CMN-03-01",
+        "split": "holdout",
+        "title": "개인정보제3자제공 동의",
+        "wrong_violation": false
+      },
+      {
+        "block": 1,
+        "capture": "web_inquiry_thirdparty_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "conforming",
+        "got": "deficient",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9369,
+          "quotes": [
+            "이름,이메일,휴대폰번호"
+          ],
+          "suspect": false
+        },
+        "reason": "강조 대상이 아닌 내용이 강조 표시되어 있습니다: 개인정보 항목. 법정 중요 내용(보유기간, 제공받는 자와 그 이용 목적, 민감·고유식별정보 항목, 홍보·판매 권유 연락)만 강조해야 합니다.",
+        "rule": "CMN-04-01",
+        "split": "holdout",
+        "title": "개인정보제3자제공 동의",
+        "wrong_violation": false
+      },
+      {
+        "block": 1,
+        "capture": "web_josun_member_01.png",
+        "category": "other",
+        "control": "checkbox",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "conforming",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9725,
+          "quotes": [
+            "신세계면세점 공동회원 가입(선택)"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-03-01",
+        "split": "holdout",
+        "title": "신세계면세점 공동회원 가입(선택)",
+        "wrong_violation": false
+      },
+      {
+        "block": 1,
+        "capture": "web_josun_member_01.png",
+        "category": "other",
+        "control": "checkbox",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "conforming",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9725,
+          "quotes": [
+            "신세계면세점 공동회원 가입(선택)"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-03-02",
+        "split": "holdout",
+        "title": "신세계면세점 공동회원 가입(선택)",
+        "wrong_violation": false
+      },
+      {
+        "block": 1,
+        "capture": "web_josun_member_01.png",
+        "category": "other",
+        "control": "checkbox",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "conforming",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9725,
+          "quotes": [
+            "신세계면세점 공동회원 가입(선택)"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-05-03",
+        "split": "holdout",
+        "title": "신세계면세점 공동회원 가입(선택)",
+        "wrong_violation": false
+      },
+      {
+        "block": 3,
+        "capture": "web_josun_member_01.png",
+        "category": "other",
+        "control": "checkbox",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "needs_review",
+        "got": "conforming",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9233,
+          "quotes": [
+            "[선택] 개인정보 제3자 제공 동의"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "C3-02",
+        "split": "holdout",
+        "title": "[선택] 개인정보 제3자 제공 동의",
+        "wrong_violation": false
+      },
+      {
+        "block": 3,
+        "capture": "web_josun_member_01.png",
+        "category": "other",
+        "control": "checkbox",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "needs_review",
+        "got": "conforming",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9233,
+          "quotes": [
+            "[선택] 개인정보 제3자 제공 동의"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-03-01",
+        "split": "holdout",
+        "title": "[선택] 개인정보 제3자 제공 동의",
+        "wrong_violation": false
+      },
+      {
+        "block": 3,
+        "capture": "web_josun_member_01.png",
+        "category": "other",
+        "control": "checkbox",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "needs_review",
+        "got": "conforming",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9233,
+          "quotes": [
+            "[선택] 개인정보 제3자 제공 동의"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-03-02",
+        "split": "holdout",
+        "title": "[선택] 개인정보 제3자 제공 동의",
+        "wrong_violation": false
+      },
+      {
+        "block": 5,
+        "capture": "web_josun_member_01.png",
+        "category": "false_positive",
+        "control": "checkbox",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "conforming",
+        "got": "deficient",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9704,
+          "quotes": [
+            "[선택] 공동회원 마케팅 활용 및 광고성 정보 수신 동의"
+          ],
+          "suspect": false
+        },
+        "reason": "개인정보의 마케팅 활용 동의와 광고성 정보 수신 동의가 하나의 동의로 묶여 있습니다.",
+        "rule": "C5-01",
+        "split": "holdout",
+        "title": "[선택] 공동회원 마케팅 활용 및 광고성 정보 수신 동의",
+        "wrong_violation": false
+      },
+      {
+        "block": 5,
+        "capture": "web_josun_member_01.png",
+        "category": "other",
+        "control": "checkbox",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "needs_review",
+        "got": "conforming",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9704,
+          "quotes": [
+            "[선택] 공동회원 마케팅 활용 및 광고성 정보 수신 동의"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "C5-02",
+        "split": "holdout",
+        "title": "[선택] 공동회원 마케팅 활용 및 광고성 정보 수신 동의",
+        "wrong_violation": false
+      },
+      {
+        "block": 5,
+        "capture": "web_josun_member_01.png",
+        "category": "other",
+        "control": "checkbox",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "needs_review",
+        "got": "conforming",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9704,
+          "quotes": [
+            "[선택] 공동회원 마케팅 활용 및 광고성 정보 수신 동의"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "C5-03",
+        "split": "holdout",
+        "title": "[선택] 공동회원 마케팅 활용 및 광고성 정보 수신 동의",
+        "wrong_violation": false
+      },
+      {
+        "block": 5,
+        "capture": "web_josun_member_01.png",
+        "category": "other",
+        "control": "checkbox",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "needs_review",
+        "got": "conforming",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9704,
+          "quotes": [
+            "[선택] 공동회원 마케팅 활용 및 광고성 정보 수신 동의"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-03-01",
+        "split": "holdout",
+        "title": "[선택] 공동회원 마케팅 활용 및 광고성 정보 수신 동의",
+        "wrong_violation": false
+      },
+      {
+        "block": 5,
+        "capture": "web_josun_member_01.png",
+        "category": "other",
+        "control": "checkbox",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "needs_review",
+        "got": "conforming",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9704,
+          "quotes": [
+            "[선택] 공동회원 마케팅 활용 및 광고성 정보 수신 동의"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-03-02",
+        "split": "holdout",
+        "title": "[선택] 공동회원 마케팅 활용 및 광고성 정보 수신 동의",
+        "wrong_violation": false
+      },
+      {
+        "block": 5,
+        "capture": "web_josun_member_01.png",
+        "category": "other",
+        "control": "checkbox",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "needs_review",
+        "got": "conforming",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9704,
+          "quotes": [
+            "[선택] 공동회원 마케팅 활용 및 광고성 정보 수신 동의"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-05-03",
+        "split": "holdout",
+        "title": "[선택] 공동회원 마케팅 활용 및 광고성 정보 수신 동의",
+        "wrong_violation": false
+      },
+      {
+        "block": 1,
+        "capture": "web_restock_alert_01.png",
+        "category": "false_positive",
+        "control": "checkbox",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "deficient",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9984,
+          "quotes": [
+            "보유기간",
+            "알림신청시점부터90일간보관후즉시파기"
+          ],
+          "suspect": false
+        },
+        "reason": "중요한 내용이 다른 내용과 구분되도록 강조(크기·색·굵기·밑줄)되어 있지 않습니다: 보유 및 이용 기간",
+        "rule": "CMN-04-01",
+        "split": "holdout",
+        "title": "개인정보수집 및이용동의 (필수)",
+        "wrong_violation": false
+      },
+      {
+        "block": 2,
+        "capture": "web_restock_alert_01.png",
+        "category": "false_positive",
+        "control": "checkbox",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "deficient",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.8236,
+          "quotes": [
+            "! 유의사항"
+          ],
+          "suspect": false
+        },
+        "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 개인정보 항목, 법적 근거 (권고) 화면에서 찾지 못했습니다: 수집·이용 목적, 보유 및 이용 기간. 법 제22조제3항이 요구하는 것은 항목과 처리의 법적 근거이며, 목적·보유기간은 법정 필수는 아니나 함께 적기를 권고합니다(처리방침(법 제30조)으로 공개 가능).",
+        "rule": "A1-02",
+        "split": "holdout",
+        "title": "! 유의사항",
+        "wrong_violation": false
+      },
+      {
+        "block": 2,
+        "capture": "web_restock_alert_01.png",
+        "category": "other",
+        "control": "checkbox",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "conforming",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.8236,
+          "quotes": [
+            "! 유의사항"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-03-01",
+        "split": "holdout",
+        "title": "! 유의사항",
+        "wrong_violation": false
+      },
+      {
+        "block": 2,
+        "capture": "web_restock_alert_01.png",
+        "category": "other",
+        "control": "checkbox",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "conforming",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.8236,
+          "quotes": [
+            "! 유의사항"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-03-02",
+        "split": "holdout",
+        "title": "! 유의사항",
+        "wrong_violation": false
+      }
+    ],
+    "holdout_captures": 15,
+    "missed_candidates": [
+      {
+        "block": 2,
+        "capture": "mobile_beauty_trial_apply_01.png",
+        "note": "보고서 슬라이드 71: '개인정보 수집 및 이용 안내'인데 '동의하신 것으로 간주됩니다. 동의하지 않으실 경우, 체험단 응모를 직접 취소하실 수 있습니다' 문구가 있음 → 동의를 받지 않으므로 거부권(불이익) 문구 삭제(안내문에 거부권·불이익 문구, 검수 기준)",
+        "rule": "CMN-01-02",
+        "split": "holdout",
+        "status": "deficient"
+      },
+      {
+        "block": 5,
+        "capture": "mobile_posqr_signup_01.png",
+        "note": "[캡처 밖 확인] 보고서 슬라이드 24 ⓑ: 법령상 처리하는 고유식별정보인데 수집·이용 동의 형태. 슬라이드 28 ⓒ: 거부권 문구 삭제(5번 블록에 CMN-01-01 행이 없어 추가 행)",
+        "rule": "CMN-01-01",
+        "split": "holdout",
+        "status": "needs_review"
+      },
+      {
+        "block": 1,
+        "capture": "mobile_smilepay_thirdparty_01.png",
+        "note": "유형 오분류: 선택 제3자 제공 동의(C형)인데 도구는 안내문으로 분류",
+        "rule": "",
+        "split": "holdout",
+        "status": "needs_review"
+      },
+      {
+        "block": 1,
+        "capture": "mobile_smilepay_thirdparty_01.png",
+        "note": "'제공받는 자의 보유·이용 기간'이 아닌 '제공기간' 라벨(슬라이드 67 ⓒ)",
+        "rule": "C3-01",
+        "split": "holdout",
+        "status": "deficient"
+      },
+      {
+        "block": 1,
+        "capture": "mobile_smilepay_thirdparty_01.png",
+        "note": "'제공받는 자의 이용 목적'이 아닌 '제공 이용 목적' 라벨(슬라이드 67 ⓑ)",
+        "rule": "C3-01",
+        "split": "holdout",
+        "status": "deficient"
+      },
+      {
+        "block": 1,
+        "capture": "mobile_smilepay_thirdparty_01.png",
+        "note": "동의를 받으므로 동의 거부권(거부할 권리·거부 시 불이익) 문구 추가 필요(슬라이드 67 ⓓ)",
+        "rule": "C3-01",
+        "split": "holdout",
+        "status": "deficient"
+      },
+      {
+        "block": 1,
+        "capture": "mobile_smilepay_thirdparty_01.png",
+        "note": "제공받는 자를 '제공 업체(제휴사)'로 표기해 제공받는 자인지 알 수 없음(슬라이드 66 ⓐ-⑴). [캡처 밖 확인] 처리방침의 제공받는 자 이름(㈜스마일페이먼츠)과 동의문 이름(주식회사 지마켓)이 다름(보고서 슬라이드 66)",
+        "rule": "C3-02",
+        "split": "holdout",
+        "status": "deficient"
+      },
+      {
+        "block": 1,
+        "capture": "mobile_smilepay_thirdparty_01.png",
+        "note": "제공받는 자, 이용 목적, 보유·이용 기간에 강조 표시 없음(슬라이드 67 ⓐ-⑵·ⓑ·ⓒ)",
+        "rule": "CMN-04-01",
+        "split": "holdout",
+        "status": "deficient"
+      },
+      {
+        "block": 3,
+        "capture": "web_josun_member_01.png",
+        "note": "설명에 '가입 시 회원정보는 신세계면세점에 제공'이라 했는데 제3자 제공이 [선택]임. [캡처 밖 확인] 사용자가 직접 확인한 결과 제3자 제공을 거부하면 공동회원 가입이 불가함 → 사실상 필수인데 [선택]으로 표시(실제 점검에서는 미흡, [필수] 표시 권고). 캡처만으로는 알 수 없어 판정은 확인필요",
+        "rule": "CMN-02-02",
+        "split": "holdout",
+        "status": "needs_review"
+      },
+      {
+        "block": 1,
+        "capture": "web_restock_alert_01.png",
+        "note": "보고서 슬라이드 62 ⓑ: 거부권 문구의 '입력하신 휴대 전화 번호로의 재입고 알림 서비스' 이용 불가와 항목(휴대폰 번호, 이메일 주소)이 상충함",
+        "rule": "CMN-02-02",
+        "split": "holdout",
+        "status": "deficient"
+      },
+      {
+        "block": 1,
+        "capture": "web_ssgpoint_signup_01.png",
+        "note": "[캡처 밖 확인] 보고서 슬라이드 12: [안내] 상세에 동의 거부권 문구가 있음 → 동의를 받지 않으므로 삭제(안내문에 거부권 문구, 검수 기준). 상세는 이 캡처에 없음",
+        "rule": "CMN-01-02",
+        "split": "holdout",
+        "status": "needs_review"
+      }
+    ],
     "notice": "",
     "overall": {
-      "deferred": 0,
-      "deferred_rate": 0.0,
-      "false_negative": 0,
-      "false_positive": 0,
-      "match": 43,
-      "match_rate": 1.0,
-      "other": 0,
+      "deferred": 40,
+      "deferred_rate": 0.1717,
+      "false_negative": 3,
+      "false_positive": 27,
+      "match": 145,
+      "match_rate": 0.6223,
+      "other": 18,
       "over_severity": 0,
       "review_to_violation": 0,
       "small_sample": false,
       "states": {
         "conforming": {
-          "expected": 10,
-          "tool": 10
+          "expected": 153,
+          "tool": 115
         },
         "deficient": {
-          "expected": 28,
-          "tool": 28
+          "expected": 40,
+          "tool": 61
         },
         "needs_review": {
-          "expected": 2,
-          "tool": 2
+          "expected": 24,
+          "tool": 53
         },
         "not_applicable": {
-          "expected": 1,
+          "expected": 12,
           "tool": 1
         },
         "violation": {
-          "expected": 2,
-          "tool": 2
+          "expected": 4,
+          "tool": 3
         }
       },
-      "total": 43,
-      "wrong_violation": 0
+      "total": 233,
+      "wrong_violation": 1
     },
     "unlisted": {
       "counts": {
         "conforming": 46,
         "deficient": 10,
         "needs_review": 22,
-        "not_applicable": 12,
+        "not_applicable": 14,
         "violation": 0
       },
       "items": [
@@ -2162,10 +4504,51 @@
           "rule": "CMN-05-03",
           "status": "needs_review",
           "title": "별도 동의사항의 분리 및 개별 선택권"
+        },
+        {
+          "block": 1,
+          "capture": "web_hotline_report_01.png",
+          "reason": "안내문 전환 대상이라 동의 거부권 고지를 점검하지 않음(안내문으로 바꾸면 삭제 대상). 동의를 유지한다면 거부권 고지 필요.",
+          "rule": "CMN-02-02",
+          "status": "not_applicable",
+          "title": "동의 거부에 따른 불이익의 실제성 검증"
+        },
+        {
+          "block": 1,
+          "capture": "web_hotline_report_01.png",
+          "reason": "안내문 전환 대상이라 강조를 점검하지 않음. 동의를 유지한다면 강조 필요.",
+          "rule": "CMN-04-01",
+          "status": "not_applicable",
+          "title": "서면·전자문서 동의의 중요한 내용 강조"
         }
       ]
     },
-    "wrong_violations": []
+    "wrong_violations": [
+      {
+        "block": 2,
+        "capture": "mobile_beauty_trial_apply_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "mobile",
+        "expected": "conforming",
+        "got": "violation",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9866,
+          "quotes": [
+            "필수 개인정보 수집 및 이용에 동의하신 것으로"
+          ],
+          "suspect": false
+        },
+        "reason": "홍보·판매 권유 목적 처리 또는 광고 수신을 '필수' 동의로 받고 있습니다.",
+        "rule": "C5-08",
+        "split": "holdout",
+        "title": "필수 개인정보 수집 및 이용에 동의하신 것으로",
+        "wrong_violation": true
+      }
+    ]
   },
   "title_normalisation": "블록 제목 비교용 정규화. ① 헤더 인식과 같은 textnorm.compact(backend/data/regex_patterns.yaml 의 normalize: 기호 통일 char_map\n    (ㆍ‧∙・• -> ·, 전각 괄호 -> 반각 등) + OCR 오타 보정 synonyms(기인정보->개인정보, 특의->동의, 결우->경우, 제삼자->제3자 등) + 공백 제거)\n    ② NFKC ③ 괄호류([] () {} <> 【】 「」 〈〉 등) 제거 ④ 구분 기호(가운뎃점 ·, 쉼표 , ，, 모점 、) 제거. 조사·그 밖의 글자는 바꾸지 않는다.",
   "versions": {
