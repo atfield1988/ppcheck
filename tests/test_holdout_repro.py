@@ -168,14 +168,28 @@ THIRD_POPUP = ["가나페이 개인정보 제3자 이용…", "제공 업체(제
                "제공 항목: 회원번호, 연계정보(CI)", "제공 기간: 가나페이 서비스 해지 시까지"]
 
 
-def test_third_party_popup_without_control_is_consent():
+def test_third_party_popup_without_control_is_consent_of_unknown_type():
+    # 2026-11-22 사용자 결정 4-2: 필수·선택 표시가 없으면 필수로 가정하지 않고 '유형 미상'. 공통 규칙은 평가한다.
     block = make_block(THIRD_POPUP)
-    assert "third_party" in block.areas and block.type != "A"
+    assert "third_party" in block.areas and block.type_source == "unknown_type"
     assert {"recipient", "provision_purpose", "retention_period"} <= set(block.slots)
     findings = rule_engine.evaluate([block])
     assert not [f for f in findings if f["rule_id"] == "A1-02" and f["status"] in ("violation", "deficient")]
-    retention_rule = "B2-01" if block.type == "B" else "C3-01"
-    assert status_of(findings, retention_rule) == "deficient"  # '제공기간' 라벨(제공받는 자의 보유·이용 기간이 아님)·거부권 없음
+    assert status_of(findings, "C3-01") == "deficient"  # '제공기간' 라벨(제공받는 자의 보유·이용 기간이 아님)·거부권 없음 — 필수·선택 공통
+
+
+def test_unknown_type_defers_type_dependent_rules():
+    block = make_block([*THIRD_POPUP, "동의하지 않으시면 가나페이 회원가입을 하실 수 없습니다."])
+    findings = rule_engine.evaluate([block])
+    coercion = [f for f in findings if f["rule_id"] == "C3-03"][0]
+    assert coercion["status"] == "needs_review" and "유형 미상" in coercion["reason"]
+    assert any("필수 동의인지 선택 동의인지" in q for q in coercion["audit_questions"])
+
+
+def test_marked_third_party_consent_keeps_its_type():
+    block = make_block(["[선택] 개인정보 제3자 제공 동의", *THIRD_POPUP[1:], "동의하지 않으시면 가나페이 회원가입을 하실 수 없습니다."], checked=False)
+    assert block.type == "C" and block.type_source != "unknown_type"
+    assert status_of(rule_engine.evaluate([block]), "C3-03") == "violation"
 
 
 def test_legal_third_party_notice_stays_notice():
@@ -204,3 +218,81 @@ def test_law_retention_proviso(value, gaps):
 def test_proviso_does_not_hide_purpose_achieved_main_clause():
     value = "이용 목적 달성 시(단, 관계 법령에 따라 보관)"
     assert rule_engine.retention_gaps(value) == [] and rule_engine.purpose_achieved_parts(value)  # 주 문장 기준(확인필요)
+
+
+# ---- 2026-11-22 2차: 회귀 세트(analysed) 실제 화면 원인 분석 결과를 합성으로 재현 ----
+def _with_far_control(view, y=900.0):
+    """화면 아래쪽의 버튼(맨 위로 가기 ↑ 등)이 원형 컨트롤로 잡힌 경우."""
+    view.controls.append({"id": f"{view.id}-far", "asset_id": "asset-0", "page_index": 0, "kind": "control", "text": "", "confidence": 1.0,
+                          "bbox": [800.0, y, 840.0, y + 40], "vy1": y, "vy2": y + 40, "visual_features": {"checked": None, "control_type": "round"}})
+    return view
+
+
+def test_deemed_sentence_split_across_lines_is_continuation():
+    # 원인 A: '…동의하신 것으로' / '간주됩니다' 처럼 간주 문장이 줄바꿈되면 제목 줄만 보고는 이어지는 문단인지 몰랐다.
+    notice = ["개인정보 수집 및 이용 안내", "목적: 체험단 운영 및 당첨자 연락", "항목: 이름, 전화번호", "기간: 응모 후 3개월 보관 후 파기"]
+    views = _views((notice, {}), (["필수 개인정보 수집 및 이용에 동의하신 것으로", "간주됩니다. 동의하지 않으실 경우 응모를 취소할 수 있습니다."], {}))
+    pipeline.mark_fragments(views)
+    assert views[1].skip_reason
+
+
+def test_refusal_paragraph_with_far_scroll_button_is_continuation():
+    # 원인 B: 거부 문단 블록 아래쪽의 '맨 위로' 버튼이 원형 컨트롤로 잡혀 동의 블록으로 보였다.
+    views = _views((MARKETING_TABLE, {}), (["고객님은 동의를 거부할 권리가 있으며, 거부 시 행사 안내를 받을 수 없습니다.", "이용약관 | 개인정보처리방침"], {}))
+    _with_far_control(views[1])
+    pipeline.mark_fragments(views)
+    assert views[1].skip_reason and rule_engine.has_slot(views[0], "refusal_right")
+
+
+def test_control_next_to_title_keeps_block():
+    views = _views((MARKETING_TABLE, {}), (["고객님은 동의를 거부할 권리가 있으며, 거부해도 서비스를 이용할 수 있습니다."], {"checked": False}))
+    pipeline.mark_fragments(views)
+    assert not views[1].skip_reason  # 제목 줄 옆 체크박스는 동의 수단
+
+
+def test_marked_refusal_sentence_is_continuation():
+    # 원인 C-3: '(선택)-문자에 동의하지 않으실 경우 …' 처럼 표시가 앞에 붙은 거부 안내 문단
+    views = _views((NIGHT_TITLE + NIGHT_TABLE, {}), (["(선택)-문자에 동의하지 않으실 경우 야간 문자 발송이 제한될 수 있습니다."], {}))
+    pipeline.mark_fragments(views)
+    assert views[1].skip_reason
+
+
+def test_split_table_continuation_gets_previous_title_as_context():
+    # 원인 C-2: 표가 행 중간에서 나뉘어 둘째 블록 제목이 '선택 동의 철회 시까지'(앞 행의 값)가 되고 야간 제목을 잃었다.
+    first = ["야간 광고성 문자 수신", "목적: 행사 안내 및 마케팅 활동", "항목: 휴대전화번호", "보유 기간: 회원 탈퇴 시 또는"]
+    second = ["선택 동의 철회 시까지", "발송 채널: 문자", "발송 시간: 21시~08시", "고객님은 동의를 거부할 권리가 있으며, 거부 시 야간 행사 안내를 받을 수 없습니다."]
+    views = _views((first, {}), (second, {}))
+    pipeline.mark_fragments(views)
+    assert "야간 광고성 문자 수신" in views[1].context_titles
+    findings = rule_engine.evaluate(views)
+    assert not [f for f in findings if f["rule_id"] == "C5-04" and f["status"] == "deficient"]
+
+
+def test_marketing_consent_detail_is_not_result_notice():
+    # 원인 C-1: 체크박스 없는 수신 동의 상세(목적·항목·보유기간 표)가 A형 마케팅으로 분류돼 처리결과 통지(A-8) 규칙이 적용됐다.
+    block = make_block(["마케팅 정보 수신", "목적: 행사 안내 및 마케팅 활동", "항목: 휴대전화번호", "보유 기간: 동의 철회 시까지"])
+    assert "A-8" not in block.case_ids
+    notice = make_block(["광고성 정보 수신거부 처리결과 안내", "전송자: 가나다몰", "처리 일자: 2026-01-01", "처리 결과: 수신거부 완료"])
+    assert "A-8" in notice.case_ids
+
+
+# 원인 D(23번): 표의 일반 값(제공 항목)이 라벨보다 '연한 회색'인데, 색 차이(ΔE 20 이상)와 약간 두꺼운 획(1.05배)이 합쳐져
+# 약한 강조 두 가지(combined)로 강조 표시로 판정됐다. 연한 색은 강조가 아니다(진하거나 채도가 높아야 강조).
+from app.services.image_features import LineMetrics, emphasis_features  # noqa: E402
+from app import config as app_config  # noqa: E402
+
+BASE = {"font_height": 10.6, "stroke_ratio": 0.2, "text_lab": (25.0, 0.0, 0.0), "background_lab": (100.0, 0.0, 0.0)}
+
+
+def _soft(text_lab, stroke=0.2112):
+    return emphasis_features(LineMetrics(font_height_px=10.3, stroke_ratio=stroke, text_lab=text_lab), BASE, app_config.thresholds()["emphasis"])
+
+
+def test_lighter_grey_value_is_not_combined_emphasis():
+    features = _soft((47.0, 0.0, 0.0))  # 라벨(L 25)보다 연한 회색, ΔE 22
+    assert not features["combined_emphasis"] and not features["is_emphasized"]
+
+
+@pytest.mark.parametrize("text_lab", [(3.0, 0.0, 0.0), (30.0, 12.0, -20.0)])  # 더 진한 글자, 채도 있는 글자(파랑 계열)
+def test_darker_or_coloured_value_can_be_combined_emphasis(text_lab):
+    assert _soft(text_lab)["combined_emphasis"]

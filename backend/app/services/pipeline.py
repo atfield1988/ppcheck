@@ -114,6 +114,7 @@ def mark_fragments(views: Sequence[BlockView]) -> None:
     spec = config.patterns()["fragments"]
     continuation, prompt, privacy = (re.compile(spec[key]) for key in ("continuation", "input_prompt", "privacy_words"))
     shared = marker("shared_scope")
+    title_like = re.compile(spec["title_like"])
     previous: list[BlockView] = []
     pending_title = ""
     for view in views:
@@ -121,7 +122,9 @@ def mark_fragments(views: Sequence[BlockView]) -> None:
             continue
         substantive = any(name in view.slots for name in spec["substantive_slots"])
         header = compact(view.header_text)
-        if not view.controls and not substantive and previous and continuation.search(header):
+        head = compact("".join(text for _, text in view.lines[:3]))  # 줄바꿈된 문장('…동의하신 것으로' / '간주됩니다')을 이어 본다
+        controls = _controls_near_header(view)  # 아래쪽 '맨 위로' 버튼 등 제목 줄과 떨어진 컨트롤은 동의 수단이 아니다
+        if not controls and not substantive and previous and continuation.search(head):
             for name in ("refusal_right", "disadvantage"):
                 slot = view.slots.get(name)
                 if not slot:
@@ -131,7 +134,7 @@ def mark_fragments(views: Sequence[BlockView]) -> None:
                     if name not in target.slots:
                         target.shared_slots[name] = slot
             view.skip_reason = spec["reasons"]["continuation"]
-        elif not view.controls and not substantive and prompt.search(header):
+        elif not controls and not substantive and prompt.search(header):
             view.skip_reason = spec["reasons"]["input_prompt"]
         elif view.type == "A" and not view.slots and not any(privacy.search(compact(text)) for _, text in view.lines):
             view.skip_reason = spec["reasons"]["no_privacy"]
@@ -143,7 +146,18 @@ def mark_fragments(views: Sequence[BlockView]) -> None:
         if pending_title:
             view.context_titles.append(pending_title)
             pending_title = ""
+        elif previous and not controls and not title_like.search(header):
+            view.context_titles.append(previous[-1].header_text)  # 표가 행 중간에서 나뉜 이어짐: 앞 블록 제목을 맥락으로(2차)
         previous.append(view)
+
+
+def _controls_near_header(view: BlockView) -> list[dict[str, Any]]:
+    """제목 줄과 세로로 겹치거나 바로 옆(제목 높이 1.5배 안)에 있는 컨트롤."""
+    if view.header is None:
+        return list(view.controls)
+    top, bottom = view.header["vy1"], view.header["vy2"]
+    margin = (bottom - top) * 1.5
+    return [control for control in view.controls if control["vy1"] <= bottom + margin and control["vy2"] >= top - margin]
 
 
 def block_payload(view: BlockView) -> dict[str, Any]:

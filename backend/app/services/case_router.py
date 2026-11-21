@@ -164,7 +164,7 @@ def route(view: BlockView, project: dict[str, Any] | None = None) -> BlockView:
     if view.type == "A" and view.type_source == "no_consent_control" and "third_party" in matched:
         legal = re.compile(cfg["third_party_consent"]["legal_basis"])
         if not any(legal.search(compact(text)) for _, text in view.lines):
-            view.type, view.type_source = "B", "third_party_assumed"
+            view.type, view.type_source = "C", "unknown_type"  # 유형 미상: C-3 공통 규칙으로 심사하고 유형 의존 규칙은 확인필요(rule_engine)
             view.routing_notes.append(cfg["third_party_consent"]["note"])
     names = list(cfg["areas"])
     order = sorted(matched, key=lambda name: (cfg["areas"][name]["priority"], names.index(name)))
@@ -181,6 +181,10 @@ def route(view: BlockView, project: dict[str, Any] | None = None) -> BlockView:
         for case_id in selected:
             if case_id not in cases:
                 cases.append(case_id)
+    # 처리결과 통지·수신동의 여부 확인 안내(A-8)는 그 표지가 있는 안내에만 적용한다. 체크박스 없는 수신 동의 상세 표에는 적용하지 않는다(2차).
+    if "A-8" in cases and not any(re.search(cfg["fragments"]["a8_notice"], compact(text)) for _, text in view.lines):
+        cases = [case_id for case_id in cases if case_id != "A-8"]
+        view.routing_notes.append("처리결과 통지·수신동의 여부 확인 안내의 표지(처리결과·동의 일자·전송자 등)가 없어 A-8 Case 는 심사하지 않습니다.")
     view.case_ids = cases
     view.primary_case = cases[0] if cases else None
     return view

@@ -25,7 +25,7 @@ ATTRIBUTES = {"device": DEVICES, "control": CONTROLS, "layout": LAYOUTS}
 MISSED_STATUSES = ("violation", "deficient", "needs_review")
 # 평가용 캡처로 도구 오류 원인을 분석한 적이 있으면 analysed: true (holdout 에만 허용). 분석에 쓴 평가용은 더 이상 미사용 평가용이 아니다.
 DATASETS = ("dev", "holdout_analysed", "holdout_unused")
-DATASET_LABELS = {"dev": "개발용", "holdout_analysed": "평가용(원인 분석에 사용됨)", "holdout_unused": "평가용(미사용)"}
+DATASET_LABELS = {"dev": "개발용", "holdout_analysed": "회귀 세트(원인 분석·재검토·수정에 사용된 평가용)", "holdout_unused": "평가용(미사용)"}
 DEV_NOTE = "튜닝에 쓴 데이터라 정확도를 뜻하지 않음"
 DEV_ONLY_NOTICE = "개발용(튜닝에 쓴 데이터)이라 일치율은 정확도를 뜻하지 않음, 평가용 측정 전"
 

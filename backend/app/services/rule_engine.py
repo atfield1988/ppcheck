@@ -848,6 +848,14 @@ def _defer_to_detail(view: BlockView, issue: dict[str, Any]) -> dict[str, Any]:
     return issue
 
 
+def _defer_unknown_type(view: BlockView, rule_id: str, issue: dict[str, Any]) -> dict[str, Any]:
+    """필수·선택 표시가 없는 동의(유형 미상)에서 유형에 따라 결론이 달라지는 규칙의 위반·미흡은 확인필요로 둔다(2026-11-22 사용자 결정 4-2)."""
+    cfg = config.patterns()["third_party_consent"]
+    if view.type_source != "unknown_type" or rule_id not in cfg["type_dependent_rules"] or issue["status"] not in ("violation", "deficient"):
+        return issue
+    return {**issue, "status": "needs_review", "reason": issue["reason"] + cfg["unknown_reason"], "question": [*as_list(issue.get("question")), cfg["unknown_question"]]}
+
+
 def controls_for(rule: dict[str, Any], view: BlockView | None) -> list[str]:
     """조건부 ISMS-P 매핑: 위에서부터 처음 맞는 조건의 코드, 없으면(또는 블록이 없으면) 기본 코드(2026-11-21 사용자 결정 Q1·Q2).
     조건은 블록의 영역(모두 있음)·유형(이 중 하나)·정보 유형(모두 있음)만 본다."""
@@ -904,7 +912,7 @@ def evaluate(views: Sequence[BlockView], capture_states: Mapping[int, str] | Non
             continue
         for view in selected:
             checks = [check for check in spec.get("checks", []) if (check["type"] == "forbid" or not check.get("types") or view.type in check["types"]) and (not check.get("areas") or set(view.areas) & set(check["areas"])) and (not check.get("only_areas") or (view.areas and set(view.areas) <= set(check["only_areas"])))]
-            issues = [_downgrade_low_confidence(_defer_to_detail(view, issue)) for check in checks for issue in CHECKS[check["type"]](view, check)]
+            issues = [_defer_unknown_type(view, rule["rule_id"], _downgrade_low_confidence(_defer_to_detail(view, issue))) for check in checks for issue in CHECKS[check["type"]](view, check)]
             # 메모(note)는 상태·근거에 넣지 않고 사유 끝에만 붙인다.
             notes = [issue["reason"] for issue in issues if issue.get("note")]
             issues = [issue for issue in issues if not issue.get("note")]

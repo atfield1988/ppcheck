@@ -105,7 +105,7 @@ def render(report: dict) -> str:
             "### 판정 상태 분포", "", "| 상태 | 검수 판정 | 도구 판정 |", "| --- | ---: | ---: |"]
     out += [f"| {LABELS[s]} | {o['states'][s]['expected']} | {o['states'][s]['tool']} |" for s in accuracy.STATUS_ORDER]
     out += _adjudication_section(m)
-    out += ["", "## split별", "", "평가용은 도구 오류 원인 분석에 쓰였는지에 따라 둘로 나눈다(judgments.yaml 의 `analysed`). 미사용이 0건이면 0으로 둔다.", "", *_table(m["by_dataset"], "split", accuracy.DATASET_LABELS, dev_note=True), "", "## device별", "", *_table(m["by_device"], "device"), "", "## control별", "", *_table(m["by_control"], "control"), "", "## layout별", "", *_table(m["by_layout"], "layout"), "", "## 규칙별", "", *_table(m["by_rule"], "규칙"), "", "## 캡처별", "", *_table(m["by_capture"], "캡처"), "",
+    out += ["", "## split별", "", "평가용은 도구 오류 원인 분석·재검토·수정에 쓰였는지에 따라 둘로 나눈다(judgments.yaml 의 `analysed`). 쓰인 것은 회귀 세트이고 일반화 점수가 아니다. 미사용이 0건이면 0으로 둔다.", "", *_table(m["by_dataset"], "split", accuracy.DATASET_LABELS, dev_note=True), "", "## device별", "", *_table(m["by_device"], "device"), "", "## control별", "", *_table(m["by_control"], "control"), "", "## layout별", "", *_table(m["by_layout"], "layout"), "", "## 규칙별", "", *_table(m["by_rule"], "규칙"), "", "## 캡처별", "", *_table(m["by_capture"], "캡처"), "",
             "## 틀린 건 상세 (오탐·과대·확인필요→위반·미탐·기타 불일치)", ""]
     if not m["errors"]:
         out.append("틀린 건이 0건이라 표가 비어 있다.")
@@ -160,11 +160,11 @@ def history_rows(report: dict, date: str) -> list[str]:
     adjudicated = {row["dataset"] for row in metrics.get("before_adjudication", {}).get("adjudicated", [])}
     out = []
     for key in ("holdout_analysed", "holdout_unused"):
-        label = "원인 분석에 사용됨" if key == "holdout_analysed" else "미사용"
+        label = "회귀 세트(재검토·수정에 사용)" if key == "holdout_analysed" else "미사용"
         variants = [(metrics["before_adjudication"]["by_dataset"][key], f"{label}(재검토 전)"), (metrics["by_dataset"][key], f"{label}(재검토 후)")] if key in adjudicated else [(metrics["by_dataset"][key], label)]
         for c, name in variants:
-            if not c["total"]:
-                continue
+            if not c["total"] and key != "holdout_unused":
+                continue  # 미사용 평가용은 0장이어도 한 줄을 남긴다(새 평가용 수집 전까지 0)
             out.append(f"| {date} | {v['rule_version']} | {v['pattern_version']} | {v['threshold_version']} | {short_ocr} | {v['mapping_version']} | {name} | {c['total']} | {c['match']} | {c['false_positive']} | {c['over_severity']} | "
                        f"{c['review_to_violation']} | {c['false_negative']} | {c['other']} | {c['deferred']} | {c['wrong_violation']} | {c['match_rate']:.4f} |  |")
     return out

@@ -191,7 +191,11 @@ def emphasis_features(metrics: LineMetrics, baseline: dict[str, Any], cfg: dict[
     color_highlight = color >= cfg["color_distance_min"] or background >= cfg["background_contrast_min"]
     has_underline = bool(metrics.has_underline)
     # 하나하나는 약해도 두 가지 이상이 함께 나타나면(조금 크고 + 조금 굵고 + 조금 진함) 사람 눈에는 강조다.
-    soft = [scale >= cfg["soft_scale_min"] and metrics.font_height_px - baseline["font_height"] >= cfg["font_scale_min_delta_px"] - 1, stroke >= cfg["soft_stroke_min"], color >= cfg["soft_color_min"]]
+    # 약한 색 신호는 더 진하거나 채도가 높은 쪽만 센다(연한 회색은 강조가 아님, thresholds 1.0.8).
+    text_chroma = (metrics.text_lab[1] ** 2 + metrics.text_lab[2] ** 2) ** 0.5
+    base_chroma = (baseline["text_lab"][1] ** 2 + baseline["text_lab"][2] ** 2) ** 0.5
+    stronger = metrics.text_lab[0] <= baseline["text_lab"][0] or text_chroma - base_chroma >= cfg.get("soft_color_chroma_min", 0)
+    soft = [scale >= cfg["soft_scale_min"] and metrics.font_height_px - baseline["font_height"] >= cfg["font_scale_min_delta_px"] - 1, stroke >= cfg["soft_stroke_min"], color >= cfg["soft_color_min"] and stronger]
     combined = sum(soft) >= cfg["soft_min_signals"]
     return {
         "font_height_px": r4(metrics.font_height_px),

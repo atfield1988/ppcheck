@@ -72,58 +72,82 @@ captures:
     - block: 2
       title: 필수 개인정보 수집 및 이용에 동의하신 것으로
       rule: C5-01
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '정답 정정: 조각 블록(동의 블록 아님 — 안내문의 간주·불이익 문단(목적·항목·기간은 블록 1)). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
+      adjudicated: true
+      blind_status: conforming
     - block: 2
       title: 필수 개인정보 수집 및 이용에 동의하신 것으로
       rule: C5-02
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '정답 정정: 조각 블록(동의 블록 아님 — 안내문의 간주·불이익 문단(목적·항목·기간은 블록 1)). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
+      adjudicated: true
+      blind_status: conforming
     - block: 2
       title: 필수 개인정보 수집 및 이용에 동의하신 것으로
       rule: C5-03
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '정답 정정: 조각 블록(동의 블록 아님 — 안내문의 간주·불이익 문단(목적·항목·기간은 블록 1)). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
+      adjudicated: true
+      blind_status: conforming
     - block: 2
       title: 필수 개인정보 수집 및 이용에 동의하신 것으로
       rule: C5-08
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '정답 정정: 조각 블록(동의 블록 아님 — 안내문의 간주·불이익 문단(목적·항목·기간은 블록 1)). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
+      adjudicated: true
+      blind_status: conforming
     - block: 2
       title: 필수 개인정보 수집 및 이용에 동의하신 것으로
       rule: CMN-02-02
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '정답 정정: 조각 블록(동의 블록 아님 — 안내문의 간주·불이익 문단(목적·항목·기간은 블록 1)). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
+      adjudicated: true
+      blind_status: conforming
     - block: 2
       title: 필수 개인정보 수집 및 이용에 동의하신 것으로
       rule: CMN-03-01
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '정답 정정: 조각 블록(동의 블록 아님 — 안내문의 간주·불이익 문단(목적·항목·기간은 블록 1)). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
+      adjudicated: true
+      blind_status: conforming
     - block: 2
       title: 필수 개인정보 수집 및 이용에 동의하신 것으로
       rule: CMN-03-02
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '정답 정정: 조각 블록(동의 블록 아님 — 안내문의 간주·불이익 문단(목적·항목·기간은 블록 1)). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
+      adjudicated: true
+      blind_status: conforming
     - block: 2
       title: 필수 개인정보 수집 및 이용에 동의하신 것으로
       rule: CMN-04-01
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '정답 정정: 조각 블록(동의 블록 아님 — 안내문의 간주·불이익 문단(목적·항목·기간은 블록 1)). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
+      adjudicated: true
+      blind_status: conforming
     - block: 2
       title: 필수 개인정보 수집 및 이용에 동의하신 것으로
       rule: CMN-05-01
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '정답 정정: 조각 블록(동의 블록 아님 — 안내문의 간주·불이익 문단(목적·항목·기간은 블록 1)). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
+      adjudicated: true
+      blind_status: conforming
     - block: 2
       title: 필수 개인정보 수집 및 이용에 동의하신 것으로
       rule: CMN-05-03
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '정답 정정: 조각 블록(동의 블록 아님 — 안내문의 간주·불이익 문단(목적·항목·기간은 블록 1)). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
+      adjudicated: true
+      blind_status: conforming
     missed:
-    - block: 2
+    - block: 1
       status: deficient
       rule: CMN-01-02
-      note: '보고서 슬라이드 71: ''개인정보 수집 및 이용 안내''인데 ''동의하신 것으로 간주됩니다. 동의하지 않으실 경우, 체험단 응모를 직접 취소하실 수 있습니다'' 문구가 있음 → 동의를 받지 않으므로 거부권(불이익) 문구 삭제(안내문에 거부권·불이익 문구, 검수 기준)'
+      note: '재검토(2026-11-22): 조각 블록 정정에 따른 이동(블록 2 → 1, 안내문 본체). 처음 메모: 보고서 슬라이드 71: ''개인정보 수집 및 이용 안내''인데 ''동의하신 것으로 간주됩니다. 동의하지 않으실 경우, 체험단 응모를 직접 취소하실 수 있습니다'' 문구가 있음 → 동의를 받지 않으므로 거부권(불이익) 문구 삭제(안내문에
+        거부권·불이익 문구, 검수 기준)'
+      adjudicated: true
+      blind_block: 2
+    analysed: true
   mobile_beauty_trial_marketing_01.png:
     split: holdout
     device: mobile
@@ -232,48 +256,67 @@ captures:
     - block: 2
       title: 고객님은 동의를 거부할 권리가 있으며,동의를 거부할
       rule: C5-01
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '정답 정정: 조각 블록(동의 블록 아님 — 표 아래 거부 문단 + 하단 푸터). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
+      adjudicated: true
+      blind_status: conforming
     - block: 2
       title: 고객님은 동의를 거부할 권리가 있으며,동의를 거부할
       rule: C5-02
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '정답 정정: 조각 블록(동의 블록 아님 — 표 아래 거부 문단 + 하단 푸터). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
+      adjudicated: true
+      blind_status: conforming
     - block: 2
       title: 고객님은 동의를 거부할 권리가 있으며,동의를 거부할
       rule: C5-03
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '정답 정정: 조각 블록(동의 블록 아님 — 표 아래 거부 문단 + 하단 푸터). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
+      adjudicated: true
+      blind_status: conforming
     - block: 2
       title: 고객님은 동의를 거부할 권리가 있으며,동의를 거부할
       rule: CMN-03-01
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '정답 정정: 조각 블록(동의 블록 아님 — 표 아래 거부 문단 + 하단 푸터). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
+      adjudicated: true
+      blind_status: conforming
     - block: 2
       title: 고객님은 동의를 거부할 권리가 있으며,동의를 거부할
       rule: CMN-03-02
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '정답 정정: 조각 블록(동의 블록 아님 — 표 아래 거부 문단 + 하단 푸터). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
+      adjudicated: true
+      blind_status: conforming
     - block: 2
       title: 고객님은 동의를 거부할 권리가 있으며,동의를 거부할
       rule: CMN-04-01
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '정답 정정: 조각 블록(동의 블록 아님 — 표 아래 거부 문단 + 하단 푸터). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
+      adjudicated: true
+      blind_status: conforming
     - block: 2
       title: 고객님은 동의를 거부할 권리가 있으며,동의를 거부할
       rule: CMN-05-01
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '정답 정정: 조각 블록(동의 블록 아님 — 표 아래 거부 문단 + 하단 푸터). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
+      adjudicated: true
+      blind_status: conforming
     - block: 2
       title: 고객님은 동의를 거부할 권리가 있으며,동의를 거부할
       rule: CMN-05-02
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '정답 정정: 조각 블록(동의 블록 아님 — 표 아래 거부 문단 + 하단 푸터). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
+      adjudicated: true
+      blind_status: conforming
     - block: 2
       title: 고객님은 동의를 거부할 권리가 있으며,동의를 거부할
       rule: CMN-05-03
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '정답 정정: 조각 블록(동의 블록 아님 — 표 아래 거부 문단 + 하단 푸터). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
+      adjudicated: true
+      blind_status: conforming
+    analysed: true
   mobile_offlineqr_marketing_01.png:
     split: holdout
     device: mobile
@@ -356,38 +399,53 @@ captures:
     - block: 3
       title: (선택)-문자에 동의하지 않으실 경우 내부 방침에 따라 야간 문자
       rule: C1-01
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '정답 정정: 조각 블록(동의 블록 아님 — 표 아래 거부·안내 문단). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
+      adjudicated: true
+      blind_status: conforming
     - block: 3
       title: (선택)-문자에 동의하지 않으실 경우 내부 방침에 따라 야간 문자
       rule: CMN-02-02
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '정답 정정: 조각 블록(동의 블록 아님 — 표 아래 거부·안내 문단). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
+      adjudicated: true
+      blind_status: conforming
     - block: 3
       title: (선택)-문자에 동의하지 않으실 경우 내부 방침에 따라 야간 문자
       rule: CMN-03-01
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '정답 정정: 조각 블록(동의 블록 아님 — 표 아래 거부·안내 문단). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
+      adjudicated: true
+      blind_status: conforming
     - block: 3
       title: (선택)-문자에 동의하지 않으실 경우 내부 방침에 따라 야간 문자
       rule: CMN-03-02
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '정답 정정: 조각 블록(동의 블록 아님 — 표 아래 거부·안내 문단). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
+      adjudicated: true
+      blind_status: conforming
     - block: 3
       title: (선택)-문자에 동의하지 않으실 경우 내부 방침에 따라 야간 문자
       rule: CMN-04-01
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '정답 정정: 조각 블록(동의 블록 아님 — 표 아래 거부·안내 문단). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
+      adjudicated: true
+      blind_status: conforming
     - block: 3
       title: (선택)-문자에 동의하지 않으실 경우 내부 방침에 따라 야간 문자
       rule: CMN-05-01
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '정답 정정: 조각 블록(동의 블록 아님 — 표 아래 거부·안내 문단). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
+      adjudicated: true
+      blind_status: conforming
     - block: 3
       title: (선택)-문자에 동의하지 않으실 경우 내부 방침에 따라 야간 문자
       rule: CMN-05-03
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '정답 정정: 조각 블록(동의 블록 아님 — 표 아래 거부·안내 문단). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
+      adjudicated: true
+      blind_status: conforming
+    analysed: true
   mobile_posqr_signup_01.png:
     split: holdout
     device: mobile
@@ -398,18 +456,24 @@ captures:
     - block: 1
       title: 신세계면세점 회원가입
       rule: A1-02
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '정답 정정: 조각 블록(동의 블록 아님 — 페이지 제목·이메일 입력란). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
+      adjudicated: true
+      blind_status: conforming
     - block: 1
       title: 신세계면세점 회원가입
       rule: CMN-03-01
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '정답 정정: 조각 블록(동의 블록 아님 — 페이지 제목·이메일 입력란). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
+      adjudicated: true
+      blind_status: conforming
     - block: 1
       title: 신세계면세점 회원가입
       rule: CMN-03-02
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '정답 정정: 조각 블록(동의 블록 아님 — 페이지 제목·이메일 입력란). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
+      adjudicated: true
+      blind_status: conforming
     - block: 4
       title: '[필수]개인정보 수집·이용'
       rule: CMN-01-01
@@ -418,8 +482,10 @@ captures:
     - block: 4
       title: '[필수]개인정보 수집·이용'
       rule: CMN-02-02
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '재검토(2026-11-22, 재대조 N1): 안내문 전환 대상(CMN-01-01) 블록이라 확정 기준상 거부권·강조 누락은 점검하지 않음 → 해당없음'
+      adjudicated: true
+      blind_status: conforming
     - block: 4
       title: '[필수]개인정보 수집·이용'
       rule: CMN-03-01
@@ -433,8 +499,10 @@ captures:
     - block: 4
       title: '[필수]개인정보 수집·이용'
       rule: CMN-04-01
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '재검토(2026-11-22, 재대조 N1): 안내문 전환 대상(CMN-01-01) 블록이라 확정 기준상 거부권·강조 누락은 점검하지 않음 → 해당없음'
+      adjudicated: true
+      blind_status: conforming
     - block: 4
       title: '[필수]개인정보 수집·이용'
       rule: CMN-05-01
@@ -453,8 +521,10 @@ captures:
     - block: 5
       title: '[필수]고유식별정보의 수집 ·이용'
       rule: CMN-02-02
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '재검토(2026-11-22, 재대조 N1): 안내문 전환 대상(CMN-01-01) 블록이라 확정 기준상 거부권·강조 누락은 점검하지 않음 → 해당없음'
+      adjudicated: true
+      blind_status: conforming
     - block: 5
       title: '[필수]고유식별정보의 수집 ·이용'
       rule: CMN-03-01
@@ -558,8 +628,10 @@ captures:
     - block: 7
       title: '[선택] 야간 마케팅 정보 수신'
       rule: CMN-04-01
-      status: conforming
-      note: 보고서 무지적
+      status: needs_review
+      note: '재검토(2026-11-22, 재대조 S1): [캡처 밖 확인] 보고서 슬라이드 22 ⓑ — 야간 상세(C72, C82와 같은 화면)에서 홍보·판매 권유 연락 사실을 강조하지 않음'
+      adjudicated: true
+      blind_status: conforming
     - block: 7
       title: '[선택] 야간 마케팅 정보 수신'
       rule: CMN-05-01
@@ -573,43 +645,58 @@ captures:
     - block: 8
       title: 추천인 코드를 등록해 주세요.(선택)
       rule: C1-01
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '정답 정정: 조각 블록(동의 블록 아님 — 추천인 코드 입력란). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
+      adjudicated: true
+      blind_status: conforming
     - block: 8
       title: 추천인 코드를 등록해 주세요.(선택)
       rule: CMN-02-02
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '정답 정정: 조각 블록(동의 블록 아님 — 추천인 코드 입력란). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
+      adjudicated: true
+      blind_status: conforming
     - block: 8
       title: 추천인 코드를 등록해 주세요.(선택)
       rule: CMN-03-01
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '정답 정정: 조각 블록(동의 블록 아님 — 추천인 코드 입력란). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
+      adjudicated: true
+      blind_status: conforming
     - block: 8
       title: 추천인 코드를 등록해 주세요.(선택)
       rule: CMN-03-02
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '정답 정정: 조각 블록(동의 블록 아님 — 추천인 코드 입력란). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
+      adjudicated: true
+      blind_status: conforming
     - block: 8
       title: 추천인 코드를 등록해 주세요.(선택)
       rule: CMN-04-01
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '정답 정정: 조각 블록(동의 블록 아님 — 추천인 코드 입력란). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
+      adjudicated: true
+      blind_status: conforming
     - block: 8
       title: 추천인 코드를 등록해 주세요.(선택)
       rule: CMN-05-01
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '정답 정정: 조각 블록(동의 블록 아님 — 추천인 코드 입력란). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
+      adjudicated: true
+      blind_status: conforming
     - block: 8
       title: 추천인 코드를 등록해 주세요.(선택)
       rule: CMN-05-03
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '정답 정정: 조각 블록(동의 블록 아님 — 추천인 코드 입력란). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
+      adjudicated: true
+      blind_status: conforming
     missed:
     - block: 5
       status: needs_review
       rule: CMN-01-01
       note: '[캡처 밖 확인] 보고서 슬라이드 24 ⓑ: 법령상 처리하는 고유식별정보인데 수집·이용 동의 형태. 슬라이드 28 ⓒ: 거부권 문구 삭제(5번 블록에 CMN-01-01 행이 없어 추가 행)'
+    analysed: true
   mobile_smilepay_thirdparty_01.png:
     split: holdout
     device: mobile
@@ -656,6 +743,7 @@ captures:
       status: deficient
       rule: CMN-04-01
       note: 제공받는 자, 이용 목적, 보유·이용 기간에 강조 표시 없음(슬라이드 67 ⓐ-⑵·ⓑ·ⓒ)
+    analysed: true
   mobile_special_order_01.png:
     split: holdout
     device: mobile
@@ -671,8 +759,10 @@ captures:
     - block: 1
       title: '[필수] 개인정보 수집 및 활용에 동의합니다.'
       rule: CMN-02-02
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '재검토(2026-11-22, 재대조 N2): 안내문 전환 대상(CMN-01-01) 블록이라 확정 기준상 거부권·강조 누락은 점검하지 않음 → 해당없음'
+      adjudicated: true
+      blind_status: conforming
     - block: 1
       title: '[필수] 개인정보 수집 및 활용에 동의합니다.'
       rule: CMN-03-01
@@ -686,8 +776,10 @@ captures:
     - block: 1
       title: '[필수] 개인정보 수집 및 활용에 동의합니다.'
       rule: CMN-04-01
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '재검토(2026-11-22, 재대조 N2): 안내문 전환 대상(CMN-01-01) 블록이라 확정 기준상 거부권·강조 누락은 점검하지 않음 → 해당없음'
+      adjudicated: true
+      blind_status: conforming
     - block: 1
       title: '[필수] 개인정보 수집 및 활용에 동의합니다.'
       rule: CMN-05-01
@@ -703,6 +795,7 @@ captures:
       rule: CMN-05-03
       status: conforming
       note: 보고서 무지적
+    analysed: true
   mobile_voc_event_01.png:
     split: holdout
     device: mobile
@@ -718,8 +811,10 @@ captures:
     - block: 1
       title: 개인정보 수집 및 이동 동의
       rule: CMN-02-02
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '재검토(2026-11-22, 재대조 N3): 안내문 전환 대상(CMN-01-01) 블록이라 확정 기준상 거부권·강조 누락은 점검하지 않음 → 해당없음'
+      adjudicated: true
+      blind_status: conforming
     - block: 1
       title: 개인정보 수집 및 이동 동의
       rule: CMN-03-01
@@ -733,8 +828,10 @@ captures:
     - block: 1
       title: 개인정보 수집 및 이동 동의
       rule: CMN-04-01
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '재검토(2026-11-22, 재대조 N3): 안내문 전환 대상(CMN-01-01) 블록이라 확정 기준상 거부권·강조 누락은 점검하지 않음 → 해당없음'
+      adjudicated: true
+      blind_status: conforming
     - block: 1
       title: 개인정보 수집 및 이동 동의
       rule: CMN-05-01
@@ -745,6 +842,7 @@ captures:
       rule: CMN-05-03
       status: conforming
       note: 보고서 무지적
+    analysed: true
   notice_modal_table.png:
     split: dev
     device: web
@@ -1004,6 +1102,7 @@ captures:
       rule: CMN-05-03
       status: conforming
       note: 보고서 무지적
+    analysed: true
   web_inquiry_thirdparty_01.png:
     split: holdout
     device: web
@@ -1050,6 +1149,7 @@ captures:
       rule: CMN-05-03
       status: conforming
       note: 보고서 무지적
+    analysed: true
   web_josun_member_01.png:
     split: holdout
     device: web
@@ -1175,6 +1275,7 @@ captures:
       status: needs_review
       rule: CMN-02-02
       note: 설명에 '가입 시 회원정보는 신세계면세점에 제공'이라 했는데 제3자 제공이 [선택]임. [캡처 밖 확인] 사용자가 직접 확인한 결과 제3자 제공을 거부하면 공동회원 가입이 불가함 → 사실상 필수인데 [선택]으로 표시(실제 점검에서는 미흡, [필수] 표시 권고). 캡처만으로는 알 수 없어 판정은 확인필요
+    analysed: true
   web_restock_alert_01.png:
     split: holdout
     device: web
@@ -1232,6 +1333,7 @@ captures:
       status: deficient
       rule: CMN-02-02
       note: '보고서 슬라이드 62 ⓑ: 거부권 문구의 ''입력하신 휴대 전화 번호로의 재입고 알림 서비스'' 이용 불가와 항목(휴대폰 번호, 이메일 주소)이 상충함'
+    analysed: true
   web_ssgpoint_signup_01.png:
     split: holdout
     device: web
