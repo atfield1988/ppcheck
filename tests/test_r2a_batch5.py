@@ -77,26 +77,28 @@ def test_unmapped_rule_findings_do_not_enter_the_isms_summary():
 
 # ---- 판정표 가져오기: C5-05 ----
 
-def test_blind_import_drops_c5_05_rows_blank_or_filled(tmp_path, monkeypatch, capsys):
+def test_blind_import_drops_blank_c5_05_rows_and_keeps_filled(tmp_path, monkeypatch, capsys):
+    # R2-c 기준 2(2026-11-22): C5-05 는 사유 단위로 판정표에서 뺀다. 빈 행은 그대로 빼고, 판정을 적은 행(로그인 등 복잡한 절차 사유)은 넣는다.
     importer_module = _importer(tmp_path, monkeypatch)
     sheet = tmp_path / "blind.csv"
     _sheet(sheet, BLIND_HEADER, [
         ["판정", "n.png", "1", "[선택] 광고 수신", "C5-01", "x", "적합", ""],
         ["판정", "n.png", "1", "[선택] 광고 수신", "C5-05", "y", "", ""],      # 비어 있어도 오류 없음
-        ["판정", "n.png", "2", "[선택] 광고 수신 2", "C5-05", "y", "미흡", ""],  # 적었어도 넣지 않음
+        ["판정", "n.png", "2", "[선택] 광고 수신 2", "C5-05", "y", "확인필요", ""],  # 적었으면 넣는다
     ])
     importer_module.main([str(sheet), *ATTR_ARGS])
     entry = yaml.safe_load((tmp_path / "judgments.yaml").read_text(encoding="utf-8"))["captures"]["n.png"]
-    assert [item["rule"] for item in entry["expect"]] == ["C5-01"]
-    assert "2 dropped" in capsys.readouterr().out
+    assert [(item["block"], item["rule"]) for item in entry["expect"]] == [(1, "C5-01"), (2, "C5-05")]
+    assert "1 dropped" in capsys.readouterr().out
 
 
-def test_metrics_skip_c5_05_judgments():
+def test_metrics_keep_recorded_c5_05_judgments():
+    # R2-c 기준 2: 기록된 C5-05 판정(복잡한 절차 사유)은 지표에 넣는다(이전: 규칙 단위로 뺌)
     captures = {"n.png": {"split": "dev", "expect": [{"block": 1, "title": "t", "rule": "C5-05", "status": "deficient"},
                                                        {"block": 1, "title": "t", "rule": "C5-01", "status": "conforming"}]}}
     analyses = {"n.png": {"order": {"b0": 1}, "titles": {1: "t"}, "regions": [],
                           "findings": [{"rule_id": "C5-05", "consent_block_id": "b0", "status": "needs_review", "reason": ""},
                                        {"rule_id": "C5-01", "consent_block_id": "b0", "status": "conforming", "reason": ""}]}}
     rows = accuracy.judged_rows(captures, analyses, 0.7)
-    assert [row["rule"] for row in rows] == ["C5-01"]
+    assert [row["rule"] for row in rows] == ["C5-01", "C5-05"]
     assert accuracy.block_mismatches(captures, analyses) == []

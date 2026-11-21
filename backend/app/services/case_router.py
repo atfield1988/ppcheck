@@ -72,10 +72,34 @@ def _strip_excluded(text: str, excludes: list[str]) -> str:
     return text
 
 
+def is_button_line(view: BlockView, region: Region) -> bool:
+    """버튼 줄인가(1.0.24): 블록 맨 아래 줄들 중 짧은 줄이면서 버튼 동사로 끝나거나 블록 가운데 정렬. 제목 줄은 버튼이 아니다."""
+    cfg = config.patterns()["buttons"]
+    if region is view.header or len(view.texts) < 2:
+        return False
+    ordered = sorted(view.texts, key=lambda item: (item["vy1"], item["bbox"][0]))
+    if not any(item is region for item in ordered[-cfg["bottom_lines"]:]):
+        return False
+    text = compact(region["text"])
+    if not text or len(text) > cfg["max_chars"]:
+        return False
+    if re.search(cfg["verb"], text):
+        return True
+    left, right = min(item["bbox"][0] for item in view.texts), max(item["bbox"][2] for item in view.texts)
+    span = right - left
+    if span <= 0:
+        return False
+    centre = (region["bbox"][0] + region["bbox"][2]) / 2
+    width = region["bbox"][2] - region["bbox"][0]
+    return abs(centre - (left + right) / 2) <= span * cfg["centre_tolerance"] and width <= span * cfg["centre_max_width"]
+
+
 def _area_hits(view: BlockView, spec: dict[str, Any]) -> list[Region]:
     hits: list[Region] = []
     excludes = spec.get("exclude", [])
     for region, text in view.lines:
+        if is_button_line(view, region):
+            continue  # 버튼 글자로 영역이 바뀌면 안 된다(2026-11-22 사용자 지시)
         cleaned = _strip_excluded(text, excludes)
         if any(rx(pattern).search(cleaned) for pattern in spec["patterns"]):
             hits.append(region)
@@ -181,6 +205,16 @@ def route(view: BlockView, project: dict[str, Any] | None = None) -> BlockView:
         for case_id in selected:
             if case_id not in cases:
                 cases.append(case_id)
+    # R2-c 기준 3: 쿠폰·마일리지 발급·소멸 안내나 이용 촉구 정보를 동의 없는 알림으로 설명하는 줄이 있으면 A-7(광고성/안내성 구분)을 함께 심사한다.
+    phrases = cfg["phrases"]
+    for _, text in view.lines:
+        line = compact(text)
+        if re.search(phrases["notice_claim"], line) and not re.search(phrases["coupon_exempt"], line) and (
+                (re.search(phrases["coupon_subject"], line) and re.search(phrases["coupon_unilateral"], line)) or re.search(phrases["usage_nudge"], line)):
+            if "A-7" not in cases:
+                cases.append("A-7")
+                view.routing_notes.append("쿠폰·마일리지 발급·소멸 안내 또는 이용 촉구 정보를 동의 없는 알림으로 설명하는 문구가 있어 A-7(광고성 정보 해당 여부)을 함께 심사합니다.")
+            break
     # 처리결과 통지·수신동의 여부 확인 안내(A-8)는 그 표지가 있는 안내에만 적용한다. 체크박스 없는 수신 동의 상세 표에는 적용하지 않는다(2차).
     if "A-8" in cases and not any(re.search(cfg["fragments"]["a8_notice"], compact(text)) for _, text in view.lines):
         cases = [case_id for case_id in cases if case_id != "A-8"]

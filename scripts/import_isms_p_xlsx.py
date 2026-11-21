@@ -20,6 +20,8 @@ import sys
 from pathlib import Path
 from typing import Any, Iterator
 
+import yaml
+
 ROOT = Path(__file__).resolve().parent.parent
 SEED = ROOT / "seed_data"
 RULE_SECTIONS = {"common_rules": 12, "case_rules": 57, "cross_cutting_rules": 3}
@@ -30,6 +32,8 @@ CHECK_HEADERS = ("세부점검항목", "주요확인사항", "확인사항", "�
 HEADER_SCAN_ROWS = 20
 # 매핑 파일 status 허용 값. 인증심사원 검토 완료 값은 두지 않는다(심사원이 검토하기 전에는 만들 수 없는 상태).
 MAPPING_STATUSES = ("draft_needs_auditor_review", "user_review_in_progress", "user_reviewed_pending_auditor")
+CATALOG_VERSION = "1.2.0"  # seed 카탈로그 내용이 바뀌면 올리고 seed_data/catalog_version_ledger.yaml 에 해시를 적는다(2026-11-22)
+LEDGER = ROOT / "seed_data" / "catalog_version_ledger.yaml"
 PATTERNS = ROOT / "backend" / "data" / "regex_patterns.yaml"  # 조건부 매핑의 조건 값(영역·정보 유형 이름) 검사용
 CONDITION_KEYS = ("areas", "type", "info_types")  # 조건부 매핑 조건은 이 세 가지만(2026-11-21 사용자 결정)
 BLOCK_TYPES = ("A", "B", "C")
@@ -211,7 +215,21 @@ def parse_conditional(rule_id: str, entries: list[Any], allowed: dict[str, set[s
     return default, conditions
 
 
-def build_catalog(catalog_path: Path, mapping_path: Path, xlsx_path: Path, patterns_path: Path = PATTERNS) -> dict[str, Any]:
+def check_catalog_version(seed_sha256: str, ledger_path: Path | None, version: str | None = None) -> None:
+    """장부(ledger)에 적힌 이 버전의 seed 카탈로그 해시와 지금 내용이 같아야 한다. 다르면 '내용이 바뀌었는데 버전 그대로'라 실패한다."""
+    if ledger_path is None:
+        return
+    version = version or CATALOG_VERSION
+    ledger = (yaml.safe_load(ledger_path.read_text(encoding="utf-8")) or {}).get("versions", {}) if ledger_path.is_file() else {}
+    recorded = ledger.get(version)
+    if recorded is None:
+        raise SystemExit(f"catalog build failed: catalog_version {version} 이 {ledger_path.name} 에 없습니다. seed 카탈로그 SHA-256 {seed_sha256} 을 적으세요")
+    if recorded != seed_sha256:
+        raise SystemExit(f"catalog build failed: seed 카탈로그 내용이 바뀌었는데 catalog_version 이 {version} 그대로입니다"
+                         f"(장부 {recorded[:12]}…, 현재 {seed_sha256[:12]}…). CATALOG_VERSION 을 올리고 장부에 새 줄을 추가하세요")
+
+
+def build_catalog(catalog_path: Path, mapping_path: Path, xlsx_path: Path, patterns_path: Path = PATTERNS, ledger_path: Path | None = None) -> dict[str, Any]:
     import yaml
 
     areas = (yaml.safe_load(patterns_path.read_text(encoding="utf-8")) or {}).get("areas", {})
@@ -298,7 +316,8 @@ def build_catalog(catalog_path: Path, mapping_path: Path, xlsx_path: Path, patte
     if errors:
         raise SystemExit("catalog build failed:\n  - " + "\n  - ".join(errors))
 
-    catalog["catalog_version"] = "1.1.0"
+    check_catalog_version(sha256(catalog_path), ledger_path)
+    catalog["catalog_version"] = CATALOG_VERSION
     catalog["isms_p_mapping"] = mapping_meta
     catalog["isms_p_definitions"] = {code: {key: definitions[code][key] for key in ("control_id", "title", "check_item")} for code in sorted(used, key=code_sort_key)}
     catalog["isms_p_unmapped_rules"] = unmapped  # 카탈로그 규칙 순서
@@ -329,7 +348,8 @@ def main(argv: list[str] | None = None) -> None:
     missing = [str(path) for path in (args.catalog, args.mapping, args.xlsx) if not path.is_file()]
     if missing:
         raise SystemExit("missing input files:\n  - " + "\n  - ".join(missing))
-    catalog = build_catalog(args.catalog, args.mapping, args.xlsx, args.patterns)
+    real_seed = args.catalog.resolve() == (SEED / "privacy_compliance_rule_catalog_v1.0.json").resolve()
+    catalog = build_catalog(args.catalog, args.mapping, args.xlsx, args.patterns, LEDGER if real_seed else None)  # 장부 검사는 실제 seed 카탈로그에만
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(catalog, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
     info = catalog["build_info"]

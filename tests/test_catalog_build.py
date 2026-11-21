@@ -130,3 +130,23 @@ def test_real_seed_mapping_has_status_label_and_chapter_3_unchecked_list():
     # R2-a 완료(배치 6·7): 사용자 검토 완료 상태, 인증심사원 검토 전.
     assert mapping["status"] == "user_reviewed_pending_auditor" and mapping["status_label"] == "사용자 검토 완료(인증심사원 검토 전)"
     assert all(item["check_item"] for item in unchecked)
+
+
+# 카탈로그 버전 장부(2026-11-22): seed 카탈로그 내용이 바뀌었는데 catalog_version(rule_version)이 그대로면 실패한다.
+def test_built_catalog_version_matches_ledger_and_seed_content():
+    built = json.loads((importer.ROOT / "backend" / "data" / "privacy_compliance_rule_catalog_v1.1.json").read_text(encoding="utf-8"))
+    ledger = yaml.safe_load(importer.LEDGER.read_text(encoding="utf-8"))["versions"]
+    seed = importer.SEED / "privacy_compliance_rule_catalog_v1.0.json"
+    assert built["catalog_version"] == importer.CATALOG_VERSION
+    assert ledger[importer.CATALOG_VERSION] == importer.sha256(seed), "seed 카탈로그 내용이 바뀌었는데 CATALOG_VERSION 이 그대로다 — 버전을 올리고 장부에 적는다"
+    assert built["build_info"]["sources"][seed.name] == importer.sha256(seed), "카탈로그를 다시 빌드하지 않았다(python scripts/import_isms_p_xlsx.py)"
+
+
+def test_version_check_fails_when_content_changed_but_version_same(tmp_path):
+    ledger = tmp_path / "ledger.yaml"
+    ledger.write_text("versions:\n  \"9.9.9\": " + "a" * 64 + "\n", encoding="utf-8")
+    with pytest.raises(SystemExit, match="버전.*그대로|그대로"):
+        importer.check_catalog_version("b" * 64, ledger, "9.9.9")
+    with pytest.raises(SystemExit, match="없습니다"):
+        importer.check_catalog_version("b" * 64, ledger, "9.9.8")
+    importer.check_catalog_version("a" * 64, ledger, "9.9.9")  # 같으면 통과

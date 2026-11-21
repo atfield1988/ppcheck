@@ -261,6 +261,8 @@ def test_email_address_is_contact_not_excess(line):
     assert found["status"] == "needs_review" and Q6 not in found["audit_questions"]
 
 
+FULL = ["항목: 휴대폰 번호", "보유 기간: 동의 철회 시까지"]  # 상세가 보이는 동의(목록 항목이 아님) — R2-c 게이트는 목록 항목에서 위반을 내지 않는다
+
 # ---- Q7·Q8·Q9 야간 광고 전송 ---------------------------------------------------------------------------
 
 NIGHT = "야간(21시~08시)에도 발송될 수 있습니다."
@@ -277,38 +279,40 @@ def test_email_only_night_wording_is_not_applicable(header, body):
 
 @pytest.mark.parametrize("body", ["광고성 정보를 문자로 발송합니다.", "광고성 정보를 전자우편, SMS로 발송합니다.", "광고성 정보를 이메일 및 앱 푸시로 발송합니다.",
                                   "광고성 정보를 메일과 카카오톡 알림톡으로 보냅니다."])
-def test_night_intent_without_separate_means_stays_deficient(body):
-    _, found = judge(["[선택] 광고성 정보 수신 동의", body, NIGHT], "C5-04")
-    assert found["status"] == "deficient"
+def test_night_intent_without_separate_means_is_violation(body):
+    # R2-c Q6(2026-11-22): 화면에 적힌 대로 야간 전송한다고 가정 → 별도 동의 수단이 없으면 위반(배치 3 Q9 '미흡 유지'를 바꿈)
+    _, found = judge(["[선택] 광고성 정보 수신 동의", body, *FULL, NIGHT], "C5-04")
+    assert found["status"] == "violation"
 
 
 @pytest.mark.parametrize("sentence", ["회사는 야간(21시~익일 08시)에는 광고성 정보를 발송하지 않습니다.", "오후 9시부터 다음 날 오전 8시까지는 광고를 전송하지 않습니다.",
                                       "야간에는 광고성 정보를 보내지 않습니다."])
-def test_night_negation_is_not_applicable_with_question(sentence):
+def test_night_negation_is_not_applicable_without_question(sentence):
+    # R2-c Q6: 적힌 대로 믿으므로 질의 "실제로 야간 전송을 하지 않는지"는 삭제
     _, found = judge(["[선택] 광고성 정보 수신 동의", "광고성 정보를 문자로 발송합니다.", sentence], "C5-04")
-    assert found["status"] == "not_applicable" and Q8 in found["audit_questions"]
+    assert found["status"] == "not_applicable" and Q8 not in found["audit_questions"]
 
 
-def test_negation_with_another_night_intent_stays_deficient():
-    _, found = judge(["[선택] 광고성 정보 수신 동의", "광고성 정보를 문자로 발송합니다.", "야간에는 광고성 정보를 발송하지 않습니다.", "다만 긴급 혜택은 야간(21시~08시)에도 발송될 수 있습니다."], "C5-04")
-    assert found["status"] == "deficient"
+def test_negation_with_another_night_intent_is_violation():
+    _, found = judge(["[선택] 광고성 정보 수신 동의", "광고성 정보를 문자로 발송합니다.", *FULL, "야간에는 광고성 정보를 발송하지 않습니다.", "다만 긴급 혜택은 야간(21시~08시)에도 발송될 수 있습니다."], "C5-04")
+    assert found["status"] == "violation"
 
 
 @pytest.mark.parametrize("line", ["고객센터 운영: 평일 오전 8시~오후 6시", "상담 시간: 오전 8시 ~ 오후 9시", "콜센터 1588-0000 (오전 8시~오후 9시)"])
 def test_operating_hours_are_not_night_wording(line):
     _, found = judge(["[선택] 광고성 정보 수신 동의", "광고성 정보를 문자로 발송합니다.", line], "C5-04")
-    assert found["status"] == "needs_review" and "문제 문구는 발견되지 않았으나" in found["reason"]
+    assert found["status"] == "not_applicable" and "야간(21시~익일 8시) 광고 전송 문구가 없습니다" in found["reason"]  # R2-c Q6: 야간 문구 없음 → 해당없음
 
 
 def test_night_wording_with_customer_center_and_ad_words_is_still_checked():
-    _, found = judge(["[선택] 광고성 정보 수신 동의", "광고성 정보를 문자로 발송합니다.", "야간(21시~08시)에도 광고를 발송하며 수신 거부는 고객센터로 요청하세요."], "C5-04")
-    assert found["status"] == "deficient"
+    _, found = judge(["[선택] 광고성 정보 수신 동의", "광고성 정보를 문자로 발송합니다.", *FULL, "야간(21시~08시)에도 광고를 발송하며 수신 거부는 고객센터로 요청하세요."], "C5-04")
+    assert found["status"] == "violation"
 
 
 def test_dedicated_night_consent_block_satisfies_c5_04():
     night = make_block(["[선택] 야간 광고성 정보 수신 동의", "21시~익일 8시 광고 수신에 동의합니다."], checked=False, index=1)
     _, found = judge(["[선택] 광고성 정보 수신 동의", "광고성 정보를 문자로 발송합니다.", NIGHT], "C5-04", extra=[night])
-    assert found["status"] == "needs_review"
+    assert found["status"] == "conforming"  # R2-c Q6: 야간 별도 동의 있음 → 적합
 
 
 # ---- 엔진 실행 예시 회귀(docs/reviews/R2b_batch3_국외이전_아동_야간.md) ------------------------------------
@@ -353,14 +357,15 @@ def test_example_guardian_excess():
 
 def test_example_night():
     sms = ["[선택] 광고성 정보 수신 동의(SMS)", "광고성 정보를 문자로 발송합니다."]
-    assert judge([*sms, NIGHT], "C5-04")[1]["status"] == "deficient"  # (가) 미흡 유지
+    assert judge([*sms, *FULL, NIGHT], "C5-04")[1]["status"] == "violation"  # (가) R2-c Q6: 위반
+    assert judge([*sms, NIGHT], "C5-04")[1]["status"] == "needs_review"  # 제목과 한두 줄뿐(목록 항목): 상세를 볼 수 없어 위반을 내지 않음(R2-c 게이트)
     assert judge(["[선택] 광고성 정보 수신 동의(전자우편)", "광고성 정보를 전자우편으로 발송합니다.", NIGHT], "C5-04")[1]["status"] == "not_applicable"  # (나)
     assert judge([*sms, "회사는 야간(21시~익일 08시)에는 광고성 정보를 발송하지 않습니다."], "C5-04")[1]["status"] == "not_applicable"  # (다)
-    assert judge([*sms, "고객센터 운영: 평일 오전 8시~오후 6시"], "C5-04")[1]["status"] == "needs_review"  # (라)
+    assert judge([*sms, "고객센터 운영: 평일 오전 8시~오후 6시"], "C5-04")[1]["status"] == "not_applicable"  # (라) R2-c Q6
     # (마) 체크박스 2개(SMS·전자우편) + 야간 문구 → 통과(Q9 (a): 통과 조건은 바꾸지 않음)
     block = make_block(["[선택] 광고성 정보 수신 동의", "광고성 정보를 문자, 전자우편으로 발송합니다.", NIGHT], checked=False)
     block.controls.append({**block.controls[0], "id": "b0-c1", "bbox": [40.0, 90.0, 70.0, 120.0], "vy1": 90.0, "vy2": 120.0})
-    assert finding(rule_engine.evaluate([block]), "C5-04")["status"] == "needs_review"
+    assert finding(rule_engine.evaluate([block]), "C5-04")["status"] == "conforming"  # R2-c Q6: 별도 동의 수단 있음 → 적합
 
 
 # ---- 양호 HTML ------------------------------------------------------------------------------------------
@@ -431,7 +436,7 @@ def test_synthetic_screen_overseas_law_label_table_end_to_end():
 def test_synthetic_screen_night_and_child_end_to_end():
     ad = ["[선택] 광고성 정보 수신 동의", "광고성 정보를 문자로 발송합니다.", "만 14세 미만은 가입할 수 없습니다."]
     findings = _screen_findings([*ad, "야간(21시~08시)에도 발송될 수 있습니다."])
-    assert findings["C5-04"]["status"] == "deficient"
+    assert findings["C5-04"]["status"] in ("violation", "needs_review")  # R2-c Q6: 위반(상세가 보이면) — 합성 화면은 제목과 몇 줄이라 목록 항목 상한이 걸릴 수 있음
     negated = _screen_findings([*ad, "야간에는 광고성 정보를 발송하지 않습니다.", "고객센터 운영: 평일 오전 8시~오후 6시"])
-    assert negated["C5-04"]["status"] == "not_applicable" and Q8 in negated["C5-04"]["audit_questions"]
+    assert negated["C5-04"]["status"] == "not_applicable" and Q8 not in negated["C5-04"]["audit_questions"]
     assert negated["C7-01"]["status"] == "not_applicable" and Q4 in negated["C7-01"]["audit_questions"]

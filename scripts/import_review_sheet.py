@@ -11,7 +11,7 @@ capture_state: 판정표의 'capture_state' 칸 값(unknown|initial|after_intera
 새 캡처는 --split --device --control --layout 이 모두 필요하다(이미 있는 캡처의 값은 바꾸지 않는다). 값 집합은 accuracy 모듈 상수다.
 일반 판정표: '검수 판정'이 빈 행은 도구 판정을 그대로 기대값으로 삼는다. 적힌 행은 검수 판정을 기대값으로 삼는다.
 블라인드 판정표(review_sheet.py --blind, '도구 판정' 열 없음): '검수 판정'이 빈 행이 있으면 행 번호와 함께 실패한다(전부 채워야 한다).
-판정표 제외 규칙(accuracy.DEFAULT_REVIEW_RULES, 지금은 C5-05)의 행은 비어 있어도 오류 없이 빼고, 판정을 적었어도 넣지 않는다(지표 제외, 2026-11-21).
+C5-05 행은 비어 있으면 오류 없이 빼고 판정을 적었으면 넣는다(R2-c 기준 2, 2026-11-22; 이전에는 적어도 넣지 않았다 — 지표 제외, 2026-11-21).
 '구분'이 '추가'인 행은 "도구 목록에 없는 문제"다. 블록·판정(필수)과 규칙·메모(선택)를 judgments.yaml 캡처별 `missed` 목록으로 저장한다(미탐 후보, 일치율 분모 아님).
 재검토한 판정(adjudicated: true + blind_status)은 다시 가져와도 덮어쓰지 않는다.
 도구와 다른 판정은 tests/test_judgments.py 를 실패시키므로, 규칙을 보정할 지점이 그대로 드러난다.
@@ -85,9 +85,9 @@ def main(argv: list[str] | None = None) -> None:
                 sheet_states.setdefault(name, (state, number))
             if kind == "추가" and not any((row.get(key) or "").strip() for key in ("블록", "규칙", "검수 판정", "메모")):
                 continue  # 비어 있는 추가 행은 무시
-            if kind == "판정" and (row.get("규칙") or "").strip() in accuracy.DEFAULT_REVIEW_RULES:
+            if kind == "판정" and (row.get("규칙") or "").strip() in accuracy.DEFAULT_REVIEW_RULES and not verdict:
                 dropped += 1
-                continue  # 판정표 제외 규칙(C5-05): 비어 있어도 오류 없이 빼고, 적었어도 지표에 넣지 않는다
+                continue  # C5-05: 비어 있으면 오류 없이 뺀다. 판정을 적었으면 넣는다(R2-c 기준 2, 2026-11-22: 복잡한 절차 사유는 판정표·지표에 남김)
             if verdict and verdict not in STATUS:
                 fail(number, f"알 수 없는 판정 '{verdict}' ({name} 블록 {row.get('블록')} {row.get('규칙')}). 사용할 수 있는 값: {', '.join(STATUS)}")
             if kind == "판정" and blind and not verdict:

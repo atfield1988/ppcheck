@@ -159,7 +159,7 @@ def test_popup_title_block_is_excluded_and_passed_as_context():
 def test_night_mention_without_dedicated_consent_still_deficient():
     views = _views((["[선택] 마케팅 정보 수신 동의", "목적: 신상품 안내", "항목: 휴대폰 번호", "보유 기간: 동의 철회 시까지", "야간(21시~08시)에도 문자로 발송될 수 있습니다."], {"checked": False}),)
     pipeline.mark_fragments(views)
-    assert status_of(rule_engine.evaluate(views), "C5-04") == "deficient"  # 배치 3 Q9(R2-c 구현 전까지 미흡)
+    assert status_of(rule_engine.evaluate(views), "C5-04") == "violation"  # R2-c Q6(2026-11-22): 배치 3 Q9 '미흡' → 위반
 
 
 # 5. 유형 오분류: 체크박스 없는 제3자 제공 상세 팝업(제목이 '…제3자 이용…'으로 잘림)을 안내문(A형, 일반 수집·이용)으로 분류했다.

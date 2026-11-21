@@ -1,0 +1,8 @@
+# 카탈로그 버전 장부(2026-11-22 사용자 결정). catalog_version(= 결정론 버전의 rule_version)마다
+# 그 버전을 만든 seed 카탈로그(privacy_compliance_rule_catalog_v1.0.json)의 SHA-256을 적는다.
+# seed 카탈로그 내용이 바뀌면 scripts/import_isms_p_xlsx.py 의 CATALOG_VERSION 을 올리고 여기에 새 줄을 추가한다.
+# 버전은 그대로인데 내용 해시가 다르면 카탈로그 빌드와 tests/test_catalog_build.py 가 실패한다
+# (배치 5·R2-c 두 번 '내용이 바뀌었는데 rule_version 그대로'였던 문제의 재발 방지).
+versions:
+  "1.1.0": e9aa1649dc8cacc45c8cad4c00ea2fce70d56620a30e14183c8824ca17da5904   # 1.1.0 의 마지막 내용(이전 변경 이력은 기록이 없음)
+  "1.2.0": 53a64eef1cc7bc6b55696eae16ccf81f3666cae93cdbc68756d90892a27b9322   # R2-c: C5-01 불확실 조건, C5-05 근거(제50조제5항제1호)

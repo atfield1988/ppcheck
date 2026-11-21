@@ -5,6 +5,7 @@ regex_patterns.yaml 의 rule_checks 가 정한다. manual 규칙은 적용되면
 """
 from __future__ import annotations
 
+import re
 from typing import Any, Callable, Mapping, Sequence
 
 from app import config
@@ -363,7 +364,7 @@ def _check_night_ad(view: BlockView, check: dict[str, Any]) -> list[dict[str, An
     hits = [region for region in dict((region["id"], region) for region in hits).values()
             if not (operating.search(compact(region["text"])) and not ad_words.search(compact(region["text"])))]
     if not hits:
-        return []
+        return [_issue("not_applicable", check["none_reason"], [view.header] if view.header else [])]  # R2-c Q6: 야간 문구 없음 → 해당없음
     negated = {region["id"] for region in view.find(phrase(check["negation"]))}
     if all(region["id"] in negated for region in hits):
         return [_issue("not_applicable", check["negated"]["reason"], hits, check["negated"].get("question"))]
@@ -371,7 +372,9 @@ def _check_night_ad(view: BlockView, check: dict[str, Any]) -> list[dict[str, An
     if view.find(phrase(check["email"])) and not others:
         return [_issue("not_applicable", check["email_only"]["reason"], hits, check["email_only"].get("question"))]
     if len(view.controls) > 1 or (check.get("dedicated_header") and _dedicated_night(view, check["dedicated_header"])):
-        return []
+        return [_issue("conforming", check["dedicated_reason"], hits)]  # R2-c Q6: 야간 별도 동의 있음 → 적합
+    if view.has_detail_link and not view.slots:
+        return [_issue("needs_review", check["unseen_reason"], hits)]  # 목록 항목: 상세 화면의 별도 동의를 볼 수 없어 위반을 내지 않는다(R2-c 게이트)
     return [_issue(check["status"], check["reason"], hits)]
 
 
@@ -725,6 +728,12 @@ def _check_recipient_specificity(view: BlockView, check: dict[str, Any]) -> list
     link = phrase("recipient_link")
     stripped = link.sub("", value).strip(" .,:;·/()[]")
     has_link = bool(link.search(value))
+    if phrase("recipient_subject_selected").search(stripped):
+        # 정보주체가 고르는 수령자(문의한 브랜드·신청한 제휴사 등)는 유형과 결정 기준만 적어도 양호(R2-c, 2026-11-22). '등'이 붙으면 범위가 넓어져 확인필요.
+        if stripped.rstrip(" .").endswith("등"):
+            return [_issue("needs_review", f"제공받는 자가 정보주체가 고르는 대상({stripped})으로 적혀 있으나 '등'이 붙어 범위가 넓어질 수 있습니다.", regions,
+                           "제공받는 자가 정보주체가 선택한 대상에 한정되는지('등'에 다른 수령자가 포함되는지)")]
+        return []
     vague = phrase("vague_recipient").search(stripped)
     type_only = phrase("recipient_type_only").search(stripped)
     if vague or type_only or (has_link and not stripped):
@@ -766,6 +775,95 @@ def _check_ad_message_labels(view: BlockView, check: dict[str, Any]) -> list[dic
     return issues
 
 
+def _statement_text(view: BlockView) -> str:
+    """제목·동의 문구 줄과 팝업 제목(context_titles)의 압축 텍스트. '체크하는 줄·제목'의 범위(R2-c 기준 1)."""
+    return compact("".join([*(text for _, text in _statement_lines(view)), *view.context_titles]))
+
+
+def is_ad_reception(view: BlockView) -> bool:
+    """광고성 정보 수신 동의 블록인가(R2-c, 2026-11-22). 제목·동의 문구 줄·팝업 제목에서만 본다.
+    회원 등급 혜택·쿠폰 사용·구매 적립·이벤트 응모·주문·배송·재입고 알림 안내는 수신 동의가 아니다(사용자 지시 오탐 목록)."""
+    if view.is_master or view.skip_reason or view.is_ad_only:
+        return False
+    text = _statement_text(view)
+    if not (phrase("ad_reception").search(text) or phrase("ad_reception_broad").search(text)):
+        return False
+    return not phrase("ad_reception_exclude").search(text)
+
+
+def _named_sender(text: str) -> bool:
+    if phrase("named_sender").search(text):
+        return True
+    generic = {"제휴사", "계열사", "파트너사", "당사", "회사", "제휴업체", "공동회원", "관계사", "그룹사", "고객님", "회원"}
+    return any(match.group(1) not in generic for match in re.finditer(r"([가-힣A-Za-z0-9]{2,})의(행사|상품|광고|마케팅|프로모션|이벤트)", text))
+
+
+def _check_ad_display(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    """C5-02 기준 1·4(R2-c, 2026-11-22 사용자 결정)."""
+    reasons = check["reasons"]
+    statements = _statement_lines(view)
+    regions = [region for region, _ in statements] or ([view.header] if view.header else [])
+    if not is_ad_reception(view):
+        # 처리(마케팅 활용) 동의만 있고 수신 동의 블록이 화면에 없으면 미흡 + 질의(위반은 단정하지 않음)
+        if _marketing_in_statements(view) and not any(is_ad_reception(other) for other in _screen):
+            return [_issue("deficient", reasons["processing_only"], regions, check["processing_question"])]
+        return []
+    word = phrase("ad_word")
+    # 사유 인용은 동의 문구 줄(수신 동의 표지·동의 문장)과 팝업 제목만(상태바 글자 등 블록 제목으로 잡힌 잡음 제외, 2026-11-22)
+    consent_lines = [text for _, text in statements if any(phrase(name).search(compact(text)) for name in ("consent_statement", "ad_reception", "ad_reception_broad"))]
+    quote = " / ".join([*consent_lines, *view.context_titles])[:60] or view.header_text[:60]
+    issues: list[dict[str, Any]] = []
+    if word.search(_statement_text(view)):
+        pass  # 체크 줄·제목에 '광고' → 기준 1 적합
+    elif any(word.search(compact(text)) for _, text in view.lines):
+        issues.append(_issue("deficient", reasons["detail_only"].format(quote=quote), regions))
+    else:
+        on_screen = any(word.search(compact(text)) for other in _screen if not other.is_master for _, text in other.lines)
+        unseen = view.has_detail_link and not view.slots  # 목록 항목: 상세가 다른 화면에 있다
+        if on_screen or unseen:
+            issues.append(_issue("deficient", reasons["unseen_detail"].format(quote=quote), regions))
+        else:
+            issues.append(_issue(check["status"], reasons["violation"].format(quote=quote), regions, missing=True))
+    # 기준 4: 제휴사·계열사가 보내는 광고인데 전송자 명칭이 없음(상세가 보일 때만)
+    body = compact("".join(text for _, text in view.lines))
+    if view.slots and phrase("affiliate_sender").search(body) and not _named_sender(body):
+        issues.append(_issue("deficient", reasons["sender"], regions))
+    return issues
+
+
+def _check_unsubscribe_ease(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    """C5-05 기준 2(R2-c): 수신거부·철회 방법이 쉽고 무료인가."""
+    lines = [(region, text) for region, text in view.lines if phrase("unsubscribe").search(compact(text))]
+    if not lines:
+        return [_issue("needs_review", check["missing_reason"], [view.header] if view.header else [], missing=True)]
+    complex_lines = [(region, text) for region, text in lines if phrase("unsubscribe_complex").search(compact(text))]
+    if complex_lines:
+        quote = " / ".join(text for _, text in complex_lines)[:60]
+        return [_issue("needs_review", check["complex_reason"].format(quote=quote), [region for region, _ in complex_lines], check["complex_question"])]
+    return []  # 쉽고 무료인 방법 → 적합(pass)
+
+
+def coupon_notice_lines(view: BlockView) -> list[tuple[Region, str]]:
+    """A7-01 기준 3: 일방 제공 쿠폰·마일리지 발급·소멸 안내 또는 이용 촉구 정보를 동의 없는 알림으로 설명하는 줄."""
+    out = []
+    for region, text in view.lines:
+        line = compact(text)
+        if not phrase("notice_claim").search(line) or phrase("coupon_exempt").search(line):
+            continue
+        unilateral = phrase("coupon_subject").search(line) and phrase("coupon_unilateral").search(line)
+        if unilateral or phrase("usage_nudge").search(line):
+            out.append((region, text))
+    return out
+
+
+def _check_coupon_notice(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    lines = coupon_notice_lines(view)
+    if not lines:
+        return []
+    quote = " / ".join(text for _, text in lines)[:80]
+    return [_issue(check["status"], check["reason"].format(quote=quote), [region for region, _ in lines])]
+
+
 CHECKS: dict[str, Callable[[BlockView, dict[str, Any]], list[dict[str, Any]]]] = {
     "require_slots": _check_require_slots,
     "forbid": _check_forbid,
@@ -793,6 +891,9 @@ CHECKS: dict[str, Callable[[BlockView, dict[str, Any]], list[dict[str, Any]]]] =
     "consignment_disclosure": _check_consignment_disclosure,
     "recipient_specificity": _check_recipient_specificity,
     "ad_message_labels": _check_ad_message_labels,
+    "ad_display": _check_ad_display,
+    "unsubscribe_ease": _check_unsubscribe_ease,
+    "coupon_notice": _check_coupon_notice,
 }
 
 

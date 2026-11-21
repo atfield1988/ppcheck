@@ -6,7 +6,7 @@
     "rule_count": 72,
     "sources": {
       "ISMS-P_인증기준_세부점검항목(2023.10.31).xlsx": "ab99cad99473eb8873d0000be42be4f13f098b26515c45a8a141d4625ff4bf2d",
-      "privacy_compliance_rule_catalog_v1.0.json": "e9aa1649dc8cacc45c8cad4c00ea2fce70d56620a30e14183c8824ca17da5904",
+      "privacy_compliance_rule_catalog_v1.0.json": "53a64eef1cc7bc6b55696eae16ccf81f3666cae93cdbc68756d90892a27b9322",
       "rule_isms_p_mapping.yaml": "a344dfbdc18f0aa3e6f7f6653baf3a8303225446e9a4bb071012c8ff05cab396"
     },
     "unchecked_code_count": 54,
@@ -1527,7 +1527,7 @@
       "rule_id": "C5-01",
       "title": "개인정보 마케팅 처리 동의와 광고 수신 동의 분리",
       "uncertain_conditions": [
-        "실제 개인정보를 이용한 연락 여부와 전자적 광고 전송 여부 확인 필요"
+        "마케팅 처리 동의 또는 광고 수신 동의 중 하나만 화면에 있어 다른 동의를 다른 화면에서 받는지 확인 필요(화면에 적힌 대로 연락·광고 전송이 이루어진다고 가정, 2026-11-22 R2-c 판정 원칙)"
       ],
       "violation_conditions": [
         "두 법의 동의를 1개 동의로 합쳐 각각의 동의 범위를 식별할 수 없음"
@@ -1630,7 +1630,7 @@
       "isms_p_controls": [
         "3.1.7-3"
       ],
-      "legal_basis": "정보통신망법 제50조제2항·제4항·제6항, 시행령 제62조 및 별표6, KISA 2026 게시 안내",
+      "legal_basis": "정보통신망법 제50조제2항·제4항·제5항제1호·제6항, 시행령 제62조 및 별표6, KISA 2026 게시 안내",
       "parent_id": "C-5",
       "pass_conditions": "무료·간편한 수신거부/철회가 제공되고 거부 후 발송 중지",
       "rule_class": "legal_obligation",
@@ -2084,7 +2084,7 @@
     }
   ],
   "catalog_id": "privacy_consent_compliance",
-  "catalog_version": "1.1.0",
+  "catalog_version": "1.2.0",
   "classification_matrix": [
     {
       "A": [

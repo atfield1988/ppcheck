@@ -96,11 +96,13 @@ GENERIC_REASONS = ("화면 캡처만으로 판단할 수 없는 규칙", "화면
 
 # 거의 모든 광고 수신 동의 화면에서 나오는 확인필요라 판정표에서만 빼는 규칙(보고서에는 남긴다, 배치 4 Q9 2026-11-21 사용자 결정)
 DEFAULT_REVIEW_RULES = ("C5-05",)
+# R2-c 기준 2(2026-11-22): C5-05 는 규칙 단위가 아니라 사유 단위로 뺀다. '방법 없음' 기본 확인필요만 빼고 로그인·본인인증 등 복잡한 절차 사유는 판정표·지표에 남긴다.
+DEFAULT_REVIEW_REASONS = {"C5-05": ("수신거부·동의 철회 방법이 화면에 없습니다",)}
 
 
 def is_default_review(status: str, reason: str, rule_id: str = "") -> bool:
     if status == "needs_review" and rule_id in DEFAULT_REVIEW_RULES:
-        return True
+        return any(text in (reason or "") for text in DEFAULT_REVIEW_REASONS.get(rule_id, ()))
     return status == "needs_review" and any(text in (reason or "") for text in GENERIC_REASONS)
 
 
@@ -180,8 +182,6 @@ def block_mismatches(captures: Mapping[str, Mapping[str, Any]], analyses: Mappin
     for name in sorted(captures):
         analysis = analyses[name]
         for item in captures[name]["expect"]:
-            if item["rule"] in DEFAULT_REVIEW_RULES:
-                continue
             if not _title_matches(item, analysis):
                 out.append({"capture": name, "block": item["block"], "rule": item["rule"], "judgment_title": item.get("title", ""),
                             "tool_title": analysis.get("titles", {}).get(item["block"])})
@@ -197,8 +197,8 @@ def judged_rows(captures: Mapping[str, Mapping[str, Any]], analyses: Mapping[str
         regions_by_id = {region["id"]: region for region in analysis["regions"]}
         actual = {(analysis["order"].get(finding.get("consent_block_id")), finding["rule_id"]): finding for finding in analysis["findings"]}
         for item in captures[name]["expect"]:
-            if item["rule"] in DEFAULT_REVIEW_RULES or not _title_matches(item, analysis):
-                continue  # 판정표 제외 규칙(C5-05)은 판정이 있어도 지표에서 뺀다
+            if not _title_matches(item, analysis):
+                continue  # C5-05 는 사유 단위로 판정표에서 빼므로(R2-c 기준 2) 기록된 판정은 지표에 넣는다
             finding = actual.get((item["block"], item["rule"]))
             got = finding["status"] if finding else "not_applicable"
             category = classify(item["status"], got)
