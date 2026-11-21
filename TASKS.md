@@ -171,9 +171,9 @@
 - [x] (2026-11-21, 일치 — 고칠 것 없음) 같은 연결로 배치 3 조문 원문 대조(법 제28조의8제2항, 제22조의2, 시행령 제17조의2 — 이번에는 안내서 인용본·11-19 조회 기록으로만 봄)
 
 **2. 가림 4장 반입 + 평가용 2장 블라인드 판정표**
-- [ ] **(2026-11-21 변경: 가림 없이 사용자가 검수한 원본을 그대로 쓴다 — 반입 전 회의 ⑤-1(예외 기록·C68 주소창 토큰 확인)·⑤-2(C68 layout page/list) 사용자 답 필요)** ~~사용자가 그림판으로 가린 뒤~~ `C:\Users\user\Desktop\Toolkit\02. masked`에 저장(대기). 대상: POSQR회원가입_1(평가용, 상단 주소창 전체 → `mobile_posqr_signup_01.png`), 카카오 ssgdf-04_1(평가용, 상단 상태바 → `mobile_kakao_marketing_01.png`), 카카오 ssgdf-03_2·03_3(개발용, 상단 상태바 → `mobile_kakao_signup_01.png`·`mobile_kakao_signup_02.png`). 이름은 제안
-- [ ] 가린 곳을 이미지로 확인 → 알파가 있으면 모든 픽셀 불투명(255)인지 확인 후 저장소 밖에서 RGB로 평면화 → `scripts/sanitize_capture.py --name …` → `tests/fixtures/candidates/` → README 수집 기록의 "(사용자 가림 대기)" 4줄을 실제 파일명으로 바꿈
-- [ ] 평가용 2장은 도구 결과를 보지 않고 `scripts/review_sheet.py --blind <파일> --output tests/fixtures/candidates/review_sheets/blind_<파일>.csv`만. 개발용 2장은 도구를 돌려도 됨(카카오 하단 검은 푸터 다크 모드 오탐은 03_2·03_3로 확인했고 오탐 아님)
+- [x] **(2026-11-21 완료: 가림 없이 원본 반입 — 사용자 결정 예외, C68 layout list. 커밋·푸시)** ~~사용자가 그림판으로 가린 뒤~~ `C:\Users\user\Desktop\Toolkit\02. masked`에 저장(대기). 대상: POSQR회원가입_1(평가용, 상단 주소창 전체 → `mobile_posqr_signup_01.png`), 카카오 ssgdf-04_1(평가용, 상단 상태바 → `mobile_kakao_marketing_01.png`), 카카오 ssgdf-03_2·03_3(개발용, 상단 상태바 → `mobile_kakao_signup_01.png`·`mobile_kakao_signup_02.png`). 이름은 제안
+- [x] (2026-11-21, 가림 대신 원본 해상도 확인 → sanitize → README 4줄 갱신) 가린 곳을 이미지로 확인 → 알파가 있으면 모든 픽셀 불투명(255)인지 확인 후 저장소 밖에서 RGB로 평면화 → `scripts/sanitize_capture.py --name …` → `tests/fixtures/candidates/` → README 수집 기록의 "(사용자 가림 대기)" 4줄을 실제 파일명으로 바꿈
+- [x] (2026-11-21, blind_mobile_posqr_signup_01.csv·blind_mobile_kakao_marketing_01.csv) 평가용 2장은 도구 결과를 보지 않고 `scripts/review_sheet.py --blind <파일> --output tests/fixtures/candidates/review_sheets/blind_<파일>.csv`만. 개발용 2장은 도구를 돌려도 됨(카카오 하단 검은 푸터 다크 모드 오탐은 03_2·03_3로 확인했고 오탐 아님)
 
 **3. 저장소 공개 여부 확인 → 캡처 PNG 커밋·푸시**
 - [x] (2026-11-21 비공개 확인) 사용자가 GitHub 설정(Settings → General → Danger Zone → Visibility)에서 공개 여부를 확인해 알려 줌. **그 전까지 캡처 PNG는 커밋·푸시하지 않는다**
