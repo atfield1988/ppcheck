@@ -46,6 +46,23 @@ def validate_capture_entry(name: str, entry: Mapping[str, Any]) -> None:
             raise ValueError(f"{name}: analysed 는 split: holdout 캡처에만 쓸 수 있다(현재 split {entry['split']})")
     if "capture_state" in entry and entry["capture_state"] not in CAPTURE_STATES:
         raise ValueError(f"{name}: capture_state 는 {'|'.join(CAPTURE_STATES)} 중 하나여야 한다(현재 {entry['capture_state']!r})")
+    for item in entry.get("expect", []) or []:
+        validate_adjudication(name, item)
+
+
+def validate_adjudication(name: str, item: Mapping[str, Any]) -> None:
+    """재검토 표시 검사. adjudicated: true(첫 측정 뒤 검수자가 재검토로 바꾼 판정)이면 blind_status(처음 블라인드 판정)가 있어야 하고
+    status 와 달라야 한다. blind_status 만 있거나 adjudicated 가 true 가 아니면 ValueError."""
+    where = f"{name} 블록 {item.get('block')} {item.get('rule')}"
+    if "adjudicated" in item:
+        if item["adjudicated"] is not True:
+            raise ValueError(f"{where}: adjudicated 는 true 만 허용한다(현재 {item['adjudicated']!r})")
+        if item.get("blind_status") not in STATUS_ORDER:
+            raise ValueError(f"{where}: adjudicated 판정에는 blind_status({'|'.join(STATUS_ORDER)})가 필요하다(현재 {item.get('blind_status')!r})")
+        if item["blind_status"] == item["status"]:
+            raise ValueError(f"{where}: blind_status 가 status 와 같다. 바뀌지 않았으면 adjudicated 를 지운다")
+    elif "blind_status" in item:
+        raise ValueError(f"{where}: blind_status 는 adjudicated: true 와 함께만 쓴다")
 
 
 def dataset_of(entry: Mapping[str, Any]) -> str:
@@ -189,8 +206,10 @@ def judged_rows(captures: Mapping[str, Mapping[str, Any]], analyses: Mapping[str
                 "capture": name, "split": captures[name].get("split", ""), "dataset": dataset_of(captures[name]), "device": captures[name].get("device", ""), "control": captures[name].get("control", ""),
                 "layout": captures[name].get("layout", ""), "block": item["block"], "title": item.get("title", ""),
                 "rule": item["rule"], "expected": item["status"], "got": got, "category": category, "wrong_violation": is_wrong_violation(item["status"], got),
-                "reason": (finding or {}).get("reason", ""),
+                "reason": (finding or {}).get("reason", ""), "adjudicated": item.get("adjudicated") is True,
             }
+            if row["adjudicated"]:
+                row["blind_expected"] = item["blind_status"]
             if category in ERROR_CATEGORIES:
                 row["ocr_suspect"] = ocr_signal(finding, regions_by_id, low_threshold)
                 if "ocr_cause" in item:
@@ -223,6 +242,18 @@ def unlisted_findings(captures: Mapping[str, Mapping[str, Any]], analyses: Mappi
     return sorted(out, key=lambda row: (row["capture"], row["block"], row["rule"]))
 
 
+def before_adjudication(rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """재검토 전(처음 블라인드 판정) 기준으로 다시 분류한 행. 재검토하지 않은 행은 그대로."""
+    out = []
+    for row in rows:
+        if not row.get("adjudicated"):
+            out.append(dict(row))
+            continue
+        expected = row["blind_expected"]
+        out.append({**row, "expected": expected, "category": classify(expected, row["got"]), "wrong_violation": is_wrong_violation(expected, row["got"])})
+    return out
+
+
 def build_metrics(rows: Sequence[Mapping[str, Any]], unlisted: Sequence[Mapping[str, Any]], mismatches: Sequence[Mapping[str, Any]] = (),
                   missed: Sequence[Mapping[str, Any]] = (), holdout_captures: int = 0) -> dict[str, Any]:
     def group(key: str) -> dict[str, Any]:
@@ -241,4 +272,15 @@ def build_metrics(rows: Sequence[Mapping[str, Any]], unlisted: Sequence[Mapping[
         "errors": [row for row in rows if row["category"] in ERROR_CATEGORIES],
         "block_mismatches": list(mismatches), "missed_candidates": list(missed),
         "unlisted": {"counts": unlisted_counts, "items": list(unlisted)},
+        "before_adjudication": _before_adjudication_metrics(rows),
     }
+
+
+def _before_adjudication_metrics(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """재검토 전·후를 함께 남기기 위한 재검토 전 지표와 재검토한 행 목록."""
+    before = before_adjudication(rows)
+    dataset = lambda row: row.get("dataset") or ("dev" if row["split"] == "dev" else "holdout_unused")  # noqa: E731
+    changed = [{"capture": row["capture"], "dataset": dataset(row), "block": row["block"], "rule": row["rule"], "blind_status": row["blind_expected"],
+                "status": row["expected"], "got": row["got"]} for row in rows if row.get("adjudicated")]
+    return {"overall": summarise(before), "by_dataset": {key: summarise([row for row in before if dataset(row) == key]) for key in DATASETS},
+            "adjudicated": sorted(changed, key=lambda row: (row["capture"], row["block"], row["rule"]))}

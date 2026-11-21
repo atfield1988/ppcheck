@@ -271,10 +271,205 @@
         "split": "holdout"
       }
     ],
-    "judgments_yaml_sha256": "9ace90f1dbf1a591e7b95dc7289a4b926c5580735af624c72f16784953acb290"
+    "judgments_yaml_sha256": "ea47fd26c26b6ec06caf5839f53ce4e6c358f687da301e9d8816115d699e64cf"
   },
   "low_confidence_threshold": 0.55,
   "metrics": {
+    "before_adjudication": {
+      "adjudicated": [
+        {
+          "blind_status": "conforming",
+          "block": 2,
+          "capture": "mobile_offlineqr_marketing_01.png",
+          "dataset": "holdout_unused",
+          "got": "deficient",
+          "rule": "CMN-04-01",
+          "status": "deficient"
+        },
+        {
+          "blind_status": "conforming",
+          "block": 1,
+          "capture": "web_hotline_report_01.png",
+          "dataset": "holdout_unused",
+          "got": "deficient",
+          "rule": "CMN-03-01",
+          "status": "deficient"
+        },
+        {
+          "blind_status": "conforming",
+          "block": 1,
+          "capture": "web_inquiry_thirdparty_01.png",
+          "dataset": "holdout_unused",
+          "got": "deficient",
+          "rule": "CMN-02-02",
+          "status": "deficient"
+        },
+        {
+          "blind_status": "conforming",
+          "block": 1,
+          "capture": "web_inquiry_thirdparty_01.png",
+          "dataset": "holdout_unused",
+          "got": "deficient",
+          "rule": "CMN-03-01",
+          "status": "deficient"
+        },
+        {
+          "blind_status": "conforming",
+          "block": 5,
+          "capture": "web_josun_member_01.png",
+          "dataset": "holdout_unused",
+          "got": "deficient",
+          "rule": "C5-01",
+          "status": "deficient"
+        }
+      ],
+      "by_dataset": {
+        "dev": {
+          "deferred": 0,
+          "deferred_rate": 0.0,
+          "false_negative": 0,
+          "false_positive": 1,
+          "match": 32,
+          "match_rate": 0.9697,
+          "other": 0,
+          "over_severity": 0,
+          "review_to_violation": 0,
+          "small_sample": false,
+          "states": {
+            "conforming": {
+              "expected": 4,
+              "tool": 3
+            },
+            "deficient": {
+              "expected": 25,
+              "tool": 26
+            },
+            "needs_review": {
+              "expected": 2,
+              "tool": 2
+            },
+            "not_applicable": {
+              "expected": 0,
+              "tool": 0
+            },
+            "violation": {
+              "expected": 2,
+              "tool": 2
+            }
+          },
+          "total": 33,
+          "wrong_violation": 0
+        },
+        "holdout_analysed": {
+          "deferred": 6,
+          "deferred_rate": 0.1463,
+          "false_negative": 1,
+          "false_positive": 1,
+          "match": 33,
+          "match_rate": 0.8049,
+          "other": 0,
+          "over_severity": 0,
+          "review_to_violation": 0,
+          "small_sample": false,
+          "states": {
+            "conforming": {
+              "expected": 32,
+              "tool": 26
+            },
+            "deficient": {
+              "expected": 6,
+              "tool": 6
+            },
+            "needs_review": {
+              "expected": 2,
+              "tool": 8
+            },
+            "not_applicable": {
+              "expected": 1,
+              "tool": 1
+            },
+            "violation": {
+              "expected": 0,
+              "tool": 0
+            }
+          },
+          "total": 41,
+          "wrong_violation": 0
+        },
+        "holdout_unused": {
+          "deferred": 34,
+          "deferred_rate": 0.2138,
+          "false_negative": 2,
+          "false_positive": 26,
+          "match": 79,
+          "match_rate": 0.4969,
+          "other": 18,
+          "over_severity": 0,
+          "review_to_violation": 0,
+          "small_sample": false,
+          "states": {
+            "conforming": {
+              "expected": 118,
+              "tool": 86
+            },
+            "deficient": {
+              "expected": 8,
+              "tool": 29
+            },
+            "needs_review": {
+              "expected": 20,
+              "tool": 43
+            },
+            "not_applicable": {
+              "expected": 11,
+              "tool": 0
+            },
+            "violation": {
+              "expected": 2,
+              "tool": 1
+            }
+          },
+          "total": 159,
+          "wrong_violation": 1
+        }
+      },
+      "overall": {
+        "deferred": 40,
+        "deferred_rate": 0.1717,
+        "false_negative": 3,
+        "false_positive": 28,
+        "match": 144,
+        "match_rate": 0.618,
+        "other": 18,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 154,
+            "tool": 115
+          },
+          "deficient": {
+            "expected": 39,
+            "tool": 61
+          },
+          "needs_review": {
+            "expected": 24,
+            "tool": 53
+          },
+          "not_applicable": {
+            "expected": 12,
+            "tool": 1
+          },
+          "violation": {
+            "expected": 4,
+            "tool": 3
+          }
+        },
+        "total": 233,
+        "wrong_violation": 1
+      }
+    },
     "block_mismatches": [],
     "by_capture": {
       "general_consent.png": {
@@ -461,20 +656,20 @@
         "deferred": 4,
         "deferred_rate": 0.1905,
         "false_negative": 0,
-        "false_positive": 6,
-        "match": 10,
-        "match_rate": 0.4762,
+        "false_positive": 5,
+        "match": 11,
+        "match_rate": 0.5238,
         "other": 1,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 20,
+            "expected": 19,
             "tool": 10
           },
           "deficient": {
-            "expected": 0,
+            "expected": 1,
             "tool": 7
           },
           "needs_review": {
@@ -857,20 +1052,20 @@
         "deferred": 0,
         "deferred_rate": 0.0,
         "false_negative": 0,
-        "false_positive": 0,
-        "match": 2,
-        "match_rate": 1.0,
+        "false_positive": 1,
+        "match": 1,
+        "match_rate": 0.5,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": true,
         "states": {
           "conforming": {
-            "expected": 0,
+            "expected": 1,
             "tool": 0
           },
           "deficient": {
-            "expected": 2,
+            "expected": 1,
             "tool": 2
           },
           "needs_review": {
@@ -893,20 +1088,20 @@
         "deferred": 1,
         "deferred_rate": 0.2,
         "false_negative": 0,
-        "false_positive": 1,
-        "match": 3,
-        "match_rate": 0.6,
+        "false_positive": 0,
+        "match": 4,
+        "match_rate": 0.8,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 4,
+            "expected": 3,
             "tool": 2
           },
           "deficient": {
-            "expected": 1,
+            "expected": 2,
             "tool": 2
           },
           "needs_review": {
@@ -929,20 +1124,20 @@
         "deferred": 1,
         "deferred_rate": 0.1429,
         "false_negative": 0,
-        "false_positive": 3,
-        "match": 3,
-        "match_rate": 0.4286,
+        "false_positive": 1,
+        "match": 5,
+        "match_rate": 0.7143,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 6,
+            "expected": 4,
             "tool": 2
           },
           "deficient": {
-            "expected": 1,
+            "expected": 3,
             "tool": 4
           },
           "needs_review": {
@@ -965,20 +1160,20 @@
         "deferred": 6,
         "deferred_rate": 0.25,
         "false_negative": 0,
-        "false_positive": 1,
-        "match": 6,
-        "match_rate": 0.25,
+        "false_positive": 0,
+        "match": 7,
+        "match_rate": 0.2917,
         "other": 11,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 4,
+            "expected": 3,
             "tool": 12
           },
           "deficient": {
-            "expected": 0,
+            "expected": 1,
             "tool": 1
           },
           "needs_review": {
@@ -1075,20 +1270,20 @@
         "deferred": 22,
         "deferred_rate": 0.2075,
         "false_negative": 2,
-        "false_positive": 8,
-        "match": 59,
-        "match_rate": 0.5566,
+        "false_positive": 7,
+        "match": 60,
+        "match_rate": 0.566,
         "other": 15,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 52,
+            "expected": 51,
             "tool": 47
           },
           "deficient": {
-            "expected": 20,
+            "expected": 21,
             "tool": 24
           },
           "needs_review": {
@@ -1111,20 +1306,20 @@
         "deferred": 13,
         "deferred_rate": 0.125,
         "false_negative": 1,
-        "false_positive": 19,
-        "match": 68,
-        "match_rate": 0.6538,
+        "false_positive": 16,
+        "match": 71,
+        "match_rate": 0.6827,
         "other": 3,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 82,
+            "expected": 79,
             "tool": 54
           },
           "deficient": {
-            "expected": 18,
+            "expected": 21,
             "tool": 35
           },
           "needs_review": {
@@ -1185,20 +1380,20 @@
         "deferred": 0,
         "deferred_rate": 0.0,
         "false_negative": 0,
-        "false_positive": 0,
-        "match": 33,
-        "match_rate": 1.0,
+        "false_positive": 1,
+        "match": 32,
+        "match_rate": 0.9697,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 3,
+            "expected": 4,
             "tool": 3
           },
           "deficient": {
-            "expected": 26,
+            "expected": 25,
             "tool": 26
           },
           "needs_review": {
@@ -1257,20 +1452,20 @@
         "deferred": 34,
         "deferred_rate": 0.2138,
         "false_negative": 2,
-        "false_positive": 26,
-        "match": 79,
-        "match_rate": 0.4969,
+        "false_positive": 21,
+        "match": 84,
+        "match_rate": 0.5283,
         "other": 18,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 118,
+            "expected": 113,
             "tool": 86
           },
           "deficient": {
-            "expected": 8,
+            "expected": 13,
             "tool": 29
           },
           "needs_review": {
@@ -1295,20 +1490,20 @@
         "deferred": 26,
         "deferred_rate": 0.2149,
         "false_negative": 3,
-        "false_positive": 20,
-        "match": 67,
-        "match_rate": 0.5537,
+        "false_positive": 19,
+        "match": 68,
+        "match_rate": 0.562,
         "other": 5,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 105,
+            "expected": 104,
             "tool": 68
           },
           "deficient": {
-            "expected": 7,
+            "expected": 8,
             "tool": 22
           },
           "needs_review": {
@@ -1367,20 +1562,20 @@
         "deferred": 14,
         "deferred_rate": 0.1591,
         "false_negative": 0,
-        "false_positive": 7,
-        "match": 54,
-        "match_rate": 0.6136,
+        "false_positive": 4,
+        "match": 57,
+        "match_rate": 0.6477,
         "other": 13,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 41,
+            "expected": 38,
             "tool": 40
           },
           "deficient": {
-            "expected": 19,
+            "expected": 22,
             "tool": 25
           },
           "needs_review": {
@@ -1441,20 +1636,20 @@
         "deferred": 14,
         "deferred_rate": 0.1628,
         "false_negative": 1,
-        "false_positive": 21,
-        "match": 47,
-        "match_rate": 0.5465,
+        "false_positive": 18,
+        "match": 50,
+        "match_rate": 0.5814,
         "other": 3,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 67,
+            "expected": 64,
             "tool": 40
           },
           "deficient": {
-            "expected": 14,
+            "expected": 17,
             "tool": 31
           },
           "needs_review": {
@@ -1477,20 +1672,20 @@
         "deferred": 13,
         "deferred_rate": 0.1287,
         "false_negative": 0,
-        "false_positive": 3,
-        "match": 72,
-        "match_rate": 0.7129,
+        "false_positive": 2,
+        "match": 73,
+        "match_rate": 0.7228,
         "other": 13,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 50,
+            "expected": 49,
             "tool": 51
           },
           "deficient": {
-            "expected": 22,
+            "expected": 23,
             "tool": 25
           },
           "needs_review": {
@@ -1911,20 +2106,20 @@
         "deferred": 1,
         "deferred_rate": 0.1,
         "false_negative": 0,
-        "false_positive": 1,
-        "match": 7,
-        "match_rate": 0.7,
+        "false_positive": 0,
+        "match": 8,
+        "match_rate": 0.8,
         "other": 1,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 6,
+            "expected": 5,
             "tool": 6
           },
           "deficient": {
-            "expected": 1,
+            "expected": 2,
             "tool": 1
           },
           "needs_review": {
@@ -2163,20 +2358,20 @@
         "deferred": 7,
         "deferred_rate": 0.4118,
         "false_negative": 0,
-        "false_positive": 7,
-        "match": 3,
-        "match_rate": 0.1765,
+        "false_positive": 6,
+        "match": 4,
+        "match_rate": 0.2353,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 13,
+            "expected": 12,
             "tool": 0
           },
           "deficient": {
-            "expected": 1,
+            "expected": 2,
             "tool": 8
           },
           "needs_review": {
@@ -2199,20 +2394,20 @@
         "deferred": 0,
         "deferred_rate": 0.0,
         "false_negative": 0,
-        "false_positive": 4,
-        "match": 28,
-        "match_rate": 0.7568,
+        "false_positive": 3,
+        "match": 29,
+        "match_rate": 0.7838,
         "other": 5,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 23,
+            "expected": 22,
             "tool": 24
           },
           "deficient": {
-            "expected": 8,
+            "expected": 9,
             "tool": 12
           },
           "needs_review": {
@@ -2271,20 +2466,20 @@
         "deferred": 8,
         "deferred_rate": 0.3333,
         "false_negative": 0,
-        "false_positive": 5,
-        "match": 11,
-        "match_rate": 0.4583,
+        "false_positive": 4,
+        "match": 12,
+        "match_rate": 0.5,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 14,
+            "expected": 13,
             "tool": 3
           },
           "deficient": {
-            "expected": 3,
+            "expected": 4,
             "tool": 8
           },
           "needs_review": {
@@ -2417,20 +2612,20 @@
         "deferred": 0,
         "deferred_rate": 0.0,
         "false_negative": 0,
-        "false_positive": 0,
-        "match": 33,
-        "match_rate": 1.0,
+        "false_positive": 1,
+        "match": 32,
+        "match_rate": 0.9697,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 3,
+            "expected": 4,
             "tool": 3
           },
           "deficient": {
-            "expected": 26,
+            "expected": 25,
             "tool": 26
           },
           "needs_review": {
@@ -2453,20 +2648,20 @@
         "deferred": 40,
         "deferred_rate": 0.2,
         "false_negative": 3,
-        "false_positive": 27,
-        "match": 112,
-        "match_rate": 0.56,
+        "false_positive": 22,
+        "match": 117,
+        "match_rate": 0.585,
         "other": 18,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 150,
+            "expected": 145,
             "tool": 112
           },
           "deficient": {
-            "expected": 14,
+            "expected": 19,
             "tool": 35
           },
           "needs_review": {
@@ -2488,6 +2683,7 @@
     },
     "errors": [
       {
+        "adjudicated": false,
         "block": 2,
         "capture": "mobile_beauty_trial_apply_01.png",
         "category": "false_positive",
@@ -2512,6 +2708,7 @@
         "wrong_violation": false
       },
       {
+        "adjudicated": false,
         "block": 2,
         "capture": "mobile_beauty_trial_apply_01.png",
         "category": "false_positive",
@@ -2536,6 +2733,7 @@
         "wrong_violation": true
       },
       {
+        "adjudicated": false,
         "block": 2,
         "capture": "mobile_beauty_trial_apply_01.png",
         "category": "false_positive",
@@ -2560,6 +2758,7 @@
         "wrong_violation": false
       },
       {
+        "adjudicated": false,
         "block": 2,
         "capture": "mobile_beauty_trial_apply_01.png",
         "category": "false_positive",
@@ -2584,6 +2783,7 @@
         "wrong_violation": false
       },
       {
+        "adjudicated": false,
         "block": 1,
         "capture": "mobile_beauty_trial_marketing_01.png",
         "category": "false_negative",
@@ -2608,6 +2808,7 @@
         "wrong_violation": false
       },
       {
+        "adjudicated": false,
         "block": 1,
         "capture": "mobile_beauty_trial_marketing_01.png",
         "category": "false_positive",
@@ -2634,6 +2835,7 @@
         "wrong_violation": false
       },
       {
+        "adjudicated": false,
         "block": 1,
         "capture": "mobile_kakao_marketing_01.png",
         "category": "other",
@@ -2658,6 +2860,7 @@
         "wrong_violation": false
       },
       {
+        "adjudicated": false,
         "block": 1,
         "capture": "mobile_kakao_marketing_01.png",
         "category": "other",
@@ -2682,6 +2885,7 @@
         "wrong_violation": false
       },
       {
+        "adjudicated": false,
         "block": 1,
         "capture": "mobile_kakao_marketing_01.png",
         "category": "false_positive",
@@ -2706,6 +2910,7 @@
         "wrong_violation": false
       },
       {
+        "adjudicated": false,
         "block": 1,
         "capture": "mobile_offlineqr_marketing_01.png",
         "category": "false_positive",
@@ -2730,6 +2935,7 @@
         "wrong_violation": false
       },
       {
+        "adjudicated": false,
         "block": 1,
         "capture": "mobile_offlineqr_marketing_01.png",
         "category": "false_positive",
@@ -2754,6 +2960,7 @@
         "wrong_violation": false
       },
       {
+        "adjudicated": false,
         "block": 2,
         "capture": "mobile_offlineqr_marketing_01.png",
         "category": "other",
@@ -2778,6 +2985,7 @@
         "wrong_violation": false
       },
       {
+        "adjudicated": false,
         "block": 2,
         "capture": "mobile_offlineqr_marketing_01.png",
         "category": "false_positive",
@@ -2804,30 +3012,7 @@
         "wrong_violation": false
       },
       {
-        "block": 2,
-        "capture": "mobile_offlineqr_marketing_01.png",
-        "category": "false_positive",
-        "control": "none",
-        "dataset": "holdout_unused",
-        "device": "mobile",
-        "expected": "conforming",
-        "got": "deficient",
-        "layout": "modal",
-        "ocr_suspect": {
-          "has_evidence": true,
-          "min_confidence": 0.9887,
-          "quotes": [
-            "신세계면세점에서 21시~08시에 제공하는 마케팅/홍보 안내를"
-          ],
-          "suspect": false
-        },
-        "reason": "중요한 내용이 다른 내용과 구분되도록 강조(크기·색·굵기·밑줄)되어 있지 않습니다: 홍보·판매 권유 목적의 연락",
-        "rule": "CMN-04-01",
-        "split": "holdout",
-        "title": "선택동의철회 시까지",
-        "wrong_violation": false
-      },
-      {
+        "adjudicated": false,
         "block": 3,
         "capture": "mobile_offlineqr_marketing_01.png",
         "category": "false_positive",
@@ -2852,6 +3037,7 @@
         "wrong_violation": false
       },
       {
+        "adjudicated": false,
         "block": 3,
         "capture": "mobile_offlineqr_marketing_01.png",
         "category": "false_positive",
@@ -2876,6 +3062,7 @@
         "wrong_violation": false
       },
       {
+        "adjudicated": false,
         "block": 1,
         "capture": "mobile_posqr_signup_01.png",
         "category": "false_positive",
@@ -2900,6 +3087,7 @@
         "wrong_violation": false
       },
       {
+        "adjudicated": false,
         "block": 5,
         "capture": "mobile_posqr_signup_01.png",
         "category": "other",
@@ -2924,6 +3112,7 @@
         "wrong_violation": false
       },
       {
+        "adjudicated": false,
         "block": 6,
         "capture": "mobile_posqr_signup_01.png",
         "category": "other",
@@ -2948,6 +3137,7 @@
         "wrong_violation": false
       },
       {
+        "adjudicated": false,
         "block": 6,
         "capture": "mobile_posqr_signup_01.png",
         "category": "false_negative",
@@ -2972,6 +3162,7 @@
         "wrong_violation": false
       },
       {
+        "adjudicated": false,
         "block": 7,
         "capture": "mobile_posqr_signup_01.png",
         "category": "false_negative",
@@ -2996,6 +3187,7 @@
         "wrong_violation": false
       },
       {
+        "adjudicated": false,
         "block": 8,
         "capture": "mobile_posqr_signup_01.png",
         "category": "false_positive",
@@ -3020,6 +3212,7 @@
         "wrong_violation": false
       },
       {
+        "adjudicated": false,
         "block": 8,
         "capture": "mobile_posqr_signup_01.png",
         "category": "false_positive",
@@ -3044,6 +3237,7 @@
         "wrong_violation": false
       },
       {
+        "adjudicated": false,
         "block": 1,
         "capture": "mobile_smilepay_thirdparty_01.png",
         "category": "false_positive",
@@ -3068,6 +3262,7 @@
         "wrong_violation": false
       },
       {
+        "adjudicated": false,
         "block": 1,
         "capture": "mobile_special_order_01.png",
         "category": "false_positive",
@@ -3092,6 +3287,7 @@
         "wrong_violation": false
       },
       {
+        "adjudicated": false,
         "block": 1,
         "capture": "mobile_special_order_01.png",
         "category": "false_positive",
@@ -3116,6 +3312,7 @@
         "wrong_violation": false
       },
       {
+        "adjudicated": false,
         "block": 1,
         "capture": "mobile_voc_event_01.png",
         "category": "false_positive",
@@ -3140,6 +3337,7 @@
         "wrong_violation": false
       },
       {
+        "adjudicated": false,
         "block": 1,
         "capture": "mobile_voc_event_01.png",
         "category": "false_positive",
@@ -3165,80 +3363,35 @@
         "wrong_violation": false
       },
       {
+        "adjudicated": false,
         "block": 1,
-        "capture": "web_hotline_report_01.png",
+        "capture": "web_aladin_table_required.png",
         "category": "false_positive",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "dev",
         "device": "web",
         "expected": "conforming",
         "got": "deficient",
         "layout": "page",
         "ocr_suspect": {
           "has_evidence": true,
-          "min_confidence": 0.9725,
+          "min_confidence": 0.874,
           "quotes": [
-            "신세계면세점 핫라인",
-            "-이용 목적 달성 후 1년 이내 지체없이 파기",
-            "※관계법률에 의해 보존 필요가 있는 경우 일정기간 보존 가능"
+            "회원탈퇴시까지",
+            "(단, 관계 법령에 따름)",
+            "회원탈퇴시까지",
+            "(단, 관계법령에 따름)"
           ],
           "suspect": false
         },
-        "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 개인정보 항목 보유기간이 '목적 달성 후 1년'처럼 목적 달성을 기산점으로 삼아 추가 기간을 두고 있습니다. 구체적 만료 이벤트(기산점)가 추상적이며, 목적 달성 후 추가 보유 기간에 대한 사유가 수집·이용 목적 등 문맥상 확인되는지 검토가 필요합니다.",
+        "reason": "보유기간이 불명확합니다 — 법령에 따른 보존을 적으면서 다음이 빠져 있어 정보주체가 보존 기간을 예측할 수 없습니다: 구체적인 법률명, 보존 기간, 기산점(언제부터인지). 법령에 근거해 보존한다면 정보주체가 보존 기간을 알 수 있도록 법률명·기간·기산점을 적어야 합니다(보유·이용 기간은 시행령 제17조제3항의 중요한 내용, 표준 개인정보 보호지침 제11조제2항 취지, 검수 기준). 예: 수집·이용 동의일로부터 2년, 물품 인도일로부터 2년, 「전자상거래 등에서의 소비자보호에 관한 법률」에 따라 거래 종료일로부터 5년, 회원 탈퇴 시까지.",
         "rule": "CMN-03-01",
-        "split": "holdout",
-        "title": "신세계면세점 핫라인",
+        "split": "dev",
+        "title": "개인정보의 수집항목·처리목적·보유 및 이용기간",
         "wrong_violation": false
       },
       {
-        "block": 1,
-        "capture": "web_inquiry_thirdparty_01.png",
-        "category": "false_positive",
-        "control": "none",
-        "dataset": "holdout_unused",
-        "device": "web",
-        "expected": "conforming",
-        "got": "deficient",
-        "layout": "modal",
-        "ocr_suspect": {
-          "has_evidence": true,
-          "min_confidence": 0.9645,
-          "quotes": [
-            "개인정보제3자제공 동의"
-          ],
-          "suspect": false
-        },
-        "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 동의 거부권",
-        "rule": "CMN-02-02",
-        "split": "holdout",
-        "title": "개인정보제3자제공 동의",
-        "wrong_violation": false
-      },
-      {
-        "block": 1,
-        "capture": "web_inquiry_thirdparty_01.png",
-        "category": "false_positive",
-        "control": "none",
-        "dataset": "holdout_unused",
-        "device": "web",
-        "expected": "conforming",
-        "got": "deficient",
-        "layout": "modal",
-        "ocr_suspect": {
-          "has_evidence": true,
-          "min_confidence": 0.9537,
-          "quotes": [
-            "3년(전자상거래등에서의 소비자보호에 관한법률)"
-          ],
-          "suspect": false
-        },
-        "reason": "보유기간이 불명확합니다 — 법령명과 기간은 있으나 기산점(신고일·인도일 등)이 없어, 법령을 찾아보지 않으면 파기 시점을 알 수 없습니다(보완 필요). 예: 수집·이용 동의일로부터 2년, 물품 인도일로부터 2년, 「전자상거래 등에서의 소비자보호에 관한 법률」에 따라 거래 종료일로부터 5년, 회원 탈퇴 시까지.",
-        "rule": "CMN-03-01",
-        "split": "holdout",
-        "title": "개인정보제3자제공 동의",
-        "wrong_violation": false
-      },
-      {
+        "adjudicated": false,
         "block": 1,
         "capture": "web_inquiry_thirdparty_01.png",
         "category": "false_positive",
@@ -3263,6 +3416,7 @@
         "wrong_violation": false
       },
       {
+        "adjudicated": false,
         "block": 1,
         "capture": "web_josun_member_01.png",
         "category": "other",
@@ -3287,6 +3441,7 @@
         "wrong_violation": false
       },
       {
+        "adjudicated": false,
         "block": 1,
         "capture": "web_josun_member_01.png",
         "category": "other",
@@ -3311,6 +3466,7 @@
         "wrong_violation": false
       },
       {
+        "adjudicated": false,
         "block": 1,
         "capture": "web_josun_member_01.png",
         "category": "other",
@@ -3335,6 +3491,7 @@
         "wrong_violation": false
       },
       {
+        "adjudicated": false,
         "block": 3,
         "capture": "web_josun_member_01.png",
         "category": "other",
@@ -3359,6 +3516,7 @@
         "wrong_violation": false
       },
       {
+        "adjudicated": false,
         "block": 3,
         "capture": "web_josun_member_01.png",
         "category": "other",
@@ -3383,6 +3541,7 @@
         "wrong_violation": false
       },
       {
+        "adjudicated": false,
         "block": 3,
         "capture": "web_josun_member_01.png",
         "category": "other",
@@ -3407,30 +3566,7 @@
         "wrong_violation": false
       },
       {
-        "block": 5,
-        "capture": "web_josun_member_01.png",
-        "category": "false_positive",
-        "control": "checkbox",
-        "dataset": "holdout_unused",
-        "device": "web",
-        "expected": "conforming",
-        "got": "deficient",
-        "layout": "page",
-        "ocr_suspect": {
-          "has_evidence": true,
-          "min_confidence": 0.9704,
-          "quotes": [
-            "[선택] 공동회원 마케팅 활용 및 광고성 정보 수신 동의"
-          ],
-          "suspect": false
-        },
-        "reason": "개인정보의 마케팅 활용 동의와 광고성 정보 수신 동의가 하나의 동의로 묶여 있습니다.",
-        "rule": "C5-01",
-        "split": "holdout",
-        "title": "[선택] 공동회원 마케팅 활용 및 광고성 정보 수신 동의",
-        "wrong_violation": false
-      },
-      {
+        "adjudicated": false,
         "block": 5,
         "capture": "web_josun_member_01.png",
         "category": "other",
@@ -3455,6 +3591,7 @@
         "wrong_violation": false
       },
       {
+        "adjudicated": false,
         "block": 5,
         "capture": "web_josun_member_01.png",
         "category": "other",
@@ -3479,6 +3616,7 @@
         "wrong_violation": false
       },
       {
+        "adjudicated": false,
         "block": 5,
         "capture": "web_josun_member_01.png",
         "category": "other",
@@ -3503,6 +3641,7 @@
         "wrong_violation": false
       },
       {
+        "adjudicated": false,
         "block": 5,
         "capture": "web_josun_member_01.png",
         "category": "other",
@@ -3527,6 +3666,7 @@
         "wrong_violation": false
       },
       {
+        "adjudicated": false,
         "block": 5,
         "capture": "web_josun_member_01.png",
         "category": "other",
@@ -3551,6 +3691,7 @@
         "wrong_violation": false
       },
       {
+        "adjudicated": false,
         "block": 1,
         "capture": "web_restock_alert_01.png",
         "category": "false_positive",
@@ -3576,6 +3717,7 @@
         "wrong_violation": false
       },
       {
+        "adjudicated": false,
         "block": 2,
         "capture": "web_restock_alert_01.png",
         "category": "false_positive",
@@ -3600,6 +3742,7 @@
         "wrong_violation": false
       },
       {
+        "adjudicated": false,
         "block": 2,
         "capture": "web_restock_alert_01.png",
         "category": "other",
@@ -3624,6 +3767,7 @@
         "wrong_violation": false
       },
       {
+        "adjudicated": false,
         "block": 2,
         "capture": "web_restock_alert_01.png",
         "category": "other",
@@ -3744,20 +3888,20 @@
       "deferred": 40,
       "deferred_rate": 0.1717,
       "false_negative": 3,
-      "false_positive": 27,
-      "match": 145,
-      "match_rate": 0.6223,
+      "false_positive": 23,
+      "match": 149,
+      "match_rate": 0.6395,
       "other": 18,
       "over_severity": 0,
       "review_to_violation": 0,
       "small_sample": false,
       "states": {
         "conforming": {
-          "expected": 153,
+          "expected": 149,
           "tool": 115
         },
         "deficient": {
-          "expected": 40,
+          "expected": 44,
           "tool": 61
         },
         "needs_review": {
@@ -4525,6 +4669,7 @@
     },
     "wrong_violations": [
       {
+        "adjudicated": false,
         "block": 2,
         "capture": "mobile_beauty_trial_apply_01.png",
         "category": "false_positive",

@@ -4,6 +4,7 @@
 # 선택 필드 capture_state(unknown|initial|after_interaction)는 검수자만 적는다(캡처가 최초 진입 상태인지, 조작 후인지). 없으면 unknown.
 # 선택 필드 analysed: true 는 평가용(holdout) 캡처가 도구 오류 원인 분석에 쓰였다는 표시다(holdout 에만 허용, 사람이 적는다).
 # 선택 필드 ocr_cause(true|false)는 검수자만 적는다(틀린 건의 원인이 OCR 오인식인지).
+# 선택 필드 adjudicated: true + blind_status 는 첫 측정 뒤 검수자가 재검토로 바꾼 판정이다(blind_status = 처음 블라인드 판정). 지표는 재검토 전·후를 함께 낸다.
 # 선택 목록 missed: 검수자가 '도구 목록에 없는 문제'로 적은 것(미탐 후보, 일치율 분모에 넣지 않는다).
 captures:
   general_consent.png:
@@ -338,8 +339,10 @@ captures:
     - block: 2
       title: 선택동의철회 시까지
       rule: CMN-04-01
-      status: conforming
-      note: 보고서 무지적
+      status: deficient
+      note: '재검토(2026-11-22, 첫 측정 표 9번): 보고서 슬라이드 22 ⓑ(홍보·판매 권유 연락 사실 미강조, 시행령 제17조제3항제1호)와 같은 지적 — 목적 ''행사 및 상품정보안내 및 마케팅 활동''이 강조되지 않음. 채우기 안의 슬라이드 짝 오류'
+      adjudicated: true
+      blind_status: conforming
     - block: 2
       title: 선택동의철회 시까지
       rule: CMN-05-01
@@ -965,8 +968,8 @@ captures:
     - block: 1
       title: 개인정보의 수집항목·처리목적·보유 및 이용기간
       rule: CMN-03-01
-      status: deficient
-      note: '''회원 탈퇴 시까지(단 관계 법령에 따름)'' — 법령 부분 불명확'
+      status: conforming
+      note: '''회원 탈퇴 시까지(단 관계 법령에 따름)'' — 주 문장이 사유 종료 시점이고 법령 보존은 단서라 양호(2026-11-22 기준 변경: 보유기간의 법령 보존 단서, f552fd0). 이전 기대 판정 미흡'
   web_hotline_report_01.png:
     split: holdout
     device: web
@@ -982,8 +985,10 @@ captures:
     - block: 1
       title: 신세계면세점 핫라인
       rule: CMN-03-01
-      status: conforming
-      note: 보고서 무지적
+      status: deficient
+      note: '재검토(2026-11-22, 첫 측정 표 20번): 보고서 슬라이드 82 ⓐ(항목을 ''수집 항목''으로 명시하지 않음)와 같은 지적. 채우기 안의 짝 오류'
+      adjudicated: true
+      blind_status: conforming
     - block: 1
       title: 신세계면세점 핫라인
       rule: CMN-03-02
@@ -1014,13 +1019,17 @@ captures:
     - block: 1
       title: 개인정보제3자제공 동의
       rule: CMN-02-02
-      status: conforming
-      note: 보고서 무지적
+      status: deficient
+      note: '재검토(2026-11-22, 표 21번): 보고서 슬라이드 79 ⓑ(동의를 받으므로 거부권 문구 추가 필요)와 같은 지적. 채우기 안의 짝 오류'
+      adjudicated: true
+      blind_status: conforming
     - block: 1
       title: 개인정보제3자제공 동의
       rule: CMN-03-01
-      status: conforming
-      note: 보고서 무지적
+      status: deficient
+      note: '재검토(2026-11-22, 표 22번): ''3년(전자상거래법)''은 보유기간의 전부인 법령명+기간 → 미흡(확정 기준, 기산점 없음). 보고서 누락'
+      adjudicated: true
+      blind_status: conforming
     - block: 1
       title: 개인정보제3자제공 동의
       rule: CMN-03-02
@@ -1118,7 +1127,10 @@ captures:
     - block: 5
       title: '[선택] 공동회원 마케팅 활용 및 광고성 정보 수신 동의'
       rule: C5-01
-      status: conforming
+      status: deficient
+      adjudicated: true
+      blind_status: conforming
+      note: '재검토(2026-11-22, 표 24번): 제목에 마케팅 활용과 광고성 정보 수신이 함께 있음 → 묶음 미흡(배치 4 Q1, 보고서 슬라이드 37 ⓑ-⑵). 첫 장 판정 오류'
     - block: 5
       title: '[선택] 공동회원 마케팅 활용 및 광고성 정보 수신 동의'
       rule: C5-02

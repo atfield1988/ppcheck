@@ -250,3 +250,54 @@ def test_no_block_title_mismatch():
     bad = [f"{row['capture']} 블록 {row['block']} {row['rule']}: 판정 제목 '{row['judgment_title']}' / 도구 제목 '{row['tool_title']}'"
            for row in accuracy.block_mismatches(CAPTURES, _analyse_all())]
     assert not bad, f"블록 불일치 {len(bad)}건\n" + "\n".join(bad)
+
+
+def _adjudication_rows():
+    base = {"capture": "h.png", "split": "holdout", "dataset": "holdout_unused", "device": "web", "control": "none", "layout": "page", "block": 1, "title": "", "reason": ""}
+    rows = [
+        {**base, "rule": "R-1", "expected": "deficient", "got": "deficient", "adjudicated": True, "blind_expected": "conforming"},  # 재검토로 일치가 됨
+        {**base, "rule": "R-2", "expected": "conforming", "got": "conforming", "adjudicated": False},
+        {**base, "rule": "R-3", "expected": "conforming", "got": "violation", "adjudicated": True, "blind_expected": "violation"},  # 재검토로 잘못된 위반이 생김
+    ]
+    for row in rows:
+        row["category"] = accuracy.classify(row["expected"], row["got"])
+        row["wrong_violation"] = accuracy.is_wrong_violation(row["expected"], row["got"])
+    return rows
+
+
+def test_before_adjudication_reclassifies_only_adjudicated_rows():
+    before = {row["rule"]: row for row in accuracy.before_adjudication(_adjudication_rows())}
+    assert before["R-1"]["expected"] == "conforming" and before["R-1"]["category"] == "false_positive"
+    assert before["R-2"]["category"] == "match"
+    assert before["R-3"]["category"] == "match" and not before["R-3"]["wrong_violation"]
+
+
+def test_metrics_keep_before_and_after_adjudication():
+    metrics = accuracy.build_metrics(_adjudication_rows(), [], holdout_captures=1)
+    after, before = metrics["by_dataset"]["holdout_unused"], metrics["before_adjudication"]["by_dataset"]["holdout_unused"]
+    assert (after["match"], after["wrong_violation"]) == (2, 1) and (before["match"], before["wrong_violation"]) == (2, 0)
+    assert [(r["rule"], r["blind_status"], r["status"]) for r in metrics["before_adjudication"]["adjudicated"]] == [("R-1", "conforming", "deficient"), ("R-3", "violation", "conforming")]
+
+
+@pytest.mark.parametrize("item, message", [
+    ({"block": 1, "rule": "R", "status": "deficient", "adjudicated": True}, "blind_status"),
+    ({"block": 1, "rule": "R", "status": "deficient", "adjudicated": True, "blind_status": "deficient"}, "같다"),
+    ({"block": 1, "rule": "R", "status": "deficient", "adjudicated": "yes", "blind_status": "conforming"}, "true 만"),
+    ({"block": 1, "rule": "R", "status": "deficient", "blind_status": "conforming"}, "함께만"),
+])
+def test_adjudication_validation(item, message):
+    entry = {"split": "holdout", "device": "web", "control": "none", "layout": "page", "expect": [item]}
+    with pytest.raises(ValueError, match=message):
+        accuracy.validate_capture_entry("h.png", entry)
+    accuracy.validate_capture_entry("ok.png", {**entry, "expect": [{"block": 1, "rule": "R", "status": "deficient", "adjudicated": True, "blind_status": "conforming"}]})
+
+
+def test_history_rows_split_before_and_after_adjudication():
+    spec = importlib.util.spec_from_file_location("measure_accuracy", ROOT / "scripts" / "measure_accuracy.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    report = {"versions": {"rule_version": "r", "pattern_version": "p", "threshold_version": "t", "ocr_model_version": "a/b/c", "mapping_version": "m"},
+              "metrics": accuracy.build_metrics(_adjudication_rows(), [], holdout_captures=1)}
+    rows = module.history_rows(report, "2026-01-01")
+    assert len(rows) == 2 and "미사용(재검토 전)" in rows[0] and "미사용(재검토 후)" in rows[1]
+    assert "## 재검토 전·후" in "\n".join(module._adjudication_section(report["metrics"]))

@@ -13,6 +13,7 @@ capture_state: 판정표의 'capture_state' 칸 값(unknown|initial|after_intera
 블라인드 판정표(review_sheet.py --blind, '도구 판정' 열 없음): '검수 판정'이 빈 행이 있으면 행 번호와 함께 실패한다(전부 채워야 한다).
 판정표 제외 규칙(accuracy.DEFAULT_REVIEW_RULES, 지금은 C5-05)의 행은 비어 있어도 오류 없이 빼고, 판정을 적었어도 넣지 않는다(지표 제외, 2026-11-21).
 '구분'이 '추가'인 행은 "도구 목록에 없는 문제"다. 블록·판정(필수)과 규칙·메모(선택)를 judgments.yaml 캡처별 `missed` 목록으로 저장한다(미탐 후보, 일치율 분모 아님).
+재검토한 판정(adjudicated: true + blind_status)은 다시 가져와도 덮어쓰지 않는다.
 도구와 다른 판정은 tests/test_judgments.py 를 실패시키므로, 규칙을 보정할 지점이 그대로 드러난다.
 """
 from __future__ import annotations
@@ -42,6 +43,8 @@ HEADER = (
     "# 선택 필드 capture_state(unknown|initial|after_interaction)는 검수자만 적는다(캡처가 최초 진입 상태인지, 조작 후인지). 없으면 unknown.\n"
     "# 선택 필드 analysed: true 는 평가용(holdout) 캡처가 도구 오류 원인 분석에 쓰였다는 표시다(holdout 에만 허용, 사람이 적는다).\n"
     "# 선택 필드 ocr_cause(true|false)는 검수자만 적는다(틀린 건의 원인이 OCR 오인식인지).\n"
+    "# 선택 필드 adjudicated: true + blind_status 는 첫 측정 뒤 검수자가 재검토로 바꾼 판정이다(blind_status = 처음 블라인드 판정). 지표는 재검토 전·후를 함께 낸다.
+"
     "# 선택 목록 missed: 검수자가 '도구 목록에 없는 문제'로 적은 것(미탐 후보, 일치율 분모에 넣지 않는다).\n"
 )
 
@@ -114,6 +117,9 @@ def main(argv: list[str] | None = None) -> None:
                 added += 1
                 continue
             expected = STATUS[verdict] if verdict else STATUS[row["도구 판정"]]
+            if any(item["block"] == block and item["rule"] == row["규칙"] and item.get("adjudicated") for item in entry["expect"]):
+                print(f"재검토한 판정은 덮어쓰지 않음: {name} 블록 {block} {row['규칙']}")  # adjudicated 판정은 judgments.yaml 에서 직접 고친다
+                continue
             entry["expect"] = [item for item in entry["expect"] if not (item["block"] == block and item["rule"] == row["규칙"])]
             item = {"block": block, "title": row["블록 제목"], "rule": row["규칙"], "status": expected}
             if (row.get("메모") or "").strip():

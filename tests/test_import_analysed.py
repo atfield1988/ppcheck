@@ -76,3 +76,17 @@ def test_analysed_option_rejects_dev_capture(importer, tmp_path):
     with pytest.raises(SystemExit, match="holdout"):
         importer.main(_args(sheet, tmp_path, "dev", "--analysed"))
     assert not (tmp_path / "judgments.yaml").exists()  # 실패하면 기록하지 않는다
+
+
+def test_reimport_keeps_adjudicated_judgment(importer, tmp_path, capsys):
+    sheet = tmp_path / "s.csv"
+    _sheet(sheet, ["h.png"])
+    importer.main(_args(sheet, tmp_path, "holdout"))
+    data = yaml.safe_load((tmp_path / "judgments.yaml").read_text(encoding="utf-8"))
+    item = data["captures"]["h.png"]["expect"][0]
+    item.update(status="conforming", adjudicated=True, blind_status="deficient")
+    (tmp_path / "judgments.yaml").write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
+    importer.main(_args(sheet, tmp_path, "holdout"))
+    kept = _captures(tmp_path)["h.png"]["expect"][0]
+    assert (kept["status"], kept["adjudicated"], kept["blind_status"]) == ("conforming", True, "deficient")
+    assert "재검토한 판정은 덮어쓰지 않음" in capsys.readouterr().out

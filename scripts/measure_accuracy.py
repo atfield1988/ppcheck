@@ -104,6 +104,7 @@ def render(report: dict) -> str:
     out += ["", f"- 잘못된 위반(오탐 중 도구 위반 + 과대 판정 + 확인필요→위반): {o['wrong_violation']}건", f"- 보류율(보류/판정 수): {o['deferred_rate']:.4f}", f"- 일치율: {o['match_rate']:.4f}", "",
             "### 판정 상태 분포", "", "| 상태 | 검수 판정 | 도구 판정 |", "| --- | ---: | ---: |"]
     out += [f"| {LABELS[s]} | {o['states'][s]['expected']} | {o['states'][s]['tool']} |" for s in accuracy.STATUS_ORDER]
+    out += _adjudication_section(m)
     out += ["", "## split별", "", "평가용은 도구 오류 원인 분석에 쓰였는지에 따라 둘로 나눈다(judgments.yaml 의 `analysed`). 미사용이 0건이면 0으로 둔다.", "", *_table(m["by_dataset"], "split", accuracy.DATASET_LABELS, dev_note=True), "", "## device별", "", *_table(m["by_device"], "device"), "", "## control별", "", *_table(m["by_control"], "control"), "", "## layout별", "", *_table(m["by_layout"], "layout"), "", "## 규칙별", "", *_table(m["by_rule"], "규칙"), "", "## 캡처별", "", *_table(m["by_capture"], "캡처"), "",
             "## 틀린 건 상세 (오탐·과대·확인필요→위반·미탐·기타 불일치)", ""]
     if not m["errors"]:
@@ -134,17 +135,38 @@ def render(report: dict) -> str:
     return "\n".join(out) + "\n"
 
 
+def _adjudication_section(m: dict) -> list[str]:
+    """재검토 전·후 비교. 재검토(adjudicated: true)한 판정이 없으면 한 줄만 낸다."""
+    b = m["before_adjudication"]
+    out = ["", "## 재검토 전·후", "", "재검토 전은 처음 블라인드 판정(judgments.yaml 의 `blind_status`), 재검토 후는 첫 측정 뒤 검수자가 바꾼 판정(`adjudicated: true`)을 기대값으로 센 것이다.", "",
+           f"재검토한 판정: {len(b['adjudicated'])}건"]
+    if not b["adjudicated"]:
+        return out
+    out += ["", "| 구분 | 재검토 전 일치 | 재검토 전 잘못된 위반 | 재검토 전 일치율 | 재검토 후 일치 | 재검토 후 잘못된 위반 | 재검토 후 일치율 | 판정 수 |", "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
+    for key in accuracy.DATASETS:
+        before, after = b["by_dataset"][key], m["by_dataset"][key]
+        if after["total"]:
+            out.append(f"| {accuracy.DATASET_LABELS[key]} | {before['match']} | {before['wrong_violation']} | {before['match_rate']:.4f} | {after['match']} | {after['wrong_violation']} | {after['match_rate']:.4f} | {after['total']} |")
+    out += ["", "| 캡처 | 블록 | 규칙 | 재검토 전 | 재검토 후 | 도구 |", "| --- | ---: | --- | --- | --- | --- |"]
+    out += [f"| {r['capture']} | {r['block']} | {r['rule']} | {LABELS[r['blind_status']]} | {LABELS[r['status']]} | {LABELS[r['got']]} |" for r in b["adjudicated"]]
+    return out
+
+
 def history_rows(report: dict, date: str) -> list[str]:
-    """docs/metrics/history.md 형식의 표 줄. 판정이 있는 평가용 구분마다 한 줄."""
+    """docs/metrics/history.md 형식의 표 줄. 판정이 있는 평가용 구분마다 한 줄. 재검토한 판정이 있는 구분은 재검토 전·후 두 줄."""
     v = report["versions"]
     short_ocr = "/".join(v["ocr_model_version"].split("/")[-2:])
+    metrics = report["metrics"]
+    adjudicated = {row["dataset"] for row in metrics.get("before_adjudication", {}).get("adjudicated", [])}
     out = []
     for key in ("holdout_analysed", "holdout_unused"):
-        c = report["metrics"]["by_dataset"][key]
-        if not c["total"]:
-            continue
-        out.append(f"| {date} | {v['rule_version']} | {v['pattern_version']} | {v['threshold_version']} | {short_ocr} | {v['mapping_version']} | {'원인 분석에 사용됨' if key == 'holdout_analysed' else '미사용'} | {c['total']} | {c['match']} | {c['false_positive']} | {c['over_severity']} | "
-                   f"{c['review_to_violation']} | {c['false_negative']} | {c['other']} | {c['deferred']} | {c['wrong_violation']} | {c['match_rate']:.4f} |  |")
+        label = "원인 분석에 사용됨" if key == "holdout_analysed" else "미사용"
+        variants = [(metrics["before_adjudication"]["by_dataset"][key], f"{label}(재검토 전)"), (metrics["by_dataset"][key], f"{label}(재검토 후)")] if key in adjudicated else [(metrics["by_dataset"][key], label)]
+        for c, name in variants:
+            if not c["total"]:
+                continue
+            out.append(f"| {date} | {v['rule_version']} | {v['pattern_version']} | {v['threshold_version']} | {short_ocr} | {v['mapping_version']} | {name} | {c['total']} | {c['match']} | {c['false_positive']} | {c['over_severity']} | "
+                       f"{c['review_to_violation']} | {c['false_negative']} | {c['other']} | {c['deferred']} | {c['wrong_violation']} | {c['match_rate']:.4f} |  |")
     return out
 
 
