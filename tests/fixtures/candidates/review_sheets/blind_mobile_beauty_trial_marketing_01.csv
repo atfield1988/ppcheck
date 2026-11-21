@@ -1,13 +1,13 @@
 ﻿구분,파일,capture_state,블록,블록 제목,규칙,규칙명,검수 판정,메모
-판정,mobile_beauty_trial_marketing_01.png,unknown,1,개인정보 마케팅 활용을 위한 동의,C5-01,개인정보 마케팅 처리 동의와 광고 수신 동의 분리,,
+판정,mobile_beauty_trial_marketing_01.png,unknown,1,개인정보 마케팅 활용을 위한 동의,C5-01,개인정보 마케팅 처리 동의와 광고 수신 동의 분리,적합,보고서 무지적
 판정,mobile_beauty_trial_marketing_01.png,unknown,1,개인정보 마케팅 활용을 위한 동의,C5-02,광고성 정보 수신동의 명칭 및 명시적 사전동의,미흡,보고서 슬라이드 74 ⓐ: 개인정보 보호법상 마케팅 활용 동의만 있고 정보통신망법상 광고성 정보 수신 동의가 없음. 거부 문구 '마케팅/홍보 안내를 받을 수 없습니다'가 광고 발송을 전제함(R2-c: 처리 동의만 있는 화면 → 미흡). 질의: 광고성 정보 수신 동의를 다른 화면에서 받는지
-판정,mobile_beauty_trial_marketing_01.png,unknown,1,개인정보 마케팅 활용을 위한 동의,C5-03,전송매체별 동의 범위 및 선택권,,
+판정,mobile_beauty_trial_marketing_01.png,unknown,1,개인정보 마케팅 활용을 위한 동의,C5-03,전송매체별 동의 범위 및 선택권,적합,보고서 무지적
 판정,mobile_beauty_trial_marketing_01.png,unknown,1,개인정보 마케팅 활용을 위한 동의,C5-05,광고 수신거부·철회의 용이성 및 비용부담 없음,,
-판정,mobile_beauty_trial_marketing_01.png,unknown,1,개인정보 마케팅 활용을 위한 동의,CMN-03-01,처리 목적·항목·기간·제공처의 구체성,,
-판정,mobile_beauty_trial_marketing_01.png,unknown,1,개인정보 마케팅 활용을 위한 동의,CMN-03-02,가독성 및 중요 정보의 비은닉,,
+판정,mobile_beauty_trial_marketing_01.png,unknown,1,개인정보 마케팅 활용을 위한 동의,CMN-03-01,처리 목적·항목·기간·제공처의 구체성,적합,보고서 무지적
+판정,mobile_beauty_trial_marketing_01.png,unknown,1,개인정보 마케팅 활용을 위한 동의,CMN-03-02,가독성 및 중요 정보의 비은닉,적합,보고서 무지적
 판정,mobile_beauty_trial_marketing_01.png,unknown,1,개인정보 마케팅 활용을 위한 동의,CMN-04-01,서면·전자문서 동의의 중요한 내용 강조,미흡,보고서 슬라이드 75 ⓑ: 목적 중 홍보·판매 권유 연락 사실('행사 및 상품정보 안내 및 마케팅 활동')을 강조하지 않음(보유·이용기간만 굵게)
-판정,mobile_beauty_trial_marketing_01.png,unknown,1,개인정보 마케팅 활용을 위한 동의,CMN-05-01,명시적이고 적극적인 동의 의사표시,,
-판정,mobile_beauty_trial_marketing_01.png,unknown,1,개인정보 마케팅 활용을 위한 동의,CMN-05-03,별도 동의사항의 분리 및 개별 선택권,,
+판정,mobile_beauty_trial_marketing_01.png,unknown,1,개인정보 마케팅 활용을 위한 동의,CMN-05-01,명시적이고 적극적인 동의 의사표시,적합,보고서 무지적
+판정,mobile_beauty_trial_marketing_01.png,unknown,1,개인정보 마케팅 활용을 위한 동의,CMN-05-03,별도 동의사항의 분리 및 개별 선택권,적합,보고서 무지적
 추가,mobile_beauty_trial_marketing_01.png,unknown,,,,도구 목록에 없는 문제(블록·판정 필수),,
 추가,mobile_beauty_trial_marketing_01.png,unknown,,,,도구 목록에 없는 문제(블록·판정 필수),,
 추가,mobile_beauty_trial_marketing_01.png,unknown,,,,도구 목록에 없는 문제(블록·판정 필수),,

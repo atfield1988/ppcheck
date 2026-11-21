@@ -1,48 +1,48 @@
 ﻿구분,파일,capture_state,블록,블록 제목,규칙,규칙명,검수 판정,메모
-판정,mobile_posqr_signup_01.png,unknown,1,신세계면세점 회원가입,A1-02,비동의 처리 안내의 항목·목적·기간·법적근거 표시,,
-판정,mobile_posqr_signup_01.png,unknown,1,신세계면세점 회원가입,CMN-03-01,처리 목적·항목·기간·제공처의 구체성,,
-판정,mobile_posqr_signup_01.png,unknown,1,신세계면세점 회원가입,CMN-03-02,가독성 및 중요 정보의 비은닉,,
+판정,mobile_posqr_signup_01.png,unknown,1,신세계면세점 회원가입,A1-02,비동의 처리 안내의 항목·목적·기간·법적근거 표시,적합,보고서 무지적
+판정,mobile_posqr_signup_01.png,unknown,1,신세계면세점 회원가입,CMN-03-01,처리 목적·항목·기간·제공처의 구체성,적합,보고서 무지적
+판정,mobile_posqr_signup_01.png,unknown,1,신세계면세점 회원가입,CMN-03-02,가독성 및 중요 정보의 비은닉,적합,보고서 무지적
 판정,mobile_posqr_signup_01.png,unknown,4,[필수]개인정보 수집·이용,CMN-01-01,처리 목적·정보항목별 적법근거 식별,확인필요,"[캡처 밖 확인] 보고서 슬라이드 23 ⓐ: 계약 이행 처리인데 수집·이용 동의 형태(목적은 상세에 있음, 이 캡처는 목록뿐). 슬라이드 27 ⓒ: 거부권 문구 삭제"
-판정,mobile_posqr_signup_01.png,unknown,4,[필수]개인정보 수집·이용,CMN-02-02,동의 거부에 따른 불이익의 실제성 검증,,
+판정,mobile_posqr_signup_01.png,unknown,4,[필수]개인정보 수집·이용,CMN-02-02,동의 거부에 따른 불이익의 실제성 검증,적합,보고서 무지적
 판정,mobile_posqr_signup_01.png,unknown,4,[필수]개인정보 수집·이용,CMN-03-01,처리 목적·항목·기간·제공처의 구체성,확인필요,[캡처 밖 확인] 보고서 슬라이드 27 ⓑ: 보유기간이 명확하지 않음(상세 '회원탈퇴/제명시(5일 이내 삭제) 또는 법령에 따른 보존기간까지' — 법령 언급뿐)
-판정,mobile_posqr_signup_01.png,unknown,4,[필수]개인정보 수집·이용,CMN-03-02,가독성 및 중요 정보의 비은닉,,
-판정,mobile_posqr_signup_01.png,unknown,4,[필수]개인정보 수집·이용,CMN-04-01,서면·전자문서 동의의 중요한 내용 강조,,
-판정,mobile_posqr_signup_01.png,unknown,4,[필수]개인정보 수집·이용,CMN-05-01,명시적이고 적극적인 동의 의사표시,,
-판정,mobile_posqr_signup_01.png,unknown,4,[필수]개인정보 수집·이용,CMN-05-03,별도 동의사항의 분리 및 개별 선택권,,
-판정,mobile_posqr_signup_01.png,unknown,5,[필수]고유식별정보의 수집 ·이용,B1-02,민감정보·고유식별정보 별도 동의 고지사항 및 강조,,
-판정,mobile_posqr_signup_01.png,unknown,5,[필수]고유식별정보의 수집 ·이용,CMN-02-02,동의 거부에 따른 불이익의 실제성 검증,,
+판정,mobile_posqr_signup_01.png,unknown,4,[필수]개인정보 수집·이용,CMN-03-02,가독성 및 중요 정보의 비은닉,적합,보고서 무지적
+판정,mobile_posqr_signup_01.png,unknown,4,[필수]개인정보 수집·이용,CMN-04-01,서면·전자문서 동의의 중요한 내용 강조,적합,보고서 무지적
+판정,mobile_posqr_signup_01.png,unknown,4,[필수]개인정보 수집·이용,CMN-05-01,명시적이고 적극적인 동의 의사표시,적합,보고서 무지적
+판정,mobile_posqr_signup_01.png,unknown,4,[필수]개인정보 수집·이용,CMN-05-03,별도 동의사항의 분리 및 개별 선택권,적합,보고서 무지적
+판정,mobile_posqr_signup_01.png,unknown,5,[필수]고유식별정보의 수집 ·이용,B1-02,민감정보·고유식별정보 별도 동의 고지사항 및 강조,적합,보고서 무지적
+판정,mobile_posqr_signup_01.png,unknown,5,[필수]고유식별정보의 수집 ·이용,CMN-02-02,동의 거부에 따른 불이익의 실제성 검증,적합,보고서 무지적
 판정,mobile_posqr_signup_01.png,unknown,5,[필수]고유식별정보의 수집 ·이용,CMN-03-01,처리 목적·항목·기간·제공처의 구체성,확인필요,[캡처 밖 확인] 보고서 슬라이드 28 ⓑ: 보유기간이 명확하지 않음(상세 '회원탈퇴/제명시 또는 관계 법령에 따른 보존기간' — 법령 언급뿐)
-판정,mobile_posqr_signup_01.png,unknown,5,[필수]고유식별정보의 수집 ·이용,CMN-03-02,가독성 및 중요 정보의 비은닉,,
+판정,mobile_posqr_signup_01.png,unknown,5,[필수]고유식별정보의 수집 ·이용,CMN-03-02,가독성 및 중요 정보의 비은닉,적합,보고서 무지적
 판정,mobile_posqr_signup_01.png,unknown,5,[필수]고유식별정보의 수집 ·이용,CMN-04-01,서면·전자문서 동의의 중요한 내용 강조,확인필요,[캡처 밖 확인] 보고서 슬라이드 28 ⓐ: 여권번호 강조 표시 없음(상세)
-판정,mobile_posqr_signup_01.png,unknown,5,[필수]고유식별정보의 수집 ·이용,CMN-05-01,명시적이고 적극적인 동의 의사표시,,
-판정,mobile_posqr_signup_01.png,unknown,5,[필수]고유식별정보의 수집 ·이용,CMN-05-03,별도 동의사항의 분리 및 개별 선택권,,
+판정,mobile_posqr_signup_01.png,unknown,5,[필수]고유식별정보의 수집 ·이용,CMN-05-01,명시적이고 적극적인 동의 의사표시,적합,보고서 무지적
+판정,mobile_posqr_signup_01.png,unknown,5,[필수]고유식별정보의 수집 ·이용,CMN-05-03,별도 동의사항의 분리 및 개별 선택권,적합,보고서 무지적
 판정,mobile_posqr_signup_01.png,unknown,6,[선택]마케팅 정보 수신,C5-01,개인정보 마케팅 처리 동의와 광고 수신 동의 분리,확인필요,[캡처 밖 확인] 보고서 슬라이드 25 ⓒ-⑵: 개인정보 마케팅 활용 동의와 광고성 정보 수신 동의를 구분하지 않음(상세에서 보임)
 판정,mobile_posqr_signup_01.png,unknown,6,[선택]마케팅 정보 수신,C5-02,광고성 정보 수신동의 명칭 및 명시적 사전동의,미흡,보고서 슬라이드 25 ⓒ-⑴: 체크하는 줄 '[선택] 마케팅 정보 수신'에 '광고'가 없음(R2-c 기준 1). [캡처 밖 확인] 상세에도 '광고'가 없으면 위반(보고서 슬라이드 29 ⓐ: 상세 '마케팅 정보 수신'에도 '광고' 없음)
-판정,mobile_posqr_signup_01.png,unknown,6,[선택]마케팅 정보 수신,C5-03,전송매체별 동의 범위 및 선택권,,
+판정,mobile_posqr_signup_01.png,unknown,6,[선택]마케팅 정보 수신,C5-03,전송매체별 동의 범위 및 선택권,적합,보고서 무지적
 판정,mobile_posqr_signup_01.png,unknown,6,[선택]마케팅 정보 수신,C5-05,광고 수신거부·철회의 용이성 및 비용부담 없음,,
-판정,mobile_posqr_signup_01.png,unknown,6,[선택]마케팅 정보 수신,CMN-02-02,동의 거부에 따른 불이익의 실제성 검증,,
-판정,mobile_posqr_signup_01.png,unknown,6,[선택]마케팅 정보 수신,CMN-03-01,처리 목적·항목·기간·제공처의 구체성,,
-판정,mobile_posqr_signup_01.png,unknown,6,[선택]마케팅 정보 수신,CMN-03-02,가독성 및 중요 정보의 비은닉,,
+판정,mobile_posqr_signup_01.png,unknown,6,[선택]마케팅 정보 수신,CMN-02-02,동의 거부에 따른 불이익의 실제성 검증,적합,보고서 무지적
+판정,mobile_posqr_signup_01.png,unknown,6,[선택]마케팅 정보 수신,CMN-03-01,처리 목적·항목·기간·제공처의 구체성,적합,"[캡처 밖 확인] 보고서 슬라이드 30 ⓒ: 상세 보유기간 '정보제공 동의일로부터 회원탈퇴 및 동의 철회시'는 사유 종료 시점이라 양호(보고서 '보유기간 불명확' 지적은 판단 착오, 2026-11-22)"
+판정,mobile_posqr_signup_01.png,unknown,6,[선택]마케팅 정보 수신,CMN-03-02,가독성 및 중요 정보의 비은닉,적합,보고서 무지적
 판정,mobile_posqr_signup_01.png,unknown,6,[선택]마케팅 정보 수신,CMN-04-01,서면·전자문서 동의의 중요한 내용 강조,확인필요,[캡처 밖 확인] 보고서 슬라이드 30 ⓑ: 홍보·판매 권유 연락 사실(시행령 제17조제3항제1호)을 강조하지 않음(상세)
-판정,mobile_posqr_signup_01.png,unknown,6,[선택]마케팅 정보 수신,CMN-05-01,명시적이고 적극적인 동의 의사표시,,
-판정,mobile_posqr_signup_01.png,unknown,6,[선택]마케팅 정보 수신,CMN-05-03,별도 동의사항의 분리 및 개별 선택권,,
-판정,mobile_posqr_signup_01.png,unknown,7,[선택] 야간 마케팅 정보 수신,C5-01,개인정보 마케팅 처리 동의와 광고 수신 동의 분리,,
+판정,mobile_posqr_signup_01.png,unknown,6,[선택]마케팅 정보 수신,CMN-05-01,명시적이고 적극적인 동의 의사표시,적합,보고서 무지적
+판정,mobile_posqr_signup_01.png,unknown,6,[선택]마케팅 정보 수신,CMN-05-03,별도 동의사항의 분리 및 개별 선택권,적합,보고서 무지적
+판정,mobile_posqr_signup_01.png,unknown,7,[선택] 야간 마케팅 정보 수신,C5-01,개인정보 마케팅 처리 동의와 광고 수신 동의 분리,적합,보고서 무지적
 판정,mobile_posqr_signup_01.png,unknown,7,[선택] 야간 마케팅 정보 수신,C5-02,광고성 정보 수신동의 명칭 및 명시적 사전동의,미흡,보고서 슬라이드 25 ⓓ: 체크하는 줄 '[선택] 야간 마케팅 정보 수신'에 '광고'가 없음(R2-c 기준 1). [캡처 밖 확인] 상세에도 '광고'가 없으면 위반(보고서 슬라이드 25)
-판정,mobile_posqr_signup_01.png,unknown,7,[선택] 야간 마케팅 정보 수신,C5-03,전송매체별 동의 범위 및 선택권,,
+판정,mobile_posqr_signup_01.png,unknown,7,[선택] 야간 마케팅 정보 수신,C5-03,전송매체별 동의 범위 및 선택권,적합,보고서 무지적
 판정,mobile_posqr_signup_01.png,unknown,7,[선택] 야간 마케팅 정보 수신,C5-05,광고 수신거부·철회의 용이성 및 비용부담 없음,,
-판정,mobile_posqr_signup_01.png,unknown,7,[선택] 야간 마케팅 정보 수신,CMN-02-02,동의 거부에 따른 불이익의 실제성 검증,,
-판정,mobile_posqr_signup_01.png,unknown,7,[선택] 야간 마케팅 정보 수신,CMN-03-01,처리 목적·항목·기간·제공처의 구체성,,
-판정,mobile_posqr_signup_01.png,unknown,7,[선택] 야간 마케팅 정보 수신,CMN-03-02,가독성 및 중요 정보의 비은닉,,
-판정,mobile_posqr_signup_01.png,unknown,7,[선택] 야간 마케팅 정보 수신,CMN-04-01,서면·전자문서 동의의 중요한 내용 강조,,
-판정,mobile_posqr_signup_01.png,unknown,7,[선택] 야간 마케팅 정보 수신,CMN-05-01,명시적이고 적극적인 동의 의사표시,,
-판정,mobile_posqr_signup_01.png,unknown,7,[선택] 야간 마케팅 정보 수신,CMN-05-03,별도 동의사항의 분리 및 개별 선택권,,
-판정,mobile_posqr_signup_01.png,unknown,8,추천인 코드를 등록해 주세요.(선택),C1-01,일반 개인정보 선택 수집·이용의 4대 법정 고지사항,,
-판정,mobile_posqr_signup_01.png,unknown,8,추천인 코드를 등록해 주세요.(선택),CMN-02-02,동의 거부에 따른 불이익의 실제성 검증,,
-판정,mobile_posqr_signup_01.png,unknown,8,추천인 코드를 등록해 주세요.(선택),CMN-03-01,처리 목적·항목·기간·제공처의 구체성,,
-판정,mobile_posqr_signup_01.png,unknown,8,추천인 코드를 등록해 주세요.(선택),CMN-03-02,가독성 및 중요 정보의 비은닉,,
-판정,mobile_posqr_signup_01.png,unknown,8,추천인 코드를 등록해 주세요.(선택),CMN-04-01,서면·전자문서 동의의 중요한 내용 강조,,
-판정,mobile_posqr_signup_01.png,unknown,8,추천인 코드를 등록해 주세요.(선택),CMN-05-01,명시적이고 적극적인 동의 의사표시,,
-판정,mobile_posqr_signup_01.png,unknown,8,추천인 코드를 등록해 주세요.(선택),CMN-05-03,별도 동의사항의 분리 및 개별 선택권,,
+판정,mobile_posqr_signup_01.png,unknown,7,[선택] 야간 마케팅 정보 수신,CMN-02-02,동의 거부에 따른 불이익의 실제성 검증,적합,보고서 무지적
+판정,mobile_posqr_signup_01.png,unknown,7,[선택] 야간 마케팅 정보 수신,CMN-03-01,처리 목적·항목·기간·제공처의 구체성,적합,보고서 무지적
+판정,mobile_posqr_signup_01.png,unknown,7,[선택] 야간 마케팅 정보 수신,CMN-03-02,가독성 및 중요 정보의 비은닉,적합,보고서 무지적
+판정,mobile_posqr_signup_01.png,unknown,7,[선택] 야간 마케팅 정보 수신,CMN-04-01,서면·전자문서 동의의 중요한 내용 강조,적합,보고서 무지적
+판정,mobile_posqr_signup_01.png,unknown,7,[선택] 야간 마케팅 정보 수신,CMN-05-01,명시적이고 적극적인 동의 의사표시,적합,보고서 무지적
+판정,mobile_posqr_signup_01.png,unknown,7,[선택] 야간 마케팅 정보 수신,CMN-05-03,별도 동의사항의 분리 및 개별 선택권,적합,보고서 무지적
+판정,mobile_posqr_signup_01.png,unknown,8,추천인 코드를 등록해 주세요.(선택),C1-01,일반 개인정보 선택 수집·이용의 4대 법정 고지사항,적합,보고서 무지적
+판정,mobile_posqr_signup_01.png,unknown,8,추천인 코드를 등록해 주세요.(선택),CMN-02-02,동의 거부에 따른 불이익의 실제성 검증,적합,보고서 무지적
+판정,mobile_posqr_signup_01.png,unknown,8,추천인 코드를 등록해 주세요.(선택),CMN-03-01,처리 목적·항목·기간·제공처의 구체성,적합,보고서 무지적
+판정,mobile_posqr_signup_01.png,unknown,8,추천인 코드를 등록해 주세요.(선택),CMN-03-02,가독성 및 중요 정보의 비은닉,적합,보고서 무지적
+판정,mobile_posqr_signup_01.png,unknown,8,추천인 코드를 등록해 주세요.(선택),CMN-04-01,서면·전자문서 동의의 중요한 내용 강조,적합,보고서 무지적
+판정,mobile_posqr_signup_01.png,unknown,8,추천인 코드를 등록해 주세요.(선택),CMN-05-01,명시적이고 적극적인 동의 의사표시,적합,보고서 무지적
+판정,mobile_posqr_signup_01.png,unknown,8,추천인 코드를 등록해 주세요.(선택),CMN-05-03,별도 동의사항의 분리 및 개별 선택권,적합,보고서 무지적
 추가,mobile_posqr_signup_01.png,unknown,5,,CMN-01-01,도구 목록에 없는 문제(블록·판정 필수),확인필요,[캡처 밖 확인] 보고서 슬라이드 24 ⓑ: 법령상 처리하는 고유식별정보인데 수집·이용 동의 형태. 슬라이드 28 ⓒ: 거부권 문구 삭제(5번 블록에 CMN-01-01 행이 없어 추가 행)
 추가,mobile_posqr_signup_01.png,unknown,,,,도구 목록에 없는 문제(블록·판정 필수),,
 추가,mobile_posqr_signup_01.png,unknown,,,,도구 목록에 없는 문제(블록·판정 필수),,

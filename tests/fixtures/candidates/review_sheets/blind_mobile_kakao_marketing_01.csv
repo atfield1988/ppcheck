@@ -3,23 +3,23 @@
 판정,mobile_kakao_marketing_01.png,unknown,1,4:33,C5-02,광고성 정보 수신동의 명칭 및 명시적 사전동의,위반,"보고서 슬라이드 8 ⓐ: 제목 '마케팅 수신 동의', 목적 '행사 및 상품정보안내 및 마케팅 활동', 거부 문구 '마케팅/홍보 안내' — 화면 어디에도 '광고'가 없음(명시적 사전 동의 아님, 스팸 안내서 인쇄 12쪽, R2-c 기준 1)"
 판정,mobile_kakao_marketing_01.png,unknown,1,4:33,C5-03,전송매체별 동의 범위 및 선택권,확인필요,"보고서 슬라이드 8 ⓑ: 광고성 정보 전송 채널별 별도 동의를 받지 않음(매체별 선택은 안내서 권장사항, 인쇄 13쪽)"
 판정,mobile_kakao_marketing_01.png,unknown,1,4:33,C5-05,광고 수신거부·철회의 용이성 및 비용부담 없음,,
-판정,mobile_kakao_marketing_01.png,unknown,1,4:33,CMN-02-02,동의 거부에 따른 불이익의 실제성 검증,,
+판정,mobile_kakao_marketing_01.png,unknown,1,4:33,CMN-02-02,동의 거부에 따른 불이익의 실제성 검증,적합,보고서 무지적
 판정,mobile_kakao_marketing_01.png,unknown,1,4:33,CMN-03-01,처리 목적·항목·기간·제공처의 구체성,적합,보유기간 '정보제공 동의일로부터 회원탈퇴 및 동의 철회 시'는 사유 종료 시점(회원 탈퇴·동의 철회 시까지)이라 양호. 보고서 슬라이드 8 ⓒ '보유기간 불명확' 지적은 판단 착오(2026-11-22 사용자)
-판정,mobile_kakao_marketing_01.png,unknown,1,4:33,CMN-03-02,가독성 및 중요 정보의 비은닉,,
-판정,mobile_kakao_marketing_01.png,unknown,1,4:33,CMN-04-01,서면·전자문서 동의의 중요한 내용 강조,,
-판정,mobile_kakao_marketing_01.png,unknown,1,4:33,CMN-05-01,명시적이고 적극적인 동의 의사표시,,
-판정,mobile_kakao_marketing_01.png,unknown,1,4:33,CMN-05-02,웹·앱 동의 체크박스의 기본 미선택,,
-판정,mobile_kakao_marketing_01.png,unknown,1,4:33,CMN-05-03,별도 동의사항의 분리 및 개별 선택권,,
-판정,mobile_kakao_marketing_01.png,unknown,2,"고객님은 동의를 거부할 권리가 있으며,동의를 거부할",C5-01,개인정보 마케팅 처리 동의와 광고 수신 동의 분리,,
-판정,mobile_kakao_marketing_01.png,unknown,2,"고객님은 동의를 거부할 권리가 있으며,동의를 거부할",C5-02,광고성 정보 수신동의 명칭 및 명시적 사전동의,,
-판정,mobile_kakao_marketing_01.png,unknown,2,"고객님은 동의를 거부할 권리가 있으며,동의를 거부할",C5-03,전송매체별 동의 범위 및 선택권,,
+판정,mobile_kakao_marketing_01.png,unknown,1,4:33,CMN-03-02,가독성 및 중요 정보의 비은닉,적합,보고서 무지적
+판정,mobile_kakao_marketing_01.png,unknown,1,4:33,CMN-04-01,서면·전자문서 동의의 중요한 내용 강조,적합,보고서 무지적
+판정,mobile_kakao_marketing_01.png,unknown,1,4:33,CMN-05-01,명시적이고 적극적인 동의 의사표시,적합,보고서 무지적
+판정,mobile_kakao_marketing_01.png,unknown,1,4:33,CMN-05-02,웹·앱 동의 체크박스의 기본 미선택,적합,보고서 무지적
+판정,mobile_kakao_marketing_01.png,unknown,1,4:33,CMN-05-03,별도 동의사항의 분리 및 개별 선택권,적합,보고서 무지적
+판정,mobile_kakao_marketing_01.png,unknown,2,"고객님은 동의를 거부할 권리가 있으며,동의를 거부할",C5-01,개인정보 마케팅 처리 동의와 광고 수신 동의 분리,적합,보고서 무지적
+판정,mobile_kakao_marketing_01.png,unknown,2,"고객님은 동의를 거부할 권리가 있으며,동의를 거부할",C5-02,광고성 정보 수신동의 명칭 및 명시적 사전동의,적합,보고서 무지적
+판정,mobile_kakao_marketing_01.png,unknown,2,"고객님은 동의를 거부할 권리가 있으며,동의를 거부할",C5-03,전송매체별 동의 범위 및 선택권,적합,보고서 무지적
 판정,mobile_kakao_marketing_01.png,unknown,2,"고객님은 동의를 거부할 권리가 있으며,동의를 거부할",C5-05,광고 수신거부·철회의 용이성 및 비용부담 없음,,
-판정,mobile_kakao_marketing_01.png,unknown,2,"고객님은 동의를 거부할 권리가 있으며,동의를 거부할",CMN-03-01,처리 목적·항목·기간·제공처의 구체성,,
-판정,mobile_kakao_marketing_01.png,unknown,2,"고객님은 동의를 거부할 권리가 있으며,동의를 거부할",CMN-03-02,가독성 및 중요 정보의 비은닉,,
-판정,mobile_kakao_marketing_01.png,unknown,2,"고객님은 동의를 거부할 권리가 있으며,동의를 거부할",CMN-04-01,서면·전자문서 동의의 중요한 내용 강조,,
-판정,mobile_kakao_marketing_01.png,unknown,2,"고객님은 동의를 거부할 권리가 있으며,동의를 거부할",CMN-05-01,명시적이고 적극적인 동의 의사표시,,
-판정,mobile_kakao_marketing_01.png,unknown,2,"고객님은 동의를 거부할 권리가 있으며,동의를 거부할",CMN-05-02,웹·앱 동의 체크박스의 기본 미선택,,
-판정,mobile_kakao_marketing_01.png,unknown,2,"고객님은 동의를 거부할 권리가 있으며,동의를 거부할",CMN-05-03,별도 동의사항의 분리 및 개별 선택권,,
+판정,mobile_kakao_marketing_01.png,unknown,2,"고객님은 동의를 거부할 권리가 있으며,동의를 거부할",CMN-03-01,처리 목적·항목·기간·제공처의 구체성,적합,보고서 무지적
+판정,mobile_kakao_marketing_01.png,unknown,2,"고객님은 동의를 거부할 권리가 있으며,동의를 거부할",CMN-03-02,가독성 및 중요 정보의 비은닉,적합,보고서 무지적
+판정,mobile_kakao_marketing_01.png,unknown,2,"고객님은 동의를 거부할 권리가 있으며,동의를 거부할",CMN-04-01,서면·전자문서 동의의 중요한 내용 강조,적합,보고서 무지적
+판정,mobile_kakao_marketing_01.png,unknown,2,"고객님은 동의를 거부할 권리가 있으며,동의를 거부할",CMN-05-01,명시적이고 적극적인 동의 의사표시,적합,보고서 무지적
+판정,mobile_kakao_marketing_01.png,unknown,2,"고객님은 동의를 거부할 권리가 있으며,동의를 거부할",CMN-05-02,웹·앱 동의 체크박스의 기본 미선택,적합,보고서 무지적
+판정,mobile_kakao_marketing_01.png,unknown,2,"고객님은 동의를 거부할 권리가 있으며,동의를 거부할",CMN-05-03,별도 동의사항의 분리 및 개별 선택권,적합,보고서 무지적
 추가,mobile_kakao_marketing_01.png,unknown,,,,도구 목록에 없는 문제(블록·판정 필수),,
 추가,mobile_kakao_marketing_01.png,unknown,,,,도구 목록에 없는 문제(블록·판정 필수),,
 추가,mobile_kakao_marketing_01.png,unknown,,,,도구 목록에 없는 문제(블록·판정 필수),,
