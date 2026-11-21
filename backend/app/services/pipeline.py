@@ -153,7 +153,7 @@ def _store_assessment(session: Session, analysis: m.Analysis, regions: Sequence[
     ordered_ids = [page["asset_id"] for page in analysis.pages] + [region["id"] for region in regions] + [definition["id"] for definition in block_defs]
     hash_regions = [{key: value for key, value in region.items() if not key.startswith("_")} for region in regions]
     analysis.result_hash = canonical_hash({
-        "versions": [analysis.rule_version, analysis.pattern_version, analysis.threshold_version, analysis.ocr_model_version],
+        "versions": [analysis.rule_version, analysis.pattern_version, analysis.threshold_version, analysis.ocr_model_version, analysis.mapping_version],
         "pages": analysis.pages, "regions": hash_regions, "blocks": [payloads.get(definition["id"]) for definition in block_defs],
         "slots": [*automatic, *manual], "findings": findings, "summary": rule_engine.rollup(findings),
     }, ordered_ids)

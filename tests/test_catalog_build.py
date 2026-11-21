@@ -86,8 +86,9 @@ def test_unchecked_list_is_chapter_3_items_without_rule_and_reproducible(tmp_pat
     assert not {item["code"] for item in unchecked} & set(catalog["isms_p_definitions"])
     assert catalog["build_info"]["unchecked_code_count"] == 1
     assert catalog["isms_p_mapping"] == GOOD | {} and set(catalog["isms_p_mapping"]) == {"version", "status", "status_label"}
-    second = build(tmp_path, {**GOOD, "unchecked_notes": {"3.1.2-1": "매핑된 규칙 없음 — 테스트 사유"}}, "again.json")
-    assert (tmp_path / "out.json").read_bytes() == (tmp_path / "again.json").read_bytes() and second == catalog
+    # 같은 입력으로 다시 빌드한다(입력을 다시 쓰지 않음: 엑셀 파일에 저장 시각이 들어가 다시 쓰면 build_info 의 파일 해시가 초 단위로 바뀔 수 있다).
+    importer.main(["--catalog", str(tmp_path / "catalog.json"), "--mapping", str(tmp_path / "mapping.yaml"), "--xlsx", str(tmp_path / "isms.xlsx"), "--output", str(tmp_path / "again.json")])
+    assert (tmp_path / "out.json").read_bytes() == (tmp_path / "again.json").read_bytes()
 
 
 @pytest.mark.parametrize("status", ["draft_needs_auditor_review", "user_review_in_progress", "user_reviewed_pending_auditor"])

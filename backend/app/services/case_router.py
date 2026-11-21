@@ -32,6 +32,7 @@ class BlockView:
     slots: dict[str, dict[str, Any]] = field(default_factory=dict)
     shared_slots: dict[str, dict[str, Any]] = field(default_factory=dict)  # 문서 하단의 공통 고지(거부권 등)
     is_ad_message: bool = False
+    info_types: list[str] = field(default_factory=list)  # 정보 유형(sensitive·unique_id): 조건부 ISMS-P 매핑에 쓴다
     skip_reason: str | None = None  # 개인정보 동의가 아닌 블록(이용약관 등): 규칙 평가 제외
     has_detail_link: bool = False  # '>'·'보기' 등 상세 내용이 다른 화면에 있다는 표시
 
@@ -155,6 +156,9 @@ def route(view: BlockView, project: dict[str, Any] | None = None) -> BlockView:
     special_in_title = view.header is not None and any(any(region is view.header for region in matched.get(name, [])) for name in ("sensitive", "rrn"))
     if special_in_title:
         matched.pop("general", None)
+    sensitive = cfg["areas"]["sensitive"]
+    cleaned_lines = [_strip_excluded(text, sensitive.get("exclude", [])) for _, text in view.lines]
+    view.info_types = sorted(name for name, pattern in (sensitive.get("info_types") or {}).items() if any(rx(pattern).search(text) for text in cleaned_lines))
     names = list(cfg["areas"])
     order = sorted(matched, key=lambda name: (cfg["areas"][name]["priority"], names.index(name)))
     view.areas = order

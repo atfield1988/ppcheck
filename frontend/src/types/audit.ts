@@ -9,6 +9,7 @@ export interface Meta {
   rule_version: string
   pattern_version: string
   threshold_version: string
+  mapping_version: string
   template_version: string
   catalog_status: string
   status_labels: Record<FindingStatus, string>
@@ -73,6 +74,7 @@ export interface Analysis {
   finished_at: string | null
   result_hash: string | null
   ocr_model_version: string | null
+  mapping_version?: string | null
   pages: AnalysisPage[]
   notices?: AnalysisNotice[]
   finding_counts: Record<FindingStatus, number>

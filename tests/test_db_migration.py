@@ -145,3 +145,18 @@ def test_wal_database_backup_includes_uncheckpointed_rows_and_is_not_overwritten
         assert backup is not None and query(db, "SELECT capture_state FROM assets WHERE id = 'w1'") == [("unknown",)]
     finally:
         writer.close()
+
+
+def test_upgrade_adds_analysis_mapping_version_as_null(tmp_path):
+    """2026-11-21: 결정론 버전에 ISMS-P 매핑 버전 추가. 이전 분석은 NULL(보고서·API 에 '기록 없음')."""
+    db, backups = tmp_path / "app.db", tmp_path / "backups"
+    make_old_db(db)
+    connection = sqlite3.connect(db)
+    connection.execute("ALTER TABLE analyses DROP COLUMN mapping_version")
+    connection.commit()
+    connection.close()
+    backup = migrate_database(db, backups)
+    assert backup is not None and "analyses.mapping_version" in backup.name and "mapping_version" not in columns(backup, "analyses")
+    assert "mapping_version" in columns(db, "analyses") and "capture_state" in columns(db)
+    assert query(db, "SELECT id, mapping_version FROM analyses") == [("x1", None)]
+    assert migrate_database(db, backups) is None  # 두 번째는 할 일 없음

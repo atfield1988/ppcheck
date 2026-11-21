@@ -30,6 +30,9 @@ CHECK_HEADERS = ("세부점검항목", "주요확인사항", "확인사항", "�
 HEADER_SCAN_ROWS = 20
 # 매핑 파일 status 허용 값. 인증심사원 검토 완료 값은 두지 않는다(심사원이 검토하기 전에는 만들 수 없는 상태).
 MAPPING_STATUSES = ("draft_needs_auditor_review", "user_review_in_progress", "user_reviewed_pending_auditor")
+PATTERNS = ROOT / "backend" / "data" / "regex_patterns.yaml"  # 조건부 매핑의 조건 값(영역·정보 유형 이름) 검사용
+CONDITION_KEYS = ("areas", "type", "info_types")  # 조건부 매핑 조건은 이 세 가지만(2026-11-21 사용자 결정)
+BLOCK_TYPES = ("A", "B", "C")
 SCOPE_CHAPTER = "3."  # 도구 범위: 3장 개인정보 처리단계별 요구사항(1·2장은 화면 점검 도구 범위 밖)
 
 
@@ -169,8 +172,50 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def build_catalog(catalog_path: Path, mapping_path: Path, xlsx_path: Path) -> dict[str, Any]:
+def parse_conditional(rule_id: str, entries: list[Any], allowed: dict[str, set[str]], errors: list[str]) -> tuple[list[str], list[dict[str, Any]]]:
+    """조건부 매핑(줄 목록)을 (기본 코드, 조건 목록)으로. 위에서부터 처음 맞는 줄 하나만 쓰고, 마지막 줄은 조건 없는 기본 코드다."""
+    conditions: list[dict[str, Any]] = []
+    default: list[str] = []
+    seen: list[dict[str, list[str]]] = []
+    for position, entry in enumerate(entries):
+        last = position == len(entries) - 1
+        if not isinstance(entry, dict) or set(entry) - {"when", "codes"} or "codes" not in entry:
+            errors.append(f"{rule_id}: conditional line {position + 1} must be {{when, codes}}")
+            continue
+        codes = [str(code).strip() for code in entry.get("codes") or []]
+        if not codes:
+            errors.append(f"{rule_id}: conditional line {position + 1} has no codes")
+        when = entry.get("when")
+        if last:
+            if when:
+                errors.append(f"{rule_id}: the last line must be the default codes without 'when'")
+            default = codes
+            continue
+        if not isinstance(when, dict) or not when:
+            errors.append(f"{rule_id}: only the last line may omit 'when' (line {position + 1})")
+            continue
+        clean: dict[str, list[str]] = {}
+        for key, values in when.items():
+            if key not in CONDITION_KEYS:
+                errors.append(f"{rule_id}: condition key '{key}' is not allowed (use {', '.join(CONDITION_KEYS)})")
+                continue
+            values = [str(value) for value in (values or [])]
+            bad = [value for value in values if value not in allowed[key]]
+            if not values or bad:
+                errors.append(f"{rule_id}: condition {key} has invalid values: {', '.join(bad) or '(empty)'}")
+            clean[key] = sorted(set(values))
+        if clean in seen:
+            errors.append(f"{rule_id}: duplicate condition {clean}")
+        seen.append(clean)
+        conditions.append({"when": {key: clean[key] for key in sorted(clean)}, "codes": codes})
+    return default, conditions
+
+
+def build_catalog(catalog_path: Path, mapping_path: Path, xlsx_path: Path, patterns_path: Path = PATTERNS) -> dict[str, Any]:
     import yaml
+
+    areas = (yaml.safe_load(patterns_path.read_text(encoding="utf-8")) or {}).get("areas", {})
+    allowed = {"areas": set(areas), "type": set(BLOCK_TYPES), "info_types": set((areas.get("sensitive") or {}).get("info_types") or {})}
 
     catalog = copy.deepcopy(json.loads(catalog_path.read_text(encoding="utf-8")))
     mapping = yaml.safe_load(mapping_path.read_text(encoding="utf-8")) or {}
@@ -213,7 +258,14 @@ def build_catalog(catalog_path: Path, mapping_path: Path, xlsx_path: Path) -> di
         errors.append(f"unmapped_notes has rule IDs not in the catalog: {', '.join(stray_unmapped)}")
     for rule in rules:
         rule_id = rule_id_of(rule)
-        codes = sorted({str(code).strip() for code in [*(rule.get("isms_p_controls") or []), *(mapping.get(rule_id) or [])]}, key=lambda code: (not ITEM_CODE_RE.match(code), code))
+        entry = mapping.get(rule_id) or []
+        conditions: list[dict[str, Any]] = []
+        if entry and all(isinstance(item, dict) for item in entry):
+            entry, conditions = parse_conditional(rule_id, entry, allowed, errors)
+        elif any(isinstance(item, dict) for item in entry):
+            errors.append(f"{rule_id}: mapping must be a list of codes or a list of {{when, codes}} lines, not both")
+            entry = [item for item in entry if not isinstance(item, dict)]
+        codes = sorted({str(code).strip() for code in [*(rule.get("isms_p_controls") or []), *entry]}, key=lambda code: (not ITEM_CODE_RE.match(code), code))
         note = str(unmapped_notes.get(rule_id) or "").strip()
         if not codes:
             # 빈 매핑은 사유가 있을 때만 허용한다(대응하는 ISMS-P 확인사항이 없는 규칙, 배치 5 Q0).
@@ -229,6 +281,16 @@ def build_catalog(catalog_path: Path, mapping_path: Path, xlsx_path: Path) -> di
             codes.sort(key=code_sort_key)
         rule["isms_p_controls"] = codes
         used.update(code for code in codes if code in definitions)
+        if conditions:
+            for condition in conditions:
+                bad = [code for code in condition["codes"] if code not in definitions]
+                if bad:
+                    errors.append(f"{rule_id}: codes not in the workbook: {', '.join(bad)}")
+                condition["codes"] = sorted(set(condition["codes"]), key=lambda code: (not ITEM_CODE_RE.match(code), code_sort_key(code) if ITEM_CODE_RE.match(code) else [0]))
+                used.update(code for code in condition["codes"] if code in definitions)
+            rule["isms_p_conditions"] = conditions  # 매핑 파일 순서(위에서부터 처음 맞는 것 하나)
+        else:
+            rule.pop("isms_p_conditions", None)
     unchecked = [code for code in sorted(definitions, key=code_sort_key) if code.startswith(SCOPE_CHAPTER) and code not in used]
     stray = sorted(str(code) for code in unchecked_notes if str(code) not in unchecked)
     if stray:
@@ -249,6 +311,7 @@ def build_catalog(catalog_path: Path, mapping_path: Path, xlsx_path: Path) -> di
         "mapped_code_count": len(used),
         "unchecked_code_count": len(unchecked),
         "unmapped_rule_count": len(unmapped),
+        "conditional_rule_count": sum(1 for rule in rules if rule.get("isms_p_conditions")),
         "workbook_check_item_count": len(definitions),
         "workbook_control_count": len({item["control_id"] for item in definitions.values()}),
     }
@@ -260,12 +323,13 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--catalog", type=Path, default=SEED / "privacy_compliance_rule_catalog_v1.0.json")
     parser.add_argument("--mapping", type=Path, default=SEED / "rule_isms_p_mapping.yaml")
     parser.add_argument("--xlsx", type=Path, default=SEED / "ISMS-P_인증기준_세부점검항목(2023.10.31).xlsx")
+    parser.add_argument("--patterns", type=Path, default=PATTERNS, help="조건부 매핑 조건 값 검사용 regex_patterns.yaml")
     parser.add_argument("--output", type=Path, default=ROOT / "backend" / "data" / "privacy_compliance_rule_catalog_v1.1.json")
     args = parser.parse_args(argv)
     missing = [str(path) for path in (args.catalog, args.mapping, args.xlsx) if not path.is_file()]
     if missing:
         raise SystemExit("missing input files:\n  - " + "\n  - ".join(missing))
-    catalog = build_catalog(args.catalog, args.mapping, args.xlsx)
+    catalog = build_catalog(args.catalog, args.mapping, args.xlsx, args.patterns)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(catalog, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
     info = catalog["build_info"]

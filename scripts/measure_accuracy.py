@@ -47,7 +47,7 @@ def result_hash(result: dict, versions: list[str], capture_state: str = "unknown
 def versions() -> dict[str, str]:
     return {
         "rule_version": config.RULE_VERSION, "pattern_version": config.PATTERN_VERSION, "threshold_version": config.THRESHOLD_VERSION,
-        "ocr_model_version": get_provider().version, "onnxruntime": importlib.metadata.version("onnxruntime"),
+        "ocr_model_version": get_provider().version, "mapping_version": config.MAPPING_VERSION, "onnxruntime": importlib.metadata.version("onnxruntime"),
     }
 
 
@@ -143,7 +143,7 @@ def history_rows(report: dict, date: str) -> list[str]:
         c = report["metrics"]["by_dataset"][key]
         if not c["total"]:
             continue
-        out.append(f"| {date} | {v['rule_version']} | {v['pattern_version']} | {v['threshold_version']} | {short_ocr} | {'원인 분석에 사용됨' if key == 'holdout_analysed' else '미사용'} | {c['total']} | {c['match']} | {c['false_positive']} | {c['over_severity']} | "
+        out.append(f"| {date} | {v['rule_version']} | {v['pattern_version']} | {v['threshold_version']} | {short_ocr} | {v['mapping_version']} | {'원인 분석에 사용됨' if key == 'holdout_analysed' else '미사용'} | {c['total']} | {c['match']} | {c['false_positive']} | {c['over_severity']} | "
                    f"{c['review_to_violation']} | {c['false_negative']} | {c['other']} | {c['deferred']} | {c['wrong_violation']} | {c['match_rate']:.4f} |  |")
     return out
 

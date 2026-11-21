@@ -52,6 +52,7 @@ class Analysis(Base):
     error_code: Mapped[str | None] = mapped_column(String(64), nullable=True)
     result_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     ocr_model_version: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    mapping_version: Mapped[str | None] = mapped_column(String(16), nullable=True)  # ISMS-P 매핑 버전(결정론 버전 5종의 하나, 이전 분석은 비어 있음)
     pages: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

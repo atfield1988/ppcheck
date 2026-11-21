@@ -48,6 +48,8 @@ def catalog_rules() -> list[dict[str, Any]]:
 
 
 RULE_VERSION: str = catalog()["catalog_version"]
+# ISMS-P 매핑 파일 버전. 결정론 버전 5종(rule·pattern·threshold·ocr_model·mapping)의 하나(2026-11-21 사용자 결정 Q6).
+MAPPING_VERSION: str = str(catalog().get("isms_p_mapping", {}).get("version", ""))
 PATTERN_VERSION: str = patterns()["version"]
 THRESHOLD_VERSION: str = thresholds()["version"]
 TEMPLATE_VERSION = "consent-v1"

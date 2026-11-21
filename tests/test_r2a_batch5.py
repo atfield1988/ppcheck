@@ -17,19 +17,22 @@ from test_accuracy import ATTR_ARGS, BLIND_HEADER, _importer, _sheet
 from test_catalog_build import GOOD, write_inputs
 
 
-def run_build(tmp_path, override, wrapper):
+def run_build(tmp_path, override, wrapper, runs=1):
+    """입력은 한 번만 쓴다(엑셀 파일에 저장 시각이 들어가 다시 쓰면 build_info 의 파일 해시가 바뀔 수 있다)."""
     catalog_path, mapping_path, xlsx_path = write_inputs(tmp_path, override, wrapper=wrapper)
-    output = tmp_path / "out.json"
-    importer.main(["--catalog", str(catalog_path), "--mapping", str(mapping_path), "--xlsx", str(xlsx_path), "--output", str(output)])
-    return output
+    outputs = []
+    for run in range(runs):
+        output = tmp_path / ("out.json" if run == 0 else f"out{run}.json")
+        importer.main(["--catalog", str(catalog_path), "--mapping", str(mapping_path), "--xlsx", str(xlsx_path), "--output", str(output)])
+        outputs.append(output)
+    return outputs[0] if runs == 1 else outputs
 
 
 def test_empty_mapping_with_reason_is_listed_and_reproducible(tmp_path):
     import json
 
     wrapper = {**GOOD, "unmapped_notes": {"X-1": "대응 확인사항 없음 — 테스트"}}
-    first = run_build(tmp_path, {"X-1": []}, wrapper).read_bytes()
-    second = run_build(tmp_path, {"X-1": []}, wrapper).read_bytes()
+    first, second = (path.read_bytes() for path in run_build(tmp_path, {"X-1": []}, wrapper, runs=2))
     assert first == second
     catalog = json.loads(first.decode("utf-8"))
     assert catalog["isms_p_unmapped_rules"] == [{"rule_id": "X-1", "title": "", "legal_basis": "", "note": "대응 확인사항 없음 — 테스트"}]
@@ -48,9 +51,10 @@ def test_empty_mapping_rules_are_strict(tmp_path, override, notes, message):
     assert message in str(error.value) and not (tmp_path / "out.json").exists()
 
 
-def test_real_mapping_1_2_0():
+def test_real_mapping_batch5_default_codes():
+    """배치 5에서 정한 기본 코드(조건부 매핑 1.3.0 이후에도 마지막 줄 = 기본 코드로 유지)."""
     catalog = config.catalog()
-    assert catalog["isms_p_mapping"]["version"] == "1.2.0" and "배치 2·5" in catalog["isms_p_mapping"]["status_label"]
+    assert "배치 2·5" in catalog["isms_p_mapping"]["status_label"]
     rules = {rule["rule_id"]: rule for rule in config.catalog_rules()}
     assert rules["A2-02"]["isms_p_controls"] == ["3.1.1-8", "3.1.4-1", "3.1.4-2"]
     assert rules["C1-01"]["isms_p_controls"] == ["3.1.1-3"]

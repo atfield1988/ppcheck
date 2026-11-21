@@ -37,6 +37,7 @@ BACKUP_DIR = config.STORAGE_DIR / "backups"
 # 기존 DB 에 없을 수 있는 컬럼: (테이블, 컬럼, ADD COLUMN 정의). create_all 은 기존 테이블에 컬럼을 더하지 않는다.
 COLUMN_MIGRATIONS: list[tuple[str, str, str]] = [
     ("assets", "capture_state", "VARCHAR(24) NOT NULL DEFAULT 'unknown'"),
+    ("analyses", "mapping_version", "VARCHAR(16)"),  # 2026-11-21: 결정론 버전에 ISMS-P 매핑 버전 추가(이전 분석은 NULL)
 ]
 
 

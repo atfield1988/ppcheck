@@ -836,6 +836,17 @@ def _defer_to_detail(view: BlockView, issue: dict[str, Any]) -> dict[str, Any]:
     return issue
 
 
+def controls_for(rule: dict[str, Any], view: BlockView | None) -> list[str]:
+    """조건부 ISMS-P 매핑: 위에서부터 처음 맞는 조건의 코드, 없으면(또는 블록이 없으면) 기본 코드(2026-11-21 사용자 결정 Q1·Q2).
+    조건은 블록의 영역(모두 있음)·유형(이 중 하나)·정보 유형(모두 있음)만 본다."""
+    if view is not None:
+        for condition in rule.get("isms_p_conditions", []):
+            when = condition["when"]
+            if set(when.get("areas", [])) <= set(view.areas) and (not when.get("type") or view.type in when["type"]) and set(when.get("info_types", [])) <= set(view.info_types):
+                return list(condition["codes"])
+    return list(rule.get("isms_p_controls", []))
+
+
 def _base(rule: dict[str, Any]) -> dict[str, Any]:
     return {
         "rule_id": rule["rule_id"],
@@ -873,7 +884,7 @@ def evaluate(views: Sequence[BlockView], capture_states: Mapping[int, str] | Non
         if manual or spec is None:
             headers = [view.header for view in selected if view.header]
             findings.append({
-                **base, "status": "needs_review",
+                **base, "status": "needs_review", "isms_p_controls": controls_for(rule, selected[0] if len(selected) == 1 else None),
                 "reason": "화면 캡처만으로 판단할 수 없는 규칙입니다. 아래 질의와 증빙으로 확인하세요. (대상 블록 " + ", ".join(f"#{view.index + 1}" for view in selected) + ")",
                 "recommendation": recommendation, "evidence": evidence_of(headers), "consent_block_id": selected[0].id if len(selected) == 1 else None,
                 "case_id": rule["parent_id"] if rule["parent_id"] in case_ids else None,
@@ -904,7 +915,7 @@ def evaluate(views: Sequence[BlockView], capture_states: Mapping[int, str] | Non
             requested = [item for issue in issues for item in issue.get("evidence_required", [])]
             evidence_required = list(dict.fromkeys([*requested, *base["evidence_required"]]))
             findings.append({
-                **base, "audit_questions": questions, "evidence_required": evidence_required, "status": status, "reason": reason,
+                **base, "isms_p_controls": controls_for(rule, view), "audit_questions": questions, "evidence_required": evidence_required, "status": status, "reason": reason,
                 "recommendation": recommendation if status in ("violation", "deficient", "needs_review") else "",
                 "evidence": evidence_of(regions) + (search_areas(view) if searched else []), "consent_block_id": view.id,
                 "case_id": rule["parent_id"] if rule["parent_id"] in case_ids else view.primary_case,

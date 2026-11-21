@@ -118,7 +118,7 @@ export function ProjectPanel() {
                     {(meta?.status_priority ?? []).map((status) => <div key={status} className="rounded border border-line py-2"><dt className="text-xs text-neutral-500">{STATUS_LABEL[status]}</dt><dd className="text-lg font-semibold">{analysis.finding_counts[status] ?? 0}</dd></div>)}
                   </dl>
                 )}
-                {analysis.result_hash && <p className="mt-2 break-all font-mono text-[11px] text-neutral-500">result_hash {analysis.result_hash} · OCR {analysis.ocr_model_version}</p>}
+                {analysis.result_hash && <p className="mt-2 break-all font-mono text-[11px] text-neutral-500">result_hash {analysis.result_hash} · OCR {analysis.ocr_model_version} · mapping {analysis.mapping_version ?? '기록 없음'}</p>}
               </div>
             )}
           </div>

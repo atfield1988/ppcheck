@@ -44,7 +44,7 @@ footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-si
 <tr><td>분석 상태</td><td>{{ analysis_status }}</td></tr>
 <tr><td>분석 시각(UTC)</td><td>{{ (analysis.finished_at or analysis.created_at).strftime("%Y-%m-%d %H:%M:%S") }}</td></tr>
 <tr><td>대상 캡처</td><td>{% for asset in assets %}{{ loop.index }}. {{ asset.filename }} ({{ asset.width }}×{{ asset.height }}px, SHA-256 <span class="mono">{{ asset.sha256[:16] }}…</span>){% if not loop.last %}<br>{% endif %}{% endfor %}</td></tr>
-<tr><td>버전</td><td>rule {{ analysis.rule_version }} · pattern {{ analysis.pattern_version }} · threshold {{ analysis.threshold_version }} · ISMS-P 매핑 {{ mapping_label }}</td></tr>
+<tr><td>버전</td><td>rule {{ analysis.rule_version }} · pattern {{ analysis.pattern_version }} · threshold {{ analysis.threshold_version }} · mapping {{ analysis.mapping_version or "기록 없음(이전 분석)" }} · ISMS-P 매핑 {{ mapping_label }}</td></tr>
 <tr><td>OCR 모델</td><td class="mono">{{ analysis.ocr_model_version }}</td></tr>
 <tr><td>결과 해시</td><td class="mono">{{ analysis.result_hash }}</td></tr>
 <tr><td>사람의 수정</td><td>{{ correction_count }}건{% if manual_slot_count %} · 수동 슬롯 {{ manual_slot_count }}건{% endif %}</td></tr>

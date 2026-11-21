@@ -41,7 +41,7 @@ function App() {
         </nav>
         <div className="border-t border-line px-4 py-3 text-xs text-neutral-500">
           <div className="flex items-center gap-1.5"><span className={`h-2 w-2 rounded-full ${meta ? 'bg-emerald-500' : 'bg-red-500'}`} />{meta ? '패턴 엔진 연결됨 · 로컬 처리' : '백엔드 연결 안 됨'}</div>
-          {meta && <div className="mt-1 font-mono">rule {meta.rule_version} · pattern {meta.pattern_version}<br />threshold {meta.threshold_version}</div>}
+          {meta && <div className="mt-1 font-mono">rule {meta.rule_version} · pattern {meta.pattern_version}<br />threshold {meta.threshold_version} · mapping {meta.mapping_version}</div>}
         </div>
       </aside>
 

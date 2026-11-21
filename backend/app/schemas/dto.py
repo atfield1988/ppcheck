@@ -27,6 +27,7 @@ class AnalysisCreate(Strict):
     rule_version: str
     pattern_version: str
     threshold_version: str
+    mapping_version: str | None = None  # 주면 서버 값과 같아야 한다. 분석에는 항상 서버의 매핑 버전을 기록한다(0.4.6)
     stitch_images: bool = True
 
 

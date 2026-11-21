@@ -1,12 +1,13 @@
 {
   "as_of": "2026-11-16",
   "build_info": {
+    "conditional_rule_count": 13,
     "mapped_code_count": 36,
     "rule_count": 72,
     "sources": {
       "ISMS-P_인증기준_세부점검항목(2023.10.31).xlsx": "ab99cad99473eb8873d0000be42be4f13f098b26515c45a8a141d4625ff4bf2d",
       "privacy_compliance_rule_catalog_v1.0.json": "1f4496bc41c4ea44ec43c1d26988ad863af3477f75cb7e82ba6154c57f4e6a73",
-      "rule_isms_p_mapping.yaml": "67b2614ec8ca01db5d290fb254cd12964b64a3d05fdeb7567e6d0cd0bc8d5f9d"
+      "rule_isms_p_mapping.yaml": "9191785ecb1b5dac9cb9ceed181d785be687433c50718a208bb14f41d04ed1af"
     },
     "unchecked_code_count": 55,
     "unmapped_rule_count": 3,
@@ -118,6 +119,40 @@
       "implementation_notes": [
         "민감정보와 고유식별정보는 각각 법 제23조·제24조의 독립적 요건을 적용한다."
       ],
+      "isms_p_conditions": [
+        {
+          "codes": [
+            "3.1.4-1",
+            "3.1.4-2"
+          ],
+          "when": {
+            "info_types": [
+              "sensitive",
+              "unique_id"
+            ]
+          }
+        },
+        {
+          "codes": [
+            "3.1.4-2"
+          ],
+          "when": {
+            "info_types": [
+              "unique_id"
+            ]
+          }
+        },
+        {
+          "codes": [
+            "3.1.4-1"
+          ],
+          "when": {
+            "info_types": [
+              "sensitive"
+            ]
+          }
+        }
+      ],
       "isms_p_controls": [
         "3.1.4-1",
         "3.1.4-2"
@@ -148,6 +183,43 @@
       ],
       "implementation_notes": [
         "CMN-04의 동의서 강조표시 의무를 A형 비동의 고지에 자동 적용하지 않는다. 강조는 필요 시 내부 강화통제로 구분한다."
+      ],
+      "isms_p_conditions": [
+        {
+          "codes": [
+            "3.1.1-8",
+            "3.1.4-1",
+            "3.1.4-2"
+          ],
+          "when": {
+            "info_types": [
+              "sensitive",
+              "unique_id"
+            ]
+          }
+        },
+        {
+          "codes": [
+            "3.1.1-8",
+            "3.1.4-2"
+          ],
+          "when": {
+            "info_types": [
+              "unique_id"
+            ]
+          }
+        },
+        {
+          "codes": [
+            "3.1.1-8",
+            "3.1.4-1"
+          ],
+          "when": {
+            "info_types": [
+              "sensitive"
+            ]
+          }
+        }
       ],
       "isms_p_controls": [
         "3.1.1-8",
@@ -673,6 +745,40 @@
         "처리 흐름"
       ],
       "implementation_notes": [],
+      "isms_p_conditions": [
+        {
+          "codes": [
+            "3.1.4-1",
+            "3.1.4-2"
+          ],
+          "when": {
+            "info_types": [
+              "sensitive",
+              "unique_id"
+            ]
+          }
+        },
+        {
+          "codes": [
+            "3.1.4-2"
+          ],
+          "when": {
+            "info_types": [
+              "unique_id"
+            ]
+          }
+        },
+        {
+          "codes": [
+            "3.1.4-1"
+          ],
+          "when": {
+            "info_types": [
+              "sensitive"
+            ]
+          }
+        }
+      ],
       "isms_p_controls": [
         "3.1.4-1",
         "3.1.4-2"
@@ -702,6 +808,103 @@
       ],
       "implementation_notes": [
         "수집·이용 동의와 제3자 제공 동의가 함께 존재하면 B-2/C-3 규칙을 별도로 적용한다."
+      ],
+      "isms_p_conditions": [
+        {
+          "codes": [
+            "3.1.1-3",
+            "3.1.4-1",
+            "3.1.4-2",
+            "3.3.1-3"
+          ],
+          "when": {
+            "areas": [
+              "third_party"
+            ],
+            "info_types": [
+              "sensitive",
+              "unique_id"
+            ]
+          }
+        },
+        {
+          "codes": [
+            "3.1.1-3",
+            "3.1.4-2",
+            "3.3.1-3"
+          ],
+          "when": {
+            "areas": [
+              "third_party"
+            ],
+            "info_types": [
+              "unique_id"
+            ]
+          }
+        },
+        {
+          "codes": [
+            "3.1.1-3",
+            "3.1.4-1",
+            "3.3.1-3"
+          ],
+          "when": {
+            "areas": [
+              "third_party"
+            ],
+            "info_types": [
+              "sensitive"
+            ]
+          }
+        },
+        {
+          "codes": [
+            "3.1.1-3",
+            "3.1.4-1",
+            "3.1.4-2",
+            "3.3.1-3"
+          ],
+          "when": {
+            "areas": [
+              "third_party"
+            ]
+          }
+        },
+        {
+          "codes": [
+            "3.1.1-3",
+            "3.1.4-1",
+            "3.1.4-2"
+          ],
+          "when": {
+            "info_types": [
+              "sensitive",
+              "unique_id"
+            ]
+          }
+        },
+        {
+          "codes": [
+            "3.1.1-3",
+            "3.1.4-2"
+          ],
+          "when": {
+            "info_types": [
+              "unique_id"
+            ]
+          }
+        },
+        {
+          "codes": [
+            "3.1.1-3",
+            "3.1.4-1"
+          ],
+          "when": {
+            "info_types": [
+              "sensitive"
+            ]
+          }
+        }
       ],
       "isms_p_controls": [
         "3.1.1-3",
@@ -819,6 +1022,18 @@
         "수령자 법인정보"
       ],
       "implementation_notes": [],
+      "isms_p_conditions": [
+        {
+          "codes": [
+            "3.3.4-2"
+          ],
+          "when": {
+            "type": [
+              "A"
+            ]
+          }
+        }
+      ],
       "isms_p_controls": [
         "3.3.4-1"
       ],
@@ -1010,6 +1225,40 @@
         "대체수단 안내"
       ],
       "implementation_notes": [],
+      "isms_p_conditions": [
+        {
+          "codes": [
+            "3.1.4-1",
+            "3.1.4-2"
+          ],
+          "when": {
+            "info_types": [
+              "sensitive",
+              "unique_id"
+            ]
+          }
+        },
+        {
+          "codes": [
+            "3.1.4-2"
+          ],
+          "when": {
+            "info_types": [
+              "unique_id"
+            ]
+          }
+        },
+        {
+          "codes": [
+            "3.1.4-1"
+          ],
+          "when": {
+            "info_types": [
+              "sensitive"
+            ]
+          }
+        }
+      ],
       "isms_p_controls": [
         "3.1.4-1",
         "3.1.4-2"
@@ -1924,6 +2173,19 @@
         "키워드만으로 계약이행 근거를 확정하지 않는다.",
         "제15조제1항은 제2호~제7호까지 여러 비동의 근거를 포함하므로 원본의 제2호·제4호만으로 축소하지 않는다."
       ],
+      "isms_p_conditions": [
+        {
+          "codes": [
+            "3.1.1-1",
+            "3.3.1-1"
+          ],
+          "when": {
+            "areas": [
+              "third_party"
+            ]
+          }
+        }
+      ],
       "isms_p_controls": [
         "3.1.1-1"
       ],
@@ -2073,9 +2335,21 @@
         "보유기간 정책"
       ],
       "implementation_notes": [],
+      "isms_p_conditions": [
+        {
+          "codes": [
+            "3.1.1-3",
+            "3.3.1-3"
+          ],
+          "when": {
+            "areas": [
+              "third_party"
+            ]
+          }
+        }
+      ],
       "isms_p_controls": [
-        "3.1.1-3",
-        "3.3.1-3"
+        "3.1.1-3"
       ],
       "legal_basis": "법 제15조제2항, 제17조제2항, 제18조제3항, 시행령 제17조제1항제2호·제3호",
       "parent_id": "CMN-03",
@@ -2103,6 +2377,18 @@
       ],
       "implementation_notes": [
         "1mm 글씨, 스크롤 최하단 등은 가독성 위험 신호로 탐지하되, 수치만으로 법 위반을 단정하지 않는다."
+      ],
+      "isms_p_conditions": [
+        {
+          "codes": [
+            "3.1.1-8"
+          ],
+          "when": {
+            "type": [
+              "A"
+            ]
+          }
+        }
       ],
       "isms_p_controls": [
         "3.1.1-3"
@@ -2134,9 +2420,21 @@
         "중요 내용 범주는 ①홍보·판매 권유를 위한 연락 사실 ②민감정보 및 여권·운전면허·외국인등록번호 ③보유·이용기간 ④제공받는 자 및 목적이다.",
         "A형 비동의 고지문에는 동의서의 법 제22조제2항 강조 의무를 자동 적용하지 않는다. 내부 강화통제라면 별도 태그로 표시한다."
       ],
+      "isms_p_conditions": [
+        {
+          "codes": [
+            "3.1.1-3",
+            "3.3.1-3"
+          ],
+          "when": {
+            "areas": [
+              "third_party"
+            ]
+          }
+        }
+      ],
       "isms_p_controls": [
-        "3.1.1-3",
-        "3.3.1-3"
+        "3.1.1-3"
       ],
       "legal_basis": "법 제22조제2항, 시행령 제17조제3항, 개인정보 처리 방법에 관한 고시 제4조",
       "parent_id": "CMN-04",
@@ -2166,6 +2464,43 @@
       "implementation_notes": [
         "전화·서면·웹체크 등 시행령상 허용되는 방식이 있으므로 전화 방식 자체나 ‘확인’ 버튼 단어만으로 위반을 판단하지 않는다."
       ],
+      "isms_p_conditions": [
+        {
+          "codes": [
+            "3.1.1-2",
+            "3.1.7-2",
+            "3.3.1-2"
+          ],
+          "when": {
+            "areas": [
+              "marketing",
+              "third_party"
+            ]
+          }
+        },
+        {
+          "codes": [
+            "3.1.1-2",
+            "3.3.1-2"
+          ],
+          "when": {
+            "areas": [
+              "third_party"
+            ]
+          }
+        },
+        {
+          "codes": [
+            "3.1.1-2",
+            "3.1.7-2"
+          ],
+          "when": {
+            "areas": [
+              "marketing"
+            ]
+          }
+        }
+      ],
       "isms_p_controls": [
         "3.1.1-2"
       ],
@@ -2193,6 +2528,19 @@
         "JS 상태 및 API 응답"
       ],
       "implementation_notes": [],
+      "isms_p_conditions": [
+        {
+          "codes": [
+            "3.1.1-2",
+            "3.1.7-2"
+          ],
+          "when": {
+            "areas": [
+              "marketing"
+            ]
+          }
+        }
+      ],
       "isms_p_controls": [
         "3.1.1-2"
       ],
@@ -2222,10 +2570,45 @@
       "implementation_notes": [
         "전체동의 기능 그 자체가 항상 위법은 아니다. 개별 항목의 선택권이 보장되는지 확인한다."
       ],
+      "isms_p_conditions": [
+        {
+          "codes": [
+            "3.1.1-2",
+            "3.1.7-1",
+            "3.3.1-2"
+          ],
+          "when": {
+            "areas": [
+              "marketing",
+              "third_party"
+            ]
+          }
+        },
+        {
+          "codes": [
+            "3.1.1-2",
+            "3.3.1-2"
+          ],
+          "when": {
+            "areas": [
+              "third_party"
+            ]
+          }
+        },
+        {
+          "codes": [
+            "3.1.1-2",
+            "3.1.7-1"
+          ],
+          "when": {
+            "areas": [
+              "marketing"
+            ]
+          }
+        }
+      ],
       "isms_p_controls": [
-        "3.1.1-2",
-        "3.1.7-1",
-        "3.3.1-2"
+        "3.1.1-2"
       ],
       "legal_basis": "법 제22조제1항, 제23조제1항제1호, 제24조제1항제1호, 제28조의8제1항제1호",
       "parent_id": "CMN-05",
@@ -2557,8 +2940,8 @@
   },
   "isms_p_mapping": {
     "status": "user_review_in_progress",
-    "status_label": "사용자 검토 중(R2-a 배치 2·5 완료, 인증심사원 검토 전)",
-    "version": "1.2.0"
+    "status_label": "사용자 검토 중(R2-a 배치 2·5·조건부 매핑 완료, 인증심사원 검토 전)",
+    "version": "1.3.0"
   },
   "isms_p_unchecked": [
     {

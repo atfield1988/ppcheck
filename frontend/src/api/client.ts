@@ -40,7 +40,7 @@ export const api = {
     return (await http.post<Asset>(`/projects/${projectId}/assets`, form)).data
   },
   listAnalyses: async (projectId: string) => (await http.get<Analysis[]>(`/projects/${projectId}/analyses`)).data,
-  startAnalysis: async (projectId: string, meta: Meta) => (await http.post<Analysis>(`/projects/${projectId}/analyses`, { rule_version: meta.rule_version, pattern_version: meta.pattern_version, threshold_version: meta.threshold_version, stitch_images: true })).data,
+  startAnalysis: async (projectId: string, meta: Meta) => (await http.post<Analysis>(`/projects/${projectId}/analyses`, { rule_version: meta.rule_version, pattern_version: meta.pattern_version, threshold_version: meta.threshold_version, mapping_version: meta.mapping_version, stitch_images: true })).data,
   getAnalysis: async (analysisId: string) => (await http.get<Analysis>(`/analyses/${analysisId}`)).data,
   listRegions: (analysisId: string) => allPages<Region>(`/analyses/${analysisId}/regions`),
   listBlocks: async (analysisId: string) => (await http.get<ConsentBlock[]>(`/analyses/${analysisId}/consent-blocks`)).data,
