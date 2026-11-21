@@ -14,7 +14,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "88470633ff7f0582de4841beffaf95ab8d08f4cf0d3d2f4a8f5299a76058047f",
+        "result_hash": "4215e62b8c561a43b958152694dd8b97f1b90b75e2f41b018d28952d255b2ee7",
         "sha256": "0a5e3c99a8835a4b42a1147a0e99ae0428f021bc3f69361056ce803a7399cc4d",
         "split": "dev"
       },
@@ -26,7 +26,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "list",
-        "result_hash": "176f1757b067efb79fd8b2dc791a038580a08fd338d34c8cc65f8fa884157696",
+        "result_hash": "50b2bf00223f14f528f33bd5ca8b625414fe7d871896d79e9d31e67a86693b65",
         "sha256": "f73ad00dd5cb252870eb2e9919e4d5abcd33417d9788fd65159cffa38e3d1e41",
         "split": "dev"
       },
@@ -38,7 +38,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "7911f4d1c2d31aa1d456c8b90a4067d3c9d9420690831f7d997e139ed83e531a",
+        "result_hash": "eee8c91ea9657c7ef65506519a023269a9a2de56de2e1007653d1a96f3a941a9",
         "sha256": "65326834f7a300b4de5b7a8a4ada4b0ec9935ca887a3e11f3adeb657a0a28850",
         "split": "dev"
       },
@@ -50,7 +50,7 @@
         "deterministic": true,
         "device": "paper",
         "layout": "page",
-        "result_hash": "bf4eccb9b7be313797c42a14568286bd7d5144ed93c7c51b2059664b440d4320",
+        "result_hash": "f34184a30b285159a5f19a126b40bc1bb30a43f15df3fb07912b9387fa5ae683",
         "sha256": "06b9dbf6bcc2ae310b351da833a21fa4ae3eca5a9468eceb8e7e852a064b0263",
         "split": "dev"
       },
@@ -62,7 +62,7 @@
         "deterministic": true,
         "device": "paper",
         "layout": "page",
-        "result_hash": "7e767dd1df43bdf8d4454bb055d2cc4970bb8e14cc130149310330364b156493",
+        "result_hash": "bee283ed236bbf9ae110b978ba7238bbbc713a102be3cfe22439c3b830b84bf6",
         "sha256": "cb4e4aa4d8b3f619e212836c8942ac4a207a16cc174fcb1c1a613d9e5379e530",
         "split": "holdout"
       },
@@ -74,7 +74,7 @@
         "deterministic": true,
         "device": "paper",
         "layout": "page",
-        "result_hash": "3603b739f8025ee679ca7367ebe2ac728093f0d4281e2e0db35f471b9b2a5f8e",
+        "result_hash": "68d41484d81d0e32e819e004e7395d2789ba639d7ac2a51bee04b6bd3d632aa1",
         "sha256": "4eb5d08e9e7a8efffc510041d6f7e4ac69c0d35d62d36dc881e6d6224030e15e",
         "split": "holdout"
       },
@@ -86,7 +86,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "e53084dc4cac0eaa40cafd5cf6c5a16efb590a636a4a5eb107e9c88fd2a1b34c",
+        "result_hash": "ec40b81d2d4ef939367a26c291ac5924f6a81beda152f872e3978ff00303cd38",
         "sha256": "982cdc25d97fac4262c1cacd3955807854e0587cc6cf8a645c9a00166294b374",
         "split": "dev"
       },
@@ -98,7 +98,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "bb84111c1bc4b8e2e1355973e73fb80d5bb196420ff78e3095a8c548f4678335",
+        "result_hash": "2b31a1ad929fcc96089ef117bdf010e234b4eb6db3f68f794834614612f99c02",
         "sha256": "3cfa4fbbb012fc152e7566799cfa61f93c29f86b985b0b66272a3404379bf6dc",
         "split": "dev"
       },
@@ -110,7 +110,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "11de5de07c44aad7796ba58f1be02ef5ee3931d7ea2398f4a8cf971bb6ec113c",
+        "result_hash": "94b7183235d9911e2ca89b3eab5ad2d93b059dbda4e904600f55ccfbce582312",
         "sha256": "16421d825f392c3a978cb8f55744112600c3050ad17041ab9fc8fe4953db286c",
         "split": "dev"
       }
@@ -2169,7 +2169,7 @@
   },
   "title_normalisation": "블록 제목 비교용 정규화. ① 헤더 인식과 같은 textnorm.compact(backend/data/regex_patterns.yaml 의 normalize: 기호 통일 char_map\n    (ㆍ‧∙・• -> ·, 전각 괄호 -> 반각 등) + OCR 오타 보정 synonyms(기인정보->개인정보, 특의->동의, 결우->경우, 제삼자->제3자 등) + 공백 제거)\n    ② NFKC ③ 괄호류([] () {} <> 【】 「」 〈〉 등) 제거 ④ 구분 기호(가운뎃점 ·, 쉼표 , ，, 모점 、) 제거. 조사·그 밖의 글자는 바꾸지 않는다.",
   "versions": {
-    "mapping_version": "1.3.0",
+    "mapping_version": "1.4.0",
     "ocr_model_version": "rapidocr-3.10.0/onnxruntime-1.32.0/PP-OCRv5-korean-mobile/9d6cb6329b34",
     "onnxruntime": "1.32.0",
     "pattern_version": "1.0.21",

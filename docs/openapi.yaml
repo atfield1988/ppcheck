@@ -690,8 +690,8 @@ components:
             type: object
             required: [code, control_id, title, check_item, reason]
             properties:
-              code: { type: string, example: '3.1.3-3' }
-              control_id: { type: string, example: '3.1.3' }
+              code: { type: string, example: '3.1.4-3' }
+              control_id: { type: string, example: '3.1.4' }
               title: { type: string }
               check_item: { type: string }
               reason: { type: string, description: "개별 사유(매핑 파일 unchecked_notes), 없으면 매핑된 규칙 없음" }

@@ -113,7 +113,7 @@ def test_build_rejects_bad_status_and_notes(tmp_path, wrapper, message):
 
 
 def test_real_seed_mapping_has_status_label_and_chapter_3_unchecked_list():
-    """저장소의 실제 매핑 파일·엑셀: 허용 상태, 사람이 읽는 라벨, 3.1.3-3 포함, 1·2장 코드 없음."""
+    """저장소의 실제 매핑 파일·엑셀: 허용 상태, 사람이 읽는 라벨, 1·2장 코드 없음, 3.1.3-3 은 A3-01 에 매핑(배치 6·7 Q2)."""
     from app import config
 
     catalog = config.catalog()
@@ -123,5 +123,10 @@ def test_real_seed_mapping_has_status_label_and_chapter_3_unchecked_list():
     codes = [item["code"] for item in unchecked]
     assert codes == sorted(codes, key=importer.code_sort_key) and all(code.startswith("3.") for code in codes)
     assert not set(codes) & set(catalog["isms_p_definitions"])
-    first = next(item for item in unchecked if item["code"] == "3.1.3-3")
-    assert "배치 6" in first["note"] and "A3-01" in first["note"] and first["check_item"]
+    # 2026-11-21 사용자 결정(배치 6·7 Q2): 3.1.3-3(주민등록번호 대체가입수단)은 A3-01 질의·매핑으로 옮겨 미점검 목록에 없다.
+    assert "3.1.3-3" not in codes and "3.1.3-3" in catalog["isms_p_definitions"]
+    a3_01 = next(rule for rule in importer.iter_rules(catalog["case_rules"]) if importer.rule_id_of(rule) == "A3-01")
+    assert "3.1.3-3" in a3_01["isms_p_controls"] and any("제24조의2제3항" in question for question in a3_01["audit_questions"])
+    # R2-a 완료(배치 6·7): 사용자 검토 완료 상태, 인증심사원 검토 전.
+    assert mapping["status"] == "user_reviewed_pending_auditor" and mapping["status_label"] == "사용자 검토 완료(인증심사원 검토 전)"
+    assert all(item["check_item"] for item in unchecked)

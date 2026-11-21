@@ -284,7 +284,8 @@ def test_rollup_uses_priority():
     block = make_block(THIRD_PARTY, checked=False)
     findings = rule_engine.evaluate([block])
     summary = {item["control_id"]: item for item in rule_engine.rollup(findings)}
-    assert len(summary) == 36 and list(summary) == sorted(summary, key=lambda code: [int(p) for p in code.replace("-", ".").split(".")])
+    # 매핑된 코드 37개(배치 6·7 Q2: A3-01 에 3.1.3-3 추가로 36 → 37).
+    assert len(summary) == 37 and list(summary) == sorted(summary, key=lambda code: [int(p) for p in code.replace("-", ".").split(".")])
     statuses = {f["status"] for f in findings if "3.3.1-2" in f["isms_p_controls"]}
     assert {"deficient", "conforming"} <= statuses and summary["3.3.1-2"]["status"] == "deficient"
     assert summary["3.3.1-2"]["title"] == "개인정보 제3자 제공" and summary["3.3.1-2"]["check_item"]

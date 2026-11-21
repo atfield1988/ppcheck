@@ -54,7 +54,8 @@ def test_empty_mapping_rules_are_strict(tmp_path, override, notes, message):
 def test_real_mapping_batch5_default_codes():
     """배치 5에서 정한 기본 코드(조건부 매핑 1.3.0 이후에도 마지막 줄 = 기본 코드로 유지)."""
     catalog = config.catalog()
-    assert "배치 2·5" in catalog["isms_p_mapping"]["status_label"]
+    # 배치 6·7(매핑 1.4.0)에서 status_label 이 "사용자 검토 완료(인증심사원 검토 전)"로 바뀌었다(tests/test_r2a_batch6_7.py 가 고정).
+    assert "인증심사원 검토 전" in catalog["isms_p_mapping"]["status_label"]
     rules = {rule["rule_id"]: rule for rule in config.catalog_rules()}
     assert rules["A2-02"]["isms_p_controls"] == ["3.1.1-8", "3.1.4-1", "3.1.4-2"]
     assert rules["C1-01"]["isms_p_controls"] == ["3.1.1-3"]

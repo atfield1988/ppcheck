@@ -317,15 +317,16 @@ def test_audit_report_and_csv(client, ocr):
     summary = client.get(f"{base}/isms-p-summary").json()
     assert summary["isms_p_mapping"] == {"version": mapping["version"], "status": mapping["status"], "status_label": mapping["status_label"]}
     assert client.get("/api/v1/meta").json()["isms_p_mapping"]["status_label"] == mapping["status_label"]
-    # 도구가 점검하지 않는 확인사항(0.4.4): API·보고서 HTML·CSV 모두에 3.1.3-3 이 사유와 함께 있다.
+    # 도구가 점검하지 않는 확인사항(0.4.4): API·보고서 HTML·CSV 모두에 사유와 함께 있다.
+    # 2026-11-21 사용자 결정(배치 6·7 Q2): 3.1.3-3 은 A3-01 질의에 들어가 이 목록에서 빠졌다. 개별 사유가 없는 코드는 기본 사유로 보인다.
     unchecked = summary["isms_p_unchecked"]
     assert len(unchecked) == len(config.catalog()["isms_p_unchecked"]) > 0 and "1·2장" in summary["isms_p_unchecked_note"]
     codes = [entry["code"] for entry in unchecked]
-    assert "3.1.3-3" in codes and not set(codes) & {entry["control_id"] for entry in summary["items"]}
-    resident = next(entry for entry in unchecked if entry["code"] == "3.1.3-3")
-    assert set(resident) == {"code", "control_id", "title", "check_item", "reason"} and "배치 6에서 A3-01과 재검토" in resident["reason"]
+    assert "3.1.3-3" not in codes and not set(codes) & {entry["control_id"] for entry in summary["items"]}
+    first = unchecked[0]
+    assert set(first) == {"code", "control_id", "title", "check_item", "reason"} and first["reason"] == "매핑된 규칙 없음"
     assert all(entry["reason"] for entry in unchecked)
-    assert "도구가 점검하지 않는 확인사항" in body and f"({len(unchecked)}건)" in body and "3.1.3-3" in body and "배치 6에서 A3-01과 재검토" in body
+    assert "도구가 점검하지 않는 확인사항" in body and f"({len(unchecked)}건)" in body and first["code"] in body and "매핑된 규칙 없음" in body
     # 2026-11-21 사용자 결정(배치 5 Q0, 0.4.5): ISMS-P 대응 항목이 없는 규칙(빈 매핑)은 사유와 함께 API·보고서 HTML·CSV 에 목록으로 보인다.
     unmapped = summary["isms_p_unmapped_rules"]
     assert [entry["rule_id"] for entry in unmapped] == ["C8-01", "C8-02", "SPAM-OUT-01"] and summary["isms_p_unmapped_note"]
@@ -354,8 +355,8 @@ def test_audit_report_and_csv(client, ocr):
     assert rows[section][1] == "도구가 점검하지 않는 확인사항" and rows[section - 1] == []
     codes_in_csv = [row[1] for row in rows[section + 2:] if row and row[0] == "미점검"]
     assert codes_in_csv == [entry["code"] for entry in unchecked] and len(codes_in_csv) == len(unchecked)
-    row_3_1_3_3 = next(row for row in rows[section + 2:] if row[1] == "3.1.3-3")
-    assert "배치 6에서 A3-01과 재검토" in row_3_1_3_3[5]
+    first_row = next(row for row in rows[section + 2:] if row[1] == unchecked[0]["code"])
+    assert first_row[5] == "매핑된 규칙 없음"
     assert "3.3.1-2(미흡)" in next(row for row in rows if row[1] == "C3-02")[-4]
     statuses = [row[0] for row in judged]  # 미점검 구간(빈 줄 뒤)은 판정 정렬 대상이 아니다.
     assert statuses == sorted(statuses, key=["위반", "미흡", "확인필요", "적합", "해당없음"].index)
