@@ -171,13 +171,13 @@
 - [x] (2026-11-21, 일치 — 고칠 것 없음) 같은 연결로 배치 3 조문 원문 대조(법 제28조의8제2항, 제22조의2, 시행령 제17조의2 — 이번에는 안내서 인용본·11-19 조회 기록으로만 봄)
 
 **2. 가림 4장 반입 + 평가용 2장 블라인드 판정표**
-- [ ] 사용자가 그림판으로 가린 뒤 `C:\Users\user\Desktop\Toolkit\02. masked`에 저장(대기). 대상: POSQR회원가입_1(평가용, 상단 주소창 전체 → `mobile_posqr_signup_01.png`), 카카오 ssgdf-04_1(평가용, 상단 상태바 → `mobile_kakao_marketing_01.png`), 카카오 ssgdf-03_2·03_3(개발용, 상단 상태바 → `mobile_kakao_signup_01.png`·`mobile_kakao_signup_02.png`). 이름은 제안
+- [ ] **(2026-11-21 변경: 가림 없이 사용자가 검수한 원본을 그대로 쓴다 — 반입 전 회의 ⑤-1(예외 기록·C68 주소창 토큰 확인)·⑤-2(C68 layout page/list) 사용자 답 필요)** ~~사용자가 그림판으로 가린 뒤~~ `C:\Users\user\Desktop\Toolkit\02. masked`에 저장(대기). 대상: POSQR회원가입_1(평가용, 상단 주소창 전체 → `mobile_posqr_signup_01.png`), 카카오 ssgdf-04_1(평가용, 상단 상태바 → `mobile_kakao_marketing_01.png`), 카카오 ssgdf-03_2·03_3(개발용, 상단 상태바 → `mobile_kakao_signup_01.png`·`mobile_kakao_signup_02.png`). 이름은 제안
 - [ ] 가린 곳을 이미지로 확인 → 알파가 있으면 모든 픽셀 불투명(255)인지 확인 후 저장소 밖에서 RGB로 평면화 → `scripts/sanitize_capture.py --name …` → `tests/fixtures/candidates/` → README 수집 기록의 "(사용자 가림 대기)" 4줄을 실제 파일명으로 바꿈
 - [ ] 평가용 2장은 도구 결과를 보지 않고 `scripts/review_sheet.py --blind <파일> --output tests/fixtures/candidates/review_sheets/blind_<파일>.csv`만. 개발용 2장은 도구를 돌려도 됨(카카오 하단 검은 푸터 다크 모드 오탐은 03_2·03_3로 확인했고 오탐 아님)
 
 **3. 저장소 공개 여부 확인 → 캡처 PNG 커밋·푸시**
-- [ ] 사용자가 GitHub 설정(Settings → General → Danger Zone → Visibility)에서 공개 여부를 확인해 알려 줌. **그 전까지 캡처 PNG는 커밋·푸시하지 않는다**
-- [ ] 비공개로 확인되면 `tests/fixtures/candidates/`의 1차 묶음 PNG(지금 로컬에만 있는 16장: 평가용 12 — web_josun_member_01, web_restock_alert_01, web_cs_signup_01, web_hotline_report_01, web_ssgpoint_signup_01, mobile_special_order_01, mobile_beauty_trial_apply_01, mobile_voc_event_01, web_inquiry_thirdparty_01, mobile_smilepay_thirdparty_01, mobile_beauty_trial_marketing_01, mobile_offlineqr_marketing_01 / 개발용 4 — web_wedding_member_01, web_passport_info_01, mobile_employee_spouse_01, web_cathay_partner_01)와 가림 4장을 한 장씩 육안 확인한 것만 커밋·푸시(CLAUDE.md 4장 "GitHub 푸시 = 외부 전송"). README "가림 처리" 칸의 "커밋·푸시 보류"를 고친다. 공개 저장소로 확인되면 푸시하지 않고 사용자와 대책(새 비공개 저장소 등)을 정한다
+- [x] (2026-11-21 비공개 확인) 사용자가 GitHub 설정(Settings → General → Danger Zone → Visibility)에서 공개 여부를 확인해 알려 줌. **그 전까지 캡처 PNG는 커밋·푸시하지 않는다**
+- [x] (2026-11-21, 16장 전수 확인·sha256 기록 후 커밋·푸시. 회의 `docs/meetings/2026-11-21-캡처푸시전-육안확인.md`. 원본 4장은 아래 2번에서) 비공개로 확인되면 `tests/fixtures/candidates/`의 1차 묶음 PNG(지금 로컬에만 있는 16장: 평가용 12 — web_josun_member_01, web_restock_alert_01, web_cs_signup_01, web_hotline_report_01, web_ssgpoint_signup_01, mobile_special_order_01, mobile_beauty_trial_apply_01, mobile_voc_event_01, web_inquiry_thirdparty_01, mobile_smilepay_thirdparty_01, mobile_beauty_trial_marketing_01, mobile_offlineqr_marketing_01 / 개발용 4 — web_wedding_member_01, web_passport_info_01, mobile_employee_spouse_01, web_cathay_partner_01)와 가림 4장을 한 장씩 육안 확인한 것만 커밋·푸시(CLAUDE.md 4장 "GitHub 푸시 = 외부 전송"). README "가림 처리" 칸의 "커밋·푸시 보류"를 고친다. 공개 저장소로 확인되면 푸시하지 않고 사용자와 대책(새 비공개 저장소 등)을 정한다
 
 **4. 평가용 블라인드 판정(사용자)**
 - [ ] 평가용 14장(1차 묶음 12장 판정표 준비됨, 가림 2장은 2번 뒤) 블라인드 판정 → `scripts/import_review_sheet.py --split holdout --device … --control … --layout …`(속성은 README 수집 기록) → `tests/fixtures/real/` + judgments.yaml(SHA-256 고정). 판정 전에는 도구 결과를 보지 않는다
