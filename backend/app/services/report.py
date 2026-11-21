@@ -18,6 +18,8 @@ ANALYSIS_LABELS = {"queued": "대기 중", "running": "분석 중", "needs_revie
 UNCHECKED_TITLE = "도구가 점검하지 않는 확인사항"
 UNCHECKED_SCOPE_NOTE = "ISMS-P 3장(개인정보 처리단계별 요구사항) 확인사항 중 매핑 파일의 어떤 규칙에도 연결되지 않은 것입니다. 위 표에 나오지 않은 코드는 적합이 아니라 도구가 보지 않은 것입니다. 1·2장(관리체계 수립·운영, 보호대책 요구사항)은 화면 점검 도구 범위 밖이라 다루지 않습니다."
 UNCHECKED_DEFAULT_REASON = "매핑된 규칙 없음"
+UNMAPPED_TITLE = "ISMS-P 대응 항목 없음(법령 점검만)"
+UNMAPPED_NOTE = "아래 규칙은 법령 준수 여부를 점검하지만 대응하는 ISMS-P 세부점검항목이 없어 위 ISMS-P 상태 표에 반영되지 않습니다. 판정은 지적 사항·판정 목록에 그대로 나옵니다."
 CSV_COLUMNS = ["판정", "규칙ID", "규칙명", "블록", "Case", "사유", "근거 위치", "근거 문구", "충족 조건", "법적 근거", "ISMS-P", "자동화 수준", "현장 질의", "요청 증빙", "ISMS-P 상태 결정", "ISMS-P 매핑 버전", "검수 판정", "검수 메모"]
 
 _env = Environment(loader=FileSystemLoader(str(config.TEMPLATE_DIR), encoding="utf-8"), autoescape=select_autoescape(["html", "xml"]), undefined=StrictUndefined, trim_blocks=True, lstrip_blocks=True)
@@ -42,6 +44,12 @@ def unchecked_items() -> list[dict[str, str]]:
     """매핑되지 않은 ISMS-P 3장 확인사항(카탈로그 빌드의 `isms_p_unchecked`). 코드 순."""
     return [{"code": item["code"], "control_id": item["control_id"], "title": item["title"], "check_item": item["check_item"], "reason": item.get("note") or UNCHECKED_DEFAULT_REASON}
             for item in config.catalog().get("isms_p_unchecked", [])]
+
+
+def unmapped_rules() -> list[dict[str, str]]:
+    """ISMS-P 확인사항에 대응하지 않는 규칙(빈 매핑, 카탈로그 빌드의 `isms_p_unmapped_rules`). 카탈로그 규칙 순."""
+    return [{"rule_id": item["rule_id"], "title": item["title"], "legal_basis": item["legal_basis"], "reason": item["note"]}
+            for item in config.catalog().get("isms_p_unmapped_rules", [])]
 
 
 def block_index(blocks: list[m.ConsentBlock]) -> dict[str, dict[str, Any]]:
@@ -122,6 +130,9 @@ def render_html(session: Session, analysis: m.Analysis) -> str:
         unchecked=unchecked_items(),
         unchecked_title=UNCHECKED_TITLE,
         unchecked_scope_note=UNCHECKED_SCOPE_NOTE,
+        unmapped=unmapped_rules(),
+        unmapped_title=UNMAPPED_TITLE,
+        unmapped_note=UNMAPPED_NOTE,
     )
 
 
@@ -186,4 +197,12 @@ def render_csv(session: Session, analysis: m.Analysis, include_not_applicable: b
     writer.writerow(["미점검", "ISMS-P 코드", "인증기준 / 확인사항", "", "", "사유"] + [""] * (len(CSV_COLUMNS) - 6))
     for item in unchecked_items():
         writer.writerow(["미점검", item["code"], f"{item['title']} / {item['check_item']}", "", "", item["reason"]] + [""] * (len(CSV_COLUMNS) - 6))
+    # 같은 방식으로 ISMS-P 대응 항목이 없는 규칙(빈 매핑) 목록. 열: 규칙ID=규칙, 규칙명=규칙명, 사유=사유, 법적 근거=법적 근거.
+    writer.writerow([])
+    writer.writerow(["구간", UNMAPPED_TITLE, "", "", "", UNMAPPED_NOTE] + [""] * (len(CSV_COLUMNS) - 6))
+    basis = CSV_COLUMNS.index("법적 근거")
+    for item in unmapped_rules():
+        row = ["대응없음", item["rule_id"], item["title"], "", "", item["reason"]] + [""] * (len(CSV_COLUMNS) - 6)
+        row[basis] = item["legal_basis"]
+        writer.writerow(row)
     return ("﻿" + buffer.getvalue()).encode("utf-8")

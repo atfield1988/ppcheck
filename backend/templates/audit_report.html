@@ -78,6 +78,14 @@ footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-si
 {% endfor %}
 </tbody></table>
 
+<h3>{{ unmapped_title }} ({{ unmapped | length }}건)</h3>
+<p>{{ unmapped_note }}</p>
+<table><thead><tr><th>규칙</th><th>규칙명</th><th>법적 근거</th><th>사유</th></tr></thead><tbody>
+{% for item in unmapped %}
+<tr><td class="mono">{{ item.rule_id }}</td><td>{{ item.title }}</td><td>{{ item.legal_basis }}</td><td>{{ item.reason }}</td></tr>
+{% endfor %}
+</tbody></table>
+
 <h2>4. 지적 사항 (위반·미흡)</h2>
 {% for finding in issues %}
 <h3><span class="s {{ finding.status }}">{{ labels[finding.status] }}</span> {{ finding.rule_id }} {{ finding.title }}{% if finding.block_label %} — {{ finding.block_label }}{% endif %}</h3>

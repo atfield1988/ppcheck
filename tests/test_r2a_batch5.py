@@ -1,0 +1,97 @@
+"""R2-a 배치 5: ISMS-P 매핑 1.2.0(검수자 확정, 2026-11-21, docs/meetings/decisions.md 배치 5 Q0~Q7).
+
+- Q0 빈 매핑: 사유(unmapped_notes)가 있을 때만 허용, 카탈로그 `isms_p_unmapped_rules`로 보고서·화면·API 에 "ISMS-P 대응 항목 없음(법령 점검만)".
+- Q1-2 A2-02 +3.1.1-8 / Q2 C1-01 3.1.1-3만 / Q3·Q4 C8-01·C8-02·SPAM-OUT-01 빈 매핑 / Q5 A6-02 +3.3.2-2 / Q6 C6-02 3.1.2-3만.
+- C3-02 법적 근거에 표준 개인정보 보호지침 제7조제3항 현행 원문("명칭과 연락처").
+- 판정표 가져오기: C5-05(판정표 제외 규칙) 행은 비어 있어도 오류 없이 빼고, 적었어도 지표에 넣지 않는다.
+"""
+from __future__ import annotations
+
+import pytest
+import yaml
+
+import import_isms_p_xlsx as importer
+from app import config
+from app.services import accuracy
+from test_accuracy import ATTR_ARGS, BLIND_HEADER, _importer, _sheet
+from test_catalog_build import GOOD, write_inputs
+
+
+def run_build(tmp_path, override, wrapper):
+    catalog_path, mapping_path, xlsx_path = write_inputs(tmp_path, override, wrapper=wrapper)
+    output = tmp_path / "out.json"
+    importer.main(["--catalog", str(catalog_path), "--mapping", str(mapping_path), "--xlsx", str(xlsx_path), "--output", str(output)])
+    return output
+
+
+def test_empty_mapping_with_reason_is_listed_and_reproducible(tmp_path):
+    import json
+
+    wrapper = {**GOOD, "unmapped_notes": {"X-1": "대응 확인사항 없음 — 테스트"}}
+    first = run_build(tmp_path, {"X-1": []}, wrapper).read_bytes()
+    second = run_build(tmp_path, {"X-1": []}, wrapper).read_bytes()
+    assert first == second
+    catalog = json.loads(first.decode("utf-8"))
+    assert catalog["isms_p_unmapped_rules"] == [{"rule_id": "X-1", "title": "", "legal_basis": "", "note": "대응 확인사항 없음 — 테스트"}]
+    assert catalog["build_info"]["unmapped_rule_count"] == 1
+
+
+@pytest.mark.parametrize("override, notes, message", [
+    ({"X-1": []}, {}, "X-1: no ISMS-P mapping (an empty mapping needs a reason in unmapped_notes)"),
+    ({"X-1": []}, {"X-1": "  "}, "X-1: no ISMS-P mapping"),
+    ({}, {"X-1": "매핑이 있는데 사유"}, "X-1: unmapped_notes is only for rules with an empty mapping"),
+    ({}, {"NOPE-9": "없는 규칙"}, "unmapped_notes has rule IDs not in the catalog: NOPE-9"),
+])
+def test_empty_mapping_rules_are_strict(tmp_path, override, notes, message):
+    with pytest.raises(SystemExit) as error:
+        run_build(tmp_path, override, {**GOOD, "unmapped_notes": notes})
+    assert message in str(error.value) and not (tmp_path / "out.json").exists()
+
+
+def test_real_mapping_1_2_0():
+    catalog = config.catalog()
+    assert catalog["isms_p_mapping"]["version"] == "1.2.0" and "배치 2·5" in catalog["isms_p_mapping"]["status_label"]
+    rules = {rule["rule_id"]: rule for rule in config.catalog_rules()}
+    assert rules["A2-02"]["isms_p_controls"] == ["3.1.1-8", "3.1.4-1", "3.1.4-2"]
+    assert rules["C1-01"]["isms_p_controls"] == ["3.1.1-3"]
+    assert rules["A6-02"]["isms_p_controls"] == ["3.3.2-1", "3.3.2-2"]
+    assert rules["C6-02"]["isms_p_controls"] == ["3.1.2-3"]
+    unmapped = {item["rule_id"]: item for item in catalog["isms_p_unmapped_rules"]}
+    assert list(unmapped) == ["C8-01", "C8-02", "SPAM-OUT-01"]
+    assert all(not rules[rule_id]["isms_p_controls"] for rule_id in unmapped)
+    assert "제50조의5" in unmapped["C8-01"]["note"] and "제50조의7" in unmapped["C8-02"]["note"] and "제50조의3제1항" in unmapped["SPAM-OUT-01"]["note"]
+    assert "표준 개인정보 보호지침 제7조제3항" in rules["C3-02"]["legal_basis"] and "명칭)과 연락처를 함께 알려야 한다" in rules["C3-02"]["legal_basis"]
+
+
+def test_unmapped_rule_findings_do_not_enter_the_isms_summary():
+    from app.services import rule_engine
+
+    finding = {"rule_id": "C8-01", "status": "deficient", "isms_p_controls": [], "consent_block_id": "b0", "evidence": []}
+    assert rule_engine.rollup([finding]) == []
+
+
+# ---- 판정표 가져오기: C5-05 ----
+
+def test_blind_import_drops_c5_05_rows_blank_or_filled(tmp_path, monkeypatch, capsys):
+    importer_module = _importer(tmp_path, monkeypatch)
+    sheet = tmp_path / "blind.csv"
+    _sheet(sheet, BLIND_HEADER, [
+        ["판정", "n.png", "1", "[선택] 광고 수신", "C5-01", "x", "적합", ""],
+        ["판정", "n.png", "1", "[선택] 광고 수신", "C5-05", "y", "", ""],      # 비어 있어도 오류 없음
+        ["판정", "n.png", "2", "[선택] 광고 수신 2", "C5-05", "y", "미흡", ""],  # 적었어도 넣지 않음
+    ])
+    importer_module.main([str(sheet), *ATTR_ARGS])
+    entry = yaml.safe_load((tmp_path / "judgments.yaml").read_text(encoding="utf-8"))["captures"]["n.png"]
+    assert [item["rule"] for item in entry["expect"]] == ["C5-01"]
+    assert "2 dropped" in capsys.readouterr().out
+
+
+def test_metrics_skip_c5_05_judgments():
+    captures = {"n.png": {"split": "dev", "expect": [{"block": 1, "title": "t", "rule": "C5-05", "status": "deficient"},
+                                                       {"block": 1, "title": "t", "rule": "C5-01", "status": "conforming"}]}}
+    analyses = {"n.png": {"order": {"b0": 1}, "titles": {1: "t"}, "regions": [],
+                          "findings": [{"rule_id": "C5-05", "consent_block_id": "b0", "status": "needs_review", "reason": ""},
+                                       {"rule_id": "C5-01", "consent_block_id": "b0", "status": "conforming", "reason": ""}]}}
+    rows = accuracy.judged_rows(captures, analyses, 0.7)
+    assert [row["rule"] for row in rows] == ["C5-01"]
+    assert accuracy.block_mismatches(captures, analyses) == []

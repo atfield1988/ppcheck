@@ -326,6 +326,14 @@ def test_audit_report_and_csv(client, ocr):
     assert set(resident) == {"code", "control_id", "title", "check_item", "reason"} and "배치 6에서 A3-01과 재검토" in resident["reason"]
     assert all(entry["reason"] for entry in unchecked)
     assert "도구가 점검하지 않는 확인사항" in body and f"({len(unchecked)}건)" in body and "3.1.3-3" in body and "배치 6에서 A3-01과 재검토" in body
+    # 2026-11-21 사용자 결정(배치 5 Q0, 0.4.5): ISMS-P 대응 항목이 없는 규칙(빈 매핑)은 사유와 함께 API·보고서 HTML·CSV 에 목록으로 보인다.
+    unmapped = summary["isms_p_unmapped_rules"]
+    assert [entry["rule_id"] for entry in unmapped] == ["C8-01", "C8-02", "SPAM-OUT-01"] and summary["isms_p_unmapped_note"]
+    assert all(set(entry) == {"rule_id", "title", "legal_basis", "reason"} and entry["reason"] for entry in unmapped)
+    assert "ISMS-P 대응 항목 없음(법령 점검만) (3건)" in body and "제50조의5" in body
+    import csv as csv_module
+    csv_rows = list(csv_module.reader(client.get(f"{base}/report", params={"format": "csv"}).content.decode("utf-8-sig").splitlines()))
+    assert [row[1] for row in csv_rows if row and row[0] == "대응없음"] == ["C8-01", "C8-02", "SPAM-OUT-01"]
     item = next(entry for entry in summary["items"] if entry["control_id"] == "3.3.1-2")
     assert item["status"] != "not_applicable" and item["deciding_findings"] and all(d["status"] == item["status"] for d in item["deciding_findings"])
     decided = next(d for d in item["deciding_findings"] if d["rule_id"] == "C3-02")
@@ -344,7 +352,7 @@ def test_audit_report_and_csv(client, ocr):
     assert judged and all(row[-3] == label for row in judged)
     # 미점검 구간: 판정 행 뒤에 별도 구간(열 순서 유지, 규칙ID 열=코드, 사유 열=사유).
     assert rows[section][1] == "도구가 점검하지 않는 확인사항" and rows[section - 1] == []
-    codes_in_csv = [row[1] for row in rows[section + 2:] if row[0] == "미점검"]
+    codes_in_csv = [row[1] for row in rows[section + 2:] if row and row[0] == "미점검"]
     assert codes_in_csv == [entry["code"] for entry in unchecked] and len(codes_in_csv) == len(unchecked)
     row_3_1_3_3 = next(row for row in rows[section + 2:] if row[1] == "3.1.3-3")
     assert "배치 6에서 A3-01과 재검토" in row_3_1_3_3[5]

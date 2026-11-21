@@ -69,7 +69,7 @@ function FindingCard({ finding, blockLabel, review }: { finding: Finding; blockL
 }
 
 export function IsmsMatrixTable() {
-  const { summary, unchecked, uncheckedNote, findings, blocks, meta, analysis, reviews } = useAuditStore()
+  const { summary, unchecked, uncheckedNote, unmapped, unmappedNote, findings, blocks, meta, analysis, reviews } = useAuditStore()
   const reviewOf = (finding: Finding) => reviews.find((review) => review.rule_id === finding.rule_id && review.consent_block_id === finding.consent_block_id)
   const disagreements = reviews.filter((review) => !review.agrees).length
   const [view, setView] = useState<'matrix' | 'interview'>('matrix')
@@ -130,6 +130,19 @@ export function IsmsMatrixTable() {
                   <li key={item.code} className="px-4 py-2">
                     <span className="font-mono">{item.code}</span> <strong>{item.title}</strong>
                     <span className="block text-neutral-600">{item.check_item}</span>
+                    <span className="block text-neutral-500">사유: {item.reason}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+            <details className="border-t border-line" data-testid="isms-unmapped">
+              <summary className="cursor-pointer px-4 py-2 text-xs font-semibold">ISMS-P 대응 항목 없음(법령 점검만) ({unmapped.length}건)</summary>
+              <p className="px-4 pb-2 text-xs text-neutral-600">{unmappedNote}</p>
+              <ul className="max-h-[40vh] divide-y divide-line overflow-auto text-xs">
+                {unmapped.map((item) => (
+                  <li key={item.rule_id} className="px-4 py-2">
+                    <span className="font-mono">{item.rule_id}</span> <strong>{item.title}</strong>
+                    <span className="block text-neutral-600">{item.legal_basis}</span>
                     <span className="block text-neutral-500">사유: {item.reason}</span>
                   </li>
                 ))}

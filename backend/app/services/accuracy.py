@@ -163,6 +163,8 @@ def block_mismatches(captures: Mapping[str, Mapping[str, Any]], analyses: Mappin
     for name in sorted(captures):
         analysis = analyses[name]
         for item in captures[name]["expect"]:
+            if item["rule"] in DEFAULT_REVIEW_RULES:
+                continue
             if not _title_matches(item, analysis):
                 out.append({"capture": name, "block": item["block"], "rule": item["rule"], "judgment_title": item.get("title", ""),
                             "tool_title": analysis.get("titles", {}).get(item["block"])})
@@ -178,8 +180,8 @@ def judged_rows(captures: Mapping[str, Mapping[str, Any]], analyses: Mapping[str
         regions_by_id = {region["id"]: region for region in analysis["regions"]}
         actual = {(analysis["order"].get(finding.get("consent_block_id")), finding["rule_id"]): finding for finding in analysis["findings"]}
         for item in captures[name]["expect"]:
-            if not _title_matches(item, analysis):
-                continue
+            if item["rule"] in DEFAULT_REVIEW_RULES or not _title_matches(item, analysis):
+                continue  # 판정표 제외 규칙(C5-05)은 판정이 있어도 지표에서 뺀다
             finding = actual.get((item["block"], item["rule"]))
             got = finding["status"] if finding else "not_applicable"
             category = classify(item["status"], got)

@@ -176,6 +176,7 @@ def build_catalog(catalog_path: Path, mapping_path: Path, xlsx_path: Path) -> di
     mapping = yaml.safe_load(mapping_path.read_text(encoding="utf-8")) or {}
     mapping_meta = {key: mapping[key] for key in ("version", "status", "status_label") if key in mapping}
     unchecked_notes = mapping.get("unchecked_notes") or {}
+    unmapped_notes = mapping.get("unmapped_notes") or {}  # 빈 매핑 규칙의 사유(배치 5 Q0)
     errors: list[str] = []
     if "rules" in mapping:  # 평면 형식(규칙 ID만 나열)이 아닌 정식 매핑 파일은 상태 표기를 요구한다.
         if mapping.get("status") not in MAPPING_STATUSES:
@@ -185,6 +186,9 @@ def build_catalog(catalog_path: Path, mapping_path: Path, xlsx_path: Path) -> di
         if not isinstance(unchecked_notes, dict):
             errors.append("unchecked_notes must be a mapping of code -> reason")
             unchecked_notes = {}
+        if not isinstance(unmapped_notes, dict):
+            errors.append("unmapped_notes must be a mapping of rule ID -> reason")
+            unmapped_notes = {}
     mapping = mapping.get("rules", mapping)
     definitions = parse_workbook(xlsx_path)
 
@@ -203,11 +207,21 @@ def build_catalog(catalog_path: Path, mapping_path: Path, xlsx_path: Path) -> di
         errors.append(f"mapping has rule IDs not in the catalog: {', '.join(unknown_rules)}")
 
     used: set[str] = set()
+    unmapped: list[dict[str, str]] = []
+    stray_unmapped = sorted(str(rule_id) for rule_id in unmapped_notes if str(rule_id) not in ids)
+    if stray_unmapped:
+        errors.append(f"unmapped_notes has rule IDs not in the catalog: {', '.join(stray_unmapped)}")
     for rule in rules:
         rule_id = rule_id_of(rule)
         codes = sorted({str(code).strip() for code in [*(rule.get("isms_p_controls") or []), *(mapping.get(rule_id) or [])]}, key=lambda code: (not ITEM_CODE_RE.match(code), code))
+        note = str(unmapped_notes.get(rule_id) or "").strip()
         if not codes:
-            errors.append(f"{rule_id}: no ISMS-P mapping")
+            # 빈 매핑은 사유가 있을 때만 허용한다(대응하는 ISMS-P 확인사항이 없는 규칙, 배치 5 Q0).
+            if not note:
+                errors.append(f"{rule_id}: no ISMS-P mapping (an empty mapping needs a reason in unmapped_notes)")
+            unmapped.append({"rule_id": rule_id, "title": str(rule.get("title", "")), "legal_basis": str(rule.get("legal_basis", "")), "note": note})
+        elif rule_id in unmapped_notes:
+            errors.append(f"{rule_id}: unmapped_notes is only for rules with an empty mapping")
         missing = [code for code in codes if code not in definitions]
         if missing:
             errors.append(f"{rule_id}: codes not in the workbook: {', '.join(missing)}")
@@ -225,6 +239,7 @@ def build_catalog(catalog_path: Path, mapping_path: Path, xlsx_path: Path) -> di
     catalog["catalog_version"] = "1.1.0"
     catalog["isms_p_mapping"] = mapping_meta
     catalog["isms_p_definitions"] = {code: {key: definitions[code][key] for key in ("control_id", "title", "check_item")} for code in sorted(used, key=code_sort_key)}
+    catalog["isms_p_unmapped_rules"] = unmapped  # 카탈로그 규칙 순서
     catalog["isms_p_unchecked"] = [
         {"code": code, **{key: definitions[code][key] for key in ("control_id", "title", "check_item")}, "note": str(unchecked_notes.get(code, "")).strip()} for code in unchecked
     ]
@@ -233,6 +248,7 @@ def build_catalog(catalog_path: Path, mapping_path: Path, xlsx_path: Path) -> di
         "rule_count": len(rules),
         "mapped_code_count": len(used),
         "unchecked_code_count": len(unchecked),
+        "unmapped_rule_count": len(unmapped),
         "workbook_check_item_count": len(definitions),
         "workbook_control_count": len({item["control_id"] for item in definitions.values()}),
     }

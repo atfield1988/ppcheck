@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { api, errorMessage } from '../api/client'
-import type { Analysis, Asset, CaptureState, ConsentBlock, CorrectionPatch, Evidence, Finding, FindingStatus, IsmsItem, IsmsUncheckedItem, Meta, Project, Region, Review, SemanticSlot, SlotType } from '../types/audit'
+import type { Analysis, Asset, CaptureState, ConsentBlock, CorrectionPatch, Evidence, Finding, FindingStatus, IsmsItem, IsmsUncheckedItem, IsmsUnmappedRule, Meta, Project, Region, Review, SemanticSlot, SlotType } from '../types/audit'
 
 export type Tab = 'overview' | 'editor' | 'results' | 'html'
 
@@ -17,6 +17,8 @@ interface AuditState {
   summary: IsmsItem[]
   unchecked: IsmsUncheckedItem[]
   uncheckedNote: string
+  unmapped: IsmsUnmappedRule[]
+  unmappedNote: string
   reviews: Review[]
   tab: Tab
   selectedBlockId: string | null
@@ -48,7 +50,7 @@ interface AuditState {
   removeReview: (review: Review) => Promise<void>
 }
 
-const emptyResults = { regions: [], blocks: [], slots: [], findings: [], summary: [], unchecked: [] as IsmsUncheckedItem[], uncheckedNote: '', reviews: [] as Review[], selectedBlockId: null, selectedRegionIds: [], highlightRegionIds: [], searchArea: null, pageIndex: 0 }
+const emptyResults = { regions: [], blocks: [], slots: [], findings: [], summary: [], unchecked: [] as IsmsUncheckedItem[], uncheckedNote: '', unmapped: [] as IsmsUnmappedRule[], unmappedNote: '', reviews: [] as Review[], selectedBlockId: null, selectedRegionIds: [], highlightRegionIds: [], searchArea: null, pageIndex: 0 }
 
 export const useAuditStore = create<AuditState>((set, get) => {
   const run = async (label: string, task: () => Promise<void>) => {
@@ -127,7 +129,7 @@ export const useAuditStore = create<AuditState>((set, get) => {
       const [regions, blocks, slots, findings, summaryResponse, fresh, reviews] = await Promise.all([api.listRegions(analysis.id), api.listBlocks(analysis.id), api.listSlots(analysis.id), api.listFindings(analysis.id), api.summary(analysis.id), api.getAnalysis(analysis.id), api.listReviews(analysis.id)])
       if (get().analysis?.id !== analysis.id) return
       const selected = get().selectedBlockId
-      set({ regions, blocks, slots, findings, summary: summaryResponse.items, unchecked: summaryResponse.isms_p_unchecked ?? [], uncheckedNote: summaryResponse.isms_p_unchecked_note ?? '', reviews, analysis: fresh, selectedBlockId: blocks.some((block) => block.id === selected) ? selected : blocks.find((block) => !block.is_master)?.id ?? null })
+      set({ regions, blocks, slots, findings, summary: summaryResponse.items, unchecked: summaryResponse.isms_p_unchecked ?? [], uncheckedNote: summaryResponse.isms_p_unchecked_note ?? '', unmapped: summaryResponse.isms_p_unmapped_rules ?? [], unmappedNote: summaryResponse.isms_p_unmapped_note ?? '', reviews, analysis: fresh, selectedBlockId: blocks.some((block) => block.id === selected) ? selected : blocks.find((block) => !block.is_master)?.id ?? null })
     },
 
     selectBlock: (blockId) => set({ selectedBlockId: blockId, selectedRegionIds: [], highlightRegionIds: [], searchArea: null }),

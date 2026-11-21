@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Privacy Consent Audit API
-  version: 0.4.4
+  version: 0.4.5
   license:
     name: Internal Use
     identifier: internal
@@ -694,6 +694,18 @@ components:
               check_item: { type: string }
               reason: { type: string, description: "개별 사유(매핑 파일 unchecked_notes), 없으면 매핑된 규칙 없음" }
         isms_p_unchecked_note: { type: string, description: "범위 안내(1·2장은 화면 점검 도구 범위 밖). (0.4.4)" }
+        isms_p_unmapped_rules:
+          type: array
+          description: "ISMS-P 대응 항목 없음(법령 점검만): 법령 준수를 점검하지만 대응하는 ISMS-P 세부점검항목이 없어 items 에 반영되지 않는 규칙(매핑 파일의 빈 매핑, 카탈로그 규칙 순). (0.4.5)"
+          items:
+            type: object
+            required: [rule_id, title, legal_basis, reason]
+            properties:
+              rule_id: { type: string, example: 'C8-01' }
+              title: { type: string }
+              legal_basis: { type: string }
+              reason: { type: string, description: "매핑 파일 unmapped_notes 의 사유(필수)" }
+        isms_p_unmapped_note: { type: string, description: "빈 매핑 규칙 목록 안내. (0.4.5)" }
         items:
           type: array
           items:

@@ -170,10 +170,19 @@ export interface IsmsUncheckedItem {
   reason: string
 }
 
+export interface IsmsUnmappedRule {
+  rule_id: string
+  title: string
+  legal_basis: string
+  reason: string
+}
+
 export interface IsmsSummary {
   items: IsmsItem[]
   isms_p_unchecked?: IsmsUncheckedItem[]
   isms_p_unchecked_note?: string
+  isms_p_unmapped_rules?: IsmsUnmappedRule[]
+  isms_p_unmapped_note?: string
 }
 
 export interface IsmsItem {

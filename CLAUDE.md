@@ -32,7 +32,7 @@
 0. **단일 진실 원천:** 규칙 ID·Case 코드·패턴·임계값의 실제 값은 `seed_data/`의 카탈로그와 `backend/data/regex_patterns.yaml`·`thresholds.yaml`이 기준이다. 이 문서의 수치·코드와 데이터 파일이 다르면 **데이터 파일을 따르고**, 차이를 작업 보고에 적는다. 데이터 파일에 없는 규칙·패턴·임계값을 임의로 지어내지 않는다.
 1. **데이터 빌드 (`scripts/import_isms_p_xlsx.py`):**
    - `seed_data/privacy_compliance_rule_catalog_v1.0.json`의 72개 규칙(`common_rules` 12 + `case_rules` 57 + `cross_cutting_rules` 3)에 ISMS-P 세부점검항목 코드(`3.1.1-1` 등)를 N:M 매핑하고 `seed_data/ISMS-P_인증기준_세부점검항목(2023.10.31).xlsx`의 제목·확인사항을 결합해 `backend/data/privacy_compliance_rule_catalog_v1.1.json`을 생성한다.
-   - 규칙→ISMS-P 코드 매핑은 `seed_data/rule_isms_p_mapping.yaml`(사람이 검토하는 파일)에서 읽는다. 매핑 파일이 없거나 규칙이 빠져 있으면 추정으로 채우지 말고 실패시킨다.
+   - 규칙→ISMS-P 코드 매핑은 `seed_data/rule_isms_p_mapping.yaml`(사람이 검토하는 파일)에서 읽는다. 매핑 파일이 없거나 규칙이 빠져 있으면 추정으로 채우지 말고 실패시킨다. 대응하는 확인사항이 없는 규칙은 빈 매핑(`[]`)으로 두되 `unmapped_notes`에 사유가 있어야 한다(없으면 실패, 2026-11-21 배치 5).
    - 엑셀은 병합 셀을 위에서 아래로 채워(forward-fill) 읽고, 시트명·헤더 행은 문자열로 탐색한다(행 번호 하드코딩 금지). 출력은 키 정렬·`ensure_ascii=False`로 써서 재실행 시 바이트 단위로 동일해야 한다.
 2. **다중 이미지 및 좌표 추적:**
    - 물리적 이미지 재인코딩 대신 `page_index` + 가상 Y좌표 오프셋(`virtual_offset`)을 유지하며, 모든 `Finding.evidence`는 원본 `{asset_id, bbox, quote}`로 역추적 가능해야 한다.
@@ -67,7 +67,7 @@
    - 모든 체크박스는 `unchecked` 강제, 법정 중요 고지사항은 `.legal-emphasis`(`font-size: 1.2em; font-weight: 700; color: #0052cc; text-decoration: underline`) 적용, 누락 슬롯은 `[입력 필요: ...]` 플레이스홀더 유지, 하단에 버전 및 `"검토 후 사용"` 문구 포함.
    - 생성 HTML에는 `<script>`·외부 리소스(`http`/`https` 링크, 웹폰트, 이미지)를 넣지 않고 CSS는 인라인 `<style>`로만 넣는다. 생성 시각은 본문에 넣지 않는다(결정론 유지). 사용자 입력값은 autoescape로만 출력하고 `|safe`를 쓰지 않는다.
 
-## 4. API 계약 (`docs/openapi.yaml` v0.4.4 준수)
+## 4. API 계약 (`docs/openapi.yaml` v0.4.5 준수)
 - Prefix: `/api/v1`, 에러 응답: RFC 7807 `application/problem+json` (검증 오류 422 포함 — FastAPI 기본 `RequestValidationError`·`HTTPException` 핸들러를 모두 교체).
 - 필수 엔드포인트:
   - `POST /projects`, `GET /projects`
@@ -80,7 +80,7 @@
   - `GET /analyses/{analysis_id}/findings`
   - `POST /analyses/{analysis_id}/corrections` (수정 이력 `corrections` 저장 후 `rerun_rules=true` 시 규칙만 재평가)
   - `POST /analyses/{analysis_id}/html`, `GET /html/{artifact_id}/download`
-- v0.3.0에서 추가: `GET /meta`, `DELETE /projects/{project_id}`(업로드 이미지·생성 HTML 함께 삭제), `GET /projects/{project_id}/analyses`, `GET /analyses/{analysis_id}/slots`, `GET /analyses/{analysis_id}/html-fields`, (0.3.1) `GET /analyses/{analysis_id}/report?format=html|csv`(점검 보고서·판정표, CSV는 엑셀용 UTF-8 BOM), (0.4.0) 검수 판정 `GET|PUT /analyses/{analysis_id}/reviews`, `DELETE /analyses/{analysis_id}/reviews/{review_id}`, `GET /analyses/{analysis_id}/reviews/export`(판정표 CSV). 판정은 (규칙, 블록)으로 묶어 규칙 재평가 뒤에도 유지하고, 현재 도구 판정과의 일치 여부(`agrees`)를 돌려준다. (0.4.1) 자산 업로드의 `capture_state`(최초 진입 여부)와 `Asset.capture_state`·`Analysis.pages[].capture_state`, 다크 모드 안내 `Analysis.notices`·`pages[].dark_background`. (0.4.2) `visual_features.control_type`에 `glyph`(글자로 읽은 체크 기호)·`glyph_choice`(글자 선택지 쌍) 추가. (0.4.3) ISMS-P 요약에 코드 상태를 결정한 판정 `items[].deciding_findings`·`other_rule_ids`와 매핑 파일 버전 `isms_p_mapping`(보고서 HTML·CSV에도 표시). (0.4.4) ISMS-P 요약에 `isms_p_unchecked`(도구가 점검하지 않는 3장 확인사항)·`isms_p_unchecked_note`, 매핑 `status_label`(사람이 읽는 검토 상태, 인증심사원 검토 완료 값 없음; 보고서 HTML·CSV·화면에도 표시). `bearerAuth`는 제거했다(127.0.0.1 전용 도구, 인증 없음).
+- v0.3.0에서 추가: `GET /meta`, `DELETE /projects/{project_id}`(업로드 이미지·생성 HTML 함께 삭제), `GET /projects/{project_id}/analyses`, `GET /analyses/{analysis_id}/slots`, `GET /analyses/{analysis_id}/html-fields`, (0.3.1) `GET /analyses/{analysis_id}/report?format=html|csv`(점검 보고서·판정표, CSV는 엑셀용 UTF-8 BOM), (0.4.0) 검수 판정 `GET|PUT /analyses/{analysis_id}/reviews`, `DELETE /analyses/{analysis_id}/reviews/{review_id}`, `GET /analyses/{analysis_id}/reviews/export`(판정표 CSV). 판정은 (규칙, 블록)으로 묶어 규칙 재평가 뒤에도 유지하고, 현재 도구 판정과의 일치 여부(`agrees`)를 돌려준다. (0.4.1) 자산 업로드의 `capture_state`(최초 진입 여부)와 `Asset.capture_state`·`Analysis.pages[].capture_state`, 다크 모드 안내 `Analysis.notices`·`pages[].dark_background`. (0.4.2) `visual_features.control_type`에 `glyph`(글자로 읽은 체크 기호)·`glyph_choice`(글자 선택지 쌍) 추가. (0.4.3) ISMS-P 요약에 코드 상태를 결정한 판정 `items[].deciding_findings`·`other_rule_ids`와 매핑 파일 버전 `isms_p_mapping`(보고서 HTML·CSV에도 표시). (0.4.4) ISMS-P 요약에 `isms_p_unchecked`(도구가 점검하지 않는 3장 확인사항)·`isms_p_unchecked_note`, 매핑 `status_label`(사람이 읽는 검토 상태, 인증심사원 검토 완료 값 없음; 보고서 HTML·CSV·화면에도 표시). (0.4.5) ISMS-P 요약에 `isms_p_unmapped_rules`·`isms_p_unmapped_note` — ISMS-P 대응 항목이 없는 규칙(매핑 파일의 빈 매핑, 사유 필수)을 "ISMS-P 대응 항목 없음(법령 점검만)"으로 보고서 HTML·CSV·화면에도 표시. `bearerAuth`는 제거했다(127.0.0.1 전용 도구, 인증 없음).
 - `docs/openapi.yaml`과 이 목록이 다르면 `openapi.yaml`을 따른다. `tests/test_api_e2e.py`가 앱의 `app.openapi()` 경로·메서드 집합을 `docs/openapi.yaml`과 비교한다.
 - **백그라운드 작업 규칙:**
   - 작업 함수는 요청 세션을 넘겨받지 않고 **자체 DB 세션**을 연다. SQLite는 `check_same_thread=False` + `PRAGMA journal_mode=WAL` + `PRAGMA foreign_keys=ON`.
