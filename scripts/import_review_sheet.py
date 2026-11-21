@@ -7,6 +7,7 @@
 capture_state: 판정표의 'capture_state' 칸 값(unknown|initial|after_interaction)을 judgments.yaml 에 넣는다. 허용 밖이면 행 번호와 함께 실패하고,
 같은 캡처의 행끼리 값이 다르면 실패한다. --capture-state 를 주면 판정표 값보다 우선하며(다르면 경고), 기존 값과 달라지면 덮어쓰고 그 사실을 출력한다.
 칸이 비었고 옵션도 없으면 건드리지 않는다(새 캡처는 적지 않고 unknown으로 본다).
+--analysed: 판정표에 나온 캡처에 analysed: true 를 넣는다(평가용이 판정 기준·원인 분석에 쓰였다는 표시, holdout 에만 허용 — 개발용이면 실패).
 새 캡처는 --split --device --control --layout 이 모두 필요하다(이미 있는 캡처의 값은 바꾸지 않는다). 값 집합은 accuracy 모듈 상수다.
 일반 판정표: '검수 판정'이 빈 행은 도구 판정을 그대로 기대값으로 삼는다. 적힌 행은 검수 판정을 기대값으로 삼는다.
 블라인드 판정표(review_sheet.py --blind, '도구 판정' 열 없음): '검수 판정'이 빈 행이 있으면 행 번호와 함께 실패한다(전부 채워야 한다).
@@ -58,11 +59,13 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--control", choices=accuracy.CONTROLS, help="새 캡처의 판정 대상 블록 주된 컨트롤")
     parser.add_argument("--layout", choices=accuracy.LAYOUTS, help="새 캡처의 화면 형태")
     parser.add_argument("--capture-state", choices=accuracy.CAPTURE_STATES, help="capture_state. 판정표 값보다 우선한다(다르면 경고)")
+    parser.add_argument("--analysed", action="store_true", help="판정표에 나온 평가용 캡처에 analysed: true 를 넣는다(holdout 에만 허용)")
     args = parser.parse_args(argv)
     data = yaml.safe_load(JUDGMENTS.read_text(encoding="utf-8")) if JUDGMENTS.is_file() else {"captures": {}}
     captures = data.setdefault("captures", {}) or {}
     changed = added = dropped = 0
     sheet_states: dict[str, tuple[str, int]] = {}  # 캡처 → (판정표 capture_state, 처음 나온 행 번호)
+    sheet_names: set[str] = set()  # 판정표에 나온 캡처(--analysed 대상)
     with args.sheet.open(encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
         blind = "도구 판정" not in (reader.fieldnames or [])
@@ -91,6 +94,7 @@ def main(argv: list[str] | None = None) -> None:
                 block = int(row["블록"])
             except (TypeError, ValueError):
                 fail(number, f"블록 번호가 숫자가 아니다 ({row.get('블록')!r})")
+            sheet_names.add(name)
             entry = captures.get(name)
             if entry is None:
                 if not all((args.split, args.device, args.control, args.layout)):
@@ -132,6 +136,11 @@ def main(argv: list[str] | None = None) -> None:
             print(f"capture_state 덮어씀: {name} {old} -> {value}")
         if old is not None or value != "unknown":
             entry["capture_state"] = value  # 새 캡처의 unknown 은 적지 않는다(없으면 unknown)
+    if args.analysed:
+        for name in sorted(sheet_names & captures.keys()):
+            if captures[name].get("split") != "holdout":
+                raise SystemExit(f"{name}: --analysed 는 split: holdout 캡처에만 쓸 수 있다(현재 split {captures[name].get('split')})")  # 이미지를 옮기기 전에 멈춘다
+            captures[name]["analysed"] = True
     for name in captures:
         source = args.images / name
         if source.is_file() and not (REAL / name).is_file():

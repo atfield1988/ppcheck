@@ -1,7 +1,7 @@
 # 판정 대기 캡처 (candidates)
 
 검수자 판정을 받기 전의 캡처를 두는 곳이다. 판정이 끝나면 `scripts/import_review_sheet.py`가 `tests/fixtures/real/`로 옮기고
-`judgments.yaml`에 기대 판정을 넣는다(새 캡처는 `--split dev|holdout --device web|mobile|paper --control checkbox|toggle|radio|none --layout page|modal|list` 필수). 선택 옵션 `--capture-state unknown|initial|after_interaction`은 검수자가 아는 경우만 쓴다(지정하지 않으면 적지 않고 unknown으로 본다. 기존 캡처의 값은 보존).
+`judgments.yaml`에 기대 판정을 넣는다(새 캡처는 `--split dev|holdout --device web|mobile|paper --control checkbox|toggle|radio|none --layout page|modal|list` 필수). 선택 옵션 `--capture-state unknown|initial|after_interaction`은 검수자가 아는 경우만 쓴다(지정하지 않으면 적지 않고 unknown으로 본다. 기존 캡처의 값은 보존). 선택 옵션 `--analysed`는 판정 기준·원인 분석에 쓰인 평가용 캡처에 `analysed: true`를 넣는다(holdout만, 개발용이면 실패).
 
 ## 수집 기록 (캡처마다 한 줄)
 
@@ -20,7 +20,7 @@
 | `mobile_voc_event_01.png` | 신세계면세점 매장 QR VOC 이벤트 응모 C06 | 2026-11-20(원본 캡처 2026-11-09~10) | holdout | mobile / none / modal | 불필요(개인정보 없음). 2026-11-21 원본 해상도 전수 확인 — 이름·전화·계정·메일 값, 주소창·상태바 없음(항목 이름만 보임). sha256 `1201213faa37eaf13f7b819a3fb8ae9ac6bb3e656d274222359465fd357bab36` |
 | `web_inquiry_thirdparty_01.png` | 신세계면세점 1대1 문의(제3자 제공) C05 | 2026-11-20(원본 캡처 2026-11-09~10) | holdout | web / none / modal | 불필요(개인정보 없음). 2026-11-21 원본 해상도 전수 확인 — 이름·전화·계정·메일 값, 주소창·상태바 없음(항목 이름만 보임). sha256 `6d4aa82c08da3e81fa8894d528c4a8d1c0dcffd9c2b155b52c526656c8bee124` |
 | `mobile_smilepay_thirdparty_01.png` | 스마일페이 회원 연동(제3자 이용동의) C23 | 2026-11-20(원본 캡처 2026-11-09~10) | holdout | mobile / none / modal | 불필요(개인정보 없음). 2026-11-21 원본 해상도 전수 확인 — 이름·전화·계정·메일 값, 주소창·상태바 없음(항목 이름만 보임). sha256 `505a68e6ded29b720b7063c92c171b7f5c737fa3a52ef0b8ffbc1b34017974a8` |
-| `mobile_beauty_trial_marketing_01.png` | 신세계면세점 뷰티 체험단 주소 저장(마케팅) C13 | 2026-11-20(원본 캡처 2026-11-09~10) | holdout | mobile / none / modal | 불필요(개인정보 없음). 2026-11-21 원본 해상도 전수 확인 — 이름·전화·계정·메일 값, 주소창·상태바 없음(항목 이름만 보임). sha256 `bd30b0560092bbefbe2add23d343b0a798339d4d0dcb6e42aa9a6611384c0c6f` **R2-c 기준 결정에 사용(2026-11-22) → 가져올 때 judgments.yaml에 `analysed: true`.** |
+| `mobile_beauty_trial_marketing_01.png` | 신세계면세점 뷰티 체험단 주소 저장(마케팅) C13 | 2026-11-20(원본 캡처 2026-11-09~10) | holdout | mobile / none / modal | 불필요(개인정보 없음). 2026-11-21 원본 해상도 전수 확인 — 이름·전화·계정·메일 값, 주소창·상태바 없음(항목 이름만 보임). sha256 `bd30b0560092bbefbe2add23d343b0a798339d4d0dcb6e42aa9a6611384c0c6f` **R2-c 기준 결정에 사용(2026-11-22) → 가져올 때 `scripts/import_review_sheet.py … --split holdout --analysed`로 `analysed: true`를 넣는다.** |
 | `mobile_offlineqr_marketing_01.png` | 신세계면세점 오프라인QR 가입 상세(야간 마케팅) C82 | 2026-11-20(원본 캡처 2026-11-09~10) | holdout | mobile / none / modal | 불필요(개인정보 없음). 2026-11-21 원본 해상도 전수 확인 — 이름·전화·계정·메일 값, 주소창·상태바 없음(항목 이름만 보임). sha256 `a7823508192398a66c2f8f73a3f2830b291a4f0eda531222a2ee71e38b1a8b2f` |
 | `web_wedding_member_01.png` | 신세계면세점 웨딩멤버십 C34 | 2026-11-20(원본 캡처 2026-11-09~10) | dev | web / checkbox / page | 불필요(개인정보 없음). 2026-11-21 원본 해상도 전수 확인 — 이름·전화·계정·메일 값, 주소창·상태바 없음(항목 이름만 보임). sha256 `ff42bf425a21ce3105107c197cbcf638696678842f23131b7d6c8471bc47b445` |
 | `web_passport_info_01.png` | 신세계면세점 여권정보 등록·수정 C32 | 2026-11-20(원본 캡처 2026-11-09~10) | dev | web / none / modal | 불필요(개인정보 없음). 2026-11-21 원본 해상도 전수 확인 — 이름·전화·계정·메일 값, 주소창·상태바 없음(항목 이름만 보임). sha256 `d746d2353533d964654179b104bd7824eaae87d9bc533222ab43bd9192d4a28c` |
