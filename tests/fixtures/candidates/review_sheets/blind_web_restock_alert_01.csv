@@ -1,5 +1,5 @@
 ﻿구분,파일,capture_state,블록,블록 제목,규칙,규칙명,검수 판정,메모
-판정,web_restock_alert_01.png,unknown,1,개인정보수집 및이용동의 (필수),CMN-01-01,처리 목적·정보항목별 적법근거 식별,,
+판정,web_restock_alert_01.png,unknown,1,개인정보수집 및이용동의 (필수),CMN-01-01,처리 목적·정보항목별 적법근거 식별,미흡,보고서 슬라이드 61 ⓐ: 재입고 알림 신청(정보주체 요청에 따른 조치)은 계약 이행 처리인데 수집·이용 동의로 받음 → 안내문 전환. 슬라이드 62 ⓒ: 동의를 받지 않으므로 거부권 문구 삭제
 판정,web_restock_alert_01.png,unknown,1,개인정보수집 및이용동의 (필수),CMN-03-01,처리 목적·항목·기간·제공처의 구체성,,
 판정,web_restock_alert_01.png,unknown,1,개인정보수집 및이용동의 (필수),CMN-03-02,가독성 및 중요 정보의 비은닉,,
 판정,web_restock_alert_01.png,unknown,1,개인정보수집 및이용동의 (필수),CMN-04-01,서면·전자문서 동의의 중요한 내용 강조,,
@@ -9,6 +9,6 @@
 판정,web_restock_alert_01.png,unknown,2,! 유의사항,A1-02,비동의 처리 안내의 항목·목적·기간·법적근거 표시,,
 판정,web_restock_alert_01.png,unknown,2,! 유의사항,CMN-03-01,처리 목적·항목·기간·제공처의 구체성,,
 판정,web_restock_alert_01.png,unknown,2,! 유의사항,CMN-03-02,가독성 및 중요 정보의 비은닉,,
-추가,web_restock_alert_01.png,unknown,,,,도구 목록에 없는 문제(블록·판정 필수),,
+추가,web_restock_alert_01.png,unknown,1,,CMN-02-02,도구 목록에 없는 문제(블록·판정 필수),미흡,"보고서 슬라이드 62 ⓑ: 거부권 문구의 '입력하신 휴대 전화 번호로의 재입고 알림 서비스' 이용 불가와 항목(휴대폰 번호, 이메일 주소)이 상충함"
 추가,web_restock_alert_01.png,unknown,,,,도구 목록에 없는 문제(블록·판정 필수),,
 추가,web_restock_alert_01.png,unknown,,,,도구 목록에 없는 문제(블록·판정 필수),,

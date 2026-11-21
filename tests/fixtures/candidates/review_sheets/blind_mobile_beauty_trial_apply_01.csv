@@ -13,6 +13,6 @@
 판정,mobile_beauty_trial_apply_01.png,unknown,2,필수 개인정보 수집 및 이용에 동의하신 것으로,CMN-04-01,서면·전자문서 동의의 중요한 내용 강조,,
 판정,mobile_beauty_trial_apply_01.png,unknown,2,필수 개인정보 수집 및 이용에 동의하신 것으로,CMN-05-01,명시적이고 적극적인 동의 의사표시,,
 판정,mobile_beauty_trial_apply_01.png,unknown,2,필수 개인정보 수집 및 이용에 동의하신 것으로,CMN-05-03,별도 동의사항의 분리 및 개별 선택권,,
-추가,mobile_beauty_trial_apply_01.png,unknown,,,,도구 목록에 없는 문제(블록·판정 필수),,
+추가,mobile_beauty_trial_apply_01.png,unknown,2,,CMN-01-02,도구 목록에 없는 문제(블록·판정 필수),미흡,"보고서 슬라이드 71: '개인정보 수집 및 이용 안내'인데 '동의하신 것으로 간주됩니다. 동의하지 않으실 경우, 체험단 응모를 직접 취소하실 수 있습니다' 문구가 있음 → 동의를 받지 않으므로 거부권(불이익) 문구 삭제(안내문에 거부권·불이익 문구, 검수 기준)"
 추가,mobile_beauty_trial_apply_01.png,unknown,,,,도구 목록에 없는 문제(블록·판정 필수),,
 추가,mobile_beauty_trial_apply_01.png,unknown,,,,도구 목록에 없는 문제(블록·판정 필수),,

@@ -1,5 +1,5 @@
 ﻿구분,파일,capture_state,블록,블록 제목,규칙,규칙명,검수 판정,메모
-판정,web_inquiry_thirdparty_01.png,unknown,1,개인정보제3자제공 동의,B2-01,제3자 제공 필수 별도 동의와 5대 고지사항,,
+판정,web_inquiry_thirdparty_01.png,unknown,1,개인정보제3자제공 동의,B2-01,제3자 제공 필수 별도 동의와 5대 고지사항,미흡,보고서 슬라이드 79 ⓐ: '제공받는 자의 보유·이용 기간'이 아닌 '보유 및 이용 기간'으로 표시. ⓑ 동의를 받으므로 동의 거부권 문구 추가(현재 문구는 미동의 시 처리 방법만 안내)
 판정,web_inquiry_thirdparty_01.png,unknown,1,개인정보제3자제공 동의,CMN-02-02,동의 거부에 따른 불이익의 실제성 검증,,
 판정,web_inquiry_thirdparty_01.png,unknown,1,개인정보제3자제공 동의,CMN-03-01,처리 목적·항목·기간·제공처의 구체성,,
 판정,web_inquiry_thirdparty_01.png,unknown,1,개인정보제3자제공 동의,CMN-03-02,가독성 및 중요 정보의 비은닉,,

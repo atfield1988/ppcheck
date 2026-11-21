@@ -2,8 +2,8 @@
 판정,web_ssgpoint_signup_01.png,unknown,1,[안내] 개인정보 수집·이용,A1-02,비동의 처리 안내의 항목·목적·기간·법적근거 표시,,
 판정,web_ssgpoint_signup_01.png,unknown,1,[안내] 개인정보 수집·이용,CMN-03-01,처리 목적·항목·기간·제공처의 구체성,,
 판정,web_ssgpoint_signup_01.png,unknown,1,[안내] 개인정보 수집·이용,CMN-03-02,가독성 및 중요 정보의 비은닉,,
-판정,web_ssgpoint_signup_01.png,unknown,3,[선택] 마케팅 수신 동의,C5-01,개인정보 마케팅 처리 동의와 광고 수신 동의 분리,,
-판정,web_ssgpoint_signup_01.png,unknown,3,[선택] 마케팅 수신 동의,C5-02,광고성 정보 수신동의 명칭 및 명시적 사전동의,,
+판정,web_ssgpoint_signup_01.png,unknown,3,[선택] 마케팅 수신 동의,C5-01,개인정보 마케팅 처리 동의와 광고 수신 동의 분리,확인필요,"[캡처 밖 확인] 보고서 슬라이드 11 ⓐ-⑵: 개인정보 마케팅 활용 동의와 광고성 정보 수신 동의를 구분하지 않음(묶임은 상세 화면에서 보임, 이 캡처는 목록뿐)"
+판정,web_ssgpoint_signup_01.png,unknown,3,[선택] 마케팅 수신 동의,C5-02,광고성 정보 수신동의 명칭 및 명시적 사전동의,미흡,"보고서 슬라이드 11 ⓐ-⑴: 체크하는 줄 '[선택] 마케팅 수신 동의'에 '광고'가 없음(명시적 사전 동의 아님, R2-c 기준 1). [캡처 밖 확인] 상세에도 '광고'가 없으면 위반(보고서 슬라이드 11)"
 판정,web_ssgpoint_signup_01.png,unknown,3,[선택] 마케팅 수신 동의,C5-03,전송매체별 동의 범위 및 선택권,,
 판정,web_ssgpoint_signup_01.png,unknown,3,[선택] 마케팅 수신 동의,C5-05,광고 수신거부·철회의 용이성 및 비용부담 없음,,
 판정,web_ssgpoint_signup_01.png,unknown,3,[선택] 마케팅 수신 동의,CMN-02-02,동의 거부에 따른 불이익의 실제성 검증,,
@@ -13,8 +13,8 @@
 판정,web_ssgpoint_signup_01.png,unknown,3,[선택] 마케팅 수신 동의,CMN-05-01,명시적이고 적극적인 동의 의사표시,,
 판정,web_ssgpoint_signup_01.png,unknown,3,[선택] 마케팅 수신 동의,CMN-05-02,웹·앱 동의 체크박스의 기본 미선택,,
 판정,web_ssgpoint_signup_01.png,unknown,3,[선택] 마케팅 수신 동의,CMN-05-03,별도 동의사항의 분리 및 개별 선택권,,
-판정,web_ssgpoint_signup_01.png,unknown,4,[선택] 야간 마케팅 수신 동의,C5-01,개인정보 마케팅 처리 동의와 광고 수신 동의 분리,,
-판정,web_ssgpoint_signup_01.png,unknown,4,[선택] 야간 마케팅 수신 동의,C5-02,광고성 정보 수신동의 명칭 및 명시적 사전동의,,
+판정,web_ssgpoint_signup_01.png,unknown,4,[선택] 야간 마케팅 수신 동의,C5-01,개인정보 마케팅 처리 동의와 광고 수신 동의 분리,확인필요,[캡처 밖 확인] 보고서 슬라이드 11 ⓐ-⑵: 개인정보 마케팅 활용 동의와 광고성 정보 수신 동의를 구분하지 않음(3번 블록과 같은 지적)
+판정,web_ssgpoint_signup_01.png,unknown,4,[선택] 야간 마케팅 수신 동의,C5-02,광고성 정보 수신동의 명칭 및 명시적 사전동의,미흡,보고서 슬라이드 11 ⓐ-⑴: 체크하는 줄 '[선택] 야간 마케팅 수신 동의'에 '광고'가 없음(R2-c 기준 1). [캡처 밖 확인] 상세에도 '광고'가 없으면 위반(보고서 슬라이드 11)
 판정,web_ssgpoint_signup_01.png,unknown,4,[선택] 야간 마케팅 수신 동의,C5-03,전송매체별 동의 범위 및 선택권,,
 판정,web_ssgpoint_signup_01.png,unknown,4,[선택] 야간 마케팅 수신 동의,C5-05,광고 수신거부·철회의 용이성 및 비용부담 없음,,
 판정,web_ssgpoint_signup_01.png,unknown,4,[선택] 야간 마케팅 수신 동의,CMN-02-02,동의 거부에 따른 불이익의 실제성 검증,,
@@ -24,6 +24,6 @@
 판정,web_ssgpoint_signup_01.png,unknown,4,[선택] 야간 마케팅 수신 동의,CMN-05-01,명시적이고 적극적인 동의 의사표시,,
 판정,web_ssgpoint_signup_01.png,unknown,4,[선택] 야간 마케팅 수신 동의,CMN-05-02,웹·앱 동의 체크박스의 기본 미선택,,
 판정,web_ssgpoint_signup_01.png,unknown,4,[선택] 야간 마케팅 수신 동의,CMN-05-03,별도 동의사항의 분리 및 개별 선택권,,
-추가,web_ssgpoint_signup_01.png,unknown,,,,도구 목록에 없는 문제(블록·판정 필수),,
+추가,web_ssgpoint_signup_01.png,unknown,1,,CMN-01-02,도구 목록에 없는 문제(블록·판정 필수),확인필요,"[캡처 밖 확인] 보고서 슬라이드 12: [안내] 상세에 동의 거부권 문구가 있음 → 동의를 받지 않으므로 삭제(안내문에 거부권 문구, 검수 기준). 상세는 이 캡처에 없음"
 추가,web_ssgpoint_signup_01.png,unknown,,,,도구 목록에 없는 문제(블록·판정 필수),,
 추가,web_ssgpoint_signup_01.png,unknown,,,,도구 목록에 없는 문제(블록·판정 필수),,
