@@ -58,8 +58,10 @@ captures:
     - block: 1
       title: ×
       rule: A1-02
-      status: conforming
-      note: 보고서 무지적
+      status: deficient
+      note: '재검토(2026-11-23, A1-02 기준): 안내문에 처리의 법적 근거가 없음(목적·항목·기간만). 법 제22조제3항상 항목과 처리의 법적 근거 필요, 배치 4 ''법적 근거 누락은 미흡''. 처음 판정 메모: 보고서 무지적'
+      adjudicated: true
+      blind_status: conforming
     - block: 1
       title: ×
       rule: CMN-03-01
@@ -154,6 +156,7 @@ captures:
     control: none
     layout: modal
     sha256: 58b8643dd57efeb68e396a912a6778ac1d8c899a7a7bdc5951070b7d5a0c5ad9
+    analysed: true
     expect:
     - block: 1
       title: 개인정보 제3자 정보 제공 동의
@@ -745,6 +748,7 @@ captures:
     control: none
     layout: modal
     sha256: 78366fc31862ea8458e6325cdd95c4b785a2c817d8580fd4855ed0b87b6b3e69
+    analysed: true
     expect:
     - block: 1
       title: 뷰티 정보 수집 및 이용 동의
@@ -787,6 +791,7 @@ captures:
     control: none
     layout: modal
     sha256: d805266634ce1e5aa2c14fc7952771c342657600332de8dc06f7b821657ec276
+    analysed: true
     expect:
     - block: 1
       title: 패션 정보수집 및 이용동의
@@ -824,6 +829,7 @@ captures:
     control: none
     layout: modal
     sha256: 5945c1bbe592fa6ff177e5257cb3a3a88f66eeac9dbb967909c9414179c719ce
+    analysed: true
     expect:
     - block: 1
       title: 패션 정보 수집 및 이용 동의
@@ -866,6 +872,7 @@ captures:
     control: none
     layout: modal
     sha256: a14e963b0169e97a7da02bb0f6332d3cecd5b5b89973beb4fa20760a91dbc351
+    analysed: true
     expect:
     - block: 1
       title: 서울보증보험 신청 동의내역
@@ -913,8 +920,10 @@ captures:
     - block: 1
       title: ×
       rule: A1-02
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '재검토(2026-11-23, A1-02 기준): 선택 제3자 제공 동의(C형)라 비동의 처리 안내 규칙(A1-02) 대상 아님. 처음 판정 메모: 보고서 무지적'
+      adjudicated: true
+      blind_status: conforming
     - block: 1
       title: ×
       rule: CMN-03-01
@@ -1054,6 +1063,7 @@ captures:
     control: none
     layout: modal
     sha256: 78c7955709ccc6a84f621e0ae10dc252ea5dead4a9b3569aea1ed9f4156f5c29
+    analysed: true
     expect:
     - block: 1
       title: 개인정보 수집 및 이용 동의
@@ -1321,6 +1331,7 @@ captures:
     control: none
     layout: modal
     sha256: f1dc404a56f4192975c4211f12c037076a8781fef721d9291b62d39bac29f1bd
+    analysed: true
     expect:
     - block: 1
       title: 제휴 멤버십 등록하기
@@ -1403,6 +1414,7 @@ captures:
     control: none
     layout: modal
     sha256: c199b37382e284ee9f55b97dde78883a418bf031d7275af5dfbeb691cf9e027e
+    analysed: true
     expect:
     - block: 1
       title: 제휴멤버십 등록하기
@@ -1520,6 +1532,7 @@ captures:
     control: none
     layout: modal
     sha256: d9f0d5b3719fbdaa2582895466c7bcc2dfcb5dbaaa4fc69cf4eaaf55cf909348
+    analysed: true
     expect:
     - block: 1
       title: 개인정보 수집 및 이용 안내
@@ -1750,6 +1763,7 @@ captures:
     control: none
     layout: modal
     sha256: 0b0650023040eee833263ef23d4784fe91eea19d23e354a79e1f6493a030a250
+    analysed: true
     expect:
     - block: 1
       title: 제휴 멤버십 등록하기
@@ -1832,6 +1846,7 @@ captures:
     control: checkbox
     layout: page
     sha256: 37913713254f028ba24b8804321b50cf1e57ad047cc3cea801858c70084094e7
+    analysed: true
     expect:
     - block: 1
       title: 뷰티 정보 수집 및 이용동의
@@ -1874,6 +1889,7 @@ captures:
     control: none
     layout: page
     sha256: d8e2c846f97cc3bd657871869c254849f26e92311b8d722fd55be434e1ef4890
+    analysed: true
     expect:
     - block: 1
       title: 개인정보 수집/이용 안내(필수)
@@ -1951,6 +1967,7 @@ captures:
     control: checkbox
     layout: page
     sha256: ece729a3d35d0ffc572e5e06ae12eb9e770266320af4f3bb3f93167a61ee8588
+    analysed: true
     expect:
     - block: 1
       title: 개인정보 제3자제공동의 (필수)
@@ -2051,6 +2068,7 @@ captures:
     control: checkbox
     layout: page
     sha256: 60e431c6605e58e13eaf583cbbaa53058e966fb6e3ac2f1bffd3eb6d3ea91d7f
+    analysed: true
     expect:
     - block: 1
       title: 개인정보 제3자 제공 동의
@@ -2133,6 +2151,7 @@ captures:
     control: none
     layout: modal
     sha256: 995d953b1482a9357fdc663c5d8976e677607be82997d1e54f8f7c5ce7a82056
+    analysed: true
     expect:
     - block: 1
       title: '[필수]개인정보 수집 및이용안내'
@@ -2180,8 +2199,10 @@ captures:
     - block: 1
       title: '[안내] 개인정보 수집·이용'
       rule: A1-02
-      status: conforming
-      note: 보고서 무지적
+      status: needs_review
+      note: '재검토(2026-11-23, A1-02 기준): 목록 항목이라 처리의 법적 근거가 화면에 없음(상세는 다른 화면) → 확인필요. 처음 판정 메모: 보고서 무지적'
+      adjudicated: true
+      blind_status: conforming
     - block: 1
       title: '[안내] 개인정보 수집·이용'
       rule: CMN-03-01
@@ -2303,6 +2324,7 @@ captures:
     control: none
     layout: modal
     sha256: 07a6f114212d40e698364cffffaf058ac312ddd02775ce87dd4075390a09e87d
+    analysed: true
     expect:
     - block: 1
       title: '[필수]개인정보 제3자 정보 제공 안내'
@@ -2345,6 +2367,7 @@ captures:
     control: none
     layout: page
     sha256: d1fcc6eaad749e26cd5f73379bb12a07cabb62e59a251a8b0ba6073f14f1c743
+    analysed: true
     expect:
     - block: 1
       title: '[필수] 개인정보 수집 및 이용 동의서 안내'
@@ -2402,6 +2425,7 @@ captures:
     control: none
     layout: page
     sha256: 7f7da05bb5bf142019d0758d4a7b0494d3b723c456c802f0e8336690acc3d1dc
+    analysed: true
     expect:
     - block: 1
       title: 1.[필수]개인정보 수집·이용에 관한사항
@@ -2478,6 +2502,7 @@ captures:
     control: none
     layout: page
     sha256: 68582e68db4eee8494556f4a62a3268e6c8e8e6bddf929788a201d2424849011
+    analysed: true
     expect:
     - block: 1
       title: 2.[필수] 개인정보의 제3자 제공에 관한 사항

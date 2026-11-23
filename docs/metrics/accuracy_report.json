@@ -46,7 +46,7 @@
         "capture": "mobile_beauty_trial_brand_01.png",
         "capture_state": "unknown",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
@@ -106,7 +106,7 @@
         "capture": "mobile_profile_beauty_01.png",
         "capture_state": "unknown",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
@@ -118,7 +118,7 @@
         "capture": "mobile_profile_fashion_01.png",
         "capture_state": "unknown",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
@@ -130,7 +130,7 @@
         "capture": "mobile_profile_fashion_list_01.png",
         "capture_state": "unknown",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
@@ -142,7 +142,7 @@
         "capture": "mobile_sgi_insurance_01.png",
         "capture_state": "unknown",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
@@ -190,7 +190,7 @@
         "capture": "mobile_voc_receipt_01.png",
         "capture_state": "unknown",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
@@ -286,7 +286,7 @@
         "capture": "web_beautypoint_partner_01.png",
         "capture_state": "unknown",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "deterministic": true,
         "device": "web",
         "layout": "modal",
@@ -298,7 +298,7 @@
         "capture": "web_cjone_partner_01.png",
         "capture_state": "unknown",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "deterministic": true,
         "device": "web",
         "layout": "modal",
@@ -322,7 +322,7 @@
         "capture": "web_inquiry_notice_01.png",
         "capture_state": "unknown",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "deterministic": true,
         "device": "web",
         "layout": "modal",
@@ -358,7 +358,7 @@
         "capture": "web_kt_partner_collect_01.png",
         "capture_state": "unknown",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "deterministic": true,
         "device": "web",
         "layout": "modal",
@@ -370,7 +370,7 @@
         "capture": "web_profile_beauty_01.png",
         "capture_state": "unknown",
         "control": "checkbox",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "deterministic": true,
         "device": "web",
         "layout": "page",
@@ -382,7 +382,7 @@
         "capture": "web_refund_account_collect_01.png",
         "capture_state": "unknown",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "deterministic": true,
         "device": "web",
         "layout": "page",
@@ -394,7 +394,7 @@
         "capture": "web_refund_account_thirdparty_01.png",
         "capture_state": "unknown",
         "control": "checkbox",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "deterministic": true,
         "device": "web",
         "layout": "page",
@@ -418,7 +418,7 @@
         "capture": "web_shinhan_exchange_01.png",
         "capture_state": "unknown",
         "control": "checkbox",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "deterministic": true,
         "device": "web",
         "layout": "page",
@@ -430,7 +430,7 @@
         "capture": "web_singapore_partner_collect_01.png",
         "capture_state": "unknown",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "deterministic": true,
         "device": "web",
         "layout": "modal",
@@ -454,7 +454,7 @@
         "capture": "web_uplus_partner_thirdparty_01.png",
         "capture_state": "unknown",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "deterministic": true,
         "device": "web",
         "layout": "modal",
@@ -466,7 +466,7 @@
         "capture": "web_vendor_signup_01.png",
         "capture_state": "unknown",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "deterministic": true,
         "device": "web",
         "layout": "page",
@@ -478,7 +478,7 @@
         "capture": "web_vendor_worker_collect_01.png",
         "capture_state": "unknown",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "deterministic": true,
         "device": "web",
         "layout": "page",
@@ -490,7 +490,7 @@
         "capture": "web_vendor_worker_thirdparty_01.png",
         "capture_state": "unknown",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "deterministic": true,
         "device": "web",
         "layout": "page",
@@ -499,12 +499,21 @@
         "split": "holdout"
       }
     ],
-    "judgments_yaml_sha256": "fb5d7b7cd21ffb970f10716c0d2a0e2689e933a82490d0b63fce1617c60682df"
+    "judgments_yaml_sha256": "0f540b297e644437844b977ba367cca8e97fb307482433d48343af6b2c3133dc"
   },
   "low_confidence_threshold": 0.55,
   "metrics": {
     "before_adjudication": {
       "adjudicated": [
+        {
+          "blind_status": "conforming",
+          "block": 1,
+          "capture": "mobile_beauty_trial_apply_01.png",
+          "dataset": "holdout_analysed",
+          "got": "needs_review",
+          "rule": "A1-02",
+          "status": "deficient"
+        },
         {
           "blind_status": "conforming",
           "block": 2,
@@ -877,6 +886,15 @@
         {
           "blind_status": "conforming",
           "block": 1,
+          "capture": "mobile_smilepay_thirdparty_01.png",
+          "dataset": "holdout_analysed",
+          "got": "not_applicable",
+          "rule": "A1-02",
+          "status": "not_applicable"
+        },
+        {
+          "blind_status": "conforming",
+          "block": 1,
           "capture": "mobile_special_order_01.png",
           "dataset": "holdout_analysed",
           "got": "not_applicable",
@@ -945,6 +963,15 @@
           "got": "deficient",
           "rule": "C5-01",
           "status": "deficient"
+        },
+        {
+          "blind_status": "conforming",
+          "block": 1,
+          "capture": "web_ssgpoint_signup_01.png",
+          "dataset": "holdout_analysed",
+          "got": "needs_review",
+          "rule": "A1-02",
+          "status": "needs_review"
         }
       ],
       "by_dataset": {
@@ -985,31 +1012,31 @@
           "wrong_violation": 0
         },
         "holdout_analysed": {
-          "deferred": 32,
-          "deferred_rate": 0.16,
-          "false_negative": 0,
-          "false_positive": 5,
-          "match": 106,
-          "match_rate": 0.53,
-          "other": 57,
+          "deferred": 86,
+          "deferred_rate": 0.2134,
+          "false_negative": 4,
+          "false_positive": 32,
+          "match": 194,
+          "match_rate": 0.4814,
+          "other": 87,
           "over_severity": 0,
           "review_to_violation": 0,
           "small_sample": false,
           "states": {
             "conforming": {
-              "expected": 150,
-              "tool": 89
+              "expected": 239,
+              "tool": 187
             },
             "deficient": {
-              "expected": 14,
-              "tool": 18
+              "expected": 45,
+              "tool": 65
             },
             "needs_review": {
-              "expected": 22,
-              "tool": 43
+              "expected": 26,
+              "tool": 101
             },
             "not_applicable": {
-              "expected": 12,
+              "expected": 91,
               "tool": 48
             },
             "violation": {
@@ -1017,35 +1044,35 @@
               "tool": 2
             }
           },
-          "total": 200,
+          "total": 403,
           "wrong_violation": 0
         },
         "holdout_unused": {
-          "deferred": 54,
-          "deferred_rate": 0.266,
-          "false_negative": 4,
-          "false_positive": 27,
-          "match": 88,
-          "match_rate": 0.4335,
-          "other": 30,
+          "deferred": 0,
+          "deferred_rate": 0.0,
+          "false_negative": 0,
+          "false_positive": 0,
+          "match": 0,
+          "match_rate": 0.0,
+          "other": 0,
           "over_severity": 0,
           "review_to_violation": 0,
           "small_sample": false,
           "states": {
             "conforming": {
-              "expected": 89,
-              "tool": 98
+              "expected": 0,
+              "tool": 0
             },
             "deficient": {
-              "expected": 31,
-              "tool": 47
+              "expected": 0,
+              "tool": 0
             },
             "needs_review": {
-              "expected": 4,
-              "tool": 58
+              "expected": 0,
+              "tool": 0
             },
             "not_applicable": {
-              "expected": 79,
+              "expected": 0,
               "tool": 0
             },
             "violation": {
@@ -1053,7 +1080,7 @@
               "tool": 0
             }
           },
-          "total": 203,
+          "total": 0,
           "wrong_violation": 0
         }
       },
@@ -1181,11 +1208,11 @@
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 3,
+            "expected": 2,
             "tool": 2
           },
           "deficient": {
-            "expected": 0,
+            "expected": 1,
             "tool": 0
           },
           "needs_review": {
@@ -1533,15 +1560,15 @@
         "deferred_rate": 0.0,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 2,
-        "match_rate": 0.6667,
-        "other": 1,
+        "match": 3,
+        "match_rate": 1.0,
+        "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": true,
         "states": {
           "conforming": {
-            "expected": 3,
+            "expected": 2,
             "tool": 2
           },
           "deficient": {
@@ -1553,7 +1580,7 @@
             "tool": 0
           },
           "not_applicable": {
-            "expected": 0,
+            "expected": 1,
             "tool": 1
           },
           "violation": {
@@ -2393,19 +2420,19 @@
         "wrong_violation": 0
       },
       "web_ssgpoint_signup_01.png": {
-        "deferred": 5,
-        "deferred_rate": 0.2174,
+        "deferred": 4,
+        "deferred_rate": 0.1739,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 18,
-        "match_rate": 0.7826,
+        "match": 19,
+        "match_rate": 0.8261,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 19,
+            "expected": 18,
             "tool": 14
           },
           "deficient": {
@@ -2413,7 +2440,7 @@
             "tool": 2
           },
           "needs_review": {
-            "expected": 2,
+            "expected": 3,
             "tool": 7
           },
           "not_applicable": {
@@ -2615,19 +2642,19 @@
         "deferred_rate": 0.2122,
         "false_negative": 4,
         "false_positive": 27,
-        "match": 157,
-        "match_rate": 0.5647,
-        "other": 31,
+        "match": 158,
+        "match_rate": 0.5683,
+        "other": 30,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 122,
+            "expected": 120,
             "tool": 119
           },
           "deficient": {
-            "expected": 48,
+            "expected": 49,
             "tool": 63
           },
           "needs_review": {
@@ -2635,7 +2662,7 @@
             "tool": 62
           },
           "not_applicable": {
-            "expected": 102,
+            "expected": 103,
             "tool": 32
           },
           "violation": {
@@ -2647,19 +2674,19 @@
         "wrong_violation": 0
       },
       "radio": {
-        "deferred": 5,
-        "deferred_rate": 0.2174,
+        "deferred": 4,
+        "deferred_rate": 0.1739,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 18,
-        "match_rate": 0.7826,
+        "match": 19,
+        "match_rate": 0.8261,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 19,
+            "expected": 18,
             "tool": 14
           },
           "deficient": {
@@ -2667,7 +2694,7 @@
             "tool": 2
           },
           "needs_review": {
-            "expected": 2,
+            "expected": 3,
             "tool": 7
           },
           "not_applicable": {
@@ -2721,31 +2748,31 @@
         "wrong_violation": 0
       },
       "holdout_analysed": {
-        "deferred": 31,
-        "deferred_rate": 0.155,
-        "false_negative": 0,
-        "false_positive": 0,
-        "match": 152,
-        "match_rate": 0.76,
-        "other": 17,
+        "deferred": 84,
+        "deferred_rate": 0.2084,
+        "false_negative": 4,
+        "false_positive": 27,
+        "match": 242,
+        "match_rate": 0.6005,
+        "other": 46,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 101,
-            "tool": 89
+            "expected": 187,
+            "tool": 187
           },
           "deficient": {
-            "expected": 19,
-            "tool": 18
+            "expected": 51,
+            "tool": 65
           },
           "needs_review": {
-            "expected": 23,
-            "tool": 43
+            "expected": 28,
+            "tool": 101
           },
           "not_applicable": {
-            "expected": 55,
+            "expected": 135,
             "tool": 48
           },
           "violation": {
@@ -2753,35 +2780,35 @@
             "tool": 2
           }
         },
-        "total": 200,
+        "total": 403,
         "wrong_violation": 0
       },
       "holdout_unused": {
-        "deferred": 54,
-        "deferred_rate": 0.266,
-        "false_negative": 4,
-        "false_positive": 27,
-        "match": 88,
-        "match_rate": 0.4335,
-        "other": 30,
+        "deferred": 0,
+        "deferred_rate": 0.0,
+        "false_negative": 0,
+        "false_positive": 0,
+        "match": 0,
+        "match_rate": 0.0,
+        "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 89,
-            "tool": 98
+            "expected": 0,
+            "tool": 0
           },
           "deficient": {
-            "expected": 31,
-            "tool": 47
+            "expected": 0,
+            "tool": 0
           },
           "needs_review": {
-            "expected": 4,
-            "tool": 58
+            "expected": 0,
+            "tool": 0
           },
           "not_applicable": {
-            "expected": 79,
+            "expected": 0,
             "tool": 0
           },
           "violation": {
@@ -2789,7 +2816,7 @@
             "tool": 0
           }
         },
-        "total": 203,
+        "total": 0,
         "wrong_violation": 0
       }
     },
@@ -2799,19 +2826,19 @@
         "deferred_rate": 0.179,
         "false_negative": 3,
         "false_positive": 4,
-        "match": 120,
-        "match_rate": 0.7407,
-        "other": 6,
+        "match": 121,
+        "match_rate": 0.7469,
+        "other": 5,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 85,
+            "expected": 83,
             "tool": 64
           },
           "deficient": {
-            "expected": 21,
+            "expected": 22,
             "tool": 18
           },
           "needs_review": {
@@ -2819,7 +2846,7 @@
             "tool": 35
           },
           "not_applicable": {
-            "expected": 45,
+            "expected": 46,
             "tool": 43
           },
           "violation": {
@@ -2867,19 +2894,19 @@
         "wrong_violation": 0
       },
       "web": {
-        "deferred": 56,
-        "deferred_rate": 0.224,
+        "deferred": 55,
+        "deferred_rate": 0.22,
         "false_negative": 1,
         "false_positive": 23,
-        "match": 129,
-        "match_rate": 0.516,
+        "match": 130,
+        "match_rate": 0.52,
         "other": 41,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 102,
+            "expected": 101,
             "tool": 120
           },
           "deficient": {
@@ -2887,7 +2914,7 @@
             "tool": 58
           },
           "needs_review": {
-            "expected": 20,
+            "expected": 21,
             "tool": 68
           },
           "not_applicable": {
@@ -2945,19 +2972,19 @@
         "deferred_rate": 0.2021,
         "false_negative": 4,
         "false_positive": 12,
-        "match": 123,
-        "match_rate": 0.6373,
-        "other": 15,
+        "match": 124,
+        "match_rate": 0.6425,
+        "other": 14,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 89,
+            "expected": 87,
             "tool": 79
           },
           "deficient": {
-            "expected": 40,
+            "expected": 41,
             "tool": 43
           },
           "needs_review": {
@@ -2965,7 +2992,7 @@
             "tool": 42
           },
           "not_applicable": {
-            "expected": 60,
+            "expected": 61,
             "tool": 28
           },
           "violation": {
@@ -2977,19 +3004,19 @@
         "wrong_violation": 0
       },
       "page": {
-        "deferred": 36,
-        "deferred_rate": 0.1827,
+        "deferred": 35,
+        "deferred_rate": 0.1777,
         "false_negative": 0,
         "false_positive": 15,
-        "match": 116,
-        "match_rate": 0.5888,
+        "match": 117,
+        "match_rate": 0.5939,
         "other": 30,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 83,
+            "expected": 82,
             "tool": 95
           },
           "deficient": {
@@ -2997,7 +3024,7 @@
             "tool": 43
           },
           "needs_review": {
-            "expected": 19,
+            "expected": 20,
             "tool": 46
           },
           "not_applicable": {
@@ -3015,31 +3042,31 @@
     },
     "by_rule": {
       "A1-02": {
-        "deferred": 2,
-        "deferred_rate": 0.2,
+        "deferred": 1,
+        "deferred_rate": 0.1,
         "false_negative": 0,
         "false_positive": 2,
-        "match": 5,
-        "match_rate": 0.5,
-        "other": 1,
+        "match": 7,
+        "match_rate": 0.7,
+        "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 4,
+            "expected": 1,
             "tool": 1
           },
           "deficient": {
-            "expected": 2,
+            "expected": 3,
             "tool": 4
           },
           "needs_review": {
-            "expected": 0,
+            "expected": 1,
             "tool": 2
           },
           "not_applicable": {
-            "expected": 4,
+            "expected": 5,
             "tool": 3
           },
           "violation": {
@@ -3989,31 +4016,31 @@
         "wrong_violation": 0
       },
       "holdout": {
-        "deferred": 85,
-        "deferred_rate": 0.2109,
+        "deferred": 84,
+        "deferred_rate": 0.2084,
         "false_negative": 4,
         "false_positive": 27,
-        "match": 240,
-        "match_rate": 0.5955,
-        "other": 47,
+        "match": 242,
+        "match_rate": 0.6005,
+        "other": 46,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 190,
+            "expected": 187,
             "tool": 187
           },
           "deficient": {
-            "expected": 50,
+            "expected": 51,
             "tool": 65
           },
           "needs_review": {
-            "expected": 27,
+            "expected": 28,
             "tool": 101
           },
           "not_applicable": {
-            "expected": 134,
+            "expected": 135,
             "tool": 48
           },
           "violation": {
@@ -4032,7 +4059,7 @@
         "capture": "mobile_beauty_trial_brand_01.png",
         "category": "false_positive",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "mobile",
         "expected": "conforming",
         "got": "deficient",
@@ -4057,7 +4084,7 @@
         "capture": "mobile_beauty_trial_brand_01.png",
         "category": "false_positive",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "mobile",
         "expected": "conforming",
         "got": "deficient",
@@ -4203,7 +4230,7 @@
         "capture": "mobile_profile_fashion_01.png",
         "category": "false_negative",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "mobile",
         "expected": "deficient",
         "got": "conforming",
@@ -4228,7 +4255,7 @@
         "capture": "mobile_profile_fashion_01.png",
         "category": "false_negative",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "mobile",
         "expected": "deficient",
         "got": "conforming",
@@ -4253,7 +4280,7 @@
         "capture": "mobile_sgi_insurance_01.png",
         "category": "false_negative",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "mobile",
         "expected": "deficient",
         "got": "conforming",
@@ -4275,33 +4302,10 @@
       {
         "adjudicated": false,
         "block": 1,
-        "capture": "mobile_smilepay_thirdparty_01.png",
-        "category": "other",
-        "control": "none",
-        "dataset": "holdout_analysed",
-        "device": "mobile",
-        "expected": "conforming",
-        "got": "not_applicable",
-        "layout": "modal",
-        "ocr_suspect": {
-          "has_evidence": false,
-          "min_confidence": null,
-          "quotes": [],
-          "suspect": false
-        },
-        "reason": "",
-        "rule": "A1-02",
-        "split": "holdout",
-        "title": "×",
-        "wrong_violation": false
-      },
-      {
-        "adjudicated": false,
-        "block": 1,
         "capture": "mobile_voc_receipt_01.png",
         "category": "false_positive",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "mobile",
         "expected": "not_applicable",
         "got": "deficient",
@@ -4326,7 +4330,7 @@
         "capture": "mobile_voc_receipt_01.png",
         "category": "false_positive",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "mobile",
         "expected": "not_applicable",
         "got": "deficient",
@@ -4352,7 +4356,7 @@
         "capture": "web_beautypoint_partner_01.png",
         "category": "false_positive",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "deficient",
@@ -4377,7 +4381,7 @@
         "capture": "web_beautypoint_partner_01.png",
         "category": "false_positive",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "deficient",
@@ -4402,7 +4406,7 @@
         "capture": "web_beautypoint_partner_01.png",
         "category": "other",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "conforming",
@@ -4427,7 +4431,7 @@
         "capture": "web_beautypoint_partner_01.png",
         "category": "other",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "conforming",
@@ -4452,7 +4456,7 @@
         "capture": "web_beautypoint_partner_01.png",
         "category": "other",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "conforming",
@@ -4477,7 +4481,7 @@
         "capture": "web_beautypoint_partner_01.png",
         "category": "false_negative",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "deficient",
         "got": "conforming",
@@ -4502,7 +4506,7 @@
         "capture": "web_cjone_partner_01.png",
         "category": "other",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "conforming",
@@ -4527,7 +4531,7 @@
         "capture": "web_cjone_partner_01.png",
         "category": "other",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "conforming",
@@ -4552,7 +4556,7 @@
         "capture": "web_cjone_partner_01.png",
         "category": "other",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "conforming",
@@ -4577,7 +4581,7 @@
         "capture": "web_cjone_partner_01.png",
         "category": "false_positive",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "conforming",
         "got": "deficient",
@@ -4602,7 +4606,7 @@
         "capture": "web_inquiry_notice_01.png",
         "category": "false_positive",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "deficient",
@@ -4627,7 +4631,7 @@
         "capture": "web_inquiry_notice_01.png",
         "category": "other",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "conforming",
@@ -4652,7 +4656,7 @@
         "capture": "web_inquiry_notice_01.png",
         "category": "other",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "conforming",
@@ -4952,7 +4956,7 @@
         "capture": "web_kt_partner_collect_01.png",
         "category": "false_positive",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "deficient",
@@ -4977,7 +4981,7 @@
         "capture": "web_kt_partner_collect_01.png",
         "category": "false_positive",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "deficient",
@@ -5002,7 +5006,7 @@
         "capture": "web_kt_partner_collect_01.png",
         "category": "other",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "conforming",
@@ -5027,7 +5031,7 @@
         "capture": "web_kt_partner_collect_01.png",
         "category": "other",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "conforming",
@@ -5052,7 +5056,7 @@
         "capture": "web_kt_partner_collect_01.png",
         "category": "other",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "conforming",
@@ -5077,7 +5081,7 @@
         "capture": "web_kt_partner_collect_01.png",
         "category": "other",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "conforming",
@@ -5102,7 +5106,7 @@
         "capture": "web_refund_account_collect_01.png",
         "category": "false_positive",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "deficient",
@@ -5127,7 +5131,7 @@
         "capture": "web_refund_account_collect_01.png",
         "category": "false_positive",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "deficient",
@@ -5152,7 +5156,7 @@
         "capture": "web_refund_account_collect_01.png",
         "category": "false_positive",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "deficient",
@@ -5177,7 +5181,7 @@
         "capture": "web_refund_account_collect_01.png",
         "category": "other",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "conforming",
@@ -5202,7 +5206,7 @@
         "capture": "web_refund_account_collect_01.png",
         "category": "other",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "conforming",
@@ -5227,7 +5231,7 @@
         "capture": "web_shinhan_exchange_01.png",
         "category": "other",
         "control": "checkbox",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "conforming",
@@ -5252,7 +5256,7 @@
         "capture": "web_shinhan_exchange_01.png",
         "category": "other",
         "control": "checkbox",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "conforming",
@@ -5277,7 +5281,7 @@
         "capture": "web_shinhan_exchange_01.png",
         "category": "other",
         "control": "checkbox",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "conforming",
@@ -5302,7 +5306,7 @@
         "capture": "web_singapore_partner_collect_01.png",
         "category": "false_positive",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "deficient",
@@ -5328,7 +5332,7 @@
         "capture": "web_uplus_partner_thirdparty_01.png",
         "category": "false_positive",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "conforming",
         "got": "deficient",
@@ -5353,7 +5357,7 @@
         "capture": "web_vendor_signup_01.png",
         "category": "false_positive",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "deficient",
@@ -5378,7 +5382,7 @@
         "capture": "web_vendor_signup_01.png",
         "category": "false_positive",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "deficient",
@@ -5403,7 +5407,7 @@
         "capture": "web_vendor_signup_01.png",
         "category": "false_positive",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "deficient",
@@ -5428,7 +5432,7 @@
         "capture": "web_vendor_signup_01.png",
         "category": "other",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "conforming",
@@ -5453,7 +5457,7 @@
         "capture": "web_vendor_signup_01.png",
         "category": "other",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "conforming",
@@ -5478,7 +5482,7 @@
         "capture": "web_vendor_worker_collect_01.png",
         "category": "false_positive",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "deficient",
@@ -5503,7 +5507,7 @@
         "capture": "web_vendor_worker_collect_01.png",
         "category": "false_positive",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "deficient",
@@ -5528,7 +5532,7 @@
         "capture": "web_vendor_worker_collect_01.png",
         "category": "false_positive",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "deficient",
@@ -5553,7 +5557,7 @@
         "capture": "web_vendor_worker_collect_01.png",
         "category": "other",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "conforming",
@@ -5578,7 +5582,7 @@
         "capture": "web_vendor_worker_collect_01.png",
         "category": "other",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "conforming",
@@ -5603,7 +5607,7 @@
         "capture": "web_vendor_worker_collect_01.png",
         "category": "false_positive",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "deficient",
@@ -5628,7 +5632,7 @@
         "capture": "web_vendor_worker_collect_01.png",
         "category": "other",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "conforming",
@@ -5653,7 +5657,7 @@
         "capture": "web_vendor_worker_collect_01.png",
         "category": "other",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "conforming",
@@ -5678,7 +5682,7 @@
         "capture": "web_vendor_worker_thirdparty_01.png",
         "category": "false_positive",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "deficient",
@@ -5704,7 +5708,7 @@
         "capture": "web_vendor_worker_thirdparty_01.png",
         "category": "false_positive",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "deficient",
@@ -5729,7 +5733,7 @@
         "capture": "web_vendor_worker_thirdparty_01.png",
         "category": "other",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "conforming",
@@ -5754,7 +5758,7 @@
         "capture": "web_vendor_worker_thirdparty_01.png",
         "category": "other",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "conforming",
@@ -5779,7 +5783,7 @@
         "capture": "web_vendor_worker_thirdparty_01.png",
         "category": "false_positive",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "deficient",
@@ -5806,7 +5810,7 @@
         "capture": "web_vendor_worker_thirdparty_01.png",
         "category": "other",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "conforming",
@@ -5831,7 +5835,7 @@
         "capture": "web_vendor_worker_thirdparty_01.png",
         "category": "false_positive",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "deficient",
@@ -5857,7 +5861,7 @@
         "capture": "web_vendor_worker_thirdparty_01.png",
         "category": "other",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "conforming",
@@ -5882,7 +5886,7 @@
         "capture": "web_vendor_worker_thirdparty_01.png",
         "category": "other",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "conforming",
@@ -5907,7 +5911,7 @@
         "capture": "web_vendor_worker_thirdparty_01.png",
         "category": "other",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "conforming",
@@ -5932,7 +5936,7 @@
         "capture": "web_vendor_worker_thirdparty_01.png",
         "category": "false_positive",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "deficient",
@@ -5959,7 +5963,7 @@
         "capture": "web_vendor_worker_thirdparty_01.png",
         "category": "other",
         "control": "none",
-        "dataset": "holdout_unused",
+        "dataset": "holdout_analysed",
         "device": "web",
         "expected": "not_applicable",
         "got": "conforming",
@@ -6120,31 +6124,31 @@
     ],
     "notice": "",
     "overall": {
-      "deferred": 85,
-      "deferred_rate": 0.195,
+      "deferred": 84,
+      "deferred_rate": 0.1927,
       "false_negative": 4,
       "false_positive": 27,
-      "match": 273,
-      "match_rate": 0.6261,
-      "other": 47,
+      "match": 275,
+      "match_rate": 0.6307,
+      "other": 46,
       "over_severity": 0,
       "review_to_violation": 0,
       "small_sample": false,
       "states": {
         "conforming": {
-          "expected": 194,
+          "expected": 191,
           "tool": 191
         },
         "deficient": {
-          "expected": 75,
+          "expected": 76,
           "tool": 90
         },
         "needs_review": {
-          "expected": 29,
+          "expected": 30,
           "tool": 103
         },
         "not_applicable": {
-          "expected": 134,
+          "expected": 135,
           "tool": 48
         },
         "violation": {
