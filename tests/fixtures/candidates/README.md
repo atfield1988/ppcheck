@@ -41,6 +41,35 @@
 - 웹 "전체 페이지 1장" 원칙은 "판정할 동의 블록이 한 이미지 안에 잘리지 않고 다 들어 있으면 된다"로 적용한다(2026-11-20 사용자 결정). 평가용 `web_restock_alert_01.png`(동의 블록 전체 포함, 블록 밖 유의사항 문장만 잘림)와 `web_ssgpoint_signup_01.png`(목록 4개 항목 모두 보임)는 이미지로만 확인해(도구 실행 없음) 잘리지 않았으므로 평가용으로 유지했다. 평가용 14장 그대로.
 - 다크 모드 확인(개발용 C86·C87만, ocr-vision-engineer 2026-11-20): 두 장 모두 다크로 잡히지 않음(배경 최빈색 L*≈100). 오탐이 아니어서 고치지 않았다. 남은 위험: 검은 푸터가 화면 절반 이상인 캡처는 최빈색이 검은색이 되어 다크로 잘못 잡힐 수 있다(실측 사례가 생기면 개발용으로 재현해 고침).
 
+### 2026-11-23 미사용 평가용 2차 묶음 (19장, holdout)
+
+- 배정: `docs/collection/holdout2_배정안_2026-11-23.md`(사용자 승인 2026-11-23, decisions.md). 원본 폴더(Pictures/Screenshots)는 읽기만 했다. RGBA 15장은 알파 최솟값 255를 확인한 뒤 저장소 밖에서 RGB로 평면화했고, RGB 4장은 그대로 `sanitize_capture.py`에 넣었다.
+- 개인정보 확인(2026-11-23): 19장 모두 원본 해상도로 눈으로 확인했다. 실제 이름·전화·이메일·주소·계정 값, 주소창, 상태바가 없다(입력란은 예시 문구, 고객센터 대표번호는 업무용). 가림은 하지 않았다.
+- 블라인드 판정표 `review_sheets/blind_<파일>.csv`만 만들었다(도구 판정·사유는 보지 않음). 정답 채우기 안은 `docs/collection/평가용2_판정채우기안_2026-11-23.md`. 커밋·푸시는 아직 하지 않았다.
+- 평가용과 같은 서식의 사본 14장(C44·C46·C47·C49·C54·C56, C42·C43·C45·C48·C55·C57, C51·C60)은 "평가용 사본 — 사용 안 함"이다(개발용으로도 쓰지 않음).
+
+| 파일 | 출처 | 수집일 | split(예정) | device / control / layout | 가림 처리 |
+| --- | --- | --- | --- | --- | --- |
+| `web_inquiry_notice_01.png` | 신세계면세점 1대1 문의 수집·이용 안내 C01(H01) | 2026-11-23(원본 캡처 2026-11-09~19) | holdout | web / none / modal | 불필요(개인정보 없음, 2026-11-23 원본 해상도 확인). sha256 `d9f0d5b3719fbdaa2582895466c7bcc2dfcb5dbaaa4fc69cf4eaaf55cf909348` |
+| `mobile_voc_receipt_01.png` | 신세계면세점 매장 QR VOC 접수 C07(H02) | 2026-11-23(원본 캡처 2026-11-09~19) | holdout | mobile / none / modal | 불필요(개인정보 없음, 2026-11-23 원본 해상도 확인). sha256 `78c7955709ccc6a84f621e0ae10dc252ea5dead4a9b3569aea1ed9f4156f5c29` |
+| `mobile_beauty_trial_brand_01.png` | 신세계면세점 뷰티 체험단 브랜드사 제3자 제공 C12(H03) | 2026-11-23(원본 캡처 2026-11-09~19) | holdout | mobile / none / modal | 불필요(개인정보 없음, 2026-11-23 원본 해상도 확인). sha256 `58b8643dd57efeb68e396a912a6778ac1d8c899a7a7bdc5951070b7d5a0c5ad9` |
+| `mobile_sgi_insurance_01.png` | 서울보증보험 신청 동의내역 C18(H04) | 2026-11-23(원본 캡처 2026-11-09~19) | holdout | mobile / none / modal | 불필요(개인정보 없음, 2026-11-23 원본 해상도 확인). sha256 `a14e963b0169e97a7da02bb0f6332d3cecd5b5b89973beb4fa20760a91dbc351` |
+| `mobile_profile_fashion_01.png` | 신세계면세점 쇼핑 프로필 패션(표) C19(H05) | 2026-11-23(원본 캡처 2026-11-09~19) | holdout | mobile / none / modal | 불필요(개인정보 없음, 2026-11-23 원본 해상도 확인). sha256 `d805266634ce1e5aa2c14fc7952771c342657600332de8dc06f7b821657ec276` |
+| `mobile_profile_beauty_01.png` | 신세계면세점 쇼핑 프로필 뷰티(모달) C20(H06) | 2026-11-23(원본 캡처 2026-11-09~19) | holdout | mobile / none / modal | 불필요(개인정보 없음, 2026-11-23 원본 해상도 확인). sha256 `78366fc31862ea8458e6325cdd95c4b785a2c817d8580fd4855ed0b87b6b3e69` |
+| `web_profile_beauty_01.png` | 신세계면세점 쇼핑 프로필 뷰티(웹) C22(H07) | 2026-11-23(원본 캡처 2026-11-09~19) | holdout | web / checkbox / page | 불필요(개인정보 없음, 2026-11-23 원본 해상도 확인). sha256 `37913713254f028ba24b8804321b50cf1e57ad047cc3cea801858c70084094e7` |
+| `web_shinhan_exchange_01.png` | 신한은행 누구나 환전 제3자 제공 C30(H08) | 2026-11-23(원본 캡처 2026-11-09~19) | holdout | web / checkbox / page | 불필요(개인정보 없음, 2026-11-23 원본 해상도 확인). sha256 `60e431c6605e58e13eaf583cbbaa53058e966fb6e3ac2f1bffd3eb6d3ea91d7f` |
+| `web_vendor_worker_collect_01.png` | 입점상담계약관리 업무지원 신청서 수집·이용 C36(H09) | 2026-11-23(원본 캡처 2026-11-09~19) | holdout | web / none / page | 불필요(개인정보 없음, 2026-11-23 원본 해상도 확인). sha256 `7f7da05bb5bf142019d0758d4a7b0494d3b723c456c802f0e8336690acc3d1dc` |
+| `web_vendor_worker_thirdparty_01.png` | 입점상담계약관리 업무지원 신청서 제3자 제공 C37(H10) | 2026-11-23(원본 캡처 2026-11-09~19) | holdout | web / none / page | 불필요(개인정보 없음, 2026-11-23 원본 해상도 확인). sha256 `68582e68db4eee8494556f4a62a3268e6c8e8e6bddf929788a201d2424849011` |
+| `web_vendor_signup_01.png` | 입점상담계약관리 회원가입 C38(H11) | 2026-11-23(원본 캡처 2026-11-09~19) | holdout | web / none / page | 불필요(개인정보 없음, 2026-11-23 원본 해상도 확인). sha256 `d1fcc6eaad749e26cd5f73379bb12a07cabb62e59a251a8b0ba6073f14f1c743` |
+| `web_beautypoint_partner_01.png` | 뷰티포인트 제휴 제3자 제공 C53(H12) | 2026-11-23(원본 캡처 2026-11-09~19) | holdout | web / none / modal | 불필요(개인정보 없음, 2026-11-23 원본 해상도 확인). sha256 `f1dc404a56f4192975c4211f12c037076a8781fef721d9291b62d39bac29f1bd` |
+| `web_refund_account_collect_01.png` | 신세계면세점 환불계좌 등록 수집·이용 안내 C66(H13) | 2026-11-23(원본 캡처 2026-11-09~19) | holdout | web / none / page | 불필요(개인정보 없음, 2026-11-23 원본 해상도 확인). sha256 `d8e2c846f97cc3bd657871869c254849f26e92311b8d722fd55be434e1ef4890` |
+| `web_refund_account_thirdparty_01.png` | 신세계면세점 환불계좌 등록 제3자 제공 C67(H14) | 2026-11-23(원본 캡처 2026-11-09~19) | holdout | web / checkbox / page | 불필요(개인정보 없음, 2026-11-23 원본 해상도 확인). sha256 `ece729a3d35d0ffc572e5e06ae12eb9e770266320af4f3bb3f93167a61ee8588` |
+| `web_cjone_partner_01.png` | CJONE 제휴 제3자 제공 안내 C40(H15) | 2026-11-23(원본 캡처 2026-11-09~19) | holdout | web / none / modal | 불필요(개인정보 없음, 2026-11-23 원본 해상도 확인). sha256 `c199b37382e284ee9f55b97dde78883a418bf031d7275af5dfbeb691cf9e027e` |
+| `web_kt_partner_collect_01.png` | 제휴 국내 서식 수집·이용 안내(KT멤버십) C41(H16, 같은 서식 6장 대표) | 2026-11-23(원본 캡처 2026-11-09~19) | holdout | web / none / modal | 불필요(개인정보 없음, 2026-11-23 원본 해상도 확인). sha256 `0b0650023040eee833263ef23d4784fe91eea19d23e354a79e1f6493a030a250` |
+| `web_uplus_partner_thirdparty_01.png` | 제휴 국내 서식 제3자 제공 안내(U+멤버십) C50(H17, 같은 서식 6장 대표) | 2026-11-23(원본 캡처 2026-11-09~19) | holdout | web / none / modal | 불필요(개인정보 없음, 2026-11-23 원본 해상도 확인). sha256 `07a6f114212d40e698364cffffaf058ac312ddd02775ce87dd4075390a09e87d` |
+| `web_singapore_partner_collect_01.png` | 제휴 항공·호텔 서식 수집·이용 안내(싱가포르항공) C58(H18, 같은 서식 2장 대표) | 2026-11-23(원본 캡처 2026-11-09~19) | holdout | web / none / modal | 불필요(개인정보 없음, 2026-11-23 원본 해상도 확인). sha256 `995d953b1482a9357fdc663c5d8976e677607be82997d1e54f8f7c5ce7a82056` |
+| `mobile_profile_fashion_list_01.png` | 신세계면세점 쇼핑 프로필 패션(목록) C21(H19) | 2026-11-23(원본 캡처 2026-11-09~19) | holdout | mobile / none / modal | 불필요(개인정보 없음, 2026-11-23 원본 해상도 확인). sha256 `5945c1bbe592fa6ff177e5257cb3a3a88f66eeac9dbb967909c9414179c719ce` |
+
 ## 저장소 공개 여부·약관·보관 원칙 (security-engineer 확인, 2026-11-20)
 
 - 저장소 공개 여부: origin = github.com/atfield1988/ppcheck. gh CLI가 없어 공식 확인은 못 했다(미확인). 인증 없는 `git ls-remote`가 거부돼 비공개로 보이나 사용자가 GitHub 설정에서 직접 확인해야 한다. 공개 저장소면 위험이 크므로 이 폴더의 캡처 PNG 푸시를 보류한다.

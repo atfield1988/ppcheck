@@ -1,0 +1,11 @@
+﻿구분,파일,capture_state,블록,블록 제목,규칙,규칙명,검수 판정,메모
+판정,web_refund_account_thirdparty_01.png,unknown,1,개인정보 제3자제공동의 (필수),B2-01,제3자 제공 필수 별도 동의와 5대 고지사항,미흡,보고서 슬라이드 69: 라벨 '보유 기간'(제공받는 자의 보유·이용 기간 아님)
+판정,web_refund_account_thirdparty_01.png,unknown,1,개인정보 제3자제공동의 (필수),CMN-03-01,처리 목적·항목·기간·제공처의 구체성,적합,보고서 무지적(환불 후 5년간 보존 후 삭제)
+판정,web_refund_account_thirdparty_01.png,unknown,1,개인정보 제3자제공동의 (필수),CMN-03-02,가독성 및 중요 정보의 비은닉,적합,보고서 무지적
+판정,web_refund_account_thirdparty_01.png,unknown,1,개인정보 제3자제공동의 (필수),CMN-04-01,서면·전자문서 동의의 중요한 내용 강조,적합,보고서 무지적
+판정,web_refund_account_thirdparty_01.png,unknown,1,개인정보 제3자제공동의 (필수),CMN-05-01,명시적이고 적극적인 동의 의사표시,적합,보고서 무지적
+판정,web_refund_account_thirdparty_01.png,unknown,1,개인정보 제3자제공동의 (필수),CMN-05-02,웹·앱 동의 체크박스의 기본 미선택,적합,보고서 무지적(체크 안 됨)
+판정,web_refund_account_thirdparty_01.png,unknown,1,개인정보 제3자제공동의 (필수),CMN-05-03,별도 동의사항의 분리 및 개별 선택권,적합,보고서 무지적
+추가,web_refund_account_thirdparty_01.png,unknown,,,,도구 목록에 없는 문제(블록·판정 필수),,
+추가,web_refund_account_thirdparty_01.png,unknown,,,,도구 목록에 없는 문제(블록·판정 필수),,
+추가,web_refund_account_thirdparty_01.png,unknown,,,,도구 목록에 없는 문제(블록·판정 필수),,

@@ -1,0 +1,35 @@
+﻿구분,파일,capture_state,블록,블록 제목,규칙,규칙명,검수 판정,메모
+판정,web_vendor_worker_thirdparty_01.png,unknown,1,2.[필수] 개인정보의 제3자 제공에 관한 사항,B2-01,제3자 제공 필수 별도 동의와 5대 고지사항,해당없음,조각 블록(동의 블록 아님 — 절 제목·첫 표 머리글)
+판정,web_vendor_worker_thirdparty_01.png,unknown,1,2.[필수] 개인정보의 제3자 제공에 관한 사항,CMN-02-02,동의 거부에 따른 불이익의 실제성 검증,해당없음,조각 블록(동의 블록 아님 — 절 제목·첫 표 머리글)
+판정,web_vendor_worker_thirdparty_01.png,unknown,1,2.[필수] 개인정보의 제3자 제공에 관한 사항,CMN-03-01,처리 목적·항목·기간·제공처의 구체성,해당없음,조각 블록(동의 블록 아님 — 절 제목·첫 표 머리글)
+판정,web_vendor_worker_thirdparty_01.png,unknown,1,2.[필수] 개인정보의 제3자 제공에 관한 사항,CMN-03-02,가독성 및 중요 정보의 비은닉,해당없음,조각 블록(동의 블록 아님 — 절 제목·첫 표 머리글)
+판정,web_vendor_worker_thirdparty_01.png,unknown,1,2.[필수] 개인정보의 제3자 제공에 관한 사항,CMN-04-01,서면·전자문서 동의의 중요한 내용 강조,해당없음,조각 블록(동의 블록 아님 — 절 제목·첫 표 머리글)
+판정,web_vendor_worker_thirdparty_01.png,unknown,1,2.[필수] 개인정보의 제3자 제공에 관한 사항,CMN-05-01,명시적이고 적극적인 동의 의사표시,해당없음,조각 블록(동의 블록 아님 — 절 제목·첫 표 머리글)
+판정,web_vendor_worker_thirdparty_01.png,unknown,1,2.[필수] 개인정보의 제3자 제공에 관한 사항,CMN-05-03,별도 동의사항의 분리 및 개별 선택권,해당없음,조각 블록(동의 블록 아님 — 절 제목·첫 표 머리글)
+판정,web_vendor_worker_thirdparty_01.png,unknown,2,보세판매장운영에 관한 고식,C3-01,제3자 제공 선택 동의의 5대 법정 고지사항,미흡,보고서 슬라이드 53 ⓑ: 라벨 '보유·이용기간'(제공받는 자의 보유·이용 기간 아님)
+판정,web_vendor_worker_thirdparty_01.png,unknown,2,보세판매장운영에 관한 고식,C3-02,제3자 제공 수령자 개별 특정 및 계열사 제공,적합,"보고서 무지적(관세청, 세관, 한국면세점협회)"
+판정,web_vendor_worker_thirdparty_01.png,unknown,2,보세판매장운영에 관한 고식,CMN-02-02,동의 거부에 따른 불이익의 실제성 검증,해당없음,안내문 전환 대상(추가 행 CMN-01-01)이라 거부권·불이익 문구는 점검하지 않음
+판정,web_vendor_worker_thirdparty_01.png,unknown,2,보세판매장운영에 관한 고식,CMN-03-01,처리 목적·항목·기간·제공처의 구체성,적합,보고서 무지적(교육 시행 후 3년 이내)
+판정,web_vendor_worker_thirdparty_01.png,unknown,2,보세판매장운영에 관한 고식,CMN-03-02,가독성 및 중요 정보의 비은닉,적합,보고서 무지적
+판정,web_vendor_worker_thirdparty_01.png,unknown,2,보세판매장운영에 관한 고식,CMN-04-01,서면·전자문서 동의의 중요한 내용 강조,해당없음,안내문 전환 대상이라 강조를 점검하지 않음. 동의를 유지한다면 강조 필요
+판정,web_vendor_worker_thirdparty_01.png,unknown,2,보세판매장운영에 관한 고식,CMN-05-01,명시적이고 적극적인 동의 의사표시,적합,보고서 무지적
+판정,web_vendor_worker_thirdparty_01.png,unknown,2,보세판매장운영에 관한 고식,CMN-05-03,별도 동의사항의 분리 및 개별 선택권,적합,보고서 무지적
+판정,web_vendor_worker_thirdparty_01.png,unknown,3,제공받는자,C3-01,제3자 제공 선택 동의의 5대 법정 고지사항,해당없음,조각 블록(동의 블록 아님 — 둘째 표 머리글)
+판정,web_vendor_worker_thirdparty_01.png,unknown,3,제공받는자,C3-02,제3자 제공 수령자 개별 특정 및 계열사 제공,해당없음,조각 블록(동의 블록 아님 — 둘째 표 머리글)
+판정,web_vendor_worker_thirdparty_01.png,unknown,3,제공받는자,CMN-02-02,동의 거부에 따른 불이익의 실제성 검증,해당없음,조각 블록(동의 블록 아님 — 둘째 표 머리글)
+판정,web_vendor_worker_thirdparty_01.png,unknown,3,제공받는자,CMN-03-01,처리 목적·항목·기간·제공처의 구체성,해당없음,조각 블록(동의 블록 아님 — 둘째 표 머리글)
+판정,web_vendor_worker_thirdparty_01.png,unknown,3,제공받는자,CMN-03-02,가독성 및 중요 정보의 비은닉,해당없음,조각 블록(동의 블록 아님 — 둘째 표 머리글)
+판정,web_vendor_worker_thirdparty_01.png,unknown,3,제공받는자,CMN-04-01,서면·전자문서 동의의 중요한 내용 강조,해당없음,조각 블록(동의 블록 아님 — 둘째 표 머리글)
+판정,web_vendor_worker_thirdparty_01.png,unknown,3,제공받는자,CMN-05-01,명시적이고 적극적인 동의 의사표시,해당없음,조각 블록(동의 블록 아님 — 둘째 표 머리글)
+판정,web_vendor_worker_thirdparty_01.png,unknown,3,제공받는자,CMN-05-03,별도 동의사항의 분리 및 개별 선택권,해당없음,조각 블록(동의 블록 아님 — 둘째 표 머리글)
+판정,web_vendor_worker_thirdparty_01.png,unknown,4,면세점 근무종료일로 부터,C3-01,제3자 제공 선택 동의의 5대 법정 고지사항,미흡,보고서 슬라이드 53 ⓑ: 라벨 '보유·이용기간'(제공받는 자의 보유·이용 기간 아님)
+판정,web_vendor_worker_thirdparty_01.png,unknown,4,면세점 근무종료일로 부터,C3-02,제3자 제공 수령자 개별 특정 및 계열사 제공,적합,"보고서 무지적('근무자 소속 브랜드 에이전트' — 정보주체 쪽에서 정해지는 수령자, 2026-11-22 기준 양호)"
+판정,web_vendor_worker_thirdparty_01.png,unknown,4,면세점 근무종료일로 부터,CMN-02-02,동의 거부에 따른 불이익의 실제성 검증,적합,보고서 무지적
+판정,web_vendor_worker_thirdparty_01.png,unknown,4,면세점 근무종료일로 부터,CMN-03-01,처리 목적·항목·기간·제공처의 구체성,적합,보고서 무지적(근무종료일로부터 1년 이내)
+판정,web_vendor_worker_thirdparty_01.png,unknown,4,면세점 근무종료일로 부터,CMN-03-02,가독성 및 중요 정보의 비은닉,적합,보고서 무지적
+판정,web_vendor_worker_thirdparty_01.png,unknown,4,면세점 근무종료일로 부터,CMN-04-01,서면·전자문서 동의의 중요한 내용 강조,적합,보고서 무지적
+판정,web_vendor_worker_thirdparty_01.png,unknown,4,면세점 근무종료일로 부터,CMN-05-01,명시적이고 적극적인 동의 의사표시,적합,보고서 무지적
+판정,web_vendor_worker_thirdparty_01.png,unknown,4,면세점 근무종료일로 부터,CMN-05-03,별도 동의사항의 분리 및 개별 선택권,적합,보고서 무지적
+추가,web_vendor_worker_thirdparty_01.png,unknown,2,,CMN-01-01,도구 목록에 없는 문제(블록·판정 필수),미흡,"보고서 슬라이드 53 ⓐ·54 ⓒ: 보세판매장 고시에 따른 제공(법령상 의무)은 동의가 아니라 안내로, 브랜드 에이전트 제공 동의와 분리하고 거부권 문구 삭제"
+추가,web_vendor_worker_thirdparty_01.png,unknown,,,,도구 목록에 없는 문제(블록·판정 필수),,
+추가,web_vendor_worker_thirdparty_01.png,unknown,,,,도구 목록에 없는 문제(블록·판정 필수),,

@@ -1,0 +1,19 @@
+﻿구분,파일,capture_state,블록,블록 제목,규칙,규칙명,검수 판정,메모
+판정,web_beautypoint_partner_01.png,unknown,1,제휴 멤버십 등록하기,CMN-01-01,처리 목적·정보항목별 적법근거 식별,해당없음,조각 블록(동의 블록 아님 — 모달 제목·멤버십 홍보 카드)
+판정,web_beautypoint_partner_01.png,unknown,1,제휴 멤버십 등록하기,CMN-02-02,동의 거부에 따른 불이익의 실제성 검증,해당없음,조각 블록(동의 블록 아님 — 모달 제목·멤버십 홍보 카드)
+판정,web_beautypoint_partner_01.png,unknown,1,제휴 멤버십 등록하기,CMN-03-01,처리 목적·항목·기간·제공처의 구체성,해당없음,조각 블록(동의 블록 아님 — 모달 제목·멤버십 홍보 카드)
+판정,web_beautypoint_partner_01.png,unknown,1,제휴 멤버십 등록하기,CMN-03-02,가독성 및 중요 정보의 비은닉,해당없음,조각 블록(동의 블록 아님 — 모달 제목·멤버십 홍보 카드)
+판정,web_beautypoint_partner_01.png,unknown,1,제휴 멤버십 등록하기,CMN-04-01,서면·전자문서 동의의 중요한 내용 강조,해당없음,조각 블록(동의 블록 아님 — 모달 제목·멤버십 홍보 카드)
+판정,web_beautypoint_partner_01.png,unknown,1,제휴 멤버십 등록하기,CMN-05-01,명시적이고 적극적인 동의 의사표시,해당없음,조각 블록(동의 블록 아님 — 모달 제목·멤버십 홍보 카드)
+판정,web_beautypoint_partner_01.png,unknown,1,제휴 멤버십 등록하기,CMN-05-02,웹·앱 동의 체크박스의 기본 미선택,해당없음,조각 블록(동의 블록 아님 — 모달 제목·멤버십 홍보 카드)
+판정,web_beautypoint_partner_01.png,unknown,1,제휴 멤버십 등록하기,CMN-05-03,별도 동의사항의 분리 및 개별 선택권,해당없음,조각 블록(동의 블록 아님 — 모달 제목·멤버십 홍보 카드)
+판정,web_beautypoint_partner_01.png,unknown,2,[필수]개인정보 제3자정보 제공동의,B2-01,제3자 제공 필수 별도 동의와 5대 고지사항,미흡,보고서 슬라이드 97 ⓑ: 라벨 '보유/이용 기간'(제공받는 자의 보유·이용 기간 아님)
+판정,web_beautypoint_partner_01.png,unknown,2,[필수]개인정보 제3자정보 제공동의,CMN-03-01,처리 목적·항목·기간·제공처의 구체성,적합,보고서 무지적(회원 탈퇴 또는 동의 철회 시)
+판정,web_beautypoint_partner_01.png,unknown,2,[필수]개인정보 제3자정보 제공동의,CMN-03-02,가독성 및 중요 정보의 비은닉,적합,보고서 무지적
+판정,web_beautypoint_partner_01.png,unknown,2,[필수]개인정보 제3자정보 제공동의,CMN-04-01,서면·전자문서 동의의 중요한 내용 강조,미흡,"보고서 슬라이드 97 ⓐ·ⓑ: 라벨만 굵게, 제공받는 자·목적·보유기간 내용은 강조 없음"
+판정,web_beautypoint_partner_01.png,unknown,2,[필수]개인정보 제3자정보 제공동의,CMN-05-01,명시적이고 적극적인 동의 의사표시,미흡,보고서 슬라이드 97 ⓒ: 체크박스 없이 '등록' 버튼으로 동의 간주. 제3자 제공은 계약 이행 예외가 없어 필수·선택 구분 없이 미흡(2026-11-23 기준 보강)
+판정,web_beautypoint_partner_01.png,unknown,2,[필수]개인정보 제3자정보 제공동의,CMN-05-02,웹·앱 동의 체크박스의 기본 미선택,해당없음,체크박스 없음
+판정,web_beautypoint_partner_01.png,unknown,2,[필수]개인정보 제3자정보 제공동의,CMN-05-03,별도 동의사항의 분리 및 개별 선택권,적합,보고서 무지적
+추가,web_beautypoint_partner_01.png,unknown,,,,도구 목록에 없는 문제(블록·판정 필수),,
+추가,web_beautypoint_partner_01.png,unknown,,,,도구 목록에 없는 문제(블록·판정 필수),,
+추가,web_beautypoint_partner_01.png,unknown,,,,도구 목록에 없는 문제(블록·판정 필수),,

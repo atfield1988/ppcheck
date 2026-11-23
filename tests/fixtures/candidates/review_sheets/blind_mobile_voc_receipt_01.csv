@@ -1,0 +1,11 @@
+﻿구분,파일,capture_state,블록,블록 제목,규칙,규칙명,검수 판정,메모
+판정,mobile_voc_receipt_01.png,unknown,1,개인정보 수집 및 이용 동의,CMN-01-01,처리 목적·정보항목별 적법근거 식별,미흡,보고서 슬라이드 80: 목적 'VOC 접수 내용 회신'은 정보주체 요청 응대(계약 이행)인데 수집·이용 동의 형태 → 안내문 전환
+판정,mobile_voc_receipt_01.png,unknown,1,개인정보 수집 및 이용 동의,CMN-02-02,동의 거부에 따른 불이익의 실제성 검증,해당없음,안내문 전환 대상(CMN-01-01) 블록이라 거부권·불이익 문구는 점검하지 않음
+판정,mobile_voc_receipt_01.png,unknown,1,개인정보 수집 및 이용 동의,CMN-03-01,처리 목적·항목·기간·제공처의 구체성,적합,보고서 무지적(수집일로부터 3년 — 기산점+기간)
+판정,mobile_voc_receipt_01.png,unknown,1,개인정보 수집 및 이용 동의,CMN-03-02,가독성 및 중요 정보의 비은닉,적합,보고서 무지적
+판정,mobile_voc_receipt_01.png,unknown,1,개인정보 수집 및 이용 동의,CMN-04-01,서면·전자문서 동의의 중요한 내용 강조,해당없음,안내문 전환 대상이라 강조를 점검하지 않음. 동의를 유지한다면 강조 필요
+판정,mobile_voc_receipt_01.png,unknown,1,개인정보 수집 및 이용 동의,CMN-05-01,명시적이고 적극적인 동의 의사표시,적합,보고서 무지적
+판정,mobile_voc_receipt_01.png,unknown,1,개인정보 수집 및 이용 동의,CMN-05-03,별도 동의사항의 분리 및 개별 선택권,적합,보고서 무지적
+추가,mobile_voc_receipt_01.png,unknown,,,,도구 목록에 없는 문제(블록·판정 필수),,
+추가,mobile_voc_receipt_01.png,unknown,,,,도구 목록에 없는 문제(블록·판정 필수),,
+추가,mobile_voc_receipt_01.png,unknown,,,,도구 목록에 없는 문제(블록·판정 필수),,

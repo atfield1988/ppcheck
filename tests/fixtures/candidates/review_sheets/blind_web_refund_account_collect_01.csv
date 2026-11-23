@@ -1,0 +1,17 @@
+﻿구분,파일,capture_state,블록,블록 제목,규칙,규칙명,검수 판정,메모
+판정,web_refund_account_collect_01.png,unknown,1,개인정보 수집/이용 안내(필수),CMN-01-01,처리 목적·정보항목별 적법근거 식별,적합,보고서 무지적(환불은 계약 이행 — 안내 형식이 맞음)
+판정,web_refund_account_collect_01.png,unknown,1,개인정보 수집/이용 안내(필수),CMN-02-02,동의 거부에 따른 불이익의 실제성 검증,해당없음,안내문(동의 아님). 거부권 문구는 추가 행 CMN-01-02로 봄
+판정,web_refund_account_collect_01.png,unknown,1,개인정보 수집/이용 안내(필수),CMN-03-01,처리 목적·항목·기간·제공처의 구체성,적합,"보고서 무지적(회원탈퇴/환불 후 5년, 환불 기록 없으면 1년)"
+판정,web_refund_account_collect_01.png,unknown,1,개인정보 수집/이용 안내(필수),CMN-03-02,가독성 및 중요 정보의 비은닉,적합,보고서 무지적
+판정,web_refund_account_collect_01.png,unknown,1,개인정보 수집/이용 안내(필수),CMN-04-01,서면·전자문서 동의의 중요한 내용 강조,해당없음,안내문(A형)은 강조 의무 없음(법 제22조제2항은 동의를 받을 때)
+판정,web_refund_account_collect_01.png,unknown,1,개인정보 수집/이용 안내(필수),CMN-05-01,명시적이고 적극적인 동의 의사표시,적합,보고서 무지적
+판정,web_refund_account_collect_01.png,unknown,1,개인정보 수집/이용 안내(필수),CMN-05-03,별도 동의사항의 분리 및 개별 선택권,적합,보고서 무지적
+판정,web_refund_account_collect_01.png,unknown,2,회원탈퇴/환불후,CMN-01-01,처리 목적·정보항목별 적법근거 식별,해당없음,조각 블록(동의 블록 아님 — 표 셀 '회원탈퇴/환불 후')
+판정,web_refund_account_collect_01.png,unknown,2,회원탈퇴/환불후,CMN-03-01,처리 목적·항목·기간·제공처의 구체성,해당없음,조각 블록(동의 블록 아님 — 표 셀 '회원탈퇴/환불 후')
+판정,web_refund_account_collect_01.png,unknown,2,회원탈퇴/환불후,CMN-03-02,가독성 및 중요 정보의 비은닉,해당없음,조각 블록(동의 블록 아님 — 표 셀 '회원탈퇴/환불 후')
+판정,web_refund_account_collect_01.png,unknown,2,회원탈퇴/환불후,CMN-04-01,서면·전자문서 동의의 중요한 내용 강조,해당없음,조각 블록(동의 블록 아님 — 표 셀 '회원탈퇴/환불 후')
+판정,web_refund_account_collect_01.png,unknown,2,회원탈퇴/환불후,CMN-05-01,명시적이고 적극적인 동의 의사표시,해당없음,조각 블록(동의 블록 아님 — 표 셀 '회원탈퇴/환불 후')
+판정,web_refund_account_collect_01.png,unknown,2,회원탈퇴/환불후,CMN-05-03,별도 동의사항의 분리 및 개별 선택권,해당없음,조각 블록(동의 블록 아님 — 표 셀 '회원탈퇴/환불 후')
+추가,web_refund_account_collect_01.png,unknown,1,,CMN-01-02,도구 목록에 없는 문제(블록·판정 필수),미흡,"보고서 슬라이드 68: 안내문에 '동의를 거부할 수 있으나, 동의하지 않을 경우 환불처리가 불가능' 거부권·불이익 문구 → 삭제"
+추가,web_refund_account_collect_01.png,unknown,,,,도구 목록에 없는 문제(블록·판정 필수),,
+추가,web_refund_account_collect_01.png,unknown,,,,도구 목록에 없는 문제(블록·판정 필수),,

@@ -1,0 +1,10 @@
+﻿구분,파일,capture_state,블록,블록 제목,규칙,규칙명,검수 판정,메모
+판정,web_singapore_partner_collect_01.png,unknown,1,[필수]개인정보 수집 및이용안내,CMN-01-01,처리 목적·정보항목별 적법근거 식별,적합,보고서 무지적
+판정,web_singapore_partner_collect_01.png,unknown,1,[필수]개인정보 수집 및이용안내,CMN-03-01,처리 목적·항목·기간·제공처의 구체성,적합,보고서 무지적(회원탈퇴 또는 동의 철회 시까지 + 법령 단서)
+판정,web_singapore_partner_collect_01.png,unknown,1,[필수]개인정보 수집 및이용안내,CMN-03-02,가독성 및 중요 정보의 비은닉,적합,보고서 무지적
+판정,web_singapore_partner_collect_01.png,unknown,1,[필수]개인정보 수집 및이용안내,CMN-04-01,서면·전자문서 동의의 중요한 내용 강조,해당없음,안내문(A형)은 강조 의무 없음(법 제22조제2항은 동의를 받을 때)
+판정,web_singapore_partner_collect_01.png,unknown,1,[필수]개인정보 수집 및이용안내,CMN-05-01,명시적이고 적극적인 동의 의사표시,적합,보고서 무지적
+판정,web_singapore_partner_collect_01.png,unknown,1,[필수]개인정보 수집 및이용안내,CMN-05-03,별도 동의사항의 분리 및 개별 선택권,적합,보고서 무지적
+추가,web_singapore_partner_collect_01.png,unknown,1,,CMN-01-02,도구 목록에 없는 문제(블록·판정 필수),미흡,보고서 슬라이드 102: 안내문에 거부권·불이익 문구(밑줄 강조) → 삭제
+추가,web_singapore_partner_collect_01.png,unknown,,,,도구 목록에 없는 문제(블록·판정 필수),,
+추가,web_singapore_partner_collect_01.png,unknown,,,,도구 목록에 없는 문제(블록·판정 필수),,
