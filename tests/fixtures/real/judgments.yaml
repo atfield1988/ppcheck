@@ -53,6 +53,7 @@ captures:
     control: none
     layout: modal
     sha256: 47a824244b19397b03e836382b6be24245726bb7c58297e4a209562ad9931c39
+    analysed: true
     expect:
     - block: 1
       title: ×
@@ -147,7 +148,48 @@ captures:
         거부권·불이익 문구, 검수 기준)'
       adjudicated: true
       blind_block: 2
-    analysed: true
+  mobile_beauty_trial_brand_01.png:
+    split: holdout
+    device: mobile
+    control: none
+    layout: modal
+    sha256: 58b8643dd57efeb68e396a912a6778ac1d8c899a7a7bdc5951070b7d5a0c5ad9
+    expect:
+    - block: 1
+      title: 개인정보 제3자 정보 제공 동의
+      rule: B2-01
+      status: deficient
+      note: '보고서 슬라이드 73: 기간 라벨이 ''제공받는 자의 보유·이용 기간''이 아님(''보유/이용기간'')'
+    - block: 1
+      title: 개인정보 제3자 정보 제공 동의
+      rule: CMN-01-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 개인정보 제3자 정보 제공 동의
+      rule: CMN-03-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 개인정보 제3자 정보 제공 동의
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 개인정보 제3자 정보 제공 동의
+      rule: CMN-04-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 개인정보 제3자 정보 제공 동의
+      rule: CMN-05-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 개인정보 제3자 정보 제공 동의
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
   mobile_beauty_trial_marketing_01.png:
     split: holdout
     device: mobile
@@ -202,6 +244,7 @@ captures:
     control: none
     layout: page
     sha256: 7c150faecf1c16ef95bf00bf81874bc4aa2eadb76390bd248b0589a4d9f8bb7f
+    analysed: true
     expect:
     - block: 1
       title: '4:33'
@@ -316,13 +359,13 @@ captures:
       note: '정답 정정: 조각 블록(동의 블록 아님 — 표 아래 거부 문단 + 하단 푸터). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
       adjudicated: true
       blind_status: conforming
-    analysed: true
   mobile_offlineqr_marketing_01.png:
     split: holdout
     device: mobile
     control: none
     layout: modal
     sha256: a7823508192398a66c2f8f73a3f2830b291a4f0eda531222a2ee71e38b1a8b2f
+    analysed: true
     expect:
     - block: 1
       title: 야간 마케팅 정보 수신
@@ -445,13 +488,13 @@ captures:
       note: '정답 정정: 조각 블록(동의 블록 아님 — 표 아래 거부·안내 문단). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
       adjudicated: true
       blind_status: conforming
-    analysed: true
   mobile_posqr_signup_01.png:
     split: holdout
     device: mobile
     control: checkbox
     layout: list
     sha256: fe44d87ec8a4351fecc1d62ae85332512f9eafc2fb2002bba07ff2f6d39d0abc
+    analysed: true
     expect:
     - block: 1
       title: 신세계면세점 회원가입
@@ -696,13 +739,176 @@ captures:
       status: needs_review
       rule: CMN-01-01
       note: '[캡처 밖 확인] 보고서 슬라이드 24 ⓑ: 법령상 처리하는 고유식별정보인데 수집·이용 동의 형태. 슬라이드 28 ⓒ: 거부권 문구 삭제(5번 블록에 CMN-01-01 행이 없어 추가 행)'
-    analysed: true
+  mobile_profile_beauty_01.png:
+    split: holdout
+    device: mobile
+    control: none
+    layout: modal
+    sha256: 78366fc31862ea8458e6325cdd95c4b785a2c817d8580fd4855ed0b87b6b3e69
+    expect:
+    - block: 1
+      title: 뷰티 정보 수집 및 이용 동의
+      rule: CMN-01-01
+      status: needs_review
+      note: '[캡처 밖 확인] 슬라이드 57 ⓐ-⑵: 개인정보처리방침에 이 정보를 필수 수집 근거(동의 후 수집)로 적어 동의문과 다름'
+    - block: 1
+      title: 뷰티 정보 수집 및 이용 동의
+      rule: CMN-02-02
+      status: deficient
+      note: '보고서 슬라이드 57 ⓐ-⑴: 동의를 받으므로 거부권 문구 추가 필요(2026-11-22 표 21번 선례)'
+    - block: 1
+      title: 뷰티 정보 수집 및 이용 동의
+      rule: CMN-03-01
+      status: deficient
+      note: '보고서 슬라이드 58 ⓑ: ''개인정보처리방침 보유기간에 따라 관리'' — 보유기간 불명확'
+    - block: 1
+      title: 뷰티 정보 수집 및 이용 동의
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 뷰티 정보 수집 및 이용 동의
+      rule: CMN-04-01
+      status: deficient
+      note: '보고서 슬라이드 58 ⓑ: 보유기간 강조 표시 없음'
+    - block: 1
+      title: 뷰티 정보 수집 및 이용 동의
+      rule: CMN-05-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 뷰티 정보 수집 및 이용 동의
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
+  mobile_profile_fashion_01.png:
+    split: holdout
+    device: mobile
+    control: none
+    layout: modal
+    sha256: d805266634ce1e5aa2c14fc7952771c342657600332de8dc06f7b821657ec276
+    expect:
+    - block: 1
+      title: 패션 정보수집 및 이용동의
+      rule: CMN-01-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 패션 정보수집 및 이용동의
+      rule: CMN-03-01
+      status: deficient
+      note: '보고서 슬라이드 56: ''개인정보처리방침 보유기간에 따라 관리'' — 보유기간 불명확'
+    - block: 1
+      title: 패션 정보수집 및 이용동의
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 패션 정보수집 및 이용동의
+      rule: CMN-04-01
+      status: deficient
+      note: '보고서 슬라이드 56: 보유기간 강조 표시 없음'
+    - block: 1
+      title: 패션 정보수집 및 이용동의
+      rule: CMN-05-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 패션 정보수집 및 이용동의
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
+  mobile_profile_fashion_list_01.png:
+    split: holdout
+    device: mobile
+    control: none
+    layout: modal
+    sha256: 5945c1bbe592fa6ff177e5257cb3a3a88f66eeac9dbb967909c9414179c719ce
+    expect:
+    - block: 1
+      title: 패션 정보 수집 및 이용 동의
+      rule: CMN-01-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 패션 정보 수집 및 이용 동의
+      rule: CMN-02-02
+      status: deficient
+      note: '보고서 슬라이드 59 ⓐ: 동의를 받으므로 거부권 문구 추가 필요(2026-11-22 표 21번 선례)'
+    - block: 1
+      title: 패션 정보 수집 및 이용 동의
+      rule: CMN-03-01
+      status: deficient
+      note: '보고서 슬라이드 59 ⓑ: ''개인정보처리방침 보유기간에 따라 관리'' — 보유기간 불명확'
+    - block: 1
+      title: 패션 정보 수집 및 이용 동의
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 패션 정보 수집 및 이용 동의
+      rule: CMN-04-01
+      status: deficient
+      note: '보고서 슬라이드 59 ⓑ: 보유기간 강조 표시 없음'
+    - block: 1
+      title: 패션 정보 수집 및 이용 동의
+      rule: CMN-05-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 패션 정보 수집 및 이용 동의
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
+  mobile_sgi_insurance_01.png:
+    split: holdout
+    device: mobile
+    control: none
+    layout: modal
+    sha256: a14e963b0169e97a7da02bb0f6332d3cecd5b5b89973beb4fa20760a91dbc351
+    expect:
+    - block: 1
+      title: 서울보증보험 신청 동의내역
+      rule: B2-01
+      status: deficient
+      note: 보고서 슬라이드 65 ⓐ 제목이 제3자 제공 동의임을 나타내지 않음, ⓑ 라벨 '보유 및 이용기간'(제공받는 자의 보유·이용 기간 아님), ⓒ 거부권 문구 없음
+    - block: 1
+      title: 서울보증보험 신청 동의내역
+      rule: CMN-02-02
+      status: deficient
+      note: '보고서 슬라이드 65 ⓒ: 동의를 받으므로 거부권 문구 추가 필요(2026-11-22 표 21번 선례)'
+    - block: 1
+      title: 서울보증보험 신청 동의내역
+      rule: CMN-03-01
+      status: deficient
+      note: '보고서 슬라이드 65 ⓑ: ''개별 서비스 제공기간'' — 보유기간이 명확하지 않음'
+    - block: 1
+      title: 서울보증보험 신청 동의내역
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 서울보증보험 신청 동의내역
+      rule: CMN-04-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 서울보증보험 신청 동의내역
+      rule: CMN-05-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 서울보증보험 신청 동의내역
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
   mobile_smilepay_thirdparty_01.png:
     split: holdout
     device: mobile
     control: none
     layout: modal
     sha256: 505a68e6ded29b720b7063c92c171b7f5c737fa3a52ef0b8ffbc1b34017974a8
+    analysed: true
     expect:
     - block: 1
       title: ×
@@ -743,13 +949,13 @@ captures:
       status: deficient
       rule: CMN-04-01
       note: 제공받는 자, 이용 목적, 보유·이용 기간에 강조 표시 없음(슬라이드 67 ⓐ-⑵·ⓑ·ⓒ)
-    analysed: true
   mobile_special_order_01.png:
     split: holdout
     device: mobile
     control: checkbox
     layout: modal
     sha256: 6dba52410db3cca345d4c2da3bcc7c228609ba949321a2862c065293be613938
+    analysed: true
     expect:
     - block: 1
       title: '[필수] 개인정보 수집 및 활용에 동의합니다.'
@@ -795,13 +1001,13 @@ captures:
       rule: CMN-05-03
       status: conforming
       note: 보고서 무지적
-    analysed: true
   mobile_voc_event_01.png:
     split: holdout
     device: mobile
     control: none
     layout: modal
     sha256: 1201213faa37eaf13f7b819a3fb8ae9ac6bb3e656d274222359465fd357bab36
+    analysed: true
     expect:
     - block: 1
       title: 개인정보 수집 및 이동 동의
@@ -842,7 +1048,48 @@ captures:
       rule: CMN-05-03
       status: conforming
       note: 보고서 무지적
-    analysed: true
+  mobile_voc_receipt_01.png:
+    split: holdout
+    device: mobile
+    control: none
+    layout: modal
+    sha256: 78c7955709ccc6a84f621e0ae10dc252ea5dead4a9b3569aea1ed9f4156f5c29
+    expect:
+    - block: 1
+      title: 개인정보 수집 및 이용 동의
+      rule: CMN-01-01
+      status: deficient
+      note: '보고서 슬라이드 80: 목적 ''VOC 접수 내용 회신''은 정보주체 요청 응대(계약 이행)인데 수집·이용 동의 형태 → 안내문 전환'
+    - block: 1
+      title: 개인정보 수집 및 이용 동의
+      rule: CMN-02-02
+      status: not_applicable
+      note: 안내문 전환 대상(CMN-01-01) 블록이라 거부권·불이익 문구는 점검하지 않음
+    - block: 1
+      title: 개인정보 수집 및 이용 동의
+      rule: CMN-03-01
+      status: conforming
+      note: 보고서 무지적(수집일로부터 3년 — 기산점+기간)
+    - block: 1
+      title: 개인정보 수집 및 이용 동의
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 개인정보 수집 및 이용 동의
+      rule: CMN-04-01
+      status: not_applicable
+      note: 안내문 전환 대상이라 강조를 점검하지 않음. 동의를 유지한다면 강조 필요
+    - block: 1
+      title: 개인정보 수집 및 이용 동의
+      rule: CMN-05-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 개인정보 수집 및 이용 동의
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
   notice_modal_table.png:
     split: dev
     device: web
@@ -1068,12 +1315,177 @@ captures:
       rule: CMN-03-01
       status: conforming
       note: '''회원 탈퇴 시까지(단 관계 법령에 따름)'' — 주 문장이 사유 종료 시점이고 법령 보존은 단서라 양호(2026-11-22 기준 변경: 보유기간의 법령 보존 단서, f552fd0). 이전 기대 판정 미흡'
+  web_beautypoint_partner_01.png:
+    split: holdout
+    device: web
+    control: none
+    layout: modal
+    sha256: f1dc404a56f4192975c4211f12c037076a8781fef721d9291b62d39bac29f1bd
+    expect:
+    - block: 1
+      title: 제휴 멤버십 등록하기
+      rule: CMN-01-01
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 모달 제목·멤버십 홍보 카드)
+    - block: 1
+      title: 제휴 멤버십 등록하기
+      rule: CMN-02-02
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 모달 제목·멤버십 홍보 카드)
+    - block: 1
+      title: 제휴 멤버십 등록하기
+      rule: CMN-03-01
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 모달 제목·멤버십 홍보 카드)
+    - block: 1
+      title: 제휴 멤버십 등록하기
+      rule: CMN-03-02
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 모달 제목·멤버십 홍보 카드)
+    - block: 1
+      title: 제휴 멤버십 등록하기
+      rule: CMN-04-01
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 모달 제목·멤버십 홍보 카드)
+    - block: 1
+      title: 제휴 멤버십 등록하기
+      rule: CMN-05-01
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 모달 제목·멤버십 홍보 카드)
+    - block: 1
+      title: 제휴 멤버십 등록하기
+      rule: CMN-05-02
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 모달 제목·멤버십 홍보 카드)
+    - block: 1
+      title: 제휴 멤버십 등록하기
+      rule: CMN-05-03
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 모달 제목·멤버십 홍보 카드)
+    - block: 2
+      title: '[필수]개인정보 제3자정보 제공동의'
+      rule: B2-01
+      status: deficient
+      note: '보고서 슬라이드 97 ⓑ: 라벨 ''보유/이용 기간''(제공받는 자의 보유·이용 기간 아님)'
+    - block: 2
+      title: '[필수]개인정보 제3자정보 제공동의'
+      rule: CMN-03-01
+      status: conforming
+      note: 보고서 무지적(회원 탈퇴 또는 동의 철회 시)
+    - block: 2
+      title: '[필수]개인정보 제3자정보 제공동의'
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: '[필수]개인정보 제3자정보 제공동의'
+      rule: CMN-04-01
+      status: deficient
+      note: '보고서 슬라이드 97 ⓐ·ⓑ: 라벨만 굵게, 제공받는 자·목적·보유기간 내용은 강조 없음'
+    - block: 2
+      title: '[필수]개인정보 제3자정보 제공동의'
+      rule: CMN-05-01
+      status: deficient
+      note: '보고서 슬라이드 97 ⓒ: 체크박스 없이 ''등록'' 버튼으로 동의 간주. 제3자 제공은 계약 이행 예외가 없어 필수·선택 구분 없이 미흡(2026-11-23 기준 보강)'
+    - block: 2
+      title: '[필수]개인정보 제3자정보 제공동의'
+      rule: CMN-05-02
+      status: not_applicable
+      note: 체크박스 없음
+    - block: 2
+      title: '[필수]개인정보 제3자정보 제공동의'
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
+  web_cjone_partner_01.png:
+    split: holdout
+    device: web
+    control: none
+    layout: modal
+    sha256: c199b37382e284ee9f55b97dde78883a418bf031d7275af5dfbeb691cf9e027e
+    expect:
+    - block: 1
+      title: 제휴멤버십 등록하기
+      rule: CMN-01-01
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 모달 제목·홍보 카드)
+    - block: 1
+      title: 제휴멤버십 등록하기
+      rule: CMN-02-02
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 모달 제목·홍보 카드)
+    - block: 1
+      title: 제휴멤버십 등록하기
+      rule: CMN-03-01
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 모달 제목·홍보 카드)
+    - block: 1
+      title: 제휴멤버십 등록하기
+      rule: CMN-03-02
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 모달 제목·홍보 카드)
+    - block: 1
+      title: 제휴멤버십 등록하기
+      rule: CMN-04-01
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 모달 제목·홍보 카드)
+    - block: 1
+      title: 제휴멤버십 등록하기
+      rule: CMN-05-01
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 모달 제목·홍보 카드)
+    - block: 1
+      title: 제휴멤버십 등록하기
+      rule: CMN-05-02
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 모달 제목·홍보 카드)
+    - block: 1
+      title: 제휴멤버십 등록하기
+      rule: CMN-05-03
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 모달 제목·홍보 카드)
+    - block: 2
+      title: '[필수]개인정보 제3자 정보 제공 안내'
+      rule: B2-01
+      status: deficient
+      note: 보고서 슬라이드 83 ⓑ 제공받는 자를 '㈜신세계디에프, 씨제이올리브네트웍스㈜ 상호간'으로 포괄 기재, ⓒ 제공 항목이 제공 주체별로 구분되지 않음, ⓓ 라벨 '보유/이용 기간'
+    - block: 2
+      title: '[필수]개인정보 제3자 정보 제공 안내'
+      rule: CMN-01-02
+      status: conforming
+      note: 보고서 무지적(동의가 필요한 제공이라 거부권 문구는 삭제 대상 아님)
+    - block: 2
+      title: '[필수]개인정보 제3자 정보 제공 안내'
+      rule: CMN-03-01
+      status: needs_review
+      note: '기준 적용(보고서 무지적 정정): ''목적이 달성되면 지체없이 파기 또는 회원탈퇴 및 … 동의 철회 시까지'' — 목적 달성과 만료 이벤트 대등 나열. 질의: 주된 만료 시점이 특정되는지'
+    - block: 2
+      title: '[필수]개인정보 제3자 정보 제공 안내'
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: '[필수]개인정보 제3자 정보 제공 안내'
+      rule: CMN-04-01
+      status: deficient
+      note: '기준 적용(보고서 무지적 정정): 제공 항목 ''본인확인 인증결과값(CI)'' 등 일반 항목까지 모두 굵게 표시(일반 항목 강조)'
+    - block: 2
+      title: '[필수]개인정보 제3자 정보 제공 안내'
+      rule: CMN-05-01
+      status: deficient
+      note: '보고서 슬라이드 83 ⓐ: 제3자 제공을 동의가 아닌 안내로 제공(동의 의사표시 수단 없음). 질의: 제공의 법적 근거(법령상 제공 등)가 따로 있는지'
+    - block: 2
+      title: '[필수]개인정보 제3자 정보 제공 안내'
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
   web_hotline_report_01.png:
     split: holdout
     device: web
     control: none
     layout: page
     sha256: 65060e414a6a91b860ab1968cbf6f7099812640b6139f36e6c24c25e5cff094b
+    analysed: true
     expect:
     - block: 1
       title: 신세계면세점 핫라인
@@ -1102,13 +1514,70 @@ captures:
       rule: CMN-05-03
       status: conforming
       note: 보고서 무지적
-    analysed: true
+  web_inquiry_notice_01.png:
+    split: holdout
+    device: web
+    control: none
+    layout: modal
+    sha256: d9f0d5b3719fbdaa2582895466c7bcc2dfcb5dbaaa4fc69cf4eaaf55cf909348
+    expect:
+    - block: 1
+      title: 개인정보 수집 및 이용 안내
+      rule: A1-02
+      status: deficient
+      note: '기준 적용(보고서 무지적 정정): 안내문에 처리의 법적 근거가 없음(보존 법령명만 있음). 법 제22조제3항상 항목과 처리의 법적 근거 필요, 배치 4 ''법적 근거 누락은 미흡'''
+    - block: 1
+      title: 개인정보 수집 및 이용 안내
+      rule: CMN-03-01
+      status: deficient
+      note: '기준 적용(보고서 무지적 정정): ''3년(전자상거래등에서의 소비자 보호에 관한 법률)'' — 법령명+기간, 기산점 없음(2026-11-22 #22와 같은 기준)'
+    - block: 1
+      title: 개인정보 수집 및 이용 안내
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: 개인정보 수집/이용필수 동의를거부하실수 있으나,동의하지 않으실경우 문의하기 서비스를 이용하실 수 없습니다.
+      rule: CMN-01-01
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 안내문 아래 거부·불이익 문단)
+    - block: 2
+      title: 개인정보 수집/이용필수 동의를거부하실수 있으나,동의하지 않으실경우 문의하기 서비스를 이용하실 수 없습니다.
+      rule: CMN-03-01
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 안내문 아래 거부·불이익 문단)
+    - block: 2
+      title: 개인정보 수집/이용필수 동의를거부하실수 있으나,동의하지 않으실경우 문의하기 서비스를 이용하실 수 없습니다.
+      rule: CMN-03-02
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 안내문 아래 거부·불이익 문단)
+    - block: 2
+      title: 개인정보 수집/이용필수 동의를거부하실수 있으나,동의하지 않으실경우 문의하기 서비스를 이용하실 수 없습니다.
+      rule: CMN-04-01
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 안내문 아래 거부·불이익 문단)
+    - block: 2
+      title: 개인정보 수집/이용필수 동의를거부하실수 있으나,동의하지 않으실경우 문의하기 서비스를 이용하실 수 없습니다.
+      rule: CMN-05-01
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 안내문 아래 거부·불이익 문단)
+    - block: 2
+      title: 개인정보 수집/이용필수 동의를거부하실수 있으나,동의하지 않으실경우 문의하기 서비스를 이용하실 수 없습니다.
+      rule: CMN-05-03
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 안내문 아래 거부·불이익 문단)
+    missed:
+    - block: 1
+      status: deficient
+      rule: CMN-01-02
+      note: '보고서 슬라이드 78: 안내문에 ''필수 동의를 거부하실 수 있으나 … 문의하기 서비스를 이용하실 수 없습니다'' 거부권·불이익 문구 → 삭제'
   web_inquiry_thirdparty_01.png:
     split: holdout
     device: web
     control: none
     layout: modal
     sha256: 6d4aa82c08da3e81fa8894d528c4a8d1c0dcffd9c2b155b52c526656c8bee124
+    analysed: true
     expect:
     - block: 1
       title: 개인정보제3자제공 동의
@@ -1149,13 +1618,13 @@ captures:
       rule: CMN-05-03
       status: conforming
       note: 보고서 무지적
-    analysed: true
   web_josun_member_01.png:
     split: holdout
     device: web
     control: checkbox
     layout: page
     sha256: 6a9f784102bb6011a5c30faeb847eaf6db88b81218efc4e62c2acec75e7264a7
+    analysed: true
     expect:
     - block: 1
       title: 신세계면세점 공동회원 가입(선택)
@@ -1275,13 +1744,256 @@ captures:
       status: needs_review
       rule: CMN-02-02
       note: 설명에 '가입 시 회원정보는 신세계면세점에 제공'이라 했는데 제3자 제공이 [선택]임. [캡처 밖 확인] 사용자가 직접 확인한 결과 제3자 제공을 거부하면 공동회원 가입이 불가함 → 사실상 필수인데 [선택]으로 표시(실제 점검에서는 미흡, [필수] 표시 권고). 캡처만으로는 알 수 없어 판정은 확인필요
-    analysed: true
+  web_kt_partner_collect_01.png:
+    split: holdout
+    device: web
+    control: none
+    layout: modal
+    sha256: 0b0650023040eee833263ef23d4784fe91eea19d23e354a79e1f6493a030a250
+    expect:
+    - block: 1
+      title: 제휴 멤버십 등록하기
+      rule: CMN-01-01
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 모달 제목·홍보 카드·멤버십번호 입력란)
+    - block: 1
+      title: 제휴 멤버십 등록하기
+      rule: CMN-02-02
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 모달 제목·홍보 카드·멤버십번호 입력란)
+    - block: 1
+      title: 제휴 멤버십 등록하기
+      rule: CMN-03-01
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 모달 제목·홍보 카드·멤버십번호 입력란)
+    - block: 1
+      title: 제휴 멤버십 등록하기
+      rule: CMN-03-02
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 모달 제목·홍보 카드·멤버십번호 입력란)
+    - block: 1
+      title: 제휴 멤버십 등록하기
+      rule: CMN-04-01
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 모달 제목·홍보 카드·멤버십번호 입력란)
+    - block: 1
+      title: 제휴 멤버십 등록하기
+      rule: CMN-05-01
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 모달 제목·홍보 카드·멤버십번호 입력란)
+    - block: 1
+      title: 제휴 멤버십 등록하기
+      rule: CMN-05-02
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 모달 제목·홍보 카드·멤버십번호 입력란)
+    - block: 1
+      title: 제휴 멤버십 등록하기
+      rule: CMN-05-03
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 모달 제목·홍보 카드·멤버십번호 입력란)
+    - block: 2
+      title: '[필수]개인정보 수집 및 이용 안내'
+      rule: CMN-01-01
+      status: conforming
+      note: 보고서 무지적(혜택 제공 — 안내 형식이 맞음)
+    - block: 2
+      title: '[필수]개인정보 수집 및 이용 안내'
+      rule: CMN-03-01
+      status: conforming
+      note: 보고서 무지적(회원탈퇴 또는 동의 철회 시까지 + 법령 단서)
+    - block: 2
+      title: '[필수]개인정보 수집 및 이용 안내'
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: '[필수]개인정보 수집 및 이용 안내'
+      rule: CMN-04-01
+      status: not_applicable
+      note: 안내문(A형)은 강조 의무 없음(법 제22조제2항은 동의를 받을 때)
+    - block: 2
+      title: '[필수]개인정보 수집 및 이용 안내'
+      rule: CMN-05-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: '[필수]개인정보 수집 및 이용 안내'
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
+    missed:
+    - block: 2
+      status: deficient
+      rule: CMN-01-02
+      note: '보고서 슬라이드 84: 안내문에 ''동의를 거부할 권리가 있으나 … 제공받을 수 없습니다'' 거부권 문구 → 삭제'
+  web_profile_beauty_01.png:
+    split: holdout
+    device: web
+    control: checkbox
+    layout: page
+    sha256: 37913713254f028ba24b8804321b50cf1e57ad047cc3cea801858c70084094e7
+    expect:
+    - block: 1
+      title: 뷰티 정보 수집 및 이용동의
+      rule: CMN-01-01
+      status: needs_review
+      note: '[캡처 밖 확인] 슬라이드 60: 처리방침에 법 제15조제1항제4호(계약 이행) 처리로 적혀 있음 — 그렇다면 안내문 전환 대상'
+    - block: 1
+      title: 뷰티 정보 수집 및 이용동의
+      rule: CMN-03-01
+      status: conforming
+      note: 보고서 무지적(회원탈퇴/제명 시 또는 뷰티정보 선택 취소 시 — 사유 종료 시점)
+    - block: 1
+      title: 뷰티 정보 수집 및 이용동의
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 뷰티 정보 수집 및 이용동의
+      rule: CMN-04-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 뷰티 정보 수집 및 이용동의
+      rule: CMN-05-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 뷰티 정보 수집 및 이용동의
+      rule: CMN-05-02
+      status: conforming
+      note: 보고서 무지적(체크 안 됨)
+    - block: 1
+      title: 뷰티 정보 수집 및 이용동의
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
+  web_refund_account_collect_01.png:
+    split: holdout
+    device: web
+    control: none
+    layout: page
+    sha256: d8e2c846f97cc3bd657871869c254849f26e92311b8d722fd55be434e1ef4890
+    expect:
+    - block: 1
+      title: 개인정보 수집/이용 안내(필수)
+      rule: CMN-01-01
+      status: conforming
+      note: 보고서 무지적(환불은 계약 이행 — 안내 형식이 맞음)
+    - block: 1
+      title: 개인정보 수집/이용 안내(필수)
+      rule: CMN-02-02
+      status: not_applicable
+      note: 안내문(동의 아님). 거부권 문구는 추가 행 CMN-01-02로 봄
+    - block: 1
+      title: 개인정보 수집/이용 안내(필수)
+      rule: CMN-03-01
+      status: conforming
+      note: 보고서 무지적(회원탈퇴/환불 후 5년, 환불 기록 없으면 1년)
+    - block: 1
+      title: 개인정보 수집/이용 안내(필수)
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 개인정보 수집/이용 안내(필수)
+      rule: CMN-04-01
+      status: not_applicable
+      note: 안내문(A형)은 강조 의무 없음(법 제22조제2항은 동의를 받을 때)
+    - block: 1
+      title: 개인정보 수집/이용 안내(필수)
+      rule: CMN-05-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 개인정보 수집/이용 안내(필수)
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: 회원탈퇴/환불후
+      rule: CMN-01-01
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 표 셀 '회원탈퇴/환불 후')
+    - block: 2
+      title: 회원탈퇴/환불후
+      rule: CMN-03-01
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 표 셀 '회원탈퇴/환불 후')
+    - block: 2
+      title: 회원탈퇴/환불후
+      rule: CMN-03-02
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 표 셀 '회원탈퇴/환불 후')
+    - block: 2
+      title: 회원탈퇴/환불후
+      rule: CMN-04-01
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 표 셀 '회원탈퇴/환불 후')
+    - block: 2
+      title: 회원탈퇴/환불후
+      rule: CMN-05-01
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 표 셀 '회원탈퇴/환불 후')
+    - block: 2
+      title: 회원탈퇴/환불후
+      rule: CMN-05-03
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 표 셀 '회원탈퇴/환불 후')
+    missed:
+    - block: 1
+      status: deficient
+      rule: CMN-01-02
+      note: '보고서 슬라이드 68: 안내문에 ''동의를 거부할 수 있으나, 동의하지 않을 경우 환불처리가 불가능'' 거부권·불이익 문구 → 삭제'
+  web_refund_account_thirdparty_01.png:
+    split: holdout
+    device: web
+    control: checkbox
+    layout: page
+    sha256: ece729a3d35d0ffc572e5e06ae12eb9e770266320af4f3bb3f93167a61ee8588
+    expect:
+    - block: 1
+      title: 개인정보 제3자제공동의 (필수)
+      rule: B2-01
+      status: deficient
+      note: '보고서 슬라이드 69: 라벨 ''보유 기간''(제공받는 자의 보유·이용 기간 아님)'
+    - block: 1
+      title: 개인정보 제3자제공동의 (필수)
+      rule: CMN-03-01
+      status: conforming
+      note: 보고서 무지적(환불 후 5년간 보존 후 삭제)
+    - block: 1
+      title: 개인정보 제3자제공동의 (필수)
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 개인정보 제3자제공동의 (필수)
+      rule: CMN-04-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 개인정보 제3자제공동의 (필수)
+      rule: CMN-05-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 개인정보 제3자제공동의 (필수)
+      rule: CMN-05-02
+      status: conforming
+      note: 보고서 무지적(체크 안 됨)
+    - block: 1
+      title: 개인정보 제3자제공동의 (필수)
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
   web_restock_alert_01.png:
     split: holdout
     device: web
     control: checkbox
     layout: modal
     sha256: 776d2dbb98d417e6ed8d9b741acd2acfe377298cc6ee7c092b05b978f8293881
+    analysed: true
     expect:
     - block: 1
       title: 개인정보수집 및이용동의 (필수)
@@ -1333,7 +2045,130 @@ captures:
       status: deficient
       rule: CMN-02-02
       note: '보고서 슬라이드 62 ⓑ: 거부권 문구의 ''입력하신 휴대 전화 번호로의 재입고 알림 서비스'' 이용 불가와 항목(휴대폰 번호, 이메일 주소)이 상충함'
-    analysed: true
+  web_shinhan_exchange_01.png:
+    split: holdout
+    device: web
+    control: checkbox
+    layout: page
+    sha256: 60e431c6605e58e13eaf583cbbaa53058e966fb6e3ac2f1bffd3eb6d3ea91d7f
+    expect:
+    - block: 1
+      title: 개인정보 제3자 제공 동의
+      rule: B2-01
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 제목·체크박스 줄만, 고지 내용은 블록 2)
+    - block: 1
+      title: 개인정보 제3자 제공 동의
+      rule: CMN-02-02
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 제목·체크박스 줄만, 고지 내용은 블록 2)
+    - block: 1
+      title: 개인정보 제3자 제공 동의
+      rule: CMN-03-01
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 제목·체크박스 줄만, 고지 내용은 블록 2)
+    - block: 1
+      title: 개인정보 제3자 제공 동의
+      rule: CMN-03-02
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 제목·체크박스 줄만, 고지 내용은 블록 2)
+    - block: 1
+      title: 개인정보 제3자 제공 동의
+      rule: CMN-04-01
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 제목·체크박스 줄만, 고지 내용은 블록 2)
+    - block: 1
+      title: 개인정보 제3자 제공 동의
+      rule: CMN-05-01
+      status: conforming
+      note: 보고서 무지적(체크박스 있음, 블록 1은 제목·체크박스 줄)
+    - block: 1
+      title: 개인정보 제3자 제공 동의
+      rule: CMN-05-02
+      status: conforming
+      note: 보고서 무지적(체크 안 됨)
+    - block: 1
+      title: 개인정보 제3자 제공 동의
+      rule: CMN-05-03
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 제목·체크박스 줄만, 고지 내용은 블록 2)
+    - block: 2
+      title: 개인정보 제3자 제공 동의 (필수)
+      rule: B2-01
+      status: deficient
+      note: '보고서 슬라이드 70 ⓒ 라벨 ''보유 및 이용기간''(제공받는 자의 보유·이용 기간 아님), ⓓ 거부권 문구 없음. 참고: 본문에 제공받는 자 줄이 없음(보고서 무지적)'
+    - block: 2
+      title: 개인정보 제3자 제공 동의 (필수)
+      rule: CMN-02-02
+      status: deficient
+      note: '보고서 슬라이드 70 ⓓ: 동의를 받으므로 거부권 문구 추가 필요(2026-11-22 표 21번 선례)'
+    - block: 2
+      title: 개인정보 제3자 제공 동의 (필수)
+      rule: CMN-03-01
+      status: conforming
+      note: 보고서 무지적(신청일로부터 1년)
+    - block: 2
+      title: 개인정보 제3자 제공 동의 (필수)
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적. 슬라이드 70 ⓐ(본문 첫 줄 '개인정보 제3자 제공 동의 (필수)'는 제목과 겹쳐 삭제)는 편집 권고로 판정 행 없음
+    - block: 2
+      title: 개인정보 제3자 제공 동의 (필수)
+      rule: CMN-04-01
+      status: deficient
+      note: '보고서 슬라이드 70 ⓑ·ⓒ: 이용목적·보유기간 등 강조 표시 없음'
+    - block: 2
+      title: 개인정보 제3자 제공 동의 (필수)
+      rule: CMN-05-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: 개인정보 제3자 제공 동의 (필수)
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
+  web_singapore_partner_collect_01.png:
+    split: holdout
+    device: web
+    control: none
+    layout: modal
+    sha256: 995d953b1482a9357fdc663c5d8976e677607be82997d1e54f8f7c5ce7a82056
+    expect:
+    - block: 1
+      title: '[필수]개인정보 수집 및이용안내'
+      rule: CMN-01-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: '[필수]개인정보 수집 및이용안내'
+      rule: CMN-03-01
+      status: conforming
+      note: 보고서 무지적(회원탈퇴 또는 동의 철회 시까지 + 법령 단서)
+    - block: 1
+      title: '[필수]개인정보 수집 및이용안내'
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: '[필수]개인정보 수집 및이용안내'
+      rule: CMN-04-01
+      status: not_applicable
+      note: 안내문(A형)은 강조 의무 없음(법 제22조제2항은 동의를 받을 때)
+    - block: 1
+      title: '[필수]개인정보 수집 및이용안내'
+      rule: CMN-05-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: '[필수]개인정보 수집 및이용안내'
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
+    missed:
+    - block: 1
+      status: deficient
+      rule: CMN-01-02
+      note: '보고서 슬라이드 102: 안내문에 거부권·불이익 문구(밑줄 강조) → 삭제'
   web_ssgpoint_signup_01.png:
     split: holdout
     device: web
@@ -1462,3 +2297,345 @@ captures:
       status: needs_review
       rule: CMN-01-02
       note: '[캡처 밖 확인] 보고서 슬라이드 12: [안내] 상세에 동의 거부권 문구가 있음 → 동의를 받지 않으므로 삭제(안내문에 거부권 문구, 검수 기준). 상세는 이 캡처에 없음'
+  web_uplus_partner_thirdparty_01.png:
+    split: holdout
+    device: web
+    control: none
+    layout: modal
+    sha256: 07a6f114212d40e698364cffffaf058ac312ddd02775ce87dd4075390a09e87d
+    expect:
+    - block: 1
+      title: '[필수]개인정보 제3자 정보 제공 안내'
+      rule: B2-01
+      status: deficient
+      note: '보고서 슬라이드 93 ⓑ: 라벨 ''보유/이용 기간''(제공받는 자의 보유·이용 기간 아님)'
+    - block: 1
+      title: '[필수]개인정보 제3자 정보 제공 안내'
+      rule: CMN-01-02
+      status: conforming
+      note: 보고서 무지적(동의가 필요한 제공이라 거부권 문구는 삭제 대상 아님)
+    - block: 1
+      title: '[필수]개인정보 제3자 정보 제공 안내'
+      rule: CMN-03-01
+      status: needs_review
+      note: '기준 적용(보고서 무지적 정정): ''목적이 달성되면 지체없이 파기 또는 회원탈퇴 및 … 동의 철회 시까지'' — 목적 달성과 만료 이벤트 대등 나열. 질의: 주된 만료 시점이 특정되는지'
+    - block: 1
+      title: '[필수]개인정보 제3자 정보 제공 안내'
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: '[필수]개인정보 제3자 정보 제공 안내'
+      rule: CMN-04-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: '[필수]개인정보 제3자 정보 제공 안내'
+      rule: CMN-05-01
+      status: deficient
+      note: '보고서 슬라이드 93 ⓐ: 제3자 제공을 동의가 아닌 안내로 제공(동의 의사표시 수단 없음). 질의: 제공의 법적 근거(법령상 제공 등)가 따로 있는지'
+    - block: 1
+      title: '[필수]개인정보 제3자 정보 제공 안내'
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
+  web_vendor_signup_01.png:
+    split: holdout
+    device: web
+    control: none
+    layout: page
+    sha256: d1fcc6eaad749e26cd5f73379bb12a07cabb62e59a251a8b0ba6073f14f1c743
+    expect:
+    - block: 1
+      title: '[필수] 개인정보 수집 및 이용 동의서 안내'
+      rule: CMN-01-01
+      status: deficient
+      note: '보고서 슬라이드 50 ⓐ·ⓑ: 입점 제안 협의·상담(계약 체결 과정의 요청 응대)인데 ''동의서''·거부권 문구로 동의 형태 → 안내문 전환(''동의서'' 표현·거부권 문구 삭제)'
+    - block: 1
+      title: '[필수] 개인정보 수집 및 이용 동의서 안내'
+      rule: CMN-02-02
+      status: not_applicable
+      note: 안내문 전환 대상(CMN-01-01) 블록이라 거부권·불이익 문구는 점검하지 않음
+    - block: 1
+      title: '[필수] 개인정보 수집 및 이용 동의서 안내'
+      rule: CMN-03-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: '[필수] 개인정보 수집 및 이용 동의서 안내'
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: '[필수] 개인정보 수집 및 이용 동의서 안내'
+      rule: CMN-04-01
+      status: not_applicable
+      note: 안내문 전환 대상이라 강조를 점검하지 않음. 동의를 유지한다면 강조 필요
+    - block: 1
+      title: '[필수] 개인정보 수집 및 이용 동의서 안내'
+      rule: CMN-05-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: '[필수] 개인정보 수집 및 이용 동의서 안내'
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: 관련 법령의 규정에 따라 개인정보를 보존할 의무
+      rule: A1-02
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 표 셀 '관련 법령의 규정에 따라…')
+    - block: 2
+      title: 관련 법령의 규정에 따라 개인정보를 보존할 의무
+      rule: CMN-03-01
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 표 셀 '관련 법령의 규정에 따라…')
+    - block: 2
+      title: 관련 법령의 규정에 따라 개인정보를 보존할 의무
+      rule: CMN-03-02
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 표 셀 '관련 법령의 규정에 따라…')
+  web_vendor_worker_collect_01.png:
+    split: holdout
+    device: web
+    control: none
+    layout: page
+    sha256: 7f7da05bb5bf142019d0758d4a7b0494d3b723c456c802f0e8336690acc3d1dc
+    expect:
+    - block: 1
+      title: 1.[필수]개인정보 수집·이용에 관한사항
+      rule: CMN-01-01
+      status: deficient
+      note: '보고서 슬라이드 52 ⓑ: 근무 개시·출입 관리(계약 이행)·관계법규상 의무 준수 목적인데 동의 형태(거부권 문구) → 안내문 전환, 거부권 문구 삭제'
+    - block: 1
+      title: 1.[필수]개인정보 수집·이용에 관한사항
+      rule: CMN-02-02
+      status: not_applicable
+      note: 안내문 전환 대상(CMN-01-01) 블록이라 거부권·불이익 문구는 점검하지 않음
+    - block: 1
+      title: 1.[필수]개인정보 수집·이용에 관한사항
+      rule: CMN-03-01
+      status: conforming
+      note: 보고서 무지적(근무종료일로부터 1년 + 법령 보존 단서)
+    - block: 1
+      title: 1.[필수]개인정보 수집·이용에 관한사항
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 1.[필수]개인정보 수집·이용에 관한사항
+      rule: CMN-04-01
+      status: not_applicable
+      note: 안내문 전환 대상이라 강조를 점검하지 않음. 보고서 52 ⓒ(강조 일관성)는 이 기준으로 해당없음, 뒷자리 가린 증명서 사본은 주민등록번호 강조 예외 아님(2026-11-23)
+    - block: 1
+      title: 1.[필수]개인정보 수집·이용에 관한사항
+      rule: CMN-05-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 1.[필수]개인정보 수집·이용에 관한사항
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: 근무종료일(퇴점신청 접수일)로부터
+      rule: A1-02
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 표 셀 '근무종료일…로부터')
+    - block: 2
+      title: 근무종료일(퇴점신청 접수일)로부터
+      rule: CMN-03-01
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 표 셀 '근무종료일…로부터')
+    - block: 2
+      title: 근무종료일(퇴점신청 접수일)로부터
+      rule: CMN-03-02
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 표 셀 '근무종료일…로부터')
+    - block: 3
+      title: '[인천공항점 근무시]'
+      rule: A2-02
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 표 행 '[인천공항점 근무시]')
+    - block: 3
+      title: '[인천공항점 근무시]'
+      rule: CMN-03-01
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 표 행 '[인천공항점 근무시]')
+    - block: 3
+      title: '[인천공항점 근무시]'
+      rule: CMN-03-02
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 표 행 '[인천공항점 근무시]')
+    missed:
+    - block: 1
+      status: needs_review
+      note: '[캡처 밖 확인] 슬라이드 51 ⓐ: 개인정보처리방침의 항목([외국 국적 필수] 여권번호·여권만료일)이 안내문 항목과 다름'
+  web_vendor_worker_thirdparty_01.png:
+    split: holdout
+    device: web
+    control: none
+    layout: page
+    sha256: 68582e68db4eee8494556f4a62a3268e6c8e8e6bddf929788a201d2424849011
+    expect:
+    - block: 1
+      title: 2.[필수] 개인정보의 제3자 제공에 관한 사항
+      rule: B2-01
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 절 제목·첫 표 머리글)
+    - block: 1
+      title: 2.[필수] 개인정보의 제3자 제공에 관한 사항
+      rule: CMN-02-02
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 절 제목·첫 표 머리글)
+    - block: 1
+      title: 2.[필수] 개인정보의 제3자 제공에 관한 사항
+      rule: CMN-03-01
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 절 제목·첫 표 머리글)
+    - block: 1
+      title: 2.[필수] 개인정보의 제3자 제공에 관한 사항
+      rule: CMN-03-02
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 절 제목·첫 표 머리글)
+    - block: 1
+      title: 2.[필수] 개인정보의 제3자 제공에 관한 사항
+      rule: CMN-04-01
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 절 제목·첫 표 머리글)
+    - block: 1
+      title: 2.[필수] 개인정보의 제3자 제공에 관한 사항
+      rule: CMN-05-01
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 절 제목·첫 표 머리글)
+    - block: 1
+      title: 2.[필수] 개인정보의 제3자 제공에 관한 사항
+      rule: CMN-05-03
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 절 제목·첫 표 머리글)
+    - block: 2
+      title: 보세판매장운영에 관한 고식
+      rule: C3-01
+      status: deficient
+      note: '보고서 슬라이드 53 ⓑ: 라벨 ''보유·이용기간''(제공받는 자의 보유·이용 기간 아님)'
+    - block: 2
+      title: 보세판매장운영에 관한 고식
+      rule: C3-02
+      status: conforming
+      note: 보고서 무지적(관세청, 세관, 한국면세점협회)
+    - block: 2
+      title: 보세판매장운영에 관한 고식
+      rule: CMN-02-02
+      status: not_applicable
+      note: 안내문 전환 대상(추가 행 CMN-01-01)이라 거부권·불이익 문구는 점검하지 않음
+    - block: 2
+      title: 보세판매장운영에 관한 고식
+      rule: CMN-03-01
+      status: conforming
+      note: 보고서 무지적(교육 시행 후 3년 이내)
+    - block: 2
+      title: 보세판매장운영에 관한 고식
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: 보세판매장운영에 관한 고식
+      rule: CMN-04-01
+      status: not_applicable
+      note: 안내문 전환 대상이라 강조를 점검하지 않음. 동의를 유지한다면 강조 필요
+    - block: 2
+      title: 보세판매장운영에 관한 고식
+      rule: CMN-05-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: 보세판매장운영에 관한 고식
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
+    - block: 3
+      title: 제공받는자
+      rule: C3-01
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 둘째 표 머리글)
+    - block: 3
+      title: 제공받는자
+      rule: C3-02
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 둘째 표 머리글)
+    - block: 3
+      title: 제공받는자
+      rule: CMN-02-02
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 둘째 표 머리글)
+    - block: 3
+      title: 제공받는자
+      rule: CMN-03-01
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 둘째 표 머리글)
+    - block: 3
+      title: 제공받는자
+      rule: CMN-03-02
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 둘째 표 머리글)
+    - block: 3
+      title: 제공받는자
+      rule: CMN-04-01
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 둘째 표 머리글)
+    - block: 3
+      title: 제공받는자
+      rule: CMN-05-01
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 둘째 표 머리글)
+    - block: 3
+      title: 제공받는자
+      rule: CMN-05-03
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님 — 둘째 표 머리글)
+    - block: 4
+      title: 면세점 근무종료일로 부터
+      rule: C3-01
+      status: deficient
+      note: '보고서 슬라이드 53 ⓑ: 라벨 ''보유·이용기간''(제공받는 자의 보유·이용 기간 아님)'
+    - block: 4
+      title: 면세점 근무종료일로 부터
+      rule: C3-02
+      status: conforming
+      note: 보고서 무지적('근무자 소속 브랜드 에이전트' — 정보주체 쪽에서 정해지는 수령자, 2026-11-22 기준 양호)
+    - block: 4
+      title: 면세점 근무종료일로 부터
+      rule: CMN-02-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 4
+      title: 면세점 근무종료일로 부터
+      rule: CMN-03-01
+      status: conforming
+      note: 보고서 무지적(근무종료일로부터 1년 이내)
+    - block: 4
+      title: 면세점 근무종료일로 부터
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 4
+      title: 면세점 근무종료일로 부터
+      rule: CMN-04-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 4
+      title: 면세점 근무종료일로 부터
+      rule: CMN-05-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 4
+      title: 면세점 근무종료일로 부터
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
+    missed:
+    - block: 2
+      status: deficient
+      rule: CMN-01-01
+      note: '보고서 슬라이드 53 ⓐ·54 ⓒ: 보세판매장 고시에 따른 제공(법령상 의무)은 동의가 아니라 안내로, 브랜드 에이전트 제공 동의와 분리하고 거부권 문구 삭제'

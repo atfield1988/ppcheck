@@ -1,8 +1,8 @@
 {
   "definition_version": 1,
   "determinism": {
-    "checked": 22,
-    "identical": 22
+    "checked": 41,
+    "identical": 41
   },
   "inputs": {
     "captures": [
@@ -40,6 +40,18 @@
         "layout": "modal",
         "result_hash": "284b88847d4cdc322cf5dd99443da715682daa96d6388d072ba33a54a1b4acac",
         "sha256": "47a824244b19397b03e836382b6be24245726bb7c58297e4a209562ad9931c39",
+        "split": "holdout"
+      },
+      {
+        "capture": "mobile_beauty_trial_brand_01.png",
+        "capture_state": "unknown",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "deterministic": true,
+        "device": "mobile",
+        "layout": "modal",
+        "result_hash": "f4bd15f1e6f1194aa0bab79fc4af2a3c701a3c602e6cdcabaf1e03b11f458c88",
+        "sha256": "58b8643dd57efeb68e396a912a6778ac1d8c899a7a7bdc5951070b7d5a0c5ad9",
         "split": "holdout"
       },
       {
@@ -91,6 +103,54 @@
         "split": "holdout"
       },
       {
+        "capture": "mobile_profile_beauty_01.png",
+        "capture_state": "unknown",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "deterministic": true,
+        "device": "mobile",
+        "layout": "modal",
+        "result_hash": "6481c4bcf9a04977dccd71d300c39c2679696abe6c82081d2ae59059cf09d472",
+        "sha256": "78366fc31862ea8458e6325cdd95c4b785a2c817d8580fd4855ed0b87b6b3e69",
+        "split": "holdout"
+      },
+      {
+        "capture": "mobile_profile_fashion_01.png",
+        "capture_state": "unknown",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "deterministic": true,
+        "device": "mobile",
+        "layout": "modal",
+        "result_hash": "5369061e93769bdf5324b591ced297c9039565168aa0d00bd5c9afb4b702d43d",
+        "sha256": "d805266634ce1e5aa2c14fc7952771c342657600332de8dc06f7b821657ec276",
+        "split": "holdout"
+      },
+      {
+        "capture": "mobile_profile_fashion_list_01.png",
+        "capture_state": "unknown",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "deterministic": true,
+        "device": "mobile",
+        "layout": "modal",
+        "result_hash": "b0bd36a00bf33e176e67d562cd5194733910225793aa518a5f1d844f8a16726f",
+        "sha256": "5945c1bbe592fa6ff177e5257cb3a3a88f66eeac9dbb967909c9414179c719ce",
+        "split": "holdout"
+      },
+      {
+        "capture": "mobile_sgi_insurance_01.png",
+        "capture_state": "unknown",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "deterministic": true,
+        "device": "mobile",
+        "layout": "modal",
+        "result_hash": "efe3adbff8c220d87742bfabd9cd2994927704474c95cbb4bde2cdd74488087c",
+        "sha256": "a14e963b0169e97a7da02bb0f6332d3cecd5b5b89973beb4fa20760a91dbc351",
+        "split": "holdout"
+      },
+      {
         "capture": "mobile_smilepay_thirdparty_01.png",
         "capture_state": "unknown",
         "control": "none",
@@ -124,6 +184,18 @@
         "layout": "modal",
         "result_hash": "fa86ce7168e5bc0f7e7dd1cae36cd0f36dae294a1c3cef375e428307545bb1b3",
         "sha256": "1201213faa37eaf13f7b819a3fb8ae9ac6bb3e656d274222359465fd357bab36",
+        "split": "holdout"
+      },
+      {
+        "capture": "mobile_voc_receipt_01.png",
+        "capture_state": "unknown",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "deterministic": true,
+        "device": "mobile",
+        "layout": "modal",
+        "result_hash": "b6c1b728beb76f99cb1bad84a2265d3f1d5e91bbdce3df4794281ad48db69dce",
+        "sha256": "78c7955709ccc6a84f621e0ae10dc252ea5dead4a9b3569aea1ed9f4156f5c29",
         "split": "holdout"
       },
       {
@@ -211,6 +283,30 @@
         "split": "dev"
       },
       {
+        "capture": "web_beautypoint_partner_01.png",
+        "capture_state": "unknown",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "deterministic": true,
+        "device": "web",
+        "layout": "modal",
+        "result_hash": "3ce7d4007a40977c41b42c6a1b120c29bacb502844d9ae7643a7cc8198ed8e58",
+        "sha256": "f1dc404a56f4192975c4211f12c037076a8781fef721d9291b62d39bac29f1bd",
+        "split": "holdout"
+      },
+      {
+        "capture": "web_cjone_partner_01.png",
+        "capture_state": "unknown",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "deterministic": true,
+        "device": "web",
+        "layout": "modal",
+        "result_hash": "9bce4a125c16a254be9341671fad9497c274c32917e579f9fbba000e1472b4e8",
+        "sha256": "c199b37382e284ee9f55b97dde78883a418bf031d7275af5dfbeb691cf9e027e",
+        "split": "holdout"
+      },
+      {
         "capture": "web_hotline_report_01.png",
         "capture_state": "unknown",
         "control": "none",
@@ -220,6 +316,18 @@
         "layout": "page",
         "result_hash": "35c82d441feec168e76fe9d7a6cd9524878503e4c98eb292e12a487d456a69b5",
         "sha256": "65060e414a6a91b860ab1968cbf6f7099812640b6139f36e6c24c25e5cff094b",
+        "split": "holdout"
+      },
+      {
+        "capture": "web_inquiry_notice_01.png",
+        "capture_state": "unknown",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "deterministic": true,
+        "device": "web",
+        "layout": "modal",
+        "result_hash": "b1cbe0cf9748ed4c8edea9a89dab62185bd8b92c3bebd768ddfdbbfa342d0d50",
+        "sha256": "d9f0d5b3719fbdaa2582895466c7bcc2dfcb5dbaaa4fc69cf4eaaf55cf909348",
         "split": "holdout"
       },
       {
@@ -247,6 +355,54 @@
         "split": "holdout"
       },
       {
+        "capture": "web_kt_partner_collect_01.png",
+        "capture_state": "unknown",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "deterministic": true,
+        "device": "web",
+        "layout": "modal",
+        "result_hash": "862f0f8b4f98e5b09dba51f365cf57b9e6eec4a306cf6c7d9d0421daace4bf15",
+        "sha256": "0b0650023040eee833263ef23d4784fe91eea19d23e354a79e1f6493a030a250",
+        "split": "holdout"
+      },
+      {
+        "capture": "web_profile_beauty_01.png",
+        "capture_state": "unknown",
+        "control": "checkbox",
+        "dataset": "holdout_unused",
+        "deterministic": true,
+        "device": "web",
+        "layout": "page",
+        "result_hash": "cba386f16924de693b928f04f86cf429e9b445b95e78137748d353c841afb140",
+        "sha256": "37913713254f028ba24b8804321b50cf1e57ad047cc3cea801858c70084094e7",
+        "split": "holdout"
+      },
+      {
+        "capture": "web_refund_account_collect_01.png",
+        "capture_state": "unknown",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "deterministic": true,
+        "device": "web",
+        "layout": "page",
+        "result_hash": "2e9ceda4727c17e8e08bb3c2dcef9972ab9164375824a33580c5629eae2b8788",
+        "sha256": "d8e2c846f97cc3bd657871869c254849f26e92311b8d722fd55be434e1ef4890",
+        "split": "holdout"
+      },
+      {
+        "capture": "web_refund_account_thirdparty_01.png",
+        "capture_state": "unknown",
+        "control": "checkbox",
+        "dataset": "holdout_unused",
+        "deterministic": true,
+        "device": "web",
+        "layout": "page",
+        "result_hash": "41cc91d06bd5e416c2e867fa529d7d78b8e66fb3278f59ac04fd9b5c9a598337",
+        "sha256": "ece729a3d35d0ffc572e5e06ae12eb9e770266320af4f3bb3f93167a61ee8588",
+        "split": "holdout"
+      },
+      {
         "capture": "web_restock_alert_01.png",
         "capture_state": "unknown",
         "control": "checkbox",
@@ -256,6 +412,30 @@
         "layout": "modal",
         "result_hash": "2981d91c0217d8e362acb7beb13cf380ed8f33d286ffae1af9f22ad941433ab6",
         "sha256": "776d2dbb98d417e6ed8d9b741acd2acfe377298cc6ee7c092b05b978f8293881",
+        "split": "holdout"
+      },
+      {
+        "capture": "web_shinhan_exchange_01.png",
+        "capture_state": "unknown",
+        "control": "checkbox",
+        "dataset": "holdout_unused",
+        "deterministic": true,
+        "device": "web",
+        "layout": "page",
+        "result_hash": "4bfe40abac2f732c69d8c4721b2dc2187fa0ba781e83f85fe440949ab482e2be",
+        "sha256": "60e431c6605e58e13eaf583cbbaa53058e966fb6e3ac2f1bffd3eb6d3ea91d7f",
+        "split": "holdout"
+      },
+      {
+        "capture": "web_singapore_partner_collect_01.png",
+        "capture_state": "unknown",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "deterministic": true,
+        "device": "web",
+        "layout": "modal",
+        "result_hash": "c8434254f26bc50f99a04d891dc7ec858dd426432b8e6149da6b5132ebe4c620",
+        "sha256": "995d953b1482a9357fdc663c5d8976e677607be82997d1e54f8f7c5ce7a82056",
         "split": "holdout"
       },
       {
@@ -269,9 +449,57 @@
         "result_hash": "5f9106d8daf2e64f4993d64225a465d575d2f33c929efc032e4dab152a694da6",
         "sha256": "7a96b9b917cbeafba84eaa5709bff8ae0866d5212f2aa735f62c3c30cf00e25f",
         "split": "holdout"
+      },
+      {
+        "capture": "web_uplus_partner_thirdparty_01.png",
+        "capture_state": "unknown",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "deterministic": true,
+        "device": "web",
+        "layout": "modal",
+        "result_hash": "a127dbf7d3b96cc1c7319d6cb259c77c2d644f6221365d1a5408ddcc6f441a57",
+        "sha256": "07a6f114212d40e698364cffffaf058ac312ddd02775ce87dd4075390a09e87d",
+        "split": "holdout"
+      },
+      {
+        "capture": "web_vendor_signup_01.png",
+        "capture_state": "unknown",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "deterministic": true,
+        "device": "web",
+        "layout": "page",
+        "result_hash": "2682e9710f3938d4626249272e7ee75c7fef9cdde095910a3773ac3caad95aed",
+        "sha256": "d1fcc6eaad749e26cd5f73379bb12a07cabb62e59a251a8b0ba6073f14f1c743",
+        "split": "holdout"
+      },
+      {
+        "capture": "web_vendor_worker_collect_01.png",
+        "capture_state": "unknown",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "deterministic": true,
+        "device": "web",
+        "layout": "page",
+        "result_hash": "1a590dcb13cbf776fd568cf170b7628f236e9cfb9b82f5bd847b69ab59ba307f",
+        "sha256": "7f7da05bb5bf142019d0758d4a7b0494d3b723c456c802f0e8336690acc3d1dc",
+        "split": "holdout"
+      },
+      {
+        "capture": "web_vendor_worker_thirdparty_01.png",
+        "capture_state": "unknown",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "deterministic": true,
+        "device": "web",
+        "layout": "page",
+        "result_hash": "9e63bea22f059d23cf9523e3237122c7166ae299cf95e45c4025cf448e2e7c39",
+        "sha256": "68582e68db4eee8494556f4a62a3268e6c8e8e6bddf929788a201d2424849011",
+        "split": "holdout"
       }
     ],
-    "judgments_yaml_sha256": "478fb597ee955356639c54c21cc37f47fe24525306cba9d808b054f60769a64d"
+    "judgments_yaml_sha256": "fb5d7b7cd21ffb970f10716c0d2a0e2689e933a82490d0b63fce1617c60682df"
   },
   "low_confidence_threshold": 0.55,
   "metrics": {
@@ -793,31 +1021,31 @@
           "wrong_violation": 0
         },
         "holdout_unused": {
-          "deferred": 0,
-          "deferred_rate": 0.0,
-          "false_negative": 0,
-          "false_positive": 0,
-          "match": 0,
-          "match_rate": 0.0,
-          "other": 0,
+          "deferred": 54,
+          "deferred_rate": 0.266,
+          "false_negative": 4,
+          "false_positive": 27,
+          "match": 88,
+          "match_rate": 0.4335,
+          "other": 30,
           "over_severity": 0,
           "review_to_violation": 0,
           "small_sample": false,
           "states": {
             "conforming": {
-              "expected": 0,
-              "tool": 0
+              "expected": 89,
+              "tool": 98
             },
             "deficient": {
-              "expected": 0,
-              "tool": 0
+              "expected": 31,
+              "tool": 47
             },
             "needs_review": {
-              "expected": 0,
-              "tool": 0
+              "expected": 4,
+              "tool": 58
             },
             "not_applicable": {
-              "expected": 0,
+              "expected": 79,
               "tool": 0
             },
             "violation": {
@@ -825,36 +1053,36 @@
               "tool": 0
             }
           },
-          "total": 0,
+          "total": 203,
           "wrong_violation": 0
         }
       },
       "overall": {
-        "deferred": 32,
-        "deferred_rate": 0.1373,
-        "false_negative": 0,
-        "false_positive": 5,
-        "match": 139,
-        "match_rate": 0.5966,
-        "other": 57,
+        "deferred": 86,
+        "deferred_rate": 0.1972,
+        "false_negative": 4,
+        "false_positive": 32,
+        "match": 227,
+        "match_rate": 0.5206,
+        "other": 87,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 154,
-            "tool": 93
+            "expected": 243,
+            "tool": 191
           },
           "deficient": {
-            "expected": 39,
-            "tool": 43
+            "expected": 70,
+            "tool": 90
           },
           "needs_review": {
-            "expected": 24,
-            "tool": 45
+            "expected": 28,
+            "tool": 103
           },
           "not_applicable": {
-            "expected": 12,
+            "expected": 91,
             "tool": 48
           },
           "violation": {
@@ -862,7 +1090,7 @@
             "tool": 4
           }
         },
-        "total": 233,
+        "total": 436,
         "wrong_violation": 0
       }
     },
@@ -974,6 +1202,42 @@
           }
         },
         "total": 13,
+        "wrong_violation": 0
+      },
+      "mobile_beauty_trial_brand_01.png": {
+        "deferred": 1,
+        "deferred_rate": 0.1429,
+        "false_negative": 0,
+        "false_positive": 2,
+        "match": 4,
+        "match_rate": 0.5714,
+        "other": 0,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 6,
+            "tool": 3
+          },
+          "deficient": {
+            "expected": 1,
+            "tool": 3
+          },
+          "needs_review": {
+            "expected": 0,
+            "tool": 1
+          },
+          "not_applicable": {
+            "expected": 0,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 7,
         "wrong_violation": 0
       },
       "mobile_beauty_trial_marketing_01.png": {
@@ -1120,6 +1384,150 @@
         "total": 42,
         "wrong_violation": 0
       },
+      "mobile_profile_beauty_01.png": {
+        "deferred": 2,
+        "deferred_rate": 0.2857,
+        "false_negative": 0,
+        "false_positive": 0,
+        "match": 5,
+        "match_rate": 0.7143,
+        "other": 0,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 3,
+            "tool": 2
+          },
+          "deficient": {
+            "expected": 3,
+            "tool": 2
+          },
+          "needs_review": {
+            "expected": 1,
+            "tool": 3
+          },
+          "not_applicable": {
+            "expected": 0,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 7,
+        "wrong_violation": 0
+      },
+      "mobile_profile_fashion_01.png": {
+        "deferred": 2,
+        "deferred_rate": 0.3333,
+        "false_negative": 2,
+        "false_positive": 0,
+        "match": 2,
+        "match_rate": 0.3333,
+        "other": 0,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 4,
+            "tool": 4
+          },
+          "deficient": {
+            "expected": 2,
+            "tool": 0
+          },
+          "needs_review": {
+            "expected": 0,
+            "tool": 2
+          },
+          "not_applicable": {
+            "expected": 0,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 6,
+        "wrong_violation": 0
+      },
+      "mobile_profile_fashion_list_01.png": {
+        "deferred": 3,
+        "deferred_rate": 0.4286,
+        "false_negative": 0,
+        "false_positive": 0,
+        "match": 4,
+        "match_rate": 0.5714,
+        "other": 0,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 4,
+            "tool": 2
+          },
+          "deficient": {
+            "expected": 3,
+            "tool": 2
+          },
+          "needs_review": {
+            "expected": 0,
+            "tool": 3
+          },
+          "not_applicable": {
+            "expected": 0,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 7,
+        "wrong_violation": 0
+      },
+      "mobile_sgi_insurance_01.png": {
+        "deferred": 1,
+        "deferred_rate": 0.1429,
+        "false_negative": 1,
+        "false_positive": 0,
+        "match": 5,
+        "match_rate": 0.7143,
+        "other": 0,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 4,
+            "tool": 4
+          },
+          "deficient": {
+            "expected": 3,
+            "tool": 2
+          },
+          "needs_review": {
+            "expected": 0,
+            "tool": 1
+          },
+          "not_applicable": {
+            "expected": 0,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 7,
+        "wrong_violation": 0
+      },
       "mobile_smilepay_thirdparty_01.png": {
         "deferred": 0,
         "deferred_rate": 0.0,
@@ -1219,6 +1627,42 @@
           "not_applicable": {
             "expected": 2,
             "tool": 2
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 7,
+        "wrong_violation": 0
+      },
+      "mobile_voc_receipt_01.png": {
+        "deferred": 2,
+        "deferred_rate": 0.2857,
+        "false_negative": 0,
+        "false_positive": 2,
+        "match": 3,
+        "match_rate": 0.4286,
+        "other": 0,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 4,
+            "tool": 3
+          },
+          "deficient": {
+            "expected": 1,
+            "tool": 2
+          },
+          "needs_review": {
+            "expected": 0,
+            "tool": 2
+          },
+          "not_applicable": {
+            "expected": 2,
+            "tool": 0
           },
           "violation": {
             "expected": 0,
@@ -1480,6 +1924,78 @@
         "total": 2,
         "wrong_violation": 0
       },
+      "web_beautypoint_partner_01.png": {
+        "deferred": 4,
+        "deferred_rate": 0.2667,
+        "false_negative": 1,
+        "false_positive": 2,
+        "match": 5,
+        "match_rate": 0.3333,
+        "other": 3,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 3,
+            "tool": 7
+          },
+          "deficient": {
+            "expected": 3,
+            "tool": 4
+          },
+          "needs_review": {
+            "expected": 0,
+            "tool": 4
+          },
+          "not_applicable": {
+            "expected": 9,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 15,
+        "wrong_violation": 0
+      },
+      "web_cjone_partner_01.png": {
+        "deferred": 6,
+        "deferred_rate": 0.4,
+        "false_negative": 0,
+        "false_positive": 1,
+        "match": 5,
+        "match_rate": 0.3333,
+        "other": 3,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 3,
+            "tool": 5
+          },
+          "deficient": {
+            "expected": 3,
+            "tool": 3
+          },
+          "needs_review": {
+            "expected": 1,
+            "tool": 7
+          },
+          "not_applicable": {
+            "expected": 8,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 15,
+        "wrong_violation": 0
+      },
       "web_hotline_report_01.png": {
         "deferred": 1,
         "deferred_rate": 0.2,
@@ -1514,6 +2030,42 @@
           }
         },
         "total": 5,
+        "wrong_violation": 0
+      },
+      "web_inquiry_notice_01.png": {
+        "deferred": 3,
+        "deferred_rate": 0.3333,
+        "false_negative": 0,
+        "false_positive": 1,
+        "match": 3,
+        "match_rate": 0.3333,
+        "other": 2,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 1,
+            "tool": 3
+          },
+          "deficient": {
+            "expected": 2,
+            "tool": 3
+          },
+          "needs_review": {
+            "expected": 0,
+            "tool": 3
+          },
+          "not_applicable": {
+            "expected": 6,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 9,
         "wrong_violation": 0
       },
       "web_inquiry_thirdparty_01.png": {
@@ -1588,6 +2140,150 @@
         "total": 24,
         "wrong_violation": 0
       },
+      "web_kt_partner_collect_01.png": {
+        "deferred": 5,
+        "deferred_rate": 0.3571,
+        "false_negative": 0,
+        "false_positive": 2,
+        "match": 3,
+        "match_rate": 0.2143,
+        "other": 4,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 5,
+            "tool": 7
+          },
+          "deficient": {
+            "expected": 0,
+            "tool": 2
+          },
+          "needs_review": {
+            "expected": 0,
+            "tool": 5
+          },
+          "not_applicable": {
+            "expected": 9,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 14,
+        "wrong_violation": 0
+      },
+      "web_profile_beauty_01.png": {
+        "deferred": 0,
+        "deferred_rate": 0.0,
+        "false_negative": 0,
+        "false_positive": 0,
+        "match": 7,
+        "match_rate": 1.0,
+        "other": 0,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 6,
+            "tool": 6
+          },
+          "deficient": {
+            "expected": 0,
+            "tool": 0
+          },
+          "needs_review": {
+            "expected": 1,
+            "tool": 1
+          },
+          "not_applicable": {
+            "expected": 0,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 7,
+        "wrong_violation": 0
+      },
+      "web_refund_account_collect_01.png": {
+        "deferred": 5,
+        "deferred_rate": 0.3846,
+        "false_negative": 0,
+        "false_positive": 3,
+        "match": 3,
+        "match_rate": 0.2308,
+        "other": 2,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 5,
+            "tool": 5
+          },
+          "deficient": {
+            "expected": 0,
+            "tool": 3
+          },
+          "needs_review": {
+            "expected": 0,
+            "tool": 5
+          },
+          "not_applicable": {
+            "expected": 8,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 13,
+        "wrong_violation": 0
+      },
+      "web_refund_account_thirdparty_01.png": {
+        "deferred": 0,
+        "deferred_rate": 0.0,
+        "false_negative": 0,
+        "false_positive": 0,
+        "match": 7,
+        "match_rate": 1.0,
+        "other": 0,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 6,
+            "tool": 6
+          },
+          "deficient": {
+            "expected": 1,
+            "tool": 1
+          },
+          "needs_review": {
+            "expected": 0,
+            "tool": 0
+          },
+          "not_applicable": {
+            "expected": 0,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 7,
+        "wrong_violation": 0
+      },
       "web_restock_alert_01.png": {
         "deferred": 0,
         "deferred_rate": 0.0,
@@ -1622,6 +2318,78 @@
           }
         },
         "total": 10,
+        "wrong_violation": 0
+      },
+      "web_shinhan_exchange_01.png": {
+        "deferred": 4,
+        "deferred_rate": 0.2667,
+        "false_negative": 0,
+        "false_positive": 0,
+        "match": 8,
+        "match_rate": 0.5333,
+        "other": 3,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 6,
+            "tool": 8
+          },
+          "deficient": {
+            "expected": 3,
+            "tool": 3
+          },
+          "needs_review": {
+            "expected": 0,
+            "tool": 4
+          },
+          "not_applicable": {
+            "expected": 6,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 15,
+        "wrong_violation": 0
+      },
+      "web_singapore_partner_collect_01.png": {
+        "deferred": 2,
+        "deferred_rate": 0.3333,
+        "false_negative": 0,
+        "false_positive": 1,
+        "match": 3,
+        "match_rate": 0.5,
+        "other": 0,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 5,
+            "tool": 3
+          },
+          "deficient": {
+            "expected": 0,
+            "tool": 1
+          },
+          "needs_review": {
+            "expected": 0,
+            "tool": 2
+          },
+          "not_applicable": {
+            "expected": 1,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 6,
         "wrong_violation": 0
       },
       "web_ssgpoint_signup_01.png": {
@@ -1659,35 +2427,179 @@
         },
         "total": 23,
         "wrong_violation": 0
-      }
-    },
-    "by_control": {
-      "checkbox": {
-        "deferred": 17,
-        "deferred_rate": 0.1604,
+      },
+      "web_uplus_partner_thirdparty_01.png": {
+        "deferred": 1,
+        "deferred_rate": 0.1429,
         "false_negative": 0,
-        "false_positive": 0,
-        "match": 76,
-        "match_rate": 0.717,
-        "other": 13,
+        "false_positive": 1,
+        "match": 5,
+        "match_rate": 0.7143,
+        "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 35,
-            "tool": 38
+            "expected": 4,
+            "tool": 3
           },
           "deficient": {
-            "expected": 21,
-            "tool": 21
+            "expected": 2,
+            "tool": 2
           },
           "needs_review": {
-            "expected": 22,
-            "tool": 29
+            "expected": 1,
+            "tool": 2
           },
           "not_applicable": {
-            "expected": 26,
+            "expected": 0,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 7,
+        "wrong_violation": 0
+      },
+      "web_vendor_signup_01.png": {
+        "deferred": 2,
+        "deferred_rate": 0.2,
+        "false_negative": 0,
+        "false_positive": 3,
+        "match": 3,
+        "match_rate": 0.3,
+        "other": 2,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 4,
+            "tool": 5
+          },
+          "deficient": {
+            "expected": 1,
+            "tool": 3
+          },
+          "needs_review": {
+            "expected": 0,
+            "tool": 2
+          },
+          "not_applicable": {
+            "expected": 5,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 10,
+        "wrong_violation": 0
+      },
+      "web_vendor_worker_collect_01.png": {
+        "deferred": 2,
+        "deferred_rate": 0.1538,
+        "false_negative": 0,
+        "false_positive": 4,
+        "match": 3,
+        "match_rate": 0.2308,
+        "other": 4,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 4,
+            "tool": 7
+          },
+          "deficient": {
+            "expected": 1,
+            "tool": 4
+          },
+          "needs_review": {
+            "expected": 0,
+            "tool": 2
+          },
+          "not_applicable": {
+            "expected": 8,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 13,
+        "wrong_violation": 0
+      },
+      "web_vendor_worker_thirdparty_01.png": {
+        "deferred": 9,
+        "deferred_rate": 0.2903,
+        "false_negative": 0,
+        "false_positive": 5,
+        "match": 10,
+        "match_rate": 0.3226,
+        "other": 7,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 12,
+            "tool": 15
+          },
+          "deficient": {
+            "expected": 2,
+            "tool": 7
+          },
+          "needs_review": {
+            "expected": 0,
+            "tool": 9
+          },
+          "not_applicable": {
+            "expected": 17,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 31,
+        "wrong_violation": 0
+      }
+    },
+    "by_control": {
+      "checkbox": {
+        "deferred": 21,
+        "deferred_rate": 0.1556,
+        "false_negative": 0,
+        "false_positive": 0,
+        "match": 98,
+        "match_rate": 0.7259,
+        "other": 16,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 53,
+            "tool": 58
+          },
+          "deficient": {
+            "expected": 25,
+            "tool": 25
+          },
+          "needs_review": {
+            "expected": 23,
+            "tool": 34
+          },
+          "not_applicable": {
+            "expected": 32,
             "tool": 16
           },
           "violation": {
@@ -1695,35 +2607,35 @@
             "tool": 2
           }
         },
-        "total": 106,
+        "total": 135,
         "wrong_violation": 0
       },
       "none": {
-        "deferred": 9,
-        "deferred_rate": 0.0865,
-        "false_negative": 0,
-        "false_positive": 0,
-        "match": 91,
-        "match_rate": 0.875,
-        "other": 4,
+        "deferred": 59,
+        "deferred_rate": 0.2122,
+        "false_negative": 4,
+        "false_positive": 27,
+        "match": 157,
+        "match_rate": 0.5647,
+        "other": 31,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 51,
-            "tool": 41
+            "expected": 122,
+            "tool": 119
           },
           "deficient": {
-            "expected": 21,
-            "tool": 20
+            "expected": 48,
+            "tool": 63
           },
           "needs_review": {
-            "expected": 1,
-            "tool": 9
+            "expected": 4,
+            "tool": 62
           },
           "not_applicable": {
-            "expected": 29,
+            "expected": 102,
             "tool": 32
           },
           "violation": {
@@ -1731,7 +2643,7 @@
             "tool": 2
           }
         },
-        "total": 104,
+        "total": 278,
         "wrong_violation": 0
       },
       "radio": {
@@ -1845,31 +2757,31 @@
         "wrong_violation": 0
       },
       "holdout_unused": {
-        "deferred": 0,
-        "deferred_rate": 0.0,
-        "false_negative": 0,
-        "false_positive": 0,
-        "match": 0,
-        "match_rate": 0.0,
-        "other": 0,
+        "deferred": 54,
+        "deferred_rate": 0.266,
+        "false_negative": 4,
+        "false_positive": 27,
+        "match": 88,
+        "match_rate": 0.4335,
+        "other": 30,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 0,
-            "tool": 0
+            "expected": 89,
+            "tool": 98
           },
           "deficient": {
-            "expected": 0,
-            "tool": 0
+            "expected": 31,
+            "tool": 47
           },
           "needs_review": {
-            "expected": 0,
-            "tool": 0
+            "expected": 4,
+            "tool": 58
           },
           "not_applicable": {
-            "expected": 0,
+            "expected": 79,
             "tool": 0
           },
           "violation": {
@@ -1877,37 +2789,37 @@
             "tool": 0
           }
         },
-        "total": 0,
+        "total": 203,
         "wrong_violation": 0
       }
     },
     "by_device": {
       "mobile": {
-        "deferred": 18,
-        "deferred_rate": 0.1488,
-        "false_negative": 0,
-        "false_positive": 0,
-        "match": 97,
-        "match_rate": 0.8017,
+        "deferred": 29,
+        "deferred_rate": 0.179,
+        "false_negative": 3,
+        "false_positive": 4,
+        "match": 120,
+        "match_rate": 0.7407,
         "other": 6,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 60,
-            "tool": 46
+            "expected": 85,
+            "tool": 64
           },
           "deficient": {
-            "expected": 8,
-            "tool": 7
+            "expected": 21,
+            "tool": 18
           },
           "needs_review": {
-            "expected": 8,
-            "tool": 23
+            "expected": 9,
+            "tool": 35
           },
           "not_applicable": {
-            "expected": 43,
+            "expected": 45,
             "tool": 43
           },
           "violation": {
@@ -1915,7 +2827,7 @@
             "tool": 2
           }
         },
-        "total": 121,
+        "total": 162,
         "wrong_violation": 0
       },
       "paper": {
@@ -1955,31 +2867,31 @@
         "wrong_violation": 0
       },
       "web": {
-        "deferred": 13,
-        "deferred_rate": 0.1477,
-        "false_negative": 0,
-        "false_positive": 0,
-        "match": 64,
-        "match_rate": 0.7273,
-        "other": 11,
+        "deferred": 56,
+        "deferred_rate": 0.224,
+        "false_negative": 1,
+        "false_positive": 23,
+        "match": 129,
+        "match_rate": 0.516,
+        "other": 41,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 38,
-            "tool": 40
+            "expected": 102,
+            "tool": 120
           },
           "deficient": {
-            "expected": 22,
-            "tool": 22
+            "expected": 40,
+            "tool": 58
           },
           "needs_review": {
-            "expected": 17,
-            "tool": 22
+            "expected": 20,
+            "tool": 68
           },
           "not_applicable": {
-            "expected": 11,
+            "expected": 88,
             "tool": 4
           },
           "violation": {
@@ -1987,7 +2899,7 @@
             "tool": 0
           }
         },
-        "total": 88,
+        "total": 250,
         "wrong_violation": 0
       }
     },
@@ -2029,31 +2941,31 @@
         "wrong_violation": 0
       },
       "modal": {
-        "deferred": 7,
-        "deferred_rate": 0.0814,
-        "false_negative": 0,
-        "false_positive": 0,
-        "match": 76,
-        "match_rate": 0.8837,
-        "other": 3,
+        "deferred": 39,
+        "deferred_rate": 0.2021,
+        "false_negative": 4,
+        "false_positive": 12,
+        "match": 123,
+        "match_rate": 0.6373,
+        "other": 15,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 43,
-            "tool": 33
+            "expected": 89,
+            "tool": 79
           },
           "deficient": {
-            "expected": 17,
-            "tool": 17
+            "expected": 40,
+            "tool": 43
           },
           "needs_review": {
-            "expected": 0,
-            "tool": 7
+            "expected": 3,
+            "tool": 42
           },
           "not_applicable": {
-            "expected": 25,
+            "expected": 60,
             "tool": 28
           },
           "violation": {
@@ -2061,35 +2973,35 @@
             "tool": 1
           }
         },
-        "total": 86,
+        "total": 193,
         "wrong_violation": 0
       },
       "page": {
-        "deferred": 14,
-        "deferred_rate": 0.1386,
+        "deferred": 36,
+        "deferred_rate": 0.1827,
         "false_negative": 0,
-        "false_positive": 0,
-        "match": 75,
-        "match_rate": 0.7426,
-        "other": 12,
+        "false_positive": 15,
+        "match": 116,
+        "match_rate": 0.5888,
+        "other": 30,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 40,
-            "tool": 43
+            "expected": 83,
+            "tool": 95
           },
           "deficient": {
-            "expected": 23,
-            "tool": 22
+            "expected": 31,
+            "tool": 43
           },
           "needs_review": {
-            "expected": 18,
-            "tool": 23
+            "expected": 19,
+            "tool": 46
           },
           "not_applicable": {
-            "expected": 17,
+            "expected": 61,
             "tool": 10
           },
           "violation": {
@@ -2097,18 +3009,18 @@
             "tool": 3
           }
         },
-        "total": 101,
+        "total": 197,
         "wrong_violation": 0
       }
     },
     "by_rule": {
       "A1-02": {
         "deferred": 2,
-        "deferred_rate": 0.2857,
+        "deferred_rate": 0.2,
         "false_negative": 0,
-        "false_positive": 0,
-        "match": 4,
-        "match_rate": 0.5714,
+        "false_positive": 2,
+        "match": 5,
+        "match_rate": 0.5,
         "other": 1,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -2119,15 +3031,15 @@
             "tool": 1
           },
           "deficient": {
-            "expected": 1,
-            "tool": 1
+            "expected": 2,
+            "tool": 4
           },
           "needs_review": {
             "expected": 0,
             "tool": 2
           },
           "not_applicable": {
-            "expected": 2,
+            "expected": 4,
             "tool": 3
           },
           "violation": {
@@ -2135,7 +3047,43 @@
             "tool": 0
           }
         },
-        "total": 7,
+        "total": 10,
+        "wrong_violation": 0
+      },
+      "A2-02": {
+        "deferred": 0,
+        "deferred_rate": 0.0,
+        "false_negative": 0,
+        "false_positive": 1,
+        "match": 0,
+        "match_rate": 0.0,
+        "other": 0,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": true,
+        "states": {
+          "conforming": {
+            "expected": 0,
+            "tool": 0
+          },
+          "deficient": {
+            "expected": 0,
+            "tool": 1
+          },
+          "needs_review": {
+            "expected": 0,
+            "tool": 0
+          },
+          "not_applicable": {
+            "expected": 1,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 1,
         "wrong_violation": 0
       },
       "A3-02": {
@@ -2355,31 +3303,31 @@
         "wrong_violation": 0
       },
       "B2-01": {
-        "deferred": 0,
-        "deferred_rate": 0.0,
+        "deferred": 1,
+        "deferred_rate": 0.0833,
         "false_negative": 0,
-        "false_positive": 0,
-        "match": 3,
-        "match_rate": 1.0,
+        "false_positive": 1,
+        "match": 10,
+        "match_rate": 0.8333,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
-        "small_sample": true,
+        "small_sample": false,
         "states": {
           "conforming": {
             "expected": 0,
             "tool": 0
           },
           "deficient": {
-            "expected": 3,
-            "tool": 3
+            "expected": 10,
+            "tool": 11
           },
           "needs_review": {
             "expected": 0,
-            "tool": 0
+            "tool": 1
           },
           "not_applicable": {
-            "expected": 0,
+            "expected": 2,
             "tool": 0
           },
           "violation": {
@@ -2387,7 +3335,7 @@
             "tool": 0
           }
         },
-        "total": 3,
+        "total": 12,
         "wrong_violation": 0
       },
       "C1-01": {
@@ -2430,28 +3378,28 @@
         "deferred": 0,
         "deferred_rate": 0.0,
         "false_negative": 0,
-        "false_positive": 0,
-        "match": 1,
-        "match_rate": 1.0,
+        "false_positive": 1,
+        "match": 3,
+        "match_rate": 0.75,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
-        "small_sample": true,
+        "small_sample": false,
         "states": {
           "conforming": {
             "expected": 0,
             "tool": 0
           },
           "deficient": {
-            "expected": 0,
-            "tool": 0
+            "expected": 2,
+            "tool": 3
           },
           "needs_review": {
             "expected": 1,
             "tool": 1
           },
           "not_applicable": {
-            "expected": 0,
+            "expected": 1,
             "tool": 0
           },
           "violation": {
@@ -2459,7 +3407,7 @@
             "tool": 0
           }
         },
-        "total": 1,
+        "total": 4,
         "wrong_violation": 0
       },
       "C3-02": {
@@ -2467,16 +3415,16 @@
         "deferred_rate": 0.0,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 0,
-        "match_rate": 0.0,
-        "other": 1,
+        "match": 2,
+        "match_rate": 0.5,
+        "other": 2,
         "over_severity": 0,
         "review_to_violation": 0,
-        "small_sample": true,
+        "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 0,
-            "tool": 1
+            "expected": 2,
+            "tool": 4
           },
           "deficient": {
             "expected": 0,
@@ -2487,7 +3435,7 @@
             "tool": 0
           },
           "not_applicable": {
-            "expected": 0,
+            "expected": 1,
             "tool": 0
           },
           "violation": {
@@ -2495,7 +3443,7 @@
             "tool": 0
           }
         },
-        "total": 1,
+        "total": 4,
         "wrong_violation": 0
       },
       "C5-01": {
@@ -2679,84 +3627,12 @@
         "wrong_violation": 0
       },
       "CMN-01-01": {
-        "deferred": 0,
-        "deferred_rate": 0.0,
+        "deferred": 13,
+        "deferred_rate": 0.4643,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 13,
-        "match_rate": 1.0,
-        "other": 0,
-        "over_severity": 0,
-        "review_to_violation": 0,
-        "small_sample": false,
-        "states": {
-          "conforming": {
-            "expected": 0,
-            "tool": 0
-          },
-          "deficient": {
-            "expected": 12,
-            "tool": 12
-          },
-          "needs_review": {
-            "expected": 1,
-            "tool": 1
-          },
-          "not_applicable": {
-            "expected": 0,
-            "tool": 0
-          },
-          "violation": {
-            "expected": 0,
-            "tool": 0
-          }
-        },
-        "total": 13,
-        "wrong_violation": 0
-      },
-      "CMN-01-02": {
-        "deferred": 0,
-        "deferred_rate": 0.0,
-        "false_negative": 0,
-        "false_positive": 0,
-        "match": 2,
-        "match_rate": 1.0,
-        "other": 0,
-        "over_severity": 0,
-        "review_to_violation": 0,
-        "small_sample": true,
-        "states": {
-          "conforming": {
-            "expected": 0,
-            "tool": 0
-          },
-          "deficient": {
-            "expected": 2,
-            "tool": 2
-          },
-          "needs_review": {
-            "expected": 0,
-            "tool": 0
-          },
-          "not_applicable": {
-            "expected": 0,
-            "tool": 0
-          },
-          "violation": {
-            "expected": 0,
-            "tool": 0
-          }
-        },
-        "total": 2,
-        "wrong_violation": 0
-      },
-      "CMN-02-02": {
-        "deferred": 8,
-        "deferred_rate": 0.4706,
-        "false_negative": 0,
-        "false_positive": 0,
-        "match": 9,
-        "match_rate": 0.5294,
+        "match": 15,
+        "match_rate": 0.5357,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -2767,15 +3643,87 @@
             "tool": 0
           },
           "deficient": {
+            "expected": 15,
+            "tool": 12
+          },
+          "needs_review": {
+            "expected": 3,
+            "tool": 16
+          },
+          "not_applicable": {
+            "expected": 5,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 28,
+        "wrong_violation": 0
+      },
+      "CMN-01-02": {
+        "deferred": 0,
+        "deferred_rate": 0.0,
+        "false_negative": 0,
+        "false_positive": 3,
+        "match": 2,
+        "match_rate": 0.4,
+        "other": 0,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 3,
+            "tool": 0
+          },
+          "deficient": {
             "expected": 2,
-            "tool": 2
+            "tool": 5
+          },
+          "needs_review": {
+            "expected": 0,
+            "tool": 0
+          },
+          "not_applicable": {
+            "expected": 0,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 5,
+        "wrong_violation": 0
+      },
+      "CMN-02-02": {
+        "deferred": 13,
+        "deferred_rate": 0.3939,
+        "false_negative": 0,
+        "false_positive": 7,
+        "match": 13,
+        "match_rate": 0.3939,
+        "other": 0,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 6,
+            "tool": 0
+          },
+          "deficient": {
+            "expected": 6,
+            "tool": 13
           },
           "needs_review": {
             "expected": 2,
-            "tool": 10
+            "tool": 15
           },
           "not_applicable": {
-            "expected": 8,
+            "expected": 19,
             "tool": 5
           },
           "violation": {
@@ -2783,35 +3731,35 @@
             "tool": 0
           }
         },
-        "total": 17,
+        "total": 33,
         "wrong_violation": 0
       },
       "CMN-03-01": {
-        "deferred": 0,
-        "deferred_rate": 0.0,
-        "false_negative": 0,
-        "false_positive": 0,
-        "match": 33,
-        "match_rate": 0.8919,
-        "other": 4,
+        "deferred": 1,
+        "deferred_rate": 0.0147,
+        "false_negative": 2,
+        "false_positive": 4,
+        "match": 51,
+        "match_rate": 0.75,
+        "other": 10,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 17,
-            "tool": 21
+            "expected": 30,
+            "tool": 42
           },
           "deficient": {
-            "expected": 9,
-            "tool": 9
+            "expected": 14,
+            "tool": 16
           },
           "needs_review": {
-            "expected": 4,
-            "tool": 1
+            "expected": 6,
+            "tool": 4
           },
           "not_applicable": {
-            "expected": 7,
+            "expected": 18,
             "tool": 6
           },
           "violation": {
@@ -2819,7 +3767,7 @@
             "tool": 0
           }
         },
-        "total": 37,
+        "total": 68,
         "wrong_violation": 0
       },
       "CMN-03-02": {
@@ -2827,16 +3775,16 @@
         "deferred_rate": 0.0,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 26,
-        "match_rate": 0.8966,
-        "other": 3,
+        "match": 46,
+        "match_rate": 0.7667,
+        "other": 14,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 20,
-            "tool": 23
+            "expected": 40,
+            "tool": 54
           },
           "deficient": {
             "expected": 0,
@@ -2847,7 +3795,7 @@
             "tool": 0
           },
           "not_applicable": {
-            "expected": 7,
+            "expected": 18,
             "tool": 6
           },
           "violation": {
@@ -2855,35 +3803,35 @@
             "tool": 0
           }
         },
-        "total": 29,
+        "total": 60,
         "wrong_violation": 0
       },
       "CMN-04-01": {
-        "deferred": 4,
-        "deferred_rate": 0.1667,
-        "false_negative": 0,
-        "false_positive": 0,
-        "match": 20,
-        "match_rate": 0.8333,
-        "other": 0,
+        "deferred": 14,
+        "deferred_rate": 0.2745,
+        "false_negative": 1,
+        "false_positive": 8,
+        "match": 27,
+        "match_rate": 0.5294,
+        "other": 1,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 5,
-            "tool": 3
+            "expected": 11,
+            "tool": 9
           },
           "deficient": {
-            "expected": 4,
-            "tool": 4
+            "expected": 10,
+            "tool": 15
           },
           "needs_review": {
             "expected": 5,
-            "tool": 9
+            "tool": 19
           },
           "not_applicable": {
-            "expected": 10,
+            "expected": 25,
             "tool": 8
           },
           "violation": {
@@ -2891,35 +3839,35 @@
             "tool": 0
           }
         },
-        "total": 24,
+        "total": 51,
         "wrong_violation": 0
       },
       "CMN-05-01": {
-        "deferred": 12,
-        "deferred_rate": 0.5455,
-        "false_negative": 0,
+        "deferred": 32,
+        "deferred_rate": 0.6531,
+        "false_negative": 1,
         "false_positive": 0,
-        "match": 10,
-        "match_rate": 0.4545,
-        "other": 0,
+        "match": 13,
+        "match_rate": 0.2653,
+        "other": 3,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 17,
-            "tool": 6
+            "expected": 34,
+            "tool": 13
           },
           "deficient": {
-            "expected": 0,
+            "expected": 3,
             "tool": 0
           },
           "needs_review": {
             "expected": 0,
-            "tool": 12
+            "tool": 32
           },
           "not_applicable": {
-            "expected": 5,
+            "expected": 12,
             "tool": 4
           },
           "violation": {
@@ -2927,24 +3875,24 @@
             "tool": 0
           }
         },
-        "total": 22,
+        "total": 49,
         "wrong_violation": 0
       },
       "CMN-05-02": {
-        "deferred": 1,
-        "deferred_rate": 0.1111,
+        "deferred": 5,
+        "deferred_rate": 0.3125,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 8,
-        "match_rate": 0.8889,
+        "match": 11,
+        "match_rate": 0.6875,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 7,
-            "tool": 6
+            "expected": 10,
+            "tool": 9
           },
           "deficient": {
             "expected": 0,
@@ -2952,10 +3900,10 @@
           },
           "needs_review": {
             "expected": 1,
-            "tool": 2
+            "tool": 6
           },
           "not_applicable": {
-            "expected": 1,
+            "expected": 5,
             "tool": 1
           },
           "violation": {
@@ -2963,7 +3911,7 @@
             "tool": 0
           }
         },
-        "total": 9,
+        "total": 16,
         "wrong_violation": 0
       },
       "CMN-05-03": {
@@ -2971,16 +3919,16 @@
         "deferred_rate": 0.0,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 22,
-        "match_rate": 0.9167,
-        "other": 2,
+        "match": 41,
+        "match_rate": 0.8039,
+        "other": 10,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 16,
-            "tool": 18
+            "expected": 35,
+            "tool": 45
           },
           "deficient": {
             "expected": 1,
@@ -2991,7 +3939,7 @@
             "tool": 1
           },
           "not_applicable": {
-            "expected": 5,
+            "expected": 13,
             "tool": 4
           },
           "violation": {
@@ -2999,7 +3947,7 @@
             "tool": 0
           }
         },
-        "total": 24,
+        "total": 51,
         "wrong_violation": 0
       }
     },
@@ -3041,31 +3989,31 @@
         "wrong_violation": 0
       },
       "holdout": {
-        "deferred": 31,
-        "deferred_rate": 0.155,
-        "false_negative": 0,
-        "false_positive": 0,
-        "match": 152,
-        "match_rate": 0.76,
-        "other": 17,
+        "deferred": 85,
+        "deferred_rate": 0.2109,
+        "false_negative": 4,
+        "false_positive": 27,
+        "match": 240,
+        "match_rate": 0.5955,
+        "other": 47,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 101,
-            "tool": 89
+            "expected": 190,
+            "tool": 187
           },
           "deficient": {
-            "expected": 19,
-            "tool": 18
+            "expected": 50,
+            "tool": 65
           },
           "needs_review": {
-            "expected": 23,
-            "tool": 43
+            "expected": 27,
+            "tool": 101
           },
           "not_applicable": {
-            "expected": 55,
+            "expected": 134,
             "tool": 48
           },
           "violation": {
@@ -3073,11 +4021,61 @@
             "tool": 2
           }
         },
-        "total": 200,
+        "total": 403,
         "wrong_violation": 0
       }
     },
     "errors": [
+      {
+        "adjudicated": false,
+        "block": 1,
+        "capture": "mobile_beauty_trial_brand_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "mobile",
+        "expected": "conforming",
+        "got": "deficient",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9357,
+          "quotes": [
+            "규정이 있을 경우 관련 법령에 따라 보관)"
+          ],
+          "suspect": false
+        },
+        "reason": "동의 없이 처리하는 항목과 동의 대상 항목이 한 동의문에 섞여 있습니다.",
+        "rule": "CMN-01-02",
+        "split": "holdout",
+        "title": "개인정보 제3자 정보 제공 동의",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 1,
+        "capture": "mobile_beauty_trial_brand_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "mobile",
+        "expected": "conforming",
+        "got": "deficient",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9876,
+          "quotes": [
+            "제공받는자:체험단 브랜드사"
+          ],
+          "suspect": false
+        },
+        "reason": "중요한 내용이 다른 내용과 구분되도록 강조(크기·색·굵기·밑줄)되어 있지 않습니다: 제공받는 자",
+        "rule": "CMN-04-01",
+        "split": "holdout",
+        "title": "개인정보 제3자 정보 제공 동의",
+        "wrong_violation": false
+      },
       {
         "adjudicated": false,
         "block": 1,
@@ -3202,6 +4200,81 @@
       {
         "adjudicated": false,
         "block": 1,
+        "capture": "mobile_profile_fashion_01.png",
+        "category": "false_negative",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "mobile",
+        "expected": "deficient",
+        "got": "conforming",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9475,
+          "quotes": [
+            "패션 정보수집 및 이용동의"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-03-01",
+        "split": "holdout",
+        "title": "패션 정보수집 및 이용동의",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 1,
+        "capture": "mobile_profile_fashion_01.png",
+        "category": "false_negative",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "mobile",
+        "expected": "deficient",
+        "got": "conforming",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9475,
+          "quotes": [
+            "패션 정보수집 및 이용동의"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-04-01",
+        "split": "holdout",
+        "title": "패션 정보수집 및 이용동의",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 1,
+        "capture": "mobile_sgi_insurance_01.png",
+        "category": "false_negative",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "mobile",
+        "expected": "deficient",
+        "got": "conforming",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9606,
+          "quotes": [
+            "서울보증보험 신청 동의내역"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-03-01",
+        "split": "holdout",
+        "title": "서울보증보험 신청 동의내역",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 1,
         "capture": "mobile_smilepay_thirdparty_01.png",
         "category": "other",
         "control": "none",
@@ -3220,6 +4293,382 @@
         "rule": "A1-02",
         "split": "holdout",
         "title": "×",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 1,
+        "capture": "mobile_voc_receipt_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "mobile",
+        "expected": "not_applicable",
+        "got": "deficient",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9577,
+          "quotes": [
+            "개인정보 수집 및 이용 동의"
+          ],
+          "suspect": false
+        },
+        "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 동의 거부권",
+        "rule": "CMN-02-02",
+        "split": "holdout",
+        "title": "개인정보 수집 및 이용 동의",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 1,
+        "capture": "mobile_voc_receipt_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "mobile",
+        "expected": "not_applicable",
+        "got": "deficient",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9509,
+          "quotes": [
+            "보유 기간",
+            "수집일로부터3년"
+          ],
+          "suspect": false
+        },
+        "reason": "중요한 내용이 다른 내용과 구분되도록 강조(크기·색·굵기·밑줄)되어 있지 않습니다: 보유 및 이용 기간",
+        "rule": "CMN-04-01",
+        "split": "holdout",
+        "title": "개인정보 수집 및 이용 동의",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 1,
+        "capture": "web_beautypoint_partner_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "deficient",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9513,
+          "quotes": [
+            "제휴 멤버십 등록하기"
+          ],
+          "suspect": false
+        },
+        "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 동의 거부권",
+        "rule": "CMN-02-02",
+        "split": "holdout",
+        "title": "제휴 멤버십 등록하기",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 1,
+        "capture": "web_beautypoint_partner_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "deficient",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9513,
+          "quotes": [
+            "제휴 멤버십 등록하기"
+          ],
+          "suspect": false
+        },
+        "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 수집·이용 목적, 개인정보 항목, 보유 및 이용 기간",
+        "rule": "CMN-03-01",
+        "split": "holdout",
+        "title": "제휴 멤버십 등록하기",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 1,
+        "capture": "web_beautypoint_partner_01.png",
+        "category": "other",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "conforming",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9513,
+          "quotes": [
+            "제휴 멤버십 등록하기"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-03-02",
+        "split": "holdout",
+        "title": "제휴 멤버십 등록하기",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 1,
+        "capture": "web_beautypoint_partner_01.png",
+        "category": "other",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "conforming",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9513,
+          "quotes": [
+            "제휴 멤버십 등록하기"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-05-01",
+        "split": "holdout",
+        "title": "제휴 멤버십 등록하기",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 1,
+        "capture": "web_beautypoint_partner_01.png",
+        "category": "other",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "conforming",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9513,
+          "quotes": [
+            "제휴 멤버십 등록하기"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-05-03",
+        "split": "holdout",
+        "title": "제휴 멤버십 등록하기",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 2,
+        "capture": "web_beautypoint_partner_01.png",
+        "category": "false_negative",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "deficient",
+        "got": "conforming",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9539,
+          "quotes": [
+            "[필수]개인정보 제3자정보 제공동의"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-05-01",
+        "split": "holdout",
+        "title": "[필수]개인정보 제3자정보 제공동의",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 1,
+        "capture": "web_cjone_partner_01.png",
+        "category": "other",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "conforming",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9833,
+          "quotes": [
+            "제휴멤버십 등록하기"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-03-02",
+        "split": "holdout",
+        "title": "제휴멤버십 등록하기",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 1,
+        "capture": "web_cjone_partner_01.png",
+        "category": "other",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "conforming",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9833,
+          "quotes": [
+            "제휴멤버십 등록하기"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-05-01",
+        "split": "holdout",
+        "title": "제휴멤버십 등록하기",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 1,
+        "capture": "web_cjone_partner_01.png",
+        "category": "other",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "conforming",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9833,
+          "quotes": [
+            "제휴멤버십 등록하기"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-05-03",
+        "split": "holdout",
+        "title": "제휴멤버십 등록하기",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 2,
+        "capture": "web_cjone_partner_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "conforming",
+        "got": "deficient",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9705,
+          "quotes": [
+            "시까지(단,다른관계법령에특별한규정이있을 경우관련법령에따라보관)"
+          ],
+          "suspect": false
+        },
+        "reason": "동의 없이 처리하는 항목과 동의 대상 항목이 한 동의문에 섞여 있습니다.",
+        "rule": "CMN-01-02",
+        "split": "holdout",
+        "title": "[필수]개인정보 제3자 정보 제공 안내",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 2,
+        "capture": "web_inquiry_notice_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "deficient",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9107,
+          "quotes": [
+            "개인정보 수집/이용필수 동의를거부하실수 있으나,동의하지 않으실경우 문의하기 서비스를 이용하실 수 없습니다."
+          ],
+          "suspect": false
+        },
+        "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 수집·이용 목적, 개인정보 항목, 보유 및 이용 기간",
+        "rule": "CMN-03-01",
+        "split": "holdout",
+        "title": "개인정보 수집/이용필수 동의를거부하실수 있으나,동의하지 않으실경우 문의하기 서비스를 이용하실 수 없습니다.",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 2,
+        "capture": "web_inquiry_notice_01.png",
+        "category": "other",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "conforming",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9107,
+          "quotes": [
+            "개인정보 수집/이용필수 동의를거부하실수 있으나,동의하지 않으실경우 문의하기 서비스를 이용하실 수 없습니다."
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-03-02",
+        "split": "holdout",
+        "title": "개인정보 수집/이용필수 동의를거부하실수 있으나,동의하지 않으실경우 문의하기 서비스를 이용하실 수 없습니다.",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 2,
+        "capture": "web_inquiry_notice_01.png",
+        "category": "other",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "conforming",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9107,
+          "quotes": [
+            "개인정보 수집/이용필수 동의를거부하실수 있으나,동의하지 않으실경우 문의하기 서비스를 이용하실 수 없습니다."
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-05-03",
+        "split": "holdout",
+        "title": "개인정보 수집/이용필수 동의를거부하실수 있으나,동의하지 않으실경우 문의하기 서비스를 이용하실 수 없습니다.",
         "wrong_violation": false
       },
       {
@@ -3496,9 +4945,1041 @@
         "split": "holdout",
         "title": "[선택] 공동회원 마케팅 활용 및 광고성 정보 수신 동의",
         "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 1,
+        "capture": "web_kt_partner_collect_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "deficient",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9972,
+          "quotes": [
+            "제휴 멤버십 등록하기"
+          ],
+          "suspect": false
+        },
+        "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 동의 거부권",
+        "rule": "CMN-02-02",
+        "split": "holdout",
+        "title": "제휴 멤버십 등록하기",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 1,
+        "capture": "web_kt_partner_collect_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "deficient",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9972,
+          "quotes": [
+            "제휴 멤버십 등록하기"
+          ],
+          "suspect": false
+        },
+        "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 수집·이용 목적, 개인정보 항목, 보유 및 이용 기간",
+        "rule": "CMN-03-01",
+        "split": "holdout",
+        "title": "제휴 멤버십 등록하기",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 1,
+        "capture": "web_kt_partner_collect_01.png",
+        "category": "other",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "conforming",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9972,
+          "quotes": [
+            "제휴 멤버십 등록하기"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-03-02",
+        "split": "holdout",
+        "title": "제휴 멤버십 등록하기",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 1,
+        "capture": "web_kt_partner_collect_01.png",
+        "category": "other",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "conforming",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9972,
+          "quotes": [
+            "제휴 멤버십 등록하기"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-05-01",
+        "split": "holdout",
+        "title": "제휴 멤버십 등록하기",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 1,
+        "capture": "web_kt_partner_collect_01.png",
+        "category": "other",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "conforming",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9972,
+          "quotes": [
+            "제휴 멤버십 등록하기"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-05-03",
+        "split": "holdout",
+        "title": "제휴 멤버십 등록하기",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 2,
+        "capture": "web_kt_partner_collect_01.png",
+        "category": "other",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "conforming",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9519,
+          "quotes": [
+            "[필수]개인정보 수집 및 이용 안내"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-04-01",
+        "split": "holdout",
+        "title": "[필수]개인정보 수집 및 이용 안내",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 1,
+        "capture": "web_refund_account_collect_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "deficient",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9693,
+          "quotes": [
+            "개인정보 수집/이용 안내(필수)"
+          ],
+          "suspect": false
+        },
+        "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 동의 거부권",
+        "rule": "CMN-02-02",
+        "split": "holdout",
+        "title": "개인정보 수집/이용 안내(필수)",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 1,
+        "capture": "web_refund_account_collect_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "deficient",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9997,
+          "quotes": [
+            "보유기간"
+          ],
+          "suspect": false
+        },
+        "reason": "중요한 내용이 다른 내용과 구분되도록 강조(크기·색·굵기·밑줄)되어 있지 않습니다: 보유 및 이용 기간",
+        "rule": "CMN-04-01",
+        "split": "holdout",
+        "title": "개인정보 수집/이용 안내(필수)",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 2,
+        "capture": "web_refund_account_collect_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "deficient",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.999,
+          "quotes": [
+            "회원탈퇴/환불후"
+          ],
+          "suspect": false
+        },
+        "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 수집·이용 목적, 개인정보 항목, 보유 및 이용 기간",
+        "rule": "CMN-03-01",
+        "split": "holdout",
+        "title": "회원탈퇴/환불후",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 2,
+        "capture": "web_refund_account_collect_01.png",
+        "category": "other",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "conforming",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.999,
+          "quotes": [
+            "회원탈퇴/환불후"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-03-02",
+        "split": "holdout",
+        "title": "회원탈퇴/환불후",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 2,
+        "capture": "web_refund_account_collect_01.png",
+        "category": "other",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "conforming",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.999,
+          "quotes": [
+            "회원탈퇴/환불후"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-05-03",
+        "split": "holdout",
+        "title": "회원탈퇴/환불후",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 1,
+        "capture": "web_shinhan_exchange_01.png",
+        "category": "other",
+        "control": "checkbox",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "conforming",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9551,
+          "quotes": [
+            "개인정보 제3자 제공 동의"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-03-01",
+        "split": "holdout",
+        "title": "개인정보 제3자 제공 동의",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 1,
+        "capture": "web_shinhan_exchange_01.png",
+        "category": "other",
+        "control": "checkbox",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "conforming",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9551,
+          "quotes": [
+            "개인정보 제3자 제공 동의"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-03-02",
+        "split": "holdout",
+        "title": "개인정보 제3자 제공 동의",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 1,
+        "capture": "web_shinhan_exchange_01.png",
+        "category": "other",
+        "control": "checkbox",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "conforming",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9551,
+          "quotes": [
+            "개인정보 제3자 제공 동의"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-05-03",
+        "split": "holdout",
+        "title": "개인정보 제3자 제공 동의",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 1,
+        "capture": "web_singapore_partner_collect_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "deficient",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9019,
+          "quotes": [
+            "·보유/이용기간:회원탈퇴 또는개인정보 수집 및 이용동의 철회시까지(단,다른관계법령에 특별한규정이 있을경우",
+            "관련 법령에 따라 보관)"
+          ],
+          "suspect": false
+        },
+        "reason": "중요한 내용이 다른 내용과 구분되도록 강조(크기·색·굵기·밑줄)되어 있지 않습니다: 보유 및 이용 기간",
+        "rule": "CMN-04-01",
+        "split": "holdout",
+        "title": "[필수]개인정보 수집 및이용안내",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 1,
+        "capture": "web_uplus_partner_thirdparty_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "conforming",
+        "got": "deficient",
+        "layout": "modal",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9372,
+          "quotes": [
+            "정보제공동의 철회시까지(단,다른관계법령에 특별한 규정이 있을 경우관련법령에 따라보관)"
+          ],
+          "suspect": false
+        },
+        "reason": "동의 없이 처리하는 항목과 동의 대상 항목이 한 동의문에 섞여 있습니다.",
+        "rule": "CMN-01-02",
+        "split": "holdout",
+        "title": "[필수]개인정보 제3자 정보 제공 안내",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 1,
+        "capture": "web_vendor_signup_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "deficient",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9662,
+          "quotes": [
+            "[필수] 개인정보 수집 및 이용 동의서 안내"
+          ],
+          "suspect": false
+        },
+        "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 동의 거부권",
+        "rule": "CMN-02-02",
+        "split": "holdout",
+        "title": "[필수] 개인정보 수집 및 이용 동의서 안내",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 1,
+        "capture": "web_vendor_signup_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "deficient",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9992,
+          "quotes": [
+            "보유·이용기간"
+          ],
+          "suspect": false
+        },
+        "reason": "중요한 내용이 다른 내용과 구분되도록 강조(크기·색·굵기·밑줄)되어 있지 않습니다: 보유 및 이용 기간",
+        "rule": "CMN-04-01",
+        "split": "holdout",
+        "title": "[필수] 개인정보 수집 및 이용 동의서 안내",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 2,
+        "capture": "web_vendor_signup_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "deficient",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9765,
+          "quotes": [
+            "관련 법령의 규정에 따라 개인정보를 보존할 의무"
+          ],
+          "suspect": false
+        },
+        "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 개인정보 항목, 법적 근거 (권고) 화면에서 찾지 못했습니다: 수집·이용 목적, 보유 및 이용 기간. 법 제22조제3항이 요구하는 것은 항목과 처리의 법적 근거이며, 목적·보유기간은 법정 필수는 아니나 함께 적기를 권고합니다(처리방침(법 제30조)으로 공개 가능).",
+        "rule": "A1-02",
+        "split": "holdout",
+        "title": "관련 법령의 규정에 따라 개인정보를 보존할 의무",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 2,
+        "capture": "web_vendor_signup_01.png",
+        "category": "other",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "conforming",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9765,
+          "quotes": [
+            "관련 법령의 규정에 따라 개인정보를 보존할 의무"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-03-01",
+        "split": "holdout",
+        "title": "관련 법령의 규정에 따라 개인정보를 보존할 의무",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 2,
+        "capture": "web_vendor_signup_01.png",
+        "category": "other",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "conforming",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9765,
+          "quotes": [
+            "관련 법령의 규정에 따라 개인정보를 보존할 의무"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-03-02",
+        "split": "holdout",
+        "title": "관련 법령의 규정에 따라 개인정보를 보존할 의무",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 1,
+        "capture": "web_vendor_worker_collect_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "deficient",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9773,
+          "quotes": [
+            "1.[필수]개인정보 수집·이용에 관한사항"
+          ],
+          "suspect": false
+        },
+        "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 동의 거부권",
+        "rule": "CMN-02-02",
+        "split": "holdout",
+        "title": "1.[필수]개인정보 수집·이용에 관한사항",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 1,
+        "capture": "web_vendor_worker_collect_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "deficient",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.994,
+          "quotes": [
+            "보유·이용기간"
+          ],
+          "suspect": false
+        },
+        "reason": "중요한 내용이 다른 내용과 구분되도록 강조(크기·색·굵기·밑줄)되어 있지 않습니다: 보유 및 이용 기간",
+        "rule": "CMN-04-01",
+        "split": "holdout",
+        "title": "1.[필수]개인정보 수집·이용에 관한사항",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 2,
+        "capture": "web_vendor_worker_collect_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "deficient",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9748,
+          "quotes": [
+            "근무종료일(퇴점신청 접수일)로부터"
+          ],
+          "suspect": false
+        },
+        "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 개인정보 항목, 법적 근거 (권고) 화면에서 찾지 못했습니다: 수집·이용 목적, 보유 및 이용 기간. 법 제22조제3항이 요구하는 것은 항목과 처리의 법적 근거이며, 목적·보유기간은 법정 필수는 아니나 함께 적기를 권고합니다(처리방침(법 제30조)으로 공개 가능).",
+        "rule": "A1-02",
+        "split": "holdout",
+        "title": "근무종료일(퇴점신청 접수일)로부터",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 2,
+        "capture": "web_vendor_worker_collect_01.png",
+        "category": "other",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "conforming",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9748,
+          "quotes": [
+            "근무종료일(퇴점신청 접수일)로부터"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-03-01",
+        "split": "holdout",
+        "title": "근무종료일(퇴점신청 접수일)로부터",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 2,
+        "capture": "web_vendor_worker_collect_01.png",
+        "category": "other",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "conforming",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9748,
+          "quotes": [
+            "근무종료일(퇴점신청 접수일)로부터"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-03-02",
+        "split": "holdout",
+        "title": "근무종료일(퇴점신청 접수일)로부터",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 3,
+        "capture": "web_vendor_worker_collect_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "deficient",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9642,
+          "quotes": [
+            "[인천공항점 근무시]"
+          ],
+          "suspect": false
+        },
+        "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 개인정보 항목, 법적 근거 (권고) 화면에서 찾지 못했습니다: 수집·이용 목적, 보유 및 이용 기간. 법 제22조제3항이 요구하는 것은 항목과 처리의 법적 근거이며, 목적·보유기간은 법정 필수는 아니나 함께 적기를 권고합니다(처리방침(법 제30조)으로 공개 가능).",
+        "rule": "A2-02",
+        "split": "holdout",
+        "title": "[인천공항점 근무시]",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 3,
+        "capture": "web_vendor_worker_collect_01.png",
+        "category": "other",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "conforming",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9642,
+          "quotes": [
+            "[인천공항점 근무시]"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-03-01",
+        "split": "holdout",
+        "title": "[인천공항점 근무시]",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 3,
+        "capture": "web_vendor_worker_collect_01.png",
+        "category": "other",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "conforming",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9642,
+          "quotes": [
+            "[인천공항점 근무시]"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-03-02",
+        "split": "holdout",
+        "title": "[인천공항점 근무시]",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 1,
+        "capture": "web_vendor_worker_thirdparty_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "deficient",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9542,
+          "quotes": [
+            "2.[필수] 개인정보의 제3자 제공에 관한 사항",
+            "보유·이용기간"
+          ],
+          "suspect": false
+        },
+        "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 동의 거부권 제3자 제공 동의의 보유기간이 '제공받는 자의 보유·이용 기간'으로 표시되어 있지 않습니다(법 제17조제2항제4호).",
+        "rule": "B2-01",
+        "split": "holdout",
+        "title": "2.[필수] 개인정보의 제3자 제공에 관한 사항",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 1,
+        "capture": "web_vendor_worker_thirdparty_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "deficient",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9542,
+          "quotes": [
+            "2.[필수] 개인정보의 제3자 제공에 관한 사항"
+          ],
+          "suspect": false
+        },
+        "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 동의 거부권",
+        "rule": "CMN-02-02",
+        "split": "holdout",
+        "title": "2.[필수] 개인정보의 제3자 제공에 관한 사항",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 1,
+        "capture": "web_vendor_worker_thirdparty_01.png",
+        "category": "other",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "conforming",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9542,
+          "quotes": [
+            "2.[필수] 개인정보의 제3자 제공에 관한 사항"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-03-01",
+        "split": "holdout",
+        "title": "2.[필수] 개인정보의 제3자 제공에 관한 사항",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 1,
+        "capture": "web_vendor_worker_thirdparty_01.png",
+        "category": "other",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "conforming",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9542,
+          "quotes": [
+            "2.[필수] 개인정보의 제3자 제공에 관한 사항"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-03-02",
+        "split": "holdout",
+        "title": "2.[필수] 개인정보의 제3자 제공에 관한 사항",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 1,
+        "capture": "web_vendor_worker_thirdparty_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "deficient",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9884,
+          "quotes": [
+            "보유·이용기간",
+            "제공받는자",
+            "제공목적"
+          ],
+          "suspect": false
+        },
+        "reason": "중요한 내용이 다른 내용과 구분되도록 강조(크기·색·굵기·밑줄)되어 있지 않습니다: 보유 및 이용 기간, 제공받는 자, 제공받는 자의 이용 목적",
+        "rule": "CMN-04-01",
+        "split": "holdout",
+        "title": "2.[필수] 개인정보의 제3자 제공에 관한 사항",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 1,
+        "capture": "web_vendor_worker_thirdparty_01.png",
+        "category": "other",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "conforming",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9542,
+          "quotes": [
+            "2.[필수] 개인정보의 제3자 제공에 관한 사항"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-05-03",
+        "split": "holdout",
+        "title": "2.[필수] 개인정보의 제3자 제공에 관한 사항",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 3,
+        "capture": "web_vendor_worker_thirdparty_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "deficient",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9928,
+          "quotes": [
+            "제공받는자",
+            "보유·이용기간"
+          ],
+          "suspect": false
+        },
+        "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 동의 거부권 제3자 제공 동의의 보유기간이 '제공받는 자의 보유·이용 기간'으로 표시되어 있지 않습니다(법 제17조제2항제4호).",
+        "rule": "C3-01",
+        "split": "holdout",
+        "title": "제공받는자",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 3,
+        "capture": "web_vendor_worker_thirdparty_01.png",
+        "category": "other",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "conforming",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9962,
+          "quotes": [
+            "제공받는자"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "C3-02",
+        "split": "holdout",
+        "title": "제공받는자",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 3,
+        "capture": "web_vendor_worker_thirdparty_01.png",
+        "category": "other",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "conforming",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9962,
+          "quotes": [
+            "제공받는자"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-03-01",
+        "split": "holdout",
+        "title": "제공받는자",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 3,
+        "capture": "web_vendor_worker_thirdparty_01.png",
+        "category": "other",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "conforming",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9962,
+          "quotes": [
+            "제공받는자"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-03-02",
+        "split": "holdout",
+        "title": "제공받는자",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 3,
+        "capture": "web_vendor_worker_thirdparty_01.png",
+        "category": "false_positive",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "deficient",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9928,
+          "quotes": [
+            "보유·이용기간",
+            "제공받는자",
+            "제공목적"
+          ],
+          "suspect": false
+        },
+        "reason": "중요한 내용이 다른 내용과 구분되도록 강조(크기·색·굵기·밑줄)되어 있지 않습니다: 보유 및 이용 기간, 제공받는 자, 제공받는 자의 이용 목적",
+        "rule": "CMN-04-01",
+        "split": "holdout",
+        "title": "제공받는자",
+        "wrong_violation": false
+      },
+      {
+        "adjudicated": false,
+        "block": 3,
+        "capture": "web_vendor_worker_thirdparty_01.png",
+        "category": "other",
+        "control": "none",
+        "dataset": "holdout_unused",
+        "device": "web",
+        "expected": "not_applicable",
+        "got": "conforming",
+        "layout": "page",
+        "ocr_suspect": {
+          "has_evidence": true,
+          "min_confidence": 0.9962,
+          "quotes": [
+            "제공받는자"
+          ],
+          "suspect": false
+        },
+        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "rule": "CMN-05-03",
+        "split": "holdout",
+        "title": "제공받는자",
+        "wrong_violation": false
       }
     ],
-    "holdout_captures": 15,
+    "holdout_captures": 34,
     "missed_candidates": [
       {
         "block": 1,
@@ -3565,12 +6046,36 @@
         "status": "deficient"
       },
       {
+        "block": 1,
+        "capture": "web_inquiry_notice_01.png",
+        "note": "보고서 슬라이드 78: 안내문에 '필수 동의를 거부하실 수 있으나 … 문의하기 서비스를 이용하실 수 없습니다' 거부권·불이익 문구 → 삭제",
+        "rule": "CMN-01-02",
+        "split": "holdout",
+        "status": "deficient"
+      },
+      {
         "block": 3,
         "capture": "web_josun_member_01.png",
         "note": "설명에 '가입 시 회원정보는 신세계면세점에 제공'이라 했는데 제3자 제공이 [선택]임. [캡처 밖 확인] 사용자가 직접 확인한 결과 제3자 제공을 거부하면 공동회원 가입이 불가함 → 사실상 필수인데 [선택]으로 표시(실제 점검에서는 미흡, [필수] 표시 권고). 캡처만으로는 알 수 없어 판정은 확인필요",
         "rule": "CMN-02-02",
         "split": "holdout",
         "status": "needs_review"
+      },
+      {
+        "block": 2,
+        "capture": "web_kt_partner_collect_01.png",
+        "note": "보고서 슬라이드 84: 안내문에 '동의를 거부할 권리가 있으나 … 제공받을 수 없습니다' 거부권 문구 → 삭제",
+        "rule": "CMN-01-02",
+        "split": "holdout",
+        "status": "deficient"
+      },
+      {
+        "block": 1,
+        "capture": "web_refund_account_collect_01.png",
+        "note": "보고서 슬라이드 68: 안내문에 '동의를 거부할 수 있으나, 동의하지 않을 경우 환불처리가 불가능' 거부권·불이익 문구 → 삭제",
+        "rule": "CMN-01-02",
+        "split": "holdout",
+        "status": "deficient"
       },
       {
         "block": 1,
@@ -3582,40 +6087,64 @@
       },
       {
         "block": 1,
+        "capture": "web_singapore_partner_collect_01.png",
+        "note": "보고서 슬라이드 102: 안내문에 거부권·불이익 문구(밑줄 강조) → 삭제",
+        "rule": "CMN-01-02",
+        "split": "holdout",
+        "status": "deficient"
+      },
+      {
+        "block": 1,
         "capture": "web_ssgpoint_signup_01.png",
         "note": "[캡처 밖 확인] 보고서 슬라이드 12: [안내] 상세에 동의 거부권 문구가 있음 → 동의를 받지 않으므로 삭제(안내문에 거부권 문구, 검수 기준). 상세는 이 캡처에 없음",
         "rule": "CMN-01-02",
         "split": "holdout",
         "status": "needs_review"
+      },
+      {
+        "block": 1,
+        "capture": "web_vendor_worker_collect_01.png",
+        "note": "[캡처 밖 확인] 슬라이드 51 ⓐ: 개인정보처리방침의 항목([외국 국적 필수] 여권번호·여권만료일)이 안내문 항목과 다름",
+        "rule": "",
+        "split": "holdout",
+        "status": "needs_review"
+      },
+      {
+        "block": 2,
+        "capture": "web_vendor_worker_thirdparty_01.png",
+        "note": "보고서 슬라이드 53 ⓐ·54 ⓒ: 보세판매장 고시에 따른 제공(법령상 의무)은 동의가 아니라 안내로, 브랜드 에이전트 제공 동의와 분리하고 거부권 문구 삭제",
+        "rule": "CMN-01-01",
+        "split": "holdout",
+        "status": "deficient"
       }
     ],
     "notice": "",
     "overall": {
-      "deferred": 31,
-      "deferred_rate": 0.133,
-      "false_negative": 0,
-      "false_positive": 0,
-      "match": 185,
-      "match_rate": 0.794,
-      "other": 17,
+      "deferred": 85,
+      "deferred_rate": 0.195,
+      "false_negative": 4,
+      "false_positive": 27,
+      "match": 273,
+      "match_rate": 0.6261,
+      "other": 47,
       "over_severity": 0,
       "review_to_violation": 0,
       "small_sample": false,
       "states": {
         "conforming": {
-          "expected": 105,
-          "tool": 93
+          "expected": 194,
+          "tool": 191
         },
         "deficient": {
-          "expected": 44,
-          "tool": 43
+          "expected": 75,
+          "tool": 90
         },
         "needs_review": {
-          "expected": 25,
-          "tool": 45
+          "expected": 29,
+          "tool": 103
         },
         "not_applicable": {
-          "expected": 55,
+          "expected": 134,
           "tool": 48
         },
         "violation": {
@@ -3623,7 +6152,7 @@
           "tool": 4
         }
       },
-      "total": 233,
+      "total": 436,
       "wrong_violation": 0
     },
     "unlisted": {
