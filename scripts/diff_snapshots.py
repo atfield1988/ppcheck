@@ -30,6 +30,22 @@ def load_snapshots(directory: Path) -> dict[str, dict]:
     return {path.name[: -len(".json")]: json.loads(path.read_text(encoding="utf-8")) for path in sorted(directory.glob("*.png.json")) + sorted(directory.glob("*.jpg.json")) + sorted(directory.glob("*.jpeg.json"))}
 
 
+def rename_titles(snapshots: dict[str, dict], mapping: Mapping[str, Mapping[str, str]]) -> dict[str, dict]:
+    """before 스냅샷의 블록 제목을 바꿔 읽는다(판정 행 제목을 고친 경우, 예: 상태바 시각이 제목이던 블록 — R3 판독 2026-11-24).
+    mapping: {캡처: {옛 제목: 새 제목}}. 블록·finding·강조 행의 제목을 모두 바꾼다."""
+    for name, renames in mapping.items():
+        snap = snapshots.get(name)
+        if snap is None:
+            continue
+        for block in snap["blocks"]:
+            block["header_text"] = renames.get(block["header_text"], block["header_text"])
+        for finding in snap["findings"]:
+            finding["header_text"] = renames.get(finding.get("header_text", ""), finding.get("header_text", ""))
+        for row in snap.get("emphasis", []):
+            row["block_title"] = renames.get(row["block_title"], row["block_title"])
+    return snapshots
+
+
 def find_block(snap: Mapping[str, Any] | None, title: str, number: int) -> dict | None:
     """제목(정규화)이 같은 블록. 여럿이면 번호가 같은 것을 먼저, 아니면 첫 번째. 제목이 없는 판정은 번호로 찾는다."""
     if snap is None:
@@ -226,9 +242,13 @@ def main() -> None:
     parser.add_argument("--after", required=True)
     parser.add_argument("--output", type=Path, default=None, help="Markdown 출력 경로(없으면 표준 출력)")
     parser.add_argument("--snapshots-dir", type=Path, default=SNAPSHOTS)
+    parser.add_argument("--before-title-map", type=Path, default=None, help="before 블록 제목 바꿔 읽기 YAML {캡처: {옛 제목: 새 제목}}")
     args = parser.parse_args()
     captures = (yaml.safe_load(JUDGMENTS.read_text(encoding="utf-8")) or {}).get("captures", {})
-    text = render(args.before, args.after, captures, load_snapshots(args.snapshots_dir / args.before), load_snapshots(args.snapshots_dir / args.after))
+    before = load_snapshots(args.snapshots_dir / args.before)
+    if args.before_title_map:
+        before = rename_titles(before, yaml.safe_load(args.before_title_map.read_text(encoding="utf-8")) or {})
+    text = render(args.before, args.after, captures, before, load_snapshots(args.snapshots_dir / args.after))
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(text, encoding="utf-8", newline="\n")

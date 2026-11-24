@@ -63,10 +63,12 @@ def extract_page(image: np.ndarray, lines: Sequence[OcrLine], asset_id: str, pag
             "asset_id": asset_id, "page_index": page_index, "kind": "text", "bbox": [round(float(v), 1) for v in line.bbox],
             "text": line.text, "confidence": round(float(line.confidence), 4), "visual_features": visual, "_metrics": metrics, "_measure_box": measure_box,
         })
+    in_band = mark_system_bands(image, regions, cfg["system_bar"])
     text_boxes = [tuple(region["bbox"]) for region in regions]
-    heights = sorted(region["_metrics"].font_height_px for region in regions if region["_metrics"].font_height_px > 0)
+    heights = sorted(region["_metrics"].font_height_px for region in regions if region["_metrics"].font_height_px > 0 and not region.get("_system_ui"))
     line_height = heights[len(heights) // 2] if heights else 0.0
     controls = features.detect_controls(image, text_boxes, line_height, cfg["checkbox"], [region["text"] for region in regions])
+    controls = [control for control in controls if not in_band(control.bbox)]  # 시스템 띠의 아이콘(배터리·홈 버튼)은 컨트롤이 아니다
     # 표 머리글 라벨 앞의 장식 기호('□ 수집 항목', '■ 이용 목적')는 OCR 영역 안에서 기호로 읽혀 컨트롤 후보가 된다. 라벨만 있는 칸의 기호는 동의 수단이 아니다.
     from app.services.slot_detector import label_of  # 순환 import 방지
 
@@ -117,6 +119,41 @@ def extract_page(image: np.ndarray, lines: Sequence[OcrLine], asset_id: str, pag
     separator_lines = features.detect_separator_lines(image, text_boxes, cfg["consent_block"])
     texts = [region["bbox"] for region in regions if region["kind"] == "text"]
     return regions, block_separators(separator_lines, texts, image.shape[1], image.shape[0], cfg["consent_block"])
+
+
+HANGUL = re.compile(r"[가-힣ㄱ-ㅎㅏ-ㅣ]")
+
+
+def mark_system_bands(image: np.ndarray, regions: Sequence[Region], cfg: dict[str, Any]):
+    """시스템 띠(휴대폰 상태바·내비게이션 바·브라우저 주소창, R3 판독 2026-11-24) 안의 글자 행에 `_system_ui` 를 붙이고,
+    띠 안에 있는지 묻는 함수(bbox → bool)를 돌려준다. 띠의 위치·구조는 image_features.edge_bands 가 정한다.
+
+    띠 안(세로 가운데가 띠 안이고 띠 경계를 넘지 않음) 글자 행에 한글이 하나라도 있으면 그 띠는 시스템 띠로 보지 않는다
+    (가장자리에 붙은 어두운 모달 제목줄의 동의 제목을 지킨다). 문구 목록은 쓰지 않는다.
+    """
+    top, bottom = features.edge_bands(image, cfg)
+    slack = float(cfg["edge_slack_px"])
+
+    def inside(bbox: Sequence[float], start: float, end: float) -> bool:
+        center = (bbox[1] + bbox[3]) / 2
+        return start <= center < end and bbox[1] >= start - slack and bbox[3] <= end + slack
+
+    bands = []
+    for start, end in ((0.0, top), (bottom, float(image.shape[0]))):
+        if end - start <= 0:
+            continue
+        members = [region for region in regions if region["kind"] == "text" and inside(region["bbox"], start, end)]
+        if any(HANGUL.search(unicodedata.normalize("NFC", region["text"])) for region in members):
+            continue
+        bands.append((start, end))
+        for region in members:
+            region["_system_ui"] = True
+    return lambda bbox: any(inside(bbox, start, end) for start, end in bands)
+
+
+def baseline_texts(regions: Sequence[Region]) -> list[Region]:
+    """화면 전체 기준선(블록 본문 행이 적을 때 쓰는 페이지 기준선)의 표본: 시스템 띠 밖의 글자 행."""
+    return [region for region in regions if region["kind"] == "text" and not region.get("_system_ui")]
 
 
 def block_separators(lines: Sequence[tuple[float, float, float]], text_boxes: Sequence[Sequence[float]], width: float, height: float, cfg: dict[str, Any]) -> list[float]:
@@ -304,6 +341,10 @@ def build_blocks(regions: list[Region], separators: Sequence[float], total_heigh
     regions 는 vy1/vy2 가 붙은 전체 영역 목록이다. 각 영역에 `_block`(블록 순번 또는 None)을 기록한다.
     """
     cfg = config.thresholds()["consent_block"]
+    system = [region for region in regions if region.get("_system_ui")]  # 시스템 띠 글자 행: 어느 블록에도 넣지 않는다(영역은 남는다)
+    for region in system:
+        region["_block"] = None
+    regions = [region for region in regions if not region.get("_system_ui")]
     attach_controls(regions)
     texts = [region for region in regions if region["kind"] == "text"]
     rows = cluster_rows(texts, total_height)
@@ -452,7 +493,7 @@ def apply_emphasis(regions: Sequence[Region], blocks: Sequence[dict[str, Any]]) 
     """블록 본문 행의 중앙값을 기준선으로 4대 강조 속성을 채운다(본문 행이 적으면 화면 전체 기준)."""
     cfg = config.thresholds()["emphasis"]
     texts = [region for region in regions if region["kind"] == "text"]
-    page_baseline = features.baseline_of([region["_metrics"] for region in texts])
+    page_baseline = features.baseline_of([region["_metrics"] for region in baseline_texts(regions)])
     assigned: set[int] = set()
     for block in blocks:
         block_texts = [region for region in block["regions"] if region["kind"] == "text"]

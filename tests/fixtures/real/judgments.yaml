@@ -186,56 +186,56 @@ captures:
     analysed: true
     expect:
     - block: 1
-      title: '4:33'
+      title: 마케팅 수신 동의
       rule: C5-01
       status: deficient
       note: '보고서 슬라이드 4 ⓒ-⑵(같은 동의의 목록 화면): 개인정보 마케팅 활용 동의와 광고성 정보 수신 동의를 구분하지 않음. 이 캡처에서도 ''마케팅 수신 동의'' 하나에 목적·항목·보유기간(처리 동의 내용)과 수신 동의가 함께 있음'
     - block: 1
-      title: '4:33'
+      title: 마케팅 수신 동의
       rule: C5-02
       status: violation
       note: '보고서 슬라이드 8 ⓐ: 제목 ''마케팅 수신 동의'', 목적 ''행사 및 상품정보안내 및 마케팅 활동'', 거부 문구 ''마케팅/홍보 안내'' — 화면 어디에도 ''광고''가 없음(명시적 사전 동의 아님, 스팸 안내서 인쇄 12쪽, R2-c 기준 1)'
     - block: 1
-      title: '4:33'
+      title: 마케팅 수신 동의
       rule: C5-03
       status: needs_review
       note: '보고서 슬라이드 8 ⓑ: 광고성 정보 전송 채널별 별도 동의를 받지 않음(매체별 선택은 안내서 권장사항, 인쇄 13쪽)'
     - block: 1
-      title: '4:33'
+      title: 마케팅 수신 동의
       rule: CMN-02-02
       status: conforming
       note: 보고서 무지적
     - block: 1
-      title: '4:33'
+      title: 마케팅 수신 동의
       rule: CMN-03-01
       status: conforming
       note: 보유기간 '정보제공 동의일로부터 회원탈퇴 및 동의 철회 시'는 사유 종료 시점(회원 탈퇴·동의 철회 시까지)이라 양호. 보고서 슬라이드 8 ⓒ '보유기간 불명확' 지적은 판단 착오(2026-11-22 사용자)
     - block: 1
-      title: '4:33'
+      title: 마케팅 수신 동의
       rule: CMN-03-02
       status: conforming
       note: 보고서 무지적
     - block: 1
-      title: '4:33'
+      title: 마케팅 수신 동의
       rule: CMN-04-01
       status: conforming
       note: 보고서 무지적
     - block: 1
-      title: '4:33'
+      title: 마케팅 수신 동의
       rule: CMN-05-01
       status: needs_review
       note: '재검토(2026-11-23, 결정 3): 체크박스 없는 상세 화면이라 동의 수단은 앞 화면에 있을 것. 처음 판정 메모: 보고서 무지적'
       adjudicated: true
       blind_status: conforming
     - block: 1
-      title: '4:33'
+      title: 마케팅 수신 동의
       rule: CMN-05-02
       status: not_applicable
       note: '재검토(2026-11-23, 결정 3): 체크박스가 없어 사전 선택 점검 대상이 아님. 처음 판정 메모: 보고서 무지적'
       adjudicated: true
       blind_status: conforming
     - block: 1
-      title: '4:33'
+      title: 마케팅 수신 동의
       rule: CMN-05-03
       status: conforming
       note: 보고서 무지적
@@ -300,238 +300,217 @@ captures:
     sha256: fe44d87ec8a4351fecc1d62ae85332512f9eafc2fb2002bba07ff2f6d39d0abc
     analysed: true
     expect:
-    - block: 1
-      title: 신세계면세점 회원가입
-      rule: A1-02
-      status: not_applicable
-      note: '정답 정정: 조각 블록(동의 블록 아님 — 페이지 제목·이메일 입력란). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
-      adjudicated: true
-      blind_status: conforming
-    - block: 1
-      title: 신세계면세점 회원가입
-      rule: CMN-03-01
-      status: not_applicable
-      note: '정답 정정: 조각 블록(동의 블록 아님 — 페이지 제목·이메일 입력란). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
-      adjudicated: true
-      blind_status: conforming
-    - block: 1
-      title: 신세계면세점 회원가입
-      rule: CMN-03-02
-      status: not_applicable
-      note: '정답 정정: 조각 블록(동의 블록 아님 — 페이지 제목·이메일 입력란). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
-      adjudicated: true
-      blind_status: conforming
-    - block: 4
+    - block: 3
       title: '[필수]개인정보 수집·이용'
       rule: CMN-01-01
       status: needs_review
       note: '[캡처 밖 확인] 보고서 슬라이드 23 ⓐ: 계약 이행 처리인데 수집·이용 동의 형태(목적은 상세에 있음, 이 캡처는 목록뿐). 슬라이드 27 ⓒ: 거부권 문구 삭제'
-    - block: 4
+    - block: 3
       title: '[필수]개인정보 수집·이용'
       rule: CMN-02-02
       status: not_applicable
       note: '재검토(2026-11-22, 재대조 N1): 안내문 전환 대상(CMN-01-01) 블록이라 확정 기준상 거부권·강조 누락은 점검하지 않음 → 해당없음'
       adjudicated: true
       blind_status: conforming
-    - block: 4
+    - block: 3
       title: '[필수]개인정보 수집·이용'
       rule: CMN-03-01
       status: needs_review
       note: '[캡처 밖 확인] 보고서 슬라이드 27 ⓑ: 보유기간이 명확하지 않음(상세 ''회원탈퇴/제명시(5일 이내 삭제) 또는 법령에 따른 보존기간까지'' — 법령 언급뿐)'
-    - block: 4
+    - block: 3
       title: '[필수]개인정보 수집·이용'
       rule: CMN-03-02
       status: conforming
       note: 보고서 무지적
-    - block: 4
+    - block: 3
       title: '[필수]개인정보 수집·이용'
       rule: CMN-04-01
       status: not_applicable
       note: '재검토(2026-11-22, 재대조 N1): 안내문 전환 대상(CMN-01-01) 블록이라 확정 기준상 거부권·강조 누락은 점검하지 않음 → 해당없음'
       adjudicated: true
       blind_status: conforming
-    - block: 4
+    - block: 3
       title: '[필수]개인정보 수집·이용'
       rule: CMN-05-01
       status: conforming
       note: 보고서 무지적
-    - block: 4
+    - block: 3
       title: '[필수]개인정보 수집·이용'
       rule: CMN-05-03
       status: conforming
       note: 보고서 무지적
-    - block: 5
+    - block: 4
       title: '[필수]고유식별정보의 수집 ·이용'
       rule: B1-02
       status: conforming
       note: 보고서 무지적
-    - block: 5
+    - block: 4
       title: '[필수]고유식별정보의 수집 ·이용'
       rule: CMN-02-02
       status: not_applicable
       note: '재검토(2026-11-22, 재대조 N1): 안내문 전환 대상(CMN-01-01) 블록이라 확정 기준상 거부권·강조 누락은 점검하지 않음 → 해당없음'
       adjudicated: true
       blind_status: conforming
-    - block: 5
+    - block: 4
       title: '[필수]고유식별정보의 수집 ·이용'
       rule: CMN-03-01
       status: needs_review
       note: '[캡처 밖 확인] 보고서 슬라이드 28 ⓑ: 보유기간이 명확하지 않음(상세 ''회원탈퇴/제명시 또는 관계 법령에 따른 보존기간'' — 법령 언급뿐)'
-    - block: 5
+    - block: 4
       title: '[필수]고유식별정보의 수집 ·이용'
       rule: CMN-03-02
       status: conforming
       note: 보고서 무지적
-    - block: 5
+    - block: 4
       title: '[필수]고유식별정보의 수집 ·이용'
       rule: CMN-04-01
       status: needs_review
       note: '[캡처 밖 확인] 보고서 슬라이드 28 ⓐ: 여권번호 강조 표시 없음(상세)'
-    - block: 5
+    - block: 4
       title: '[필수]고유식별정보의 수집 ·이용'
       rule: CMN-05-01
       status: conforming
       note: 보고서 무지적
-    - block: 5
+    - block: 4
       title: '[필수]고유식별정보의 수집 ·이용'
       rule: CMN-05-03
       status: conforming
       note: 보고서 무지적
-    - block: 6
+    - block: 5
       title: '[선택]마케팅 정보 수신'
       rule: C5-01
       status: needs_review
       note: '[캡처 밖 확인] 보고서 슬라이드 25 ⓒ-⑵: 개인정보 마케팅 활용 동의와 광고성 정보 수신 동의를 구분하지 않음(상세에서 보임)'
-    - block: 6
+    - block: 5
       title: '[선택]마케팅 정보 수신'
       rule: C5-02
       status: deficient
       note: '보고서 슬라이드 25 ⓒ-⑴: 체크하는 줄 ''[선택] 마케팅 정보 수신''에 ''광고''가 없음(R2-c 기준 1). [캡처 밖 확인] 상세에도 ''광고''가 없으면 위반(보고서 슬라이드 29 ⓐ: 상세 ''마케팅 정보 수신''에도 ''광고'' 없음)'
-    - block: 6
+    - block: 5
       title: '[선택]마케팅 정보 수신'
       rule: C5-03
       status: conforming
       note: 보고서 무지적
-    - block: 6
+    - block: 5
       title: '[선택]마케팅 정보 수신'
       rule: CMN-02-02
       status: conforming
       note: 보고서 무지적
-    - block: 6
+    - block: 5
       title: '[선택]마케팅 정보 수신'
       rule: CMN-03-01
       status: conforming
       note: '[캡처 밖 확인] 보고서 슬라이드 30 ⓒ: 상세 보유기간 ''정보제공 동의일로부터 회원탈퇴 및 동의 철회시''는 사유 종료 시점이라 양호(보고서 ''보유기간 불명확'' 지적은 판단 착오, 2026-11-22)'
-    - block: 6
+    - block: 5
       title: '[선택]마케팅 정보 수신'
       rule: CMN-03-02
       status: conforming
       note: 보고서 무지적
-    - block: 6
+    - block: 5
       title: '[선택]마케팅 정보 수신'
       rule: CMN-04-01
       status: needs_review
       note: '[캡처 밖 확인] 보고서 슬라이드 30 ⓑ: 홍보·판매 권유 연락 사실(시행령 제17조제3항제1호)을 강조하지 않음(상세)'
-    - block: 6
+    - block: 5
       title: '[선택]마케팅 정보 수신'
       rule: CMN-05-01
       status: conforming
       note: 보고서 무지적
-    - block: 6
+    - block: 5
       title: '[선택]마케팅 정보 수신'
       rule: CMN-05-03
       status: conforming
       note: 보고서 무지적
-    - block: 7
+    - block: 6
       title: '[선택] 야간 마케팅 정보 수신'
       rule: C5-01
       status: conforming
       note: 보고서 무지적
-    - block: 7
+    - block: 6
       title: '[선택] 야간 마케팅 정보 수신'
       rule: C5-02
       status: deficient
       note: '보고서 슬라이드 25 ⓓ: 체크하는 줄 ''[선택] 야간 마케팅 정보 수신''에 ''광고''가 없음(R2-c 기준 1). [캡처 밖 확인] 상세에도 ''광고''가 없으면 위반(보고서 슬라이드 25)'
-    - block: 7
+    - block: 6
       title: '[선택] 야간 마케팅 정보 수신'
       rule: C5-03
       status: conforming
       note: 보고서 무지적
-    - block: 7
+    - block: 6
       title: '[선택] 야간 마케팅 정보 수신'
       rule: CMN-02-02
       status: conforming
       note: 보고서 무지적
-    - block: 7
+    - block: 6
       title: '[선택] 야간 마케팅 정보 수신'
       rule: CMN-03-01
       status: conforming
       note: 보고서 무지적
-    - block: 7
+    - block: 6
       title: '[선택] 야간 마케팅 정보 수신'
       rule: CMN-03-02
       status: conforming
       note: 보고서 무지적
-    - block: 7
+    - block: 6
       title: '[선택] 야간 마케팅 정보 수신'
       rule: CMN-04-01
       status: needs_review
       note: '재검토(2026-11-22, 재대조 S1): [캡처 밖 확인] 보고서 슬라이드 22 ⓑ — 야간 상세(C72, C82와 같은 화면)에서 홍보·판매 권유 연락 사실을 강조하지 않음'
       adjudicated: true
       blind_status: conforming
-    - block: 7
+    - block: 6
       title: '[선택] 야간 마케팅 정보 수신'
       rule: CMN-05-01
       status: conforming
       note: 보고서 무지적
-    - block: 7
+    - block: 6
       title: '[선택] 야간 마케팅 정보 수신'
       rule: CMN-05-03
       status: conforming
       note: 보고서 무지적
-    - block: 8
+    - block: 7
       title: 추천인 코드를 등록해 주세요.(선택)
       rule: C1-01
       status: not_applicable
       note: '정답 정정: 조각 블록(동의 블록 아님 — 추천인 코드 입력란). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
       adjudicated: true
       blind_status: conforming
-    - block: 8
+    - block: 7
       title: 추천인 코드를 등록해 주세요.(선택)
       rule: CMN-02-02
       status: not_applicable
       note: '정답 정정: 조각 블록(동의 블록 아님 — 추천인 코드 입력란). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
       adjudicated: true
       blind_status: conforming
-    - block: 8
+    - block: 7
       title: 추천인 코드를 등록해 주세요.(선택)
       rule: CMN-03-01
       status: not_applicable
       note: '정답 정정: 조각 블록(동의 블록 아님 — 추천인 코드 입력란). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
       adjudicated: true
       blind_status: conforming
-    - block: 8
+    - block: 7
       title: 추천인 코드를 등록해 주세요.(선택)
       rule: CMN-03-02
       status: not_applicable
       note: '정답 정정: 조각 블록(동의 블록 아님 — 추천인 코드 입력란). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
       adjudicated: true
       blind_status: conforming
-    - block: 8
+    - block: 7
       title: 추천인 코드를 등록해 주세요.(선택)
       rule: CMN-04-01
       status: not_applicable
       note: '정답 정정: 조각 블록(동의 블록 아님 — 추천인 코드 입력란). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
       adjudicated: true
       blind_status: conforming
-    - block: 8
+    - block: 7
       title: 추천인 코드를 등록해 주세요.(선택)
       rule: CMN-05-01
       status: not_applicable
       note: '정답 정정: 조각 블록(동의 블록 아님 — 추천인 코드 입력란). ''보고서 무지적 → 적합'' 원칙은 실제 동의 블록 전제(2026-11-22). 처음 판정 메모: 보고서 무지적'
       adjudicated: true
       blind_status: conforming
-    - block: 8
+    - block: 7
       title: 추천인 코드를 등록해 주세요.(선택)
       rule: CMN-05-03
       status: not_applicable
@@ -539,7 +518,7 @@ captures:
       adjudicated: true
       blind_status: conforming
     missed:
-    - block: 5
+    - block: 4
       status: needs_review
       rule: CMN-01-01
       note: '[캡처 밖 확인] 보고서 슬라이드 24 ⓑ: 법령상 처리하는 고유식별정보인데 수집·이용 동의 형태. 슬라이드 28 ⓒ: 거부권 문구 삭제(5번 블록에 CMN-01-01 행이 없어 추가 행)'

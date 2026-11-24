@@ -223,6 +223,39 @@ def baseline_of(metrics: Sequence[LineMetrics]) -> dict[str, Any]:
     }
 
 
+def edge_bands(image: np.ndarray, cfg: dict[str, Any]) -> tuple[float, float]:
+    """이미지 위·아래 가장자리에 붙은 시스템 띠 후보의 범위 (위 띠 끝 y, 아래 띠 시작 y). 없으면 (0, 높이).
+
+    띠 = 가장자리 행부터 양 끝 여백 열(폭의 edge_margin_ratio)의 명도가 한결같이(edge_tolerance 이내) 이어지는 구간이고,
+    그 명도가 화면 배경(최빈 명도)보다 min_darker 이상 어두우며 높이가 폭의 max_height_ratio 이하인 것이다.
+    위치·구조만 본다(글자는 보지 않는다 — 한글 행 보호는 layout_cluster.extract_page 가 한다). 휴대폰 상태바·내비게이션 바·
+    브라우저 주소창이 여기에 해당하고, 회색 화면 위 흰 패널처럼 화면보다 밝은 띠는 해당하지 않는다.
+    """
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY).astype(np.int16)
+    height, width = gray.shape
+    margin = max(2, int(width * float(cfg["edge_margin_ratio"])))
+    edge = np.concatenate([gray[:, :margin], gray[:, -margin:]], axis=1)
+    edge_mean, edge_spread = edge.mean(axis=1), edge.max(axis=1) - edge.min(axis=1)
+    counts = np.bincount(gray.ravel(), minlength=256)
+    page = int(np.argmax(counts))
+    tolerance, limit = float(cfg["edge_tolerance"]), int(width * float(cfg["max_height_ratio"]))
+
+    def run(rows: Sequence[int]) -> int:
+        first = float(edge_mean[rows[0]])
+        if page - first < float(cfg["min_darker"]):
+            return 0
+        length = 0
+        for y in rows:
+            if abs(float(edge_mean[y]) - first) > tolerance or float(edge_spread[y]) > tolerance:
+                break
+            length += 1
+        return length if length <= limit else 0
+
+    top = run(range(height))
+    bottom = run(range(height - 1, -1, -1))
+    return float(top), float(height - bottom)
+
+
 @dataclass
 class Control:
     bbox: BBox
