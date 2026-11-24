@@ -67,13 +67,16 @@ class Screen:
         return buffer.getvalue()
 
 
-def standard_screen(dark: bool = False) -> Screen:
-    """필수 블록(체크됨, 보유기간 강조) + 구분선 + 선택 제3자 제공 블록(미선택, '제휴사 등')."""
+def standard_screen(dark: bool = False, purpose: str = "회원 가입 및 본인 확인") -> Screen:
+    """필수 블록(체크됨, 보유기간 강조) + 구분선 + 선택 제3자 제공 블록(미선택, '제휴사 등').
+
+    purpose: 필수 블록의 수집 목적. 기본값('회원 가입 및 본인 확인')은 계약 이행이라 안내문 전환 대상이다. 동의 블록의 동의 수단(CMN-05-01·05-02)을
+    보는 테스트는 '고객 만족도 조사'(회사 주도 처리, 동의 필요 — 확정 기준의 예시)를 준다(2026-11-24 사용자 결정: 전환 대상은 동의 수단을 점검하지 않음)."""
     s = Screen(dark=dark)
     s.text("회원가입 약관 동의", size=30, bold=True)
     s.separator()
     s.labelled_checkbox("checked", "[필수] 개인정보 수집·이용 동의")
-    s.text("수집 목적: 회원 가입 및 본인 확인")
+    s.text(f"수집 목적: {purpose}")
     s.text("수집 항목: 이름, 전자우편, 휴대전화번호")
     s.text("보유 및 이용 기간: 회원 탈퇴 시까지", size=34, color=BLUE if not dark else (255, 80, 80))
     s.text("동의를 거부할 권리가 있으며, 거부 시 회원가입이 제한됩니다.")

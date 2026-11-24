@@ -379,6 +379,11 @@ def detect_controls(image: np.ndarray, text_boxes: Sequence[BBox], line_height: 
 
 def detect_separators(image: np.ndarray, text_boxes: Sequence[BBox], cfg: dict[str, Any]) -> list[float]:
     """이미지 폭의 일정 비율 이상을 가로지르는 얇은 수평선의 y 좌표."""
+    return [y for y, _, _ in detect_separator_lines(image, text_boxes, cfg)]
+
+
+def detect_separator_lines(image: np.ndarray, text_boxes: Sequence[BBox], cfg: dict[str, Any]) -> list[tuple[float, float, float]]:
+    """detect_separators 와 같은 수평선을 (y, x1, x2) 로 돌려준다(가로줄만 있는 표의 행 구분선을 가려내는 데 x 범위를 쓴다)."""
     height, width = image.shape[:2]
     lab = to_lab(image)
     background = np.median(lab.reshape(-1, 3)[:: max(1, (height * width) // 20000)], axis=0)
@@ -389,7 +394,7 @@ def detect_separators(image: np.ndarray, text_boxes: Sequence[BBox], cfg: dict[s
     max_thickness = max(6, cfg["separator_line_thickness_px"] * 3)
     vertical_length = max(16, int(height * 0.01))
     vertical = cv2.morphologyEx(binary, cv2.MORPH_OPEN, np.ones((vertical_length, 1), np.uint8))
-    lines: list[float] = []
+    lines: list[tuple[float, float, float]] = []
     for index in range(1, count):
         x, y, w, h, _ = stats[index]
         if w < min_width or h > max_thickness:
@@ -402,9 +407,9 @@ def detect_separators(image: np.ndarray, text_boxes: Sequence[BBox], cfg: dict[s
             for box in text_boxes
         )
         if not underline:
-            lines.append(round(float(center), 1))
-    merged: list[float] = []
-    for value in sorted(lines):
-        if not merged or value - merged[-1] > max_thickness:
-            merged.append(value)
+            lines.append((round(float(center), 1), float(x), float(x + w)))
+    merged: list[tuple[float, float, float]] = []
+    for line in sorted(lines):
+        if not merged or line[0] - merged[-1][0] > max_thickness:
+            merged.append(line)
     return merged

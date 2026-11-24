@@ -95,6 +95,25 @@ def _is_structural(region: Region) -> bool:
     return bool(_is_sentence_slot(text) or label_of(region["text"]) or _split_inline(region["text"]) or _is_block_marker(text))
 
 
+def _outside_proviso(before: str, text: str) -> str:
+    """text(압축) 중 보유기간 법령 보존 단서('(단, 관계 법령에 … 보관)' 등, phrases.retention_law_proviso)에 덮이지 않은 글자.
+    before 는 바로 앞에 이어지는 글(줄바꿈으로 갈린 단서의 앞부분)이다(구조 개선 4단계, 1.0.25)."""
+    joined, start = compact(before) + compact(text), len(compact(before))
+    covered = [False] * len(joined)
+    for match in rx(config.patterns()["phrases"]["retention_law_proviso"]).finditer(joined):
+        for index in range(match.start(), match.end()):
+            covered[index] = True
+    return "".join(char for index, char in enumerate(joined) if index >= start and not covered[index])
+
+
+def _proviso_tail(before: str, region: Region) -> bool:
+    """줄이 앞 줄에 이어지는 법령 보존 단서이고 단서를 빼면 구조(라벨·문장 슬롯·블록 표지)가 남지 않는가."""
+    rest = _outside_proviso(before, region["text"])
+    if rest == compact(region["text"]):
+        return False
+    return not _is_structural({"text": rest})
+
+
 def _center_x(region: Region) -> float:
     return (region["bbox"][0] + region["bbox"][2]) / 2
 
@@ -128,7 +147,8 @@ def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str,
         text = opened
         for row in rows[row_index + 1: row_index + 1 + MAX_CONTINUATION]:
             unclosed = text.count("(") > text.count(")")  # 괄호가 열린 채 줄이 바뀌면 다음 줄도 같은 값이다
-            if len(row) != 1 or row[0]["id"] in used or row[0]["bbox"][0] < start_x - 6 or (_is_structural(row[0]) and not unclosed):
+            # 법령 보존 단서 줄('시까지(단, 관계법령에 … 따라 보관)')은 '법령에 따라 보관'이 법적 근거 문장처럼 보여도 앞 값의 이어짐이다(1.0.25)
+            if len(row) != 1 or row[0]["id"] in used or row[0]["bbox"][0] < start_x - 6 or (_is_structural(row[0]) and not unclosed and not _proviso_tail(text, row[0])):
                 break
             extra.append(row[0])
             text += row[0]["text"]
@@ -224,12 +244,15 @@ def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str,
     structured = set(used)  # 1~3단계(표·라벨)가 값으로 쓴 영역. 5단계 문장 절은 이 영역을 다시 읽지 않는다.
 
     # 4. 문장 ---------------------------------------------------------------------------------
+    previous_text = {region["id"]: (texts[index - 1]["text"] if index else "") for index, region in enumerate(texts)}
     for name, spec in config.patterns()["slots"].items():
         if name in found or not spec.get("sentence"):
             continue
         pattern = rx(spec["sentence"])
         # 법적 근거 문장은 이미 다른 슬롯 값(예: 괄호 안 '관련 법령에 따라 보관')에 쓰인 줄에서 다시 찾지 않는다.
-        hit = next((region for region in texts if pattern.search(compact(region["text"])) and not (name == "legal_basis" and region["id"] in used)), None)
+        # 보유기간의 법령 보존 단서(앞 줄에서 이어진 것 포함) 속 '법령에 따라 보관'도 처리의 법적 근거가 아니다(1.0.25, #24).
+        hit = next((region for region in texts if pattern.search(compact(region["text"])) and not (name == "legal_basis" and (
+            region["id"] in used or not pattern.search(_outside_proviso(previous_text[region["id"]], region["text"]))))), None)
         if hit is not None:
             add(name, [], label=hit, text=hit["text"])
 

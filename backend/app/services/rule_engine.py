@@ -113,14 +113,66 @@ def important_regions(view: BlockView) -> list[tuple[str, list[Region]]]:
 
 
 def should_be_notice(view: BlockView) -> bool:
-    """동의가 아니라 안내문으로 제공해야 하는 블록인가(CMN-01-01 의 안내문 전환 판정과 같은 기준)."""
+    """동의가 아니라 안내문으로 제공해야 하는 블록인가(CMN-01-01 의 안내문 전환 판정과 같은 기준). 규칙은 이 함수 대신 block_context 를 읽는다."""
     return any(issue["status"] == "deficient" for issue in _check_nonconsent_basis(view, {"status": "deficient"}))
+
+
+def block_context(view: BlockView) -> dict[str, Any]:
+    """블록 맥락(구조 개선 3단계, 2026-11-23 회의록 ④ 3번). 라우팅이 끝난 블록마다 evaluate 가 한 번 계산하고, 예외를 가진 규칙은 이 값만 읽는다.
+
+    - notice_kind: 'notice'(A형 안내문) | 'convert'(B·C형인데 동의 외 근거로 처리 → 안내문 전환 대상, CMN-01-01 미흡과 같은 기준) | 'consent'
+    - third_party: 제3자 제공 블록(제3자 제공 영역이 제목에 있거나 제공받는 자·제공 목적 슬롯이 있음). 본문의 '제3자에게 제공하지 않습니다'만으로는 아님
+    - identifier_items: 민감정보·고유식별정보·주민등록번호 항목 영역(안내문 전환 대상에서도 강조를 보는 예외)
+    - consent_means: 동의 수단(라벨 붙은 컨트롤·글자 선택지·글자 체크 기호)
+    - consent_means_exempt: 동의 수단(CMN-05-01·05-02)을 점검하지 않는 블록 — 안내문 전환 대상(동의를 받지 않아야 하므로 거부권·강조 예외와
+      같은 원리, 2026-11-23 기준·2026-11-24 사용자 결정 2). A형 안내문은 원래 CMN-05-01 대상이 아니다(when.types).
+      예외: 민감정보·고유식별정보·주민등록번호 항목(identifier_items)이 있으면 계속 점검한다 — 법령상 근거가 없으면 별도 동의를 유지해야 하므로
+      강조 예외와 같은 이유(2026-11-24 사용자 결정, 개발용 user_signup_form 블록 3). 뒷자리를 가린 주민등록번호 증명서는 identifier_items 에서 빠진다(결정 6)
+    - list_item: 상세가 다른 화면에 있는 목록 항목(상세 표시가 있고 고지 슬롯이 없음)
+    - ad_only, detail_link: 광고 메시지 자체, 상세 표시
+    """
+    third = "third_party" in view.areas and ("third_party" in view.header_areas or any(name in view.slots for name in ("recipient", "provision_purpose")))
+    substantive = config.patterns()["fragments"]["substantive_slots"]
+    kind = "notice" if view.type == "A" else "convert" if should_be_notice(view) else "consent"
+    identifiers = _identifier_items(view)
+    return {
+        "notice_kind": kind, "third_party": third,
+        "identifier_items": identifiers,
+        "consent_means": bool(view.controls), "consent_means_exempt": kind == "convert" and not identifiers, "list_item": view.has_detail_link and not any(name in view.slots for name in substantive),
+        "ad_only": view.is_ad_only, "detail_link": view.has_detail_link,
+    }
+
+
+def _identifier_items(view: BlockView) -> list[tuple[str, list[Region]]]:
+    """민감정보·고유식별정보·주민등록번호 항목 영역. 뒷자리를 가린 주민등록번호 증명서 항목만 걸린 줄은 뺀다(강조 예외 범위, 2026-11-23 결정 6)."""
+    pattern = phrase("important_identifiers")
+    items = []
+    for key, label, regions in _important_groups(view):
+        if key != "important_identifiers":
+            continue
+        regions = [region for region in regions if not pattern.search(compact(region["text"])) or _outside_masked(view, region, pattern)]
+        if regions:
+            items.append((label, regions))
+    return items
+
+
+def context_of(view: BlockView) -> dict[str, Any]:
+    """evaluate 가 계산해 둔 맥락. 점검 함수를 따로 부른 경우에만 여기서 계산한다."""
+    if view.context is None:
+        view.context = block_context(view)
+    return view.context
+
+
+def _context_matches(view: BlockView, condition: Mapping[str, Any] | None) -> bool:
+    """rule_checks 의 context 조건(키: 값 또는 값 목록)이 모두 맞는가."""
+    context = context_of(view)
+    return all(context.get(key) in value if isinstance(value, list) else context.get(key) == value for key, value in (condition or {}).items())
 
 
 def _check_require_slots(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     slots, notes = list(check["slots"]), []
     skip = check.get("skip_if_notice")
-    if skip and should_be_notice(view):
+    if skip and context_of(view)["notice_kind"] == "convert":
         # 안내문으로 바꿔야 하는 블록에서 동의 거부권 문구는 오히려 삭제 대상이다.
         if skip is True:
             return []  # 사유 없이 점검 전체를 건너뛴다(현재 쓰는 규칙 없음)
@@ -160,7 +212,8 @@ def _check_forbid(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]
                     hits.extend(_slot_regions(view, slot_name) or ([view.header] if view.header else []))
         else:
             skip = {region_id for slot_name in check.get("skip_slots", []) for region_id in view.slots.get(slot_name, {}).get("region_ids", [])}
-            hits.extend(region for region in view.find(pattern) if region["id"] not in skip)
+            mask = [phrase(name) for name in check.get("mask", [])]  # 이 문구 범위 안의 일치는 보지 않는다(보유기간 법령 보존 단서, 1.0.25)
+            hits.extend(region for region in view.find(pattern, mask=mask) if region["id"] not in skip)
     if not hits:
         return [_note(exempt_note)] if exempt_note else []
     if deferred:
@@ -177,18 +230,18 @@ def _check_require(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any
     if satisfied:
         return []
     notice = check.get("if_notice")
-    if notice and should_be_notice(view):
+    if notice and context_of(view)["notice_kind"] == "convert":
         # 안내문 전환 대상 블록(CMN-01-01 미흡)에서는 낮춰서 묻는다(B4-01, 2026-11-20 사용자 결정 배치 3 Q5).
         return [_issue(notice["status"], notice["reason"], [view.header] if view.header else [], notice.get("question"), missing=True)]
     return [_issue(check["status"], check["reason"], [view.header] if view.header else [], missing=True)]
 
 
 def _check_emphasis(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
-    if check.get("skip_if_notice") and should_be_notice(view):
+    if check.get("skip_if_notice") and context_of(view)["notice_kind"] == "convert":
         # 안내문으로 바꿔야 하는 블록: 강조만 보완하고 동의를 유지하는 잘못된 수정을 막으려 강조 누락을 지적하지 않는다(2026-11-19 사용자 결정).
         # 민감정보·고유식별정보·주민등록번호 항목(important_identifiers)은 예외로 계속 본다(별도 동의를 유지하면 강조가 의무, 2026-11-19 사용자 결정).
         notice = config.patterns()["notice_bound"]
-        identifiers = [(label, regions) for key, label, regions in _important_groups(view) if key == "important_identifiers"]
+        identifiers = context_of(view)["identifier_items"]
         issues = _emphasis_issues(view, check, identifiers, lambda labels: notice["identifier_emphasis"].format(labels=labels))
         if issues:
             return issues
@@ -275,6 +328,23 @@ def _has_consent_means(view: BlockView) -> bool:
     return bool(view.controls) or any(marker("agree_statement").search(text) for _, text in view.lines) or bool(marker("consent_word").search(compact(view.header_text)))
 
 
+def button_kinds(view: BlockView) -> list[tuple[Region, str]]:
+    """블록의 버튼 줄과 성격: 'dismiss'(보던 화면만 닫음 — 확인·닫기·×) 또는 'action'(처리를 실행 — 등록·신청 등).
+    버튼 줄은 case_router.is_button_line(블록 맨 아래 짧은 줄), 그리고 줄 전체가 보기 종료 버튼 글자인 줄(위쪽 닫기 '×' 등)이다."""
+    from app.services.case_router import is_button_line
+
+    dismiss = re.compile(config.patterns()["buttons"]["dismiss"])
+    out = []
+    for region, text in view.lines:
+        if region is view.header:
+            continue
+        if dismiss.fullmatch(text):
+            out.append((region, "dismiss"))
+        elif is_button_line(view, region):
+            out.append((region, "action"))
+    return out
+
+
 def _check_consent_control(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     if not _has_consent_means(view):
         return []
@@ -282,9 +352,19 @@ def _check_consent_control(view: BlockView, check: dict[str, Any]) -> list[dict[
 
 
 def _check_no_control(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
-    if view.controls:
+    if view.controls or _blocked(view, check):
         return []
-    return [_issue(check["status"], "동의 여부를 표시하는 수단(체크박스 등)을 화면에서 찾지 못했습니다.", [view.header] if view.header else [])]
+    dismiss = check.get("dismiss_only")
+    if dismiss:
+        # 버튼 성격(2026-11-23 결정 4): 화면만 닫는 버튼(보기 종료)만 있는 상세 팝업이면 동의 수단이 앞 화면에 있을 수 있다.
+        buttons = button_kinds(view)
+        if buttons and all(kind == "dismiss" for _, kind in buttons):
+            return [_issue(dismiss["status"], dismiss["reason"], [region for region, _ in buttons], dismiss.get("question"))]
+        unseen = check.get("no_button")
+        # 버튼도 간주 문구도 없고 제목이 '…안내'(동의를 안내로만 처리)가 아니면 동의 수단이 앞 화면이나 캡처 밖에 있을 수 있다(결정 4 보완).
+        if unseen and not buttons and not re.search(config.patterns()["markers"]["notice_title_end"], compact(view.header_text)):
+            return [_issue(unseen["status"], unseen["reason"], [view.header] if view.header else [], unseen.get("question"), missing=True)]
+    return [_issue(check["status"], check.get("reason", "동의 여부를 표시하는 수단(체크박스 등)을 화면에서 찾지 못했습니다."), [view.header] if view.header else [], check.get("question"))]
 
 
 def _check_multi_area(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
@@ -296,13 +376,42 @@ def _check_multi_area(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
         in_title.remove("general")  # '혜택정보 발송을 위한 수집·이용'은 마케팅 목적의 수집·이용 하나다
     if len(in_title) >= 2:
         return [_issue(check["status"], "별도로 동의받아야 하는 사항이 하나의 동의로 묶여 있습니다: " + ", ".join(names[name] for name in in_title), [view.header])]
-    if "sensitive" in view.areas and "sensitive" not in view.header_areas and "general" in view.header_areas:
+    sensitive_regions = _unmasked_sensitive(view)
+    if sensitive_regions and "sensitive" not in view.header_areas and "general" in view.header_areas:
         separate = [other for other in _screen if other is not view and "sensitive" in other.header_areas and not other.is_master]
         if separate:
             # 검수 기준: 별도 동의가 따로 있어도 일반 동의 항목에 같은 고유식별정보가 들어 있으면 취약하다.
-            return [_issue(check["status"], f"같은 화면에 민감정보·고유식별정보 별도 동의(블록 {separate[0].index + 1})가 있으나 일반 수집·이용 항목에도 같은 정보가 들어 있습니다. 고유식별정보·민감정보는 일반 항목에서 빼고 별도로 분리해 동의받거나 안내해야 합니다.", view.area_regions["sensitive"])]
-        return [_issue(check["status"], "민감정보·고유식별정보 항목이 일반 개인정보 수집·이용 동의 안에 포함되어 별도 동의로 구분되지 않습니다.", view.area_regions["sensitive"])]
+            return [_issue(check["status"], f"같은 화면에 민감정보·고유식별정보 별도 동의(블록 {separate[0].index + 1})가 있으나 일반 수집·이용 항목에도 같은 정보가 들어 있습니다. 고유식별정보·민감정보는 일반 항목에서 빼고 별도로 분리해 동의받거나 안내해야 합니다.", sensitive_regions)]
+        return [_issue(check["status"], "민감정보·고유식별정보 항목이 일반 개인정보 수집·이용 동의 안에 포함되어 별도 동의로 구분되지 않습니다.", sensitive_regions)]
     return []
+
+
+def _outside_masked(view: BlockView, region: Region, pattern: re.Pattern[str]) -> bool:
+    """영역에서 pattern 이 걸린 곳 중 뒷자리를 가린 주민등록번호 증명서 항목(phrases.masked_rrn_document) 밖에 있는 것이 있는가(2026-11-23 결정 6).
+
+    표 칸은 열 순서로 이어진 슬롯 값에서, 아니면 블록 줄 순서로 이어 붙인 글에서 항목 범위를 찾는다(칸 안 줄바꿈 '…주민등록번호 뒷자리' / '마스킹)').
+    """
+    text = compact(region["text"])
+    hits = [match.span() for match in pattern.finditer(text)]
+    if not hits:
+        return False
+    masked = phrase("masked_rrn_document")
+    contexts = [compact(slot.get("value", "")) for _, slot in sorted(view.slots.items()) if region["id"] in slot.get("region_ids", [])]
+    contexts.append(compact("".join(line for _, line in view.lines)))
+    for context in contexts:
+        at = context.find(text)
+        if at < 0:
+            continue
+        spans = [match.span() for match in masked.finditer(context)]
+        return any(not any(begin <= at + start and at + finish <= end for begin, end in spans) for start, finish in hits)
+    return True
+
+
+def _unmasked_sensitive(view: BlockView) -> list[Region]:
+    """민감·고유식별 영역으로 잡힌 줄 중 뒷자리를 가린 주민등록번호 증명서 항목 밖에서도 걸리는 줄(2026-11-23 결정 6)."""
+    regions = view.area_regions.get("sensitive", []) if "sensitive" in view.areas else []
+    patterns = [re.compile(pattern) for pattern in config.patterns()["areas"]["sensitive"]["patterns"]]
+    return [region for region in regions if any(_outside_masked(view, region, pattern) for pattern in patterns)]
 
 
 def _check_mandatory_type(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
@@ -923,6 +1032,9 @@ def _applicable(rule: dict[str, Any], spec: dict[str, Any] | None, views: Sequen
         reason = f"{'/'.join(when['types'])}형 블록이 화면에 없습니다."
     if when.get("only_areas"):
         selected = [view for view in selected if view.areas and set(view.areas) <= set(when["only_areas"])]
+    if when.get("unless_context"):
+        selected = [view for view in selected if not _context_matches(view, when["unless_context"])]
+        reason = "적용 조건에 해당하는 블록이 화면에 없습니다(제3자 제공 블록에는 적용하지 않음)."
     if when.get("requires_control"):
         selected = [view for view in selected if view.controls]
         reason = "체크박스 등 동의 컨트롤이 화면에서 탐지되지 않았습니다."
@@ -952,7 +1064,7 @@ def _defer_to_detail(view: BlockView, issue: dict[str, Any]) -> dict[str, Any]:
 def _defer_unknown_type(view: BlockView, rule_id: str, issue: dict[str, Any]) -> dict[str, Any]:
     """필수·선택 표시가 없는 동의(유형 미상)에서 유형에 따라 결론이 달라지는 규칙의 위반·미흡은 확인필요로 둔다(2026-11-22 사용자 결정 4-2)."""
     cfg = config.patterns()["third_party_consent"]
-    if view.type_source != "unknown_type" or rule_id not in cfg["type_dependent_rules"] or issue["status"] not in ("violation", "deficient"):
+    if view.type_source != "unknown_type" or rule_id not in cfg["type_dependent_rules"] or issue["status"] not in ("violation", "deficient") or issue.get("type_independent"):
         return issue
     return {**issue, "status": "needs_review", "reason": issue["reason"] + cfg["unknown_reason"], "question": [*as_list(issue.get("question")), cfg["unknown_question"]]}
 
@@ -989,6 +1101,8 @@ def evaluate(views: Sequence[BlockView], capture_states: Mapping[int, str] | Non
     """
     global _screen, _capture_states
     _screen = list(views)
+    for view in views:
+        view.context = block_context(view)  # 라우팅이 끝난 블록마다 한 번(예외는 이 값으로만 판단)
     _capture_states = {int(page): str(state) for page, state in (capture_states or {}).items()}
     specs = config.patterns()["rule_checks"]
     case_ids = {case["case_id"] for case in config.catalog()["cases"]}
@@ -1012,8 +1126,14 @@ def evaluate(views: Sequence[BlockView], capture_states: Mapping[int, str] | Non
             })
             continue
         for view in selected:
-            checks = [check for check in spec.get("checks", []) if (check["type"] == "forbid" or not check.get("types") or view.type in check["types"]) and (not check.get("areas") or set(view.areas) & set(check["areas"])) and (not check.get("only_areas") or (view.areas and set(view.areas) <= set(check["only_areas"])))]
-            issues = [_defer_unknown_type(view, rule["rule_id"], _downgrade_low_confidence(_defer_to_detail(view, issue))) for check in checks for issue in CHECKS[check["type"]](view, check)]
+            checks = [check for check in spec.get("checks", []) if (check["type"] == "forbid" or not check.get("types") or view.type in check["types"]) and (not check.get("areas") or set(view.areas) & set(check["areas"])) and (not check.get("only_areas") or (view.areas and set(view.areas) <= set(check["only_areas"])))
+                      and _context_matches(view, check.get("context")) and not (check.get("unless_context") and _context_matches(view, check["unless_context"]))]
+            skip = spec.get("skip_context")
+            if skip and _context_matches(view, skip["when"]):
+                # 맥락상 이 규칙을 점검하지 않는 블록(안내문 전환 대상의 동의 수단): 해당없음 + 사유만 남긴다(2026-11-24 사용자 결정 2).
+                issues = [_skipped(view, config.patterns()["notice_bound"][skip["reason"]])]
+            else:
+                issues = [_defer_unknown_type(view, rule["rule_id"], _downgrade_low_confidence(_defer_to_detail(view, {**issue, "type_independent": True} if check.get("type_independent") else issue))) for check in checks for issue in CHECKS[check["type"]](view, check)]
             # 메모(note)는 상태·근거에 넣지 않고 사유 끝에만 붙인다.
             notes = [issue["reason"] for issue in issues if issue.get("note")]
             issues = [issue for issue in issues if not issue.get("note")]

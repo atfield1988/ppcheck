@@ -36,6 +36,13 @@ class BlockView:
     skip_reason: str | None = None  # 개인정보 동의가 아닌 블록(이용약관 등): 규칙 평가 제외
     has_detail_link: bool = False  # '>'·'보기' 등 상세 내용이 다른 화면에 있다는 표시
     context_titles: list[str] = field(default_factory=list)  # 바로 앞 제목 조각 블록(팝업 제목 등)의 제목. 규칙 평가에서 그 블록을 빼고 이 블록의 맥락으로 쓴다(1.0.22)
+    # 구조 개선 2·3단계(2026-11-23): 라벨 없는 컨트롤(스크롤바 화살표 등)은 controls 에서 빼 둔다(동의 수단·유형 판정에 쓰지 않음, 영역 목록에는 남김).
+    unlabeled_controls: list[Region] = field(default_factory=list)
+    merged_ids: list[str] = field(default_factory=list)  # 이 판정 단위에 합친 조각 블록 id
+    merged_into: str | None = None  # 이 블록이 합쳐진 판정 단위 블록 id(조각)
+    detected_slots: list[dict[str, Any]] = field(default_factory=list)  # 자동 탐지 슬롯(저장용)
+    header_text_areas: list[str] = field(default_factory=list)  # 제목 줄 문구로 찾은 영역(기본값·프로젝트 힌트 제외)
+    context: dict[str, Any] | None = None  # 블록 맥락(rule_engine.block_context, 평가마다 한 번 계산)
 
     @property
     def is_ad_only(self) -> bool:
@@ -50,16 +57,23 @@ class BlockView:
     def lines(self) -> list[tuple[Region, str]]:
         return [(region, compact(region["text"])) for region in self.texts]
 
-    def find(self, pattern, exclude_header: bool = False) -> list[Region]:
-        """블록 전체(행을 이어 붙인 압축 텍스트)에서 패턴을 찾아 걸친 영역들을 돌려준다."""
+    def find(self, pattern, exclude_header: bool = False, mask=None) -> list[Region]:
+        """블록 전체(행을 이어 붙인 압축 텍스트)에서 패턴을 찾아 걸친 영역들을 돌려준다.
+
+        mask: 이 패턴들(정규식 목록)이 걸친 범위 안에만 있는 일치는 버린다(예: 보유기간의 법령 보존 단서 속 '법령에 따라 보관', 1.0.25).
+        줄을 이어 붙인 텍스트에서 찾으므로 줄바꿈으로 갈린 단서도 덮는다.
+        """
         joined, spans = "", []
         for region, text in self.lines:
             if exclude_header and region is self.header:
                 continue
             spans.append((len(joined), len(joined) + len(text), region))
             joined += text
+        masked = [(item.start(), item.end()) for masker in (mask or []) for item in masker.finditer(joined)]
         hits: list[Region] = []
         for match in pattern.finditer(joined):
+            if any(start <= match.start() and match.end() <= end for start, end in masked):
+                continue
             for start, end, region in spans:
                 if start < match.end() and end > match.start() and not any(region is hit for hit in hits):
                     hits.append(region)
@@ -110,25 +124,29 @@ def detect_type(view: BlockView) -> tuple[str, str]:
     header = compact(view.header_text)
     if marker("notice_label").search(header):
         return "A", "header"
+    has_agree = any(marker("agree_statement").search(text) for _, text in view.lines)
+    # 체크박스가 없어도 '…동의' 소제목이나 '동의를 거부하실 수 있으나' 문장이 있으면 동의 문서다(확인 버튼으로 동의).
+    refusal = rx(config.patterns()["slots"]["refusal_right"]["sentence"])
+    subtitle = any(marker("consent_title").search(text) for _, text in view.lines)
+    in_body = subtitle or any(refusal.search(text) for _, text in view.lines)
+    has_consent = bool(view.controls) or has_agree or in_body or bool(marker("consent_word").search(header))
+    # 항목마다 [필수]/[선택] 표시가 붙은 상세 표는 동의 문서의 상세다(회원가입 시 받는 필수 동의의 상세 등).
+    tagged = sum(1 for _, text in view.lines if re.fullmatch(r"[\[\(]?(필수|선택)[\]\)]?", text))
+    if tagged >= 2 and not view.controls and not (marker("optional").search(header) or marker("mandatory").search(header)):
+        mandatory = sum(1 for _, text in view.lines if re.fullmatch(r"[\[\(]?필수[\]\)]?", text))
+        return ("B" if mandatory >= tagged - mandatory else "C"), "item_tags"
+    # 제목이 '…안내'이고 제목에 '동의'가 없으며 동의 수단(라벨 붙은 컨트롤·글자 선택지·동의 문장·'…동의' 소제목)이 없으면,
+    # 거부권·불이익 문장이 있어도 안내문(A형)이다(2026-11-19 사용자 결정). 제목·본문의 '[필수]'·'(필수)' 표시가 있어도 같다 —
+    # '[필수]'는 수집 항목이 필수라는 표시로 본다(2026-11-23 Q2). 다만 표시를 무시하는 것은 제목이 '…안내'로 끝날 때(notice_title_end)뿐이다 —
+    # 표 행('목적: … 안내 …')이 제목 줄로 잡힌 블록은 예전처럼 본문의 필수·선택 표시를 본다. 라벨 없는 컨트롤은 view.controls 에 없다(구조 개선 2단계).
+    if marker("notice_title").search(header) and not marker("consent_word").search(header) and not view.controls and not has_agree and not subtitle and (
+            marker("notice_title_end").search(header)
+            or not any(marker("mandatory").search(text) or marker("optional").search(text) for _, text in view.lines)):
+        return "A", "notice_title"
     if marker("optional").search(header):
         return "C", "header"
     if marker("mandatory").search(header):
         return "B", "header"
-    has_agree = any(marker("agree_statement").search(text) for _, text in view.lines)
-    # 체크박스가 없어도 '…동의' 소제목이나 '동의를 거부하실 수 있으나' 문장이 있으면 동의 문서다(확인 버튼으로 동의).
-    refusal = rx(config.patterns()["slots"]["refusal_right"]["sentence"])
-    in_body = any(marker("consent_title").search(text) or refusal.search(text) for _, text in view.lines)
-    has_consent = bool(view.controls) or has_agree or in_body or bool(marker("consent_word").search(header))
-    # 항목마다 [필수]/[선택] 표시가 붙은 상세 표는 동의 문서의 상세다(회원가입 시 받는 필수 동의의 상세 등).
-    tagged = sum(1 for _, text in view.lines if re.fullmatch(r"[\[\(]?(필수|선택)[\]\)]?", text))
-    if tagged >= 2 and not view.controls:
-        mandatory = sum(1 for _, text in view.lines if re.fullmatch(r"[\[\(]?필수[\]\)]?", text))
-        return ("B" if mandatory >= tagged - mandatory else "C"), "item_tags"
-    # 제목이 '…안내'이고 제목에 '동의'가 없으며 동의 컨트롤·동의 문장·'…동의' 소제목·[필수]/[선택] 표시가 없으면,
-    # 거부권·불이익 문장이 있어도 안내문(A형)이다(2026-11-19 사용자 결정: 안내문 속 거부권 문구는 CMN-01-02 로 지적).
-    if (marker("notice_title").search(header) and not marker("consent_word").search(header) and not view.controls and not has_agree
-            and not any(marker("consent_title").search(text) or marker("mandatory").search(text) or marker("optional").search(text) for _, text in view.lines)):
-        return "A", "notice_title"
     if not has_consent or (marker("notice_word").search(header) and not view.controls and not has_agree and not in_body):
         return "A", "no_consent_control"
     for _, text in view.lines:
@@ -161,6 +179,7 @@ def route(view: BlockView, project: dict[str, Any] | None = None) -> BlockView:
             hits = [region for region in hits if region is view.header]  # 일반 수집·이용은 제목으로만 판단
         if hits:
             matched[name] = hits
+    view.header_text_areas = [name for name, hits in matched.items() if view.header is not None and any(region is view.header for region in hits)]
     if marker("age_check").search(compact(view.header_text)):
         view.skip_reason = "만 14세 이상 여부를 확인하는 항목으로 개인정보 처리 동의가 아닙니다. 규칙 평가에서 제외했습니다."
         view.routing_notes.append(view.skip_reason)
@@ -185,11 +204,20 @@ def route(view: BlockView, project: dict[str, Any] | None = None) -> BlockView:
     cleaned_lines = [_strip_excluded(text, sensitive.get("exclude", [])) for _, text in view.lines]
     view.info_types = sorted(name for name, pattern in (sensitive.get("info_types") or {}).items() if any(rx(pattern).search(text) for text in cleaned_lines))
     # 체크박스 없는 제3자 제공 상세(팝업)가 법적 근거 없이 안내문으로 분류되면 동의 문서로 본다(1.0.22, 첫 평가용 측정 유형 오분류 재현).
-    if view.type == "A" and view.type_source == "no_consent_control" and "third_party" in matched:
+    # 제목이 '안내'인 제3자 제공(2026-11-23 Q2 의 A형 판정)도 같다: 제공은 계약 이행 예외가 없어 동의가 필요하다(법 제17조제1항, 2026-11-23 결정).
+    # 보유기간의 법령 보존 단서('단, 관계 법령에 … 보관')는 제공의 법적 근거가 아니므로 지운 뒤 본다(구조 개선 4단계).
+    if view.type == "A" and view.type_source in ("no_consent_control", "notice_title") and "third_party" in matched:
         legal = re.compile(cfg["third_party_consent"]["legal_basis"])
-        if not any(legal.search(compact(text)) for _, text in view.lines):
-            view.type, view.type_source = "C", "unknown_type"  # 유형 미상: C-3 공통 규칙으로 심사하고 유형 의존 규칙은 확인필요(rule_engine)
-            view.routing_notes.append(cfg["third_party_consent"]["note"])
+        joined = re.sub(cfg["phrases"]["retention_law_proviso"], "", "".join(text for _, text in view.lines))
+        if not legal.search(joined):
+            header = compact(view.header_text)
+            if marker("optional").search(header):
+                view.type, view.type_source = "C", "header"
+            elif marker("mandatory").search(header):
+                view.type, view.type_source = "B", "header"
+            else:
+                view.type, view.type_source = "C", "unknown_type"  # 유형 미상: C-3 공통 규칙으로 심사하고 유형 의존 규칙은 확인필요(rule_engine)
+            view.routing_notes.append(cfg["third_party_consent"]["note"] if view.type_source == "unknown_type" else cfg["third_party_consent"]["note_marked"])
     names = list(cfg["areas"])
     order = sorted(matched, key=lambda name: (cfg["areas"][name]["priority"], names.index(name)))
     view.areas = order

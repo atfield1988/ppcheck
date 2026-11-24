@@ -14,6 +14,7 @@ from app.services.ocr_provider import FakeOcrProvider, OcrLine
 from screens import Screen, standard_screen
 
 VERSIONS = {"rule_version": config.RULE_VERSION, "pattern_version": config.PATTERN_VERSION, "threshold_version": config.THRESHOLD_VERSION}
+SATISFACTION = "고객 만족도 조사"  # 동의 블록(안내문 전환 대상 아님): 동의 수단 점검을 보는 테스트용(2026-11-24 사용자 결정)
 PROJECT = {"name": "커머스 회원가입", "service_name": "shop", "document_type": "auto"}
 MISSING = "00000000-0000-0000-0000-000000000000"
 
@@ -77,7 +78,7 @@ def status_of(findings, rule_id):
 
 
 def test_full_flow(client, ocr):
-    project_id, analysis_id = analyse(client, ocr, [standard_screen()])
+    project_id, analysis_id = analyse(client, ocr, [standard_screen(purpose=SATISFACTION)])
     base = f"/api/v1/analyses/{analysis_id}"
     analysis = client.get(base).json()
     assert analysis["status"] == "needs_review" and len(analysis["result_hash"]) == 64 and analysis["ocr_model_version"] == "fake-ocr-1"
@@ -125,7 +126,7 @@ def test_full_flow(client, ocr):
 
 
 def test_corrections_and_slots_rerun_rules_without_ocr(client, ocr):
-    _, analysis_id = analyse(client, ocr, [standard_screen()])
+    _, analysis_id = analyse(client, ocr, [standard_screen(purpose=SATISFACTION)])
     base = f"/api/v1/analyses/{analysis_id}"
     first_hash = client.get(base).json()["result_hash"]
     calls = ocr.calls
@@ -383,11 +384,11 @@ def test_audit_report_and_csv(client, ocr):
 def test_initial_capture_mark_makes_preselected_checkbox_a_violation(client, ocr):
     """업로드 시 '최초 진입' 표시(capture_state=initial)가 있을 때만 체크됨이 위반이다. 표시는 Asset 에 남아 다시 분석해도 유지된다."""
     project_id = client.post("/api/v1/projects", json=PROJECT).json()["id"]
-    bad = upload(client, project_id, ocr.register(standard_screen()), capture_state="first")
+    bad = upload(client, project_id, ocr.register(standard_screen(purpose=SATISFACTION)), capture_state="first")
     assert bad.status_code == 422 and bad.headers["content-type"].startswith("application/problem+json")
     assert any(error["field"].endswith("capture_state") for error in bad.json()["errors"])
     assert client.get(f"/api/v1/projects/{project_id}/assets").json() == []  # 거부된 업로드는 저장하지 않는다
-    asset = upload(client, project_id, ocr.register(standard_screen()), capture_state="initial")
+    asset = upload(client, project_id, ocr.register(standard_screen(purpose=SATISFACTION)), capture_state="initial")
     assert asset.status_code == 201 and asset.json()["capture_state"] == "initial"
     assert [row["capture_state"] for row in client.get(f"/api/v1/projects/{project_id}/assets").json()] == ["initial"]
 
@@ -411,13 +412,13 @@ def test_initial_capture_mark_makes_preselected_checkbox_a_violation(client, ocr
 
     # 표시가 결과에 들어가므로 같은 화면이라도 unknown 과 해시가 다르다.
     other = client.post("/api/v1/projects", json=PROJECT).json()["id"]
-    upload(client, other, ocr.register(standard_screen()))
+    upload(client, other, ocr.register(standard_screen(purpose=SATISFACTION)))
     unknown = client.get(f"/api/v1/analyses/{client.post(f'/api/v1/projects/{other}/analyses', json=VERSIONS).json()['id']}").json()
     assert unknown["result_hash"] != hashes[0]
 
 
 def test_old_analysis_pages_without_capture_state_read_as_unknown(client, ocr):
-    _, analysis_id = analyse(client, ocr, [standard_screen()])
+    _, analysis_id = analyse(client, ocr, [standard_screen(purpose=SATISFACTION)])
     from app.database import SessionLocal
     from app.models import domain as m
 
@@ -434,7 +435,7 @@ def test_old_analysis_pages_without_capture_state_read_as_unknown(client, ocr):
 
 
 def test_reviewer_verdicts_survive_reruns_and_export(client, ocr):
-    _, analysis_id = analyse(client, ocr, [standard_screen()])
+    _, analysis_id = analyse(client, ocr, [standard_screen(purpose=SATISFACTION)])
     base = f"/api/v1/analyses/{analysis_id}"
     blocks = client.get(f"{base}/consent-blocks").json()
     vague = next(f for f in all_pages(client, f"{base}/findings") if f["rule_id"] == "C3-02")

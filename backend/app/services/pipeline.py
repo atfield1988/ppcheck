@@ -66,30 +66,26 @@ def assess(regions: Sequence[dict[str, Any]], block_defs: Sequence[dict[str, Any
 
     capture_states: page_index → 업로드 시 표시한 캡처 상태(unknown|initial|after_interaction). 없으면 모두 unknown.
     """
-    case_types = {case["case_id"]: case["type"] for case in config.catalog()["cases"]}
+    views, automatic = build_views(regions, block_defs, manual_slots, project, total_height)
+    return views, automatic, rule_engine.evaluate(views, capture_states)
+
+
+def build_views(regions: Sequence[dict[str, Any]], block_defs: Sequence[dict[str, Any]], manual_slots: Sequence[dict[str, Any]], project: dict[str, Any], total_height: float) -> tuple[list[BlockView], list[dict[str, Any]]]:
+    """assess 의 앞 단계: 블록 구성 → 슬롯 탐지·라우팅 → 판정 단위 병합 → 공통 고지 적용. 규칙 평가는 하지 않는다(강조 속성을 읽지 않는다)."""
     views: list[BlockView] = []
-    automatic: list[dict[str, Any]] = []
     for definition in sorted(block_defs, key=lambda item: item["index"]):
-        members = sorted((region for region in regions if region.get("consent_block_id") == definition["id"]), key=lambda region: (region["vy1"], region["bbox"][0], region["kind"]))
+        members = sorted((region for region in regions if region.get("consent_block_id") == definition["id"]), key=_order)
         texts = [region for region in members if region["kind"] == "text"]
         if not texts:
             continue
         controls = [region for region in members if region["kind"] == "control"] + [region for region in texts if "checked" in region["visual_features"]]
         header = next((region for region in texts if region["id"] == definition.get("header_region_id")), texts[0])
         view = BlockView(id=definition["id"], index=definition["index"], texts=texts, controls=controls, header=header, is_master=bool(definition.get("is_master")))
-        detected = [] if view.is_master else slot_detector.detect_slots(texts, total_height)
-        for slot in detected:
-            slot["consent_block_id"] = view.id
-        automatic.extend(detected)
-        view.slots = slot_detector.merge_manual(detected, [slot for slot in manual_slots if slot.get("consent_block_id") == view.id])
-        route(view, project)
-        forced = next((region["visual_features"]["manual_case_id"] for region in texts if region["visual_features"].get("manual_case_id") in case_types), None)
-        if forced:
-            view.case_ids = [forced, *[case_id for case_id in view.case_ids if case_id != forced]]
-            view.primary_case, view.type, view.type_source = forced, case_types[forced], "manual"
-            view.routing_notes.append(f"검수자가 Case 를 {forced}(으)로 지정했습니다.")
+        _split_controls(view)
+        _analyse(view, manual_slots, project, total_height)
         views.append(view)
-    mark_fragments(views)
+    resolve_units(views, project, total_height, manual_slots)
+    automatic = [slot for view in views if not view.merged_into for slot in view.detected_slots]
     # 문서 맨 아래의 공통 고지("위 동의를 거부하실 수 있으나 …")는 앞의 블록들에도 적용된다.
     active = [view for view in views if not view.is_master and not view.skip_reason]
     if len(active) >= 2:
@@ -100,55 +96,137 @@ def assess(regions: Sequence[dict[str, Any]], block_defs: Sequence[dict[str, Any
                 for view in active[:-1]:
                     if name not in view.slots:
                         view.shared_slots[name] = slot
-    return views, automatic, rule_engine.evaluate(views, capture_states)
+    return views, automatic
 
 
-def mark_fragments(views: Sequence[BlockView]) -> None:
-    """조각 블록을 규칙 평가에서 뺀다(1.0.22). 레이아웃 분할이 한 동의를 여러 블록으로 나눴을 때 생기는 오탐을 막는다.
+def _order(region: dict[str, Any]) -> tuple:
+    return (region["vy1"], region["bbox"][0], region["kind"])
 
-    - 이어지는 문단: 동의 컨트롤이 없고, 제목 줄이 거부권·동의 간주 문장으로 시작하며, 목적·항목·보유기간·제공받는 자 슬롯이 없는 블록.
-      거부권·불이익 슬롯은 앞 블록에 합친다(공통 범위 문구 '위 동의' 등이면 앞의 모든 블록에).
-    - 입력란: 제목 줄이 '…을 입력해 주세요' 같은 입력 안내이고 동의 컨트롤·내용 슬롯이 없는 블록.
-    - 개인정보 문구가 없는 안내(A형): 어느 줄에도 개인정보 처리 낱말이 없고 슬롯이 없는 블록(페이지 제목·유의사항).
+
+def _split_controls(view: BlockView) -> bool:
+    """라벨(같은 행의 가까운 텍스트)이 없는 픽셀 컨트롤을 view.controls 에서 unlabeled_controls 로 옮긴다(구조 개선 2단계).
+
+    라벨은 같은 블록의 텍스트에서 찾는다(레이아웃은 라벨 줄의 행으로 컨트롤을 블록에 넣는다). 옮긴 것이 있으면 True.
+    라벨 없는 컨트롤(스크롤바 화살표·닫기·맨 위로 버튼 등)은 동의 수단·유형 판정·체크 상태 점검에 쓰지 않고 블록 영역 목록에만 남긴다.
+    """
+    labelled = layout.labelled_control_ids([*view.texts, *(control for control in view.controls if control["kind"] == "control")])
+    moved = [control for control in view.controls if control["kind"] == "control" and control["id"] not in labelled]
+    if not moved:
+        return False
+    view.controls = [control for control in view.controls if not any(control is item for item in moved)]
+    view.unlabeled_controls = sorted([*view.unlabeled_controls, *moved], key=_order)
+    return True
+
+
+def _analyse(view: BlockView, manual_slots: Sequence[dict[str, Any]], project: dict[str, Any] | None, total_height: float | None) -> None:
+    """블록의 슬롯 탐지·라우팅·검수자 Case 지정을 (다시) 한다. 합친 조각 블록의 수동 슬롯도 이 블록의 슬롯으로 본다."""
+    case_types = {case["case_id"]: case["type"] for case in config.catalog()["cases"]}
+    height = total_height if total_height else max((region["vy2"] for region in view.texts), default=0.0)
+    ids = {view.id, *view.merged_ids}
+    detected = [] if view.is_master else slot_detector.detect_slots(view.texts, height)
+    for slot in detected:
+        slot["consent_block_id"] = view.id
+    keep = {"context_titles": list(view.context_titles), "shared_slots": dict(view.shared_slots), "unlabeled_controls": view.unlabeled_controls,
+            "merged_ids": view.merged_ids, "merged_into": view.merged_into}
+    fresh = BlockView(id=view.id, index=view.index, texts=view.texts, controls=view.controls, header=view.header, is_master=view.is_master)
+    fresh.slots = slot_detector.merge_manual(detected, [slot for slot in manual_slots if slot.get("consent_block_id") in ids])
+    route(fresh, project)
+    forced = next((region["visual_features"]["manual_case_id"] for region in view.texts if region["visual_features"].get("manual_case_id") in case_types), None)
+    if forced:
+        fresh.case_ids = [forced, *[case_id for case_id in fresh.case_ids if case_id != forced]]
+        fresh.primary_case, fresh.type, fresh.type_source = forced, case_types[forced], "manual"
+        fresh.routing_notes.append(f"검수자가 Case 를 {forced}(으)로 지정했습니다.")
+    view.__dict__.update(fresh.__dict__)
+    view.__dict__.update(keep)
+    view.detected_slots = detected
+
+
+def is_judgment_unit(view: BlockView) -> bool:
+    """판정 단위인가(구조 개선 2단계, 2026-11-23 Q1 (a) 내용 기준). 다음 중 하나가 있으면 판정 단위다.
+
+    - 값이 있는 고지 슬롯(fragments.substantive_slots: 목적·항목·보유기간·제공받는 자·제공 목적)
+    - 동의 수단: 라벨이 붙은 컨트롤·글자 선택지·글자 체크 기호(view.controls), 동의 문장('…에 동의합니다', '…동의' 제목·소제목).
+      거부권·동의 간주 문장(refusal_right.sentence, fragments.continuation)은 동의 문장이 아니다.
+    - 개인정보 처리를 가리키는 유형 표지 제목('[필수] 개인정보 수집·이용', '[선택] 마케팅 정보 수신' — 상세가 다른 화면에 있는 목록 항목)
     """
     spec = config.patterns()["fragments"]
-    continuation, prompt, privacy = (re.compile(spec[key]) for key in ("continuation", "input_prompt", "privacy_words"))
-    shared = marker("shared_scope")
+    if any(compact(view.slots.get(name, {}).get("value", "")) for name in spec["substantive_slots"]):
+        return True
+    if view.controls:
+        return True
+    refusal = re.compile(config.patterns()["slots"]["refusal_right"]["sentence"])
+    continuation = re.compile(spec["continuation"])
+    statement = re.compile(spec["consent_statement"])
+    for _, text in view.lines:
+        if refusal.search(text) or continuation.search(text):
+            continue
+        if statement.search(text) or marker("agree_statement").search(text) or marker("consent_title").search(text):
+            return True
+    header = compact(view.header_text)
+    if continuation.search(compact("".join(text for _, text in view.lines[:3]))) or refusal.search(header):
+        return False  # '필수 개인정보 … 동의하신 것으로 / 간주됩니다' 처럼 표지로 시작하는 간주·거부 문단
+    typed = layout._edge_marker(header, "mandatory") or layout._edge_marker(header, "optional") or bool(marker("notice_label").search(header))
+    return typed and bool(view.header_text_areas)
+
+
+def resolve_units(views: Sequence[BlockView], project: dict[str, Any] | None = None, total_height: float | None = None, manual_slots: Sequence[dict[str, Any]] = ()) -> None:
+    """판정 단위를 정한다(mark_fragments 대체, 구조 개선 2단계 — 회의록 ④ 2번). views 를 제자리에서 바꾼다.
+
+    판정 단위(is_judgment_unit)가 아닌 블록은 바로 앞 판정 단위에 합치고 그 단위의 슬롯 탐지·라우팅을 다시 한다. 앞 단위가 없으면(맨 앞,
+    전체 동의·이용약관 바로 뒤) 규칙 평가에서 빼고, 두 줄 이하의 제목 조각이면 그 제목을 다음 판정 단위의 맥락(context_titles)으로 넘긴다.
+    입력란 안내('…을 입력해 주세요')는 합치지 않고 뺀다. 합친 조각의 거부권·불이익 문구가 공통 범위('위 동의' 등)이면 앞의 모든 판정 단위에도 적용한다.
+    합친 조각 블록은 views 에 남되(skip_reason·merged_into) 규칙 평가 대상이 아니다. 순서는 블록 index 순이라 결정론적이다.
+    """
+    spec = config.patterns()["fragments"]
+    reasons = spec["reasons"]
+    prompt = re.compile(spec["input_prompt"])
     title_like = re.compile(spec["title_like"])
-    previous: list[BlockView] = []
+    shared = marker("shared_scope")
+    for view in views:
+        if _split_controls(view):
+            _analyse(view, manual_slots, project, total_height)
+    units: list[BlockView] = []
+    target: BlockView | None = None  # 바로 앞 블록이 속한 판정 단위
     pending_title = ""
     for view in views:
         if view.is_master or view.skip_reason:
+            target = None
             continue
-        substantive = any(name in view.slots for name in spec["substantive_slots"])
-        header = compact(view.header_text)
-        head = compact("".join(text for _, text in view.lines[:3]))  # 줄바꿈된 문장('…동의하신 것으로' / '간주됩니다')을 이어 본다
-        controls = _controls_near_header(view)  # 아래쪽 '맨 위로' 버튼 등 제목 줄과 떨어진 컨트롤은 동의 수단이 아니다
-        if not controls and not substantive and previous and continuation.search(head):
-            for name in ("refusal_right", "disadvantage"):
-                slot = view.slots.get(name)
-                if not slot:
-                    continue
-                targets = previous if shared.search(compact(slot.get("value", ""))) else previous[-1:]
-                for target in targets:
-                    if name not in target.slots:
-                        target.shared_slots[name] = slot
-            view.skip_reason = spec["reasons"]["continuation"]
-        elif not controls and not substantive and prompt.search(header):
-            view.skip_reason = spec["reasons"]["input_prompt"]
-        elif view.type == "A" and not view.slots and not any(privacy.search(compact(text)) for _, text in view.lines):
-            view.skip_reason = spec["reasons"]["no_privacy"]
-        if view.skip_reason:
-            view.routing_notes.append(view.skip_reason)
-            if view.skip_reason == spec["reasons"]["no_privacy"] and len(view.texts) <= 2:
-                pending_title = view.header_text  # 제목 조각(팝업 제목 등): 다음 블록의 맥락으로 넘긴다
+        if is_judgment_unit(view):
+            if pending_title:
+                view.context_titles.append(pending_title)
+                pending_title = ""
+            elif units and not _controls_near_header(view) and not title_like.search(compact(view.header_text)):
+                view.context_titles.append(units[-1].header_text)  # 표가 행 중간에서 나뉜 이어짐: 앞 블록 제목을 맥락으로(2차)
+            units.append(view)
+            target = view
             continue
-        if pending_title:
-            view.context_titles.append(pending_title)
-            pending_title = ""
-        elif previous and not controls and not title_like.search(header):
-            view.context_titles.append(previous[-1].header_text)  # 표가 행 중간에서 나뉜 이어짐: 앞 블록 제목을 맥락으로(2차)
-        previous.append(view)
+        if prompt.search(compact(view.header_text)):
+            view.skip_reason = reasons["input_prompt"]
+            target = None
+        elif target is None:
+            view.skip_reason = reasons["leading"]
+            if len(view.texts) <= 2:
+                pending_title = view.header_text  # 제목 조각(팝업 제목 등): 다음 판정 단위의 맥락으로 넘긴다
+        else:
+            own = {name: view.slots[name] for name in ("refusal_right", "disadvantage") if name in view.slots}
+            target.texts = sorted([*target.texts, *view.texts], key=_order)
+            target.controls = sorted([*target.controls, *view.controls], key=_order)
+            target.unlabeled_controls = sorted([*target.unlabeled_controls, *view.unlabeled_controls], key=_order)
+            target.merged_ids.append(view.id)
+            _analyse(target, manual_slots, project, total_height)
+            for name, slot in own.items():
+                if shared.search(compact(slot.get("value", ""))):
+                    for unit in units[:-1]:
+                        if name not in unit.slots:
+                            unit.shared_slots[name] = slot
+            view.merged_into = target.id
+            view.skip_reason = reasons["merged"].format(number=target.index + 1)
+            view.context_titles = [target.header_text]
+        view.routing_notes.append(view.skip_reason)
+
+
+mark_fragments = resolve_units  # 이전 이름(1.0.22 조각 제외). 지금은 판정 단위 병합이다.
 
 
 def _controls_near_header(view: BlockView) -> list[dict[str, Any]]:
@@ -162,11 +240,12 @@ def _controls_near_header(view: BlockView) -> list[dict[str, Any]]:
 
 def block_payload(view: BlockView) -> dict[str, Any]:
     labels = {"A": "안내·고지", "B": "필수 동의", "C": "선택 동의"}
+    skipped = "조각(앞 블록에 합쳐 평가)" if view.merged_into else "이용약관(개인정보 동의 아님)" if (view.skip_reason or "").startswith("이용약관") else "규칙 평가 제외"
     return {
-        "document_type": "master_toggle" if view.is_master else "이용약관(개인정보 동의 아님)" if view.skip_reason else labels[view.type],
+        "document_type": "master_toggle" if view.is_master else skipped if view.skip_reason else labels[view.type],
         "block_type": view.type, "type_source": view.type_source, "header_text": view.header_text,
         "areas": view.areas, "case_ids": view.case_ids, "primary_case": view.primary_case, "routing_notes": view.routing_notes,
-        "region_ids": [region["id"] for region in sorted([*view.texts, *[c for c in view.controls if c["kind"] == "control"]], key=lambda region: (region["vy1"], region["bbox"][0], region["kind"]))],
+        "region_ids": [region["id"] for region in sorted([*view.texts, *[c for c in view.controls if c["kind"] == "control"], *view.unlabeled_controls], key=lambda region: (region["vy1"], region["bbox"][0], region["kind"]))],
         "checkbox_region_ids": [region["id"] for region in view.controls],
     }
 

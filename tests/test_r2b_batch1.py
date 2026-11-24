@@ -148,7 +148,7 @@ def test_deemed_consent_in_optional_block_is_a_cmn_05_01_violation_only():
 
 
 def test_deemed_consent_in_mandatory_block_is_needs_review_with_question():
-    block = make_block(["[필수] 개인정보 수집·이용 동의", "수집 목적: 회원 관리", "가입하기 버튼을 누르시면 위 내용에 동의하는 것으로 봅니다."])
+    block = make_block(["[필수] 개인정보 수집·이용 동의", "수집 목적: 고객 만족도 조사", "가입하기 버튼을 누르시면 위 내용에 동의하는 것으로 봅니다."])
     findings = rule_engine.evaluate([block])
     assert block.type == "B"
     found = finding(findings, "CMN-05-01")
@@ -248,7 +248,7 @@ def test_synthetic_screen_refusal_scope_end_to_end():
 
 
 def test_synthetic_screen_mandatory_marketing_and_deemed_consent_end_to_end():
-    lines = ["[필수] 개인정보 수집·이용 동의", "수집 목적: 회원 관리 및 광고 발송", "수집 항목: 이름, 휴대전화번호", "보유 및 이용 기간: 회원 탈퇴 시까지",
+    lines = ["[필수] 개인정보 수집·이용 동의", "수집 목적: 고객 만족도 조사 및 광고 발송", "수집 항목: 이름, 휴대전화번호", "보유 및 이용 기간: 회원 탈퇴 시까지",
              "동의를 거부할 권리가 있으며, 동의하지 않으면 가입이 제한됩니다."]
     findings = _screen_findings(lines)
     assert findings["CMN-05-03"]["status"] == "deficient" and "선택 동의로 분리" in findings["CMN-05-03"]["reason"]

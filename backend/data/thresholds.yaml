@@ -5,7 +5,8 @@
 # 1.0.3: 밑줄 폭 0.80 -> 0.70 (끊김 없는 선 조건이 받침 가로획을 걸러 주므로 낮춰도 오탐이 없고, 저해상도 표의 짧은 밑줄을 잡는다).
 # 1.0.2: 실제 캡처 5종으로 보정 — 밑줄은 끊김 없는 선만 인정, 글자 크기 절대 차이(3px) 조건, 머리말 줄 수, 컨트롤 테두리 조건.
 # 1.0.1: 헤더 키워드 축소, 밑줄·체크박스 형상·긴 이미지 타일링·가독성 키 추가. stroke_density_ratio_min 만 1.25 -> 1.12 로 바꿨고 나머지 1.0.0 수치는 그대로다.
-version: "1.0.8"
+version: "1.0.9"
+# 1.0.9: consent_block.table_rule_x_tolerance_ratio·table_column_align_ratio 추가(가로줄만 있는 표의 행 구분선을 블록 구분선에서 뺌). 기존 수치는 그대로다.
 # 1.0.7: page_theme 추가(안내 전용, 판정에 쓰지 않음). 기존 수치는 바꾸지 않았다.
 page_theme:
   # 다크 모드는 지원 범위 밖(docs/meetings/decisions.md 2026-11-18 '수집 범위'). 어두운 배경이 감지되면
@@ -27,6 +28,15 @@ consent_block:
   checkbox_search_padding_px: 12
   preamble_max_lines: 2
   leading_preamble_max_lines: 6
+  # 1.0.9(구조 개선 1단계, 2026-11-23): 세로 테두리 없이 가로줄만 있는 표의 행 구분선은 블록 구분선이 아니다(layout_cluster.block_separators).
+  # 바로 위 선과 x 범위(시작·끝)가 이 비율×이미지 폭 안이면 같은 표의 선으로 본다. 실측(블록 구분선으로 잡힌 선, 같은 캡처 안의 x 시작·끝 차이):
+  #   web_vendor_worker_collect_01 4개 0px, web_vendor_signup_01 3개 0px, web_refund_account_collect_01 2개 0px,
+  #   web_vendor_worker_thirdparty_01 6개 0px, user_signup_form 6개 0px, mobile_voc_event_01 2개 0px, web_josun_member_01 5개 최대 1px(폭 1036의 0.001).
+  #   차이가 모두 폭의 0.1% 이하라 0.01(폭 900 기준 9px)은 렌더링 반올림·선 굵기 차이를 덮는 여유다.
+  table_rule_x_tolerance_ratio: 0.01
+  # 표 칸 정렬: 아래 행의 칸 범위가 머리글 칸 가운데를 덮거나 왼쪽 끝 차이가 이 비율×폭 안이면 같은 칸. 가운데 정렬 표 실측에서
+  #   머리글 칸 가운데와 본문 칸 범위는 모두 덮임(여유 불필요), 0.02 는 coordinate.column_gap_ratio 와 같은 규모의 왼쪽 정렬 여유다.
+  table_column_align_ratio: 0.02
 stitching:
   duplicate_match_region_ratio: 0.15
   template_match_threshold: 0.88

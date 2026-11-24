@@ -16,6 +16,11 @@ from app.services.textnorm import compact, marker, rx
 
 Region = dict[str, Any]
 CHOICE_OPTION = re.compile(r"(동의)?거부")  # 압축 텍스트(□○● 제거 후) 전체가 선택지 '거부'·'동의 거부'인 경우
+# 헤더 표지('필수'·'선택')의 구조 위치(구조 개선 1단계, 2026-11-23): 줄 앞쪽(번호·기호 뒤 포함) 또는 줄 끝에 있을 때만 헤더다.
+# 문장 중간의 '필수 동의'·'(필수)'·'[선택]'은 헤더가 아니다. 압축 텍스트(공백 제거)에 적용한다.
+MARKER_HEAD = re.compile(r"[\d①-⑳\W_]*")  # 표지 앞에 올 수 있는 것: 번호('1.')·기호('·')·괄호뿐
+MARKER_TAIL = re.compile(r"[\W_]*")  # 표지 뒤에 올 수 있는 것: 문장부호·괄호뿐
+TITLE_MARKER = re.compile(r"[\[\(<]?(필수|선택)[\]\)>]?")
 
 
 def extract_page(image: np.ndarray, lines: Sequence[OcrLine], asset_id: str, page_index: int) -> tuple[list[Region], list[float]]:
@@ -74,7 +79,61 @@ def extract_page(image: np.ndarray, lines: Sequence[OcrLine], asset_id: str, pag
             "text": "", "confidence": 1.0,
             "visual_features": {"checked": control.checked, "control_type": control.control_type, "fill_density": control.fill_density, "saturation": control.saturation},
         })
-    return regions, features.detect_separators(image, text_boxes, cfg["consent_block"])
+    separator_lines = features.detect_separator_lines(image, text_boxes, cfg["consent_block"])
+    texts = [region["bbox"] for region in regions if region["kind"] == "text"]
+    return regions, block_separators(separator_lines, texts, image.shape[1], image.shape[0], cfg["consent_block"])
+
+
+def block_separators(lines: Sequence[tuple[float, float, float]], text_boxes: Sequence[Sequence[float]], width: float, height: float, cfg: dict[str, Any]) -> list[float]:
+    """수평선 중 블록 구분선의 y 좌표. 가로줄만 있는 표(세로 테두리 없음)의 행 구분선은 뺀다(구조 개선 1단계, 2026-11-23).
+
+    원리: x 범위가 같은 가로선이 이어지고 그 사이 행들이 표의 칸(머리글 행의 칸)에 맞춰 정렬되면 표 하나다. 블록은 표 묶음의
+    맨 위 선과 정렬이 끊기는 선(표 아래 문장 앞)에서만 자른다.
+    - 같은 표의 선: 바로 위 선과 x 시작·끝 차이가 table_rule_x_tolerance_ratio × 폭 안.
+    - 기준 칸: 위 띠(위 선과의 사이)에서 칸이 가장 많은 행. 앞 선이 이미 표의 행 구분선이면 그 표의 기준 칸(머리글)과 비교해 칸이 많은 쪽.
+    - 정렬: 띠의 행을 위에서부터 보며 각 칸이 기준 칸 하나에만 맞는지 본다(칸 범위가 기준 칸 가운데를 덮거나 왼쪽 끝 차이가
+      table_column_align_ratio × 폭 안). 기준 칸 둘 이상에 걸친 칸(표를 가로지르는 문장)이 나오면 거기서 멈춘다. 맞은 기준 칸이 2개 이상이면 정렬.
+    - 위 띠와 아래 띠(다음 선, 없으면 페이지 끝까지)가 모두 정렬되면 그 선은 표의 행 구분선이다.
+    """
+    ordered = sorted(lines)
+    if len(ordered) < 2:
+        return [y for y, _, _ in ordered]
+    x_tolerance = width * cfg["table_rule_x_tolerance_ratio"]
+    align = width * cfg["table_column_align_ratio"]
+    clustered = cluster_rows([{"vy1": box[1], "vy2": box[3], "bbox": box} for box in text_boxes], height)
+    rows = [[(item["bbox"][0], item["bbox"][2]) for item in row] for row in clustered]  # cluster_rows 가 x 순으로 정렬해 둔다
+    centers = [sum(item["vy1"] + item["vy2"] for item in row) / (2 * len(row)) for row in clustered]
+
+    def band(top: float, bottom: float) -> list[list[tuple[float, float]]]:
+        return [row for row, center in zip(rows, centers) if top < center < bottom]
+
+    def covered(band_rows: list[list[tuple[float, float]]], reference: list[tuple[float, float]]) -> int:
+        columns: set[int] = set()
+        for row in band_rows:
+            hits = [[index for index, (rx1, rx2) in enumerate(reference) if x1 - align <= (rx1 + rx2) / 2 <= x2 + align or abs(x1 - rx1) <= align] for x1, x2 in row]
+            if any(len(hit) >= 2 for hit in hits):
+                break  # 표를 가로지르는 문장 = 표가 끝났다
+            columns.update(hit[0] for hit in hits if len(hit) == 1)
+        return len(columns)
+
+    kept: list[float] = []
+    table_columns: list[tuple[float, float]] | None = None  # 직전 선이 표의 행 구분선이면 그 표의 기준 칸
+    for index, (y, x1, x2) in enumerate(ordered):
+        interior = False
+        if index > 0:
+            above_y, above_x1, above_x2 = ordered[index - 1]
+            below_y = ordered[index + 1][0] if index + 1 < len(ordered) else float(height)
+            upper, lower = band(above_y, y), band(y, below_y)
+            candidates = [row for row in upper if len(row) >= 2] + ([table_columns] if table_columns else [])
+            reference = max(candidates, key=lambda row: (len(row), -row[0][0], row[0][1])) if candidates else None
+            if (reference is not None and abs(x1 - above_x1) <= x_tolerance and abs(x2 - above_x2) <= x_tolerance
+                    and covered(upper, reference) >= 2 and covered(lower, reference) >= 2):
+                interior = True
+                table_columns = reference
+        if not interior:
+            table_columns = None
+            kept.append(y)
+    return kept
 
 
 def _unoverlapped(lines: Sequence[OcrLine]) -> list[tuple[float, float, float, float]]:
@@ -146,23 +205,36 @@ def cluster_rows(regions: Sequence[Region], image_height: float) -> list[list[Re
     return rows
 
 
+def control_label(control: Region, texts: Sequence[Region], padding: float) -> Region | None:
+    """컨트롤의 라벨: 같은 행(세로 40% 이상 겹침)에서 가장 가까운 텍스트(오른쪽 라벨 우선). 가까운 텍스트가 없으면 None."""
+    cx1, _, cx2, _ = control["bbox"]
+    side = control["vy2"] - control["vy1"]
+    best, best_distance = None, None
+    for text in texts:
+        overlap = min(control["vy2"], text["vy2"]) - max(control["vy1"], text["vy1"])
+        if overlap < side * 0.4:
+            continue
+        tx1, _, tx2, _ = text["bbox"]
+        gap = tx1 - cx2 if tx1 >= cx1 else cx1 - tx2
+        distance = max(0.0, gap) + (0 if tx1 >= cx1 else side)  # 오른쪽 라벨 우선
+        if gap <= max(padding, side * 4) and (best_distance is None or distance < best_distance):
+            best, best_distance = text, distance
+    return best
+
+
+def labelled_control_ids(regions: Sequence[Region]) -> set[str]:
+    """라벨(같은 행의 가까운 텍스트)이 붙은 컨트롤 영역의 id. 영역을 바꾸지 않는다(규칙 평가 단계에서 다시 계산, 구조 개선 2단계)."""
+    padding = config.thresholds()["consent_block"]["checkbox_search_padding_px"]
+    texts = [region for region in regions if region["kind"] == "text"]
+    return {control["id"] for control in regions if control["kind"] == "control" and control_label(control, texts, padding) is not None}
+
+
 def attach_controls(regions: Sequence[Region]) -> None:
     """컨트롤을 같은 행의 가장 가까운 텍스트(라벨)에 연결한다."""
     padding = config.thresholds()["consent_block"]["checkbox_search_padding_px"]
     texts = [region for region in regions if region["kind"] == "text"]
     for control in (region for region in regions if region["kind"] == "control"):
-        cx1, _, cx2, _ = control["bbox"]
-        side = control["vy2"] - control["vy1"]
-        best, best_distance = None, None
-        for text in texts:
-            overlap = min(control["vy2"], text["vy2"]) - max(control["vy1"], text["vy1"])
-            if overlap < side * 0.4:
-                continue
-            tx1, _, tx2, _ = text["bbox"]
-            gap = tx1 - cx2 if tx1 >= cx1 else cx1 - tx2
-            distance = max(0.0, gap) + (0 if tx1 >= cx1 else side)  # 오른쪽 라벨 우선
-            if gap <= max(padding, side * 4) and (best_distance is None or distance < best_distance):
-                best, best_distance = text, distance
+        best = control_label(control, texts, padding)
         control["_label"] = best
         if best is not None:
             best.setdefault("_controls", []).append(control)
@@ -173,12 +245,22 @@ def _flags(region: Region) -> dict[str, bool]:
     has_control = bool(region.get("_controls"))
     master = bool(marker("master_toggle").search(text))
     agree = bool(marker("agree_statement").search(text))
-    labelled = bool(marker("mandatory").search(text) or marker("optional").search(text) or marker("notice_label").search(text))
+    labelled = _edge_marker(text, "mandatory") or _edge_marker(text, "optional") or bool(marker("notice_label").search(text))
     # 표 셀 안의 '[필수]'·'[선택]'(항목 구분 표시)만 있는 셀은 동의 블록 제목이 아니다. 제목이 되려면 표시 말고도 내용이 있어야 한다.
     if labelled and len(re.sub(r"[\[\]()<>:\s]|필수|선택|안내|고지|알림", "", text)) < 2:
         labelled = False
     titled = bool(marker("consent_title").search(text)) and has_control and not agree
     return {"master": master, "agree": agree and not master, "header": (labelled or titled) and not master and not agree}
+
+
+def _edge_marker(text: str, name: str) -> bool:
+    """'필수'·'선택' 표지가 줄 앞쪽(번호·기호 뒤 포함) 또는 줄 끝에 있는지(문장 중간의 표지는 헤더가 아니다)."""
+    return any(MARKER_HEAD.fullmatch(text[:match.start()]) or MARKER_TAIL.fullmatch(text[match.end():]) for match in marker(name).finditer(text))
+
+
+def _title_key(text: str) -> str:
+    """제목 비교용: 압축 텍스트에서 '필수'·'선택' 표지, 번호·기호·괄호를 지운 것."""
+    return re.sub(r"[\d①-⑳\W_]", "", TITLE_MARKER.sub("", compact(text)))
 
 
 def build_blocks(regions: list[Region], separators: Sequence[float], total_height: float, page_starts: Sequence[float] = ()) -> list[dict[str, Any]]:
@@ -227,7 +309,8 @@ def build_blocks(regions: list[Region], separators: Sequence[float], total_heigh
             "header": header,
             # 같은 조각에 [필수]/[선택] 헤더가 있으면 그 줄의 '전체동의'는 매체별 일괄 선택이지 페이지 전체 동의가 아니다.
             "is_master": header is None and any(region["_flags"]["master"] for region in member_texts),
-            "has_control": any(region["kind"] == "control" for region in members),
+            # 같은 행에 라벨이 없는 컨트롤(스크롤바 화살표 등)은 동의 수단이 아니므로 블록을 남길지 정하는 데 쓰지 않는다(구조 개선 1단계).
+            "has_control": any(region["kind"] == "control" and region.get("_label") is not None for region in members),
             "text_count": len(member_texts),
             "row_count": len({row_of[id(region)] for region in member_texts}),
         })
@@ -240,10 +323,18 @@ def build_blocks(regions: list[Region], separators: Sequence[float], total_heigh
 
     # 헤더만 있는 조각 뒤의 헤더 없는 조각(헤더 / 구분선 / 본문 배치)은 한 블록으로 합친다.
     # 헤더 조각에 고지 내용(슬롯)이 없고 바로 뒤 조각이 헤더 없는 고지 내용이면(헤더 줄 / 회색 상자 안 내용 배치) 합친다.
+    # 제목 줄만 있는 조각 바로 뒤에 같은 제목이 '필수'·'선택' 표시만 붙어 다시 나오면(제목 / 상자 안 '· 같은 제목 (필수)') 앞 제목의 상세다.
+    def repeats_title(previous: dict[str, Any], segment: dict[str, Any]) -> bool:
+        if segment["header"] is None or previous["row_count"] > 1:
+            return False
+        key = _title_key(previous["header"]["text"])
+        return bool(key) and key == _title_key(segment["header"]["text"])
+
     merged: list[dict[str, Any]] = []
     for segment in ordered:
         previous = merged[-1] if merged else None
-        if previous and segment["header"] is None and not segment["is_master"] and previous["header"] is not None and not previous["is_master"] and (previous["row_count"] <= 1 or (has_slot_text(segment) and not has_slot_text(previous))):
+        if previous and not segment["is_master"] and previous["header"] is not None and not previous["is_master"] and (
+                (segment["header"] is None and (previous["row_count"] <= 1 or (has_slot_text(segment) and not has_slot_text(previous)))) or repeats_title(previous, segment)):
             previous["regions"].extend(segment["regions"])
             previous["text_count"] += segment["text_count"]
             previous["row_count"] += segment["row_count"]
