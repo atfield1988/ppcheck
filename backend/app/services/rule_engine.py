@@ -9,7 +9,7 @@ import re
 from typing import Any, Callable, Mapping, Sequence
 
 from app import config
-from app.services.case_router import BlockView
+from app.services.case_router import AREA_LABELS, BlockView
 from app.services.textnorm import compact, phrase
 
 Region = dict[str, Any]
@@ -1001,6 +1001,60 @@ def _check_coupon_notice(view: BlockView, check: dict[str, Any]) -> list[dict[st
     return [_issue(check["status"], check["reason"].format(quote=quote), [region for region, _ in lines])]
 
 
+def _check_refusal_disadvantage(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    """CMN-02-02 화면 기준 적합(2026-11-24 사용자 결정 8).
+
+    거부권·불이익 문장(슬롯 값 = 줄바꿈된 문장 전체, 패턴 1.0.31)에서 거부 조건(condition) 뒤의 결과 절을 찾는다.
+    - B형: 결과 절에 불이익 서술어(consequence)가 있고 그 앞의 대상이 일반어(vague_object)뿐이 아니면 적합.
+    - C형: 위 조건 + 결과 절이 블록의 처리 영역(general 제외) 어휘(areas 패턴)에 걸리면 적합(그 동의 기능에 한정).
+    - 대상 불분명·다른 범주는 사유를 적은 확인필요. 거부권이 없거나 결과 절이 없으면 점검하지 않는다(기본 판정).
+    - 강제 문구(선택 동의 거부로 본래 서비스 제한)·목록 항목·안내문 전환 대상은 점검하지 않는다(기존 규칙이 본다).
+    적합이어도 실제성 질의(question)를 남긴다.
+    """
+    cfg = config.patterns()["refusal_disadvantage"]
+    if not has_slot(view, "refusal_right") or context_of(view)["notice_kind"] == "convert":
+        return []
+    if view.has_detail_link and not any(has_slot(view, name) for name in config.patterns()["fragments"]["substantive_slots"]):
+        return []  # 목록 항목: 상세가 다른 화면에 있다
+    if view.type == "C" and any(view.find(phrase(name)) for name in ("coercion_hard", "coercion_soft_core")):
+        return []  # 본래 서비스 제한(강제 문구)은 C1-02·C5-08 등 Case 규칙과 CMN-02-01 이 본다
+    sentences = []
+    for name in ("refusal_right", "disadvantage"):
+        slot = view.slots.get(name) or view.shared_slots.get(name) or {}
+        value = compact(slot.get("value", ""))
+        if value and value not in sentences:
+            sentences.append(value)
+    condition, consequence, vague = re.compile(cfg["condition"]), re.compile(cfg["consequence"]), re.compile(cfg["vague_object"])
+    clause = None
+    for sentence in sentences:
+        found = [match for match in condition.finditer(sentence)]
+        for match in reversed(found):
+            rest = sentence[match.end():].lstrip(",")
+            predicate = consequence.search(rest)
+            if predicate:
+                clause = (rest, rest[: predicate.start()])
+                break
+        if clause:
+            break
+    if clause is None:
+        return []
+    result, target = clause
+    regions = [*_slot_regions(view, "refusal_right"), *_slot_regions(view, "disadvantage")] or ([view.header] if view.header else [])
+    shown = result.rstrip(".")[:40]
+    reasons = cfg["reasons"]
+    if vague.fullmatch(target):
+        return [_issue("needs_review", reasons["vague"].format(target=shown), regions, reasons["vague_question"])]
+    if view.type == "B":
+        return [_issue("conforming", reasons["b_ok"].format(target=shown), regions, cfg["question"])]
+    areas = config.patterns()["areas"]
+    own = [name for name in view.areas if name != "general"]
+    limited = [name for name in own if any(re.search(pattern, result) for pattern in areas[name]["patterns"])]
+    label = ", ".join(AREA_LABELS.get(name, name) for name in (limited or own)) or AREA_LABELS["general"]
+    if limited:
+        return [_issue("conforming", reasons["c_ok"].format(area=label, target=shown), regions, cfg["question"])]
+    return [_issue("needs_review", reasons["other_category"].format(area=label, target=shown), regions, reasons["other_question"])]
+
+
 CHECKS: dict[str, Callable[[BlockView, dict[str, Any]], list[dict[str, Any]]]] = {
     "require_slots": _check_require_slots,
     "forbid": _check_forbid,
@@ -1031,6 +1085,7 @@ CHECKS: dict[str, Callable[[BlockView, dict[str, Any]], list[dict[str, Any]]]] =
     "ad_display": _check_ad_display,
     "unsubscribe_ease": _check_unsubscribe_ease,
     "coupon_notice": _check_coupon_notice,
+    "refusal_disadvantage": _check_refusal_disadvantage,
 }
 
 

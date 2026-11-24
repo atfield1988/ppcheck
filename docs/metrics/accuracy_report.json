@@ -14,7 +14,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "b25e885cd49cb466fdbaffccbf720697fc02615d08bb4a1a41f4b329a1c4f7be",
+        "result_hash": "7779c0da6af6124117bcc935147ce378e9b641627bd069982d47c51337c7852f",
         "sha256": "0a5e3c99a8835a4b42a1147a0e99ae0428f021bc3f69361056ce803a7399cc4d",
         "split": "dev"
       },
@@ -26,7 +26,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "list",
-        "result_hash": "596ef2a4bd7ef9d855163fba19840971b37713dc5a4009a9f40238cf96c35df0",
+        "result_hash": "30d049d1bf50c3eb9295fbca2d6608133e78ea26d841fae30645b0f8985c1b96",
         "sha256": "f73ad00dd5cb252870eb2e9919e4d5abcd33417d9788fd65159cffa38e3d1e41",
         "split": "dev"
       },
@@ -38,7 +38,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "8014bb1b8c4575f0e79f18d8299f755c7c0d6efd5a329879aa917aaad496b523",
+        "result_hash": "8b167d38c9eaa1163ab8fd67d00fc6928ace31d7c76b304802a8780ee450fb53",
         "sha256": "47a824244b19397b03e836382b6be24245726bb7c58297e4a209562ad9931c39",
         "split": "holdout"
       },
@@ -50,7 +50,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "3992f4c70be60e765f3c3e31784d91bc94bd7ba103918b547156175069d6dcc5",
+        "result_hash": "52fb22dd83f18db1b430715aecf5095c37c538e0dcb20730248c76e663d6b4be",
         "sha256": "58b8643dd57efeb68e396a912a6778ac1d8c899a7a7bdc5951070b7d5a0c5ad9",
         "split": "holdout"
       },
@@ -62,7 +62,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "607a68e3fecc428e0a19b4b69b419b773b9c54e922f5a07e4aafde78dd2387bb",
+        "result_hash": "4b8120f1f2bc8eef76a3d9b5f0a93c7d3ecfe7be9a2848acf2ac0bf9c859beba",
         "sha256": "bd30b0560092bbefbe2add23d343b0a798339d4d0dcb6e42aa9a6611384c0c6f",
         "split": "holdout"
       },
@@ -74,7 +74,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "page",
-        "result_hash": "4cdb4e52b9f0d1d902313d49924d035e154b4056103bcfcd7acd414f6e0ce7d3",
+        "result_hash": "3e401ae89b535ebe3ba2d5570dc78ce3c4d98c5a24074701f8d463937a4460e4",
         "sha256": "7c150faecf1c16ef95bf00bf81874bc4aa2eadb76390bd248b0589a4d9f8bb7f",
         "split": "holdout"
       },
@@ -86,7 +86,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "6c5346ffbbf39f23d1082a5edf9894fa07d8c628ba79b7a18bb8f6f55680804d",
+        "result_hash": "2f95bbb85111647591b50b7e34bcf78eedb92d2fd2c9ff8ab5ccf52fb0604687",
         "sha256": "a7823508192398a66c2f8f73a3f2830b291a4f0eda531222a2ee71e38b1a8b2f",
         "split": "holdout"
       },
@@ -98,7 +98,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "list",
-        "result_hash": "9d97f107030a4171bc715744c163e5fcb5de4d69b6fe8fa86c700dd511d0ae5d",
+        "result_hash": "920a9cb3034e31efe9d79ebd816acf880c4c16c6bab74717bd78b10721d45bf1",
         "sha256": "fe44d87ec8a4351fecc1d62ae85332512f9eafc2fb2002bba07ff2f6d39d0abc",
         "split": "holdout"
       },
@@ -110,7 +110,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "c130fe23179ee529427c211c43591ec866881855ace71187cb6a834913bf7401",
+        "result_hash": "410d40bd2791532db8afc90920b76952f2e7b6de96c0e202fb3555aeea375b08",
         "sha256": "78366fc31862ea8458e6325cdd95c4b785a2c817d8580fd4855ed0b87b6b3e69",
         "split": "holdout"
       },
@@ -122,7 +122,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "eadffa6a0fee4b0806f3b3f6cab1a531d45ee0b61e0882ac2dbe814a6b373655",
+        "result_hash": "35d30bd1c41f4e522d12c0b03899fdc19a0b26da14c037c4e3e1c462d6f86dbf",
         "sha256": "d805266634ce1e5aa2c14fc7952771c342657600332de8dc06f7b821657ec276",
         "split": "holdout"
       },
@@ -134,7 +134,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "fb515c05a43f075c7d75227b99fe9a1975478cff0dd34e4fe0096d9f9225c425",
+        "result_hash": "06bcef06c5edb573324c6edbcf2e117800bb04de04da1cd604574e9c84f92a09",
         "sha256": "5945c1bbe592fa6ff177e5257cb3a3a88f66eeac9dbb967909c9414179c719ce",
         "split": "holdout"
       },
@@ -146,7 +146,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "b0ecc106faa0494145a85ec6c790cb43500869d1ac0337f4504a5c2e95100838",
+        "result_hash": "da0392dd85e2e83435e13d642712fc6bf69f5ebe92a3959061be9fe46735cd4f",
         "sha256": "a14e963b0169e97a7da02bb0f6332d3cecd5b5b89973beb4fa20760a91dbc351",
         "split": "holdout"
       },
@@ -158,7 +158,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "b4dff91985b356685bb100971f64f276877f805e6184157950ded4b0ad7509bf",
+        "result_hash": "c066ac42eac0329e300f8b5736031d65540482132716869d626cdf5422aa6e90",
         "sha256": "505a68e6ded29b720b7063c92c171b7f5c737fa3a52ef0b8ffbc1b34017974a8",
         "split": "holdout"
       },
@@ -170,7 +170,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "c9b24bb1f6a46672b6c2733664875b2c7d15e7fdb1e160543088234f78d915c8",
+        "result_hash": "e9aaaa376f880830108009822536e811608a48d333164b72c9e36719542d994d",
         "sha256": "6dba52410db3cca345d4c2da3bcc7c228609ba949321a2862c065293be613938",
         "split": "holdout"
       },
@@ -182,7 +182,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "346f65607baaf48329d8b6f14439fd6e835ef5e2399d71217751d15403690270",
+        "result_hash": "9799aafa2119a40c2a92822562a908147581c67d33aa0c46c358706829968c79",
         "sha256": "1201213faa37eaf13f7b819a3fb8ae9ac6bb3e656d274222359465fd357bab36",
         "split": "holdout"
       },
@@ -194,7 +194,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "1d6081f17c2bf73d7be57fa0459b6f1674c02d78942e6474a8f16cc3bac68041",
+        "result_hash": "ff1b1b87b0718290fe907f891fb87943b30d5a5af4482ef2332fd1a68b7346f0",
         "sha256": "78c7955709ccc6a84f621e0ae10dc252ea5dead4a9b3569aea1ed9f4156f5c29",
         "split": "holdout"
       },
@@ -206,7 +206,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "badff0aee1a2d2d3e584fa039a389213e386638990faa73c013b27b9852b2af3",
+        "result_hash": "42bbbd78ccc6f17dda9fb03f44edfd6e01c7019cd657b41195d4e9056cca0cb4",
         "sha256": "65326834f7a300b4de5b7a8a4ada4b0ec9935ca887a3e11f3adeb657a0a28850",
         "split": "dev"
       },
@@ -218,7 +218,7 @@
         "deterministic": true,
         "device": "paper",
         "layout": "page",
-        "result_hash": "780de908a0cd6e9cdaadaa73163447a8ed27148c317a4c09c06bb416707494bd",
+        "result_hash": "a77db48ca670db2c00433bc638735c03f88232ce53b17316c82cc16775db8dd7",
         "sha256": "06b9dbf6bcc2ae310b351da833a21fa4ae3eca5a9468eceb8e7e852a064b0263",
         "split": "dev"
       },
@@ -230,7 +230,7 @@
         "deterministic": true,
         "device": "paper",
         "layout": "page",
-        "result_hash": "75794756dfec5423926af0eb9848f89dfc99e578bca842cf1e5684aa1c170b65",
+        "result_hash": "d10e1b6e57aaca88ed44aa4dfa4ec1a211d93c014f4cb399e0ff1e911bf58bff",
         "sha256": "cb4e4aa4d8b3f619e212836c8942ac4a207a16cc174fcb1c1a613d9e5379e530",
         "split": "holdout"
       },
@@ -242,7 +242,7 @@
         "deterministic": true,
         "device": "paper",
         "layout": "page",
-        "result_hash": "826d0db36e5040e2d5ba57b6592d3c759452d626e5608fd2625c8b1733630424",
+        "result_hash": "b66192cdda68a11368eafc6b0b5e11229159d4fb0b29613dd4d13924dd209905",
         "sha256": "4eb5d08e9e7a8efffc510041d6f7e4ac69c0d35d62d36dc881e6d6224030e15e",
         "split": "holdout"
       },
@@ -254,7 +254,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "4f2c3f640d9894cb5218d4eb3bc2e7deee659e86e4a90df3230efb9c7608008a",
+        "result_hash": "ec2be32ec949e2734866e988d0c045516eedb09c82c17e7f22fc8570b51364a4",
         "sha256": "982cdc25d97fac4262c1cacd3955807854e0587cc6cf8a645c9a00166294b374",
         "split": "dev"
       },
@@ -266,7 +266,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "14e91343c456944b0b94ad1f1db24e168c46b6cec32ec147052406c6754d2626",
+        "result_hash": "21e42b6006afa03e99c42f2082b22e0790ca7f1ea4ec148e08982bf14369a237",
         "sha256": "3cfa4fbbb012fc152e7566799cfa61f93c29f86b985b0b66272a3404379bf6dc",
         "split": "dev"
       },
@@ -278,7 +278,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "3cff3f569e9ea70a8439b49eeeff41dc09f988ab9a59aba6c7e26be927f363a2",
+        "result_hash": "365fe5e4e9ecb166a78656c1a52758b00b340615ed5223652a4ad056f5ccc8ce",
         "sha256": "16421d825f392c3a978cb8f55744112600c3050ad17041ab9fc8fe4953db286c",
         "split": "dev"
       },
@@ -290,7 +290,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "ea89a7ce73f5b0f1b14ea04b631d27b2fe126d65d41be5b78d53d3adb0946739",
+        "result_hash": "a3783ce29ee421668c90c9bea17ac368cbd80bf8fc625d45c759e69f24c7e608",
         "sha256": "f1dc404a56f4192975c4211f12c037076a8781fef721d9291b62d39bac29f1bd",
         "split": "holdout"
       },
@@ -302,7 +302,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "a0424a20a269dd4d1a0cc23ff0af641bb1875ae8a01c69cec86eaa2bc4e86f34",
+        "result_hash": "63f42b191dbb5b28b3c80712bf6fdd498cba8dc1f37e730f7c86efda4f0eb677",
         "sha256": "c199b37382e284ee9f55b97dde78883a418bf031d7275af5dfbeb691cf9e027e",
         "split": "holdout"
       },
@@ -314,7 +314,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "e685c9dcbd0f690b2dbc8903961ef58a3912ef3e4db2241b9095f1a0eed9815b",
+        "result_hash": "0cc01488570bb497a826a0d123140bdfc9d0d965cf0c04d5c89044bd423a565a",
         "sha256": "65060e414a6a91b860ab1968cbf6f7099812640b6139f36e6c24c25e5cff094b",
         "split": "holdout"
       },
@@ -326,7 +326,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "aa7eff14a9b7237371c2ff3fdf4ba101e6ad57c492169327661915b135267ed8",
+        "result_hash": "932efa090c8e0f41596fb8332c6818ccfd90b66b05c2841330c986959e270843",
         "sha256": "d9f0d5b3719fbdaa2582895466c7bcc2dfcb5dbaaa4fc69cf4eaaf55cf909348",
         "split": "holdout"
       },
@@ -338,7 +338,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "bf7794eedde5f41e1d201dd1cb81b489f8311161f58ddf4b9ee8c476118256b9",
+        "result_hash": "5102ae074ad969706e193e0231e1afe35a76c91aa25d69530a38eb932f6a5329",
         "sha256": "6d4aa82c08da3e81fa8894d528c4a8d1c0dcffd9c2b155b52c526656c8bee124",
         "split": "holdout"
       },
@@ -350,7 +350,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "5d94796d928c7672d5e1a0f78a1498e4fdeab78e19a97dfb20797cdfbc469057",
+        "result_hash": "2e48e8db807316f61c4fc13b947daee84f7dc8f3ef3a23a87114ec714ff92d17",
         "sha256": "6a9f784102bb6011a5c30faeb847eaf6db88b81218efc4e62c2acec75e7264a7",
         "split": "holdout"
       },
@@ -362,7 +362,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "ac8361dc6d827df12795eb0541dda4aeb895690c646256df090b7f0358c6ca96",
+        "result_hash": "d7ad775452e8d741e2d7216ed107c3747c08b25bc5e6121d68b4cf47d6b7ed3a",
         "sha256": "0b0650023040eee833263ef23d4784fe91eea19d23e354a79e1f6493a030a250",
         "split": "holdout"
       },
@@ -374,7 +374,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "eb53e1c1290fa5453690b1bc93ad94d2942a784fa9e7bd068ff7e81b0f7936bc",
+        "result_hash": "8c742a1412305b2499bdc284259a86279fbdac58a5b0545c60a905d35fb39f84",
         "sha256": "37913713254f028ba24b8804321b50cf1e57ad047cc3cea801858c70084094e7",
         "split": "holdout"
       },
@@ -386,7 +386,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "71a73be8ae5e864ed24eefec262bbcd50441569820946de0e6cd19e78b9c1d91",
+        "result_hash": "b1d0f07ab9059f4e754ce212eb4be12ddc2533e79ec1fa767a313d874395f24b",
         "sha256": "d8e2c846f97cc3bd657871869c254849f26e92311b8d722fd55be434e1ef4890",
         "split": "holdout"
       },
@@ -398,7 +398,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "4388844bd4236ae5abc835d88c650ff12ac11104307e3c3cf5b0bd49e7be6015",
+        "result_hash": "3b8959cf0844c2ec0d316050cc54a4a65ccbc6da86ca6764a0156bbfd26bee9f",
         "sha256": "ece729a3d35d0ffc572e5e06ae12eb9e770266320af4f3bb3f93167a61ee8588",
         "split": "holdout"
       },
@@ -410,7 +410,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "e27a012781b803bfd8a11709c00e33121583665543d2ab29fe08035ff2a3c79d",
+        "result_hash": "98dc1fc476bbff59bfa0b605e7cebf9fc40b35ab1ce3a5d1b33236c81df1f917",
         "sha256": "776d2dbb98d417e6ed8d9b741acd2acfe377298cc6ee7c092b05b978f8293881",
         "split": "holdout"
       },
@@ -422,7 +422,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "a832f9512a8219d9f97638ec3efe15274bbff0b67b4dd4d091aa07d3339db561",
+        "result_hash": "0f81b0b6a300aecb3ea44a43ee6f20b731761106046cd697d042afb3154a712e",
         "sha256": "60e431c6605e58e13eaf583cbbaa53058e966fb6e3ac2f1bffd3eb6d3ea91d7f",
         "split": "holdout"
       },
@@ -434,7 +434,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "99a4e014696446b6a9e8e7dc687c8b11b2a1a356cf77997837dbd436355379fd",
+        "result_hash": "55299d35d97fe5b8d4d5eb84da13fe085452a4c21adec73ae66577919dfe13dc",
         "sha256": "995d953b1482a9357fdc663c5d8976e677607be82997d1e54f8f7c5ce7a82056",
         "split": "holdout"
       },
@@ -446,7 +446,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "c2f52712ddcf540a8a096aeef8e095df65e3466be43023d3ab82e48d0b18c4cb",
+        "result_hash": "bf46c33a9e28b88ba2ada9818e683ece3bbf5495eee79a59b45fd3484312c04a",
         "sha256": "7a96b9b917cbeafba84eaa5709bff8ae0866d5212f2aa735f62c3c30cf00e25f",
         "split": "holdout"
       },
@@ -458,7 +458,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "3ad2c33a258771f79bbae8e85910d28d5ed818e6c50d6df459e4f6104e1c6851",
+        "result_hash": "cd6b53f449935f8a54a7cd772758838555c5f01c64fe74a1384677f5723926c3",
         "sha256": "07a6f114212d40e698364cffffaf058ac312ddd02775ce87dd4075390a09e87d",
         "split": "holdout"
       },
@@ -470,7 +470,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "a260a32f03047199c79f193d7399d1eef27b0e03db170bff046a8250a79030e0",
+        "result_hash": "392c85fc1e6f667c8649a9f640872902d0a445876ebd85e4ac1338b976db85bd",
         "sha256": "d1fcc6eaad749e26cd5f73379bb12a07cabb62e59a251a8b0ba6073f14f1c743",
         "split": "holdout"
       },
@@ -482,7 +482,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "3f1b52b91e09a5b24413feedb7f1bd2591cd282de9eab9413843b133828231a7",
+        "result_hash": "6828b9d4e38832888197c98dcd34caf4d5cb317bbb08b4a365f497907c291822",
         "sha256": "7f7da05bb5bf142019d0758d4a7b0494d3b723c456c802f0e8336690acc3d1dc",
         "split": "holdout"
       },
@@ -494,7 +494,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "3dce07b3eb6904f2498628d1f9424934acbded802881ce3352b684c29b81c2d5",
+        "result_hash": "e2cd8f907abca11b3d7d9871e6af4d92602cdf1710c9694919194e20ebdbef6c",
         "sha256": "68582e68db4eee8494556f4a62a3268e6c8e8e6bddf929788a201d2424849011",
         "split": "holdout"
       }
@@ -1012,12 +1012,12 @@
           "wrong_violation": 0
         },
         "holdout_analysed": {
-          "deferred": 36,
-          "deferred_rate": 0.118,
+          "deferred": 34,
+          "deferred_rate": 0.1115,
           "false_negative": 3,
           "false_positive": 6,
-          "match": 210,
-          "match_rate": 0.6885,
+          "match": 212,
+          "match_rate": 0.6951,
           "other": 50,
           "over_severity": 0,
           "review_to_violation": 0,
@@ -1025,7 +1025,7 @@
           "states": {
             "conforming": {
               "expected": 202,
-              "tool": 135
+              "tool": 137
             },
             "deficient": {
               "expected": 45,
@@ -1033,7 +1033,7 @@
             },
             "needs_review": {
               "expected": 26,
-              "tool": 52
+              "tool": 50
             },
             "not_applicable": {
               "expected": 30,
@@ -1085,12 +1085,12 @@
         }
       },
       "overall": {
-        "deferred": 36,
-        "deferred_rate": 0.1065,
+        "deferred": 34,
+        "deferred_rate": 0.1006,
         "false_negative": 3,
         "false_positive": 6,
-        "match": 243,
-        "match_rate": 0.7189,
+        "match": 245,
+        "match_rate": 0.7249,
         "other": 50,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -1098,7 +1098,7 @@
         "states": {
           "conforming": {
             "expected": 206,
-            "tool": 139
+            "tool": 141
           },
           "deficient": {
             "expected": 70,
@@ -1106,7 +1106,7 @@
           },
           "needs_review": {
             "expected": 28,
-            "tool": 54
+            "tool": 52
           },
           "not_applicable": {
             "expected": 30,
@@ -1304,12 +1304,12 @@
         "wrong_violation": 0
       },
       "mobile_kakao_marketing_01.png": {
-        "deferred": 2,
-        "deferred_rate": 0.2,
+        "deferred": 1,
+        "deferred_rate": 0.1,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 8,
-        "match_rate": 0.8,
+        "match": 9,
+        "match_rate": 0.9,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -1317,7 +1317,7 @@
         "states": {
           "conforming": {
             "expected": 5,
-            "tool": 4
+            "tool": 5
           },
           "deficient": {
             "expected": 1,
@@ -1325,7 +1325,7 @@
           },
           "needs_review": {
             "expected": 2,
-            "tool": 4
+            "tool": 3
           },
           "not_applicable": {
             "expected": 1,
@@ -2564,12 +2564,12 @@
         "wrong_violation": 0
       },
       "web_vendor_worker_thirdparty_01.png": {
-        "deferred": 1,
-        "deferred_rate": 0.0667,
+        "deferred": 0,
+        "deferred_rate": 0.0,
         "false_negative": 1,
         "false_positive": 0,
-        "match": 12,
-        "match_rate": 0.8,
+        "match": 13,
+        "match_rate": 0.8667,
         "other": 1,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -2577,7 +2577,7 @@
         "states": {
           "conforming": {
             "expected": 9,
-            "tool": 7
+            "tool": 8
           },
           "deficient": {
             "expected": 2,
@@ -2585,7 +2585,7 @@
           },
           "needs_review": {
             "expected": 1,
-            "tool": 2
+            "tool": 1
           },
           "not_applicable": {
             "expected": 3,
@@ -2638,12 +2638,12 @@
         "wrong_violation": 0
       },
       "none": {
-        "deferred": 8,
-        "deferred_rate": 0.0415,
+        "deferred": 6,
+        "deferred_rate": 0.0311,
         "false_negative": 3,
         "false_positive": 0,
-        "match": 172,
-        "match_rate": 0.8912,
+        "match": 174,
+        "match_rate": 0.9016,
         "other": 10,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -2651,7 +2651,7 @@
         "states": {
           "conforming": {
             "expected": 88,
-            "tool": 76
+            "tool": 78
           },
           "deficient": {
             "expected": 50,
@@ -2659,7 +2659,7 @@
           },
           "needs_review": {
             "expected": 14,
-            "tool": 22
+            "tool": 20
           },
           "not_applicable": {
             "expected": 39,
@@ -2748,12 +2748,12 @@
         "wrong_violation": 0
       },
       "holdout_analysed": {
-        "deferred": 24,
-        "deferred_rate": 0.0787,
+        "deferred": 22,
+        "deferred_rate": 0.0721,
         "false_negative": 3,
         "false_positive": 0,
-        "match": 258,
-        "match_rate": 0.8459,
+        "match": 260,
+        "match_rate": 0.8525,
         "other": 20,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -2761,7 +2761,7 @@
         "states": {
           "conforming": {
             "expected": 150,
-            "tool": 135
+            "tool": 137
           },
           "deficient": {
             "expected": 52,
@@ -2769,7 +2769,7 @@
           },
           "needs_review": {
             "expected": 38,
-            "tool": 52
+            "tool": 50
           },
           "not_applicable": {
             "expected": 63,
@@ -2822,12 +2822,12 @@
     },
     "by_device": {
       "mobile": {
-        "deferred": 17,
-        "deferred_rate": 0.1339,
+        "deferred": 16,
+        "deferred_rate": 0.126,
         "false_negative": 2,
         "false_positive": 0,
-        "match": 103,
-        "match_rate": 0.811,
+        "match": 104,
+        "match_rate": 0.8189,
         "other": 5,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -2835,7 +2835,7 @@
         "states": {
           "conforming": {
             "expected": 63,
-            "tool": 54
+            "tool": 55
           },
           "deficient": {
             "expected": 22,
@@ -2843,7 +2843,7 @@
           },
           "needs_review": {
             "expected": 17,
-            "tool": 32
+            "tool": 31
           },
           "not_applicable": {
             "expected": 23,
@@ -2894,12 +2894,12 @@
         "wrong_violation": 0
       },
       "web": {
-        "deferred": 7,
-        "deferred_rate": 0.0374,
+        "deferred": 6,
+        "deferred_rate": 0.0321,
         "false_negative": 1,
         "false_positive": 0,
-        "match": 164,
-        "match_rate": 0.877,
+        "match": 165,
+        "match_rate": 0.8824,
         "other": 15,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -2907,7 +2907,7 @@
         "states": {
           "conforming": {
             "expected": 85,
-            "tool": 79
+            "tool": 80
           },
           "deficient": {
             "expected": 41,
@@ -2915,7 +2915,7 @@
           },
           "needs_review": {
             "expected": 23,
-            "tool": 22
+            "tool": 21
           },
           "not_applicable": {
             "expected": 38,
@@ -3004,12 +3004,12 @@
         "wrong_violation": 0
       },
       "page": {
-        "deferred": 9,
-        "deferred_rate": 0.06,
+        "deferred": 7,
+        "deferred_rate": 0.0467,
         "false_negative": 1,
         "false_positive": 0,
-        "match": 129,
-        "match_rate": 0.86,
+        "match": 131,
+        "match_rate": 0.8733,
         "other": 11,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -3017,7 +3017,7 @@
         "states": {
           "conforming": {
             "expected": 70,
-            "tool": 67
+            "tool": 69
           },
           "deficient": {
             "expected": 32,
@@ -3025,7 +3025,7 @@
           },
           "needs_review": {
             "expected": 22,
-            "tool": 23
+            "tool": 21
           },
           "not_applicable": {
             "expected": 23,
@@ -3618,12 +3618,12 @@
         "wrong_violation": 0
       },
       "CMN-02-02": {
-        "deferred": 8,
-        "deferred_rate": 0.3077,
+        "deferred": 6,
+        "deferred_rate": 0.2308,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 18,
-        "match_rate": 0.6923,
+        "match": 20,
+        "match_rate": 0.7692,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -3631,7 +3631,7 @@
         "states": {
           "conforming": {
             "expected": 6,
-            "tool": 0
+            "tool": 2
           },
           "deficient": {
             "expected": 6,
@@ -3639,7 +3639,7 @@
           },
           "needs_review": {
             "expected": 2,
-            "tool": 10
+            "tool": 8
           },
           "not_applicable": {
             "expected": 12,
@@ -3908,12 +3908,12 @@
         "wrong_violation": 0
       },
       "holdout": {
-        "deferred": 24,
-        "deferred_rate": 0.0787,
+        "deferred": 22,
+        "deferred_rate": 0.0721,
         "false_negative": 3,
         "false_positive": 0,
-        "match": 258,
-        "match_rate": 0.8459,
+        "match": 260,
+        "match_rate": 0.8525,
         "other": 20,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -3921,7 +3921,7 @@
         "states": {
           "conforming": {
             "expected": 150,
-            "tool": 135
+            "tool": 137
           },
           "deficient": {
             "expected": 52,
@@ -3929,7 +3929,7 @@
           },
           "needs_review": {
             "expected": 38,
-            "tool": 52
+            "tool": 50
           },
           "not_applicable": {
             "expected": 63,
@@ -4648,12 +4648,12 @@
     ],
     "notice": "",
     "overall": {
-      "deferred": 24,
-      "deferred_rate": 0.071,
+      "deferred": 22,
+      "deferred_rate": 0.0651,
       "false_negative": 3,
       "false_positive": 0,
-      "match": 291,
-      "match_rate": 0.8609,
+      "match": 293,
+      "match_rate": 0.8669,
       "other": 20,
       "over_severity": 0,
       "review_to_violation": 0,
@@ -4661,7 +4661,7 @@
       "states": {
         "conforming": {
           "expected": 154,
-          "tool": 139
+          "tool": 141
         },
         "deficient": {
           "expected": 77,
@@ -4669,7 +4669,7 @@
         },
         "needs_review": {
           "expected": 40,
-          "tool": 54
+          "tool": 52
         },
         "not_applicable": {
           "expected": 63,
@@ -4701,7 +4701,7 @@
     ],
     "unlisted": {
       "counts": {
-        "conforming": 55,
+        "conforming": 64,
         "deficient": 23,
         "needs_review": 28,
         "not_applicable": 26,
@@ -4926,11 +4926,27 @@
         },
         {
           "block": 1,
+          "capture": "mobile_beauty_trial_brand_01.png",
+          "reason": "동의 거부권과 거부 시 불이익(체험단서비스를이용하실수없습니다)을 구체적으로 알립니다(화면 기준). 필수 동의는 거부하면 그 서비스를 이용할 수 없다고 알리는 것이 정당한 고지입니다. 실제 불이익이 고지 내용과 같은지는 운영 증거로 확인합니다.",
+          "rule": "CMN-02-02",
+          "status": "conforming",
+          "title": "동의 거부에 따른 불이익의 실제성 검증"
+        },
+        {
+          "block": 1,
           "capture": "mobile_beauty_trial_marketing_01.png",
           "reason": "야간(21시~익일 8시) 광고 전송 문구가 없습니다.",
           "rule": "C5-04",
           "status": "not_applicable",
           "title": "야간 광고 별도 사전동의"
+        },
+        {
+          "block": 1,
+          "capture": "mobile_beauty_trial_marketing_01.png",
+          "reason": "동의 거부권과, 이 동의의 기능(마케팅·광고)에 한정된 불이익(신세계인터넷면세점에서제공하는마케팅/홍보안내를받을수없습니다)을 알립니다(화면 기준). 실제 불이익이 고지 내용과 같은지는 운영 증거로 확인합니다.",
+          "rule": "CMN-02-02",
+          "status": "conforming",
+          "title": "동의 거부에 따른 불이익의 실제성 검증"
         },
         {
           "block": 1,
@@ -4967,6 +4983,14 @@
         {
           "block": 1,
           "capture": "mobile_offlineqr_marketing_01.png",
+          "reason": "동의 거부권과, 이 동의의 기능(마케팅·광고)에 한정된 불이익(신세계면세점에서21시~08시에제공하는마케팅/홍보안내를받을수없습니다)을 알립니다(화면 기준). 실제 불이익이 고지 내용과 같은지는 운영 증거로 확인합니다.",
+          "rule": "CMN-02-02",
+          "status": "conforming",
+          "title": "동의 거부에 따른 불이익의 실제성 검증"
+        },
+        {
+          "block": 1,
+          "capture": "mobile_offlineqr_marketing_01.png",
           "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
           "rule": "CMN-05-03",
           "status": "conforming",
@@ -4987,6 +5011,14 @@
           "rule": "C5-04",
           "status": "conforming",
           "title": "야간 광고 별도 사전동의"
+        },
+        {
+          "block": 1,
+          "capture": "mobile_profile_fashion_01.png",
+          "reason": "동의 거부권과 거부 시 불이익(신세계인터넷면세점에서제공하는의류관련상품추천서비스를제공받을수없습니다)을 구체적으로 알립니다(화면 기준). 필수 동의는 거부하면 그 서비스를 이용할 수 없다고 알리는 것이 정당한 고지입니다. 실제 불이익이 고지 내용과 같은지는 운영 증거로 확인합니다.",
+          "rule": "CMN-02-02",
+          "status": "conforming",
+          "title": "동의 거부에 따른 불이익의 실제성 검증"
         },
         {
           "block": 1,
@@ -5597,12 +5629,28 @@
           "title": "제공의 불가피성 및 수령자 특정"
         },
         {
+          "block": 2,
+          "capture": "web_beautypoint_partner_01.png",
+          "reason": "동의 거부권과 거부 시 불이익(멤버십회원연동및혜택제공이제한됩니다)을 구체적으로 알립니다(화면 기준). 필수 동의는 거부하면 그 서비스를 이용할 수 없다고 알리는 것이 정당한 고지입니다. 실제 불이익이 고지 내용과 같은지는 운영 증거로 확인합니다.",
+          "rule": "CMN-02-02",
+          "status": "conforming",
+          "title": "동의 거부에 따른 불이익의 실제성 검증"
+        },
+        {
           "block": 1,
           "capture": "web_cjone_partner_01.png",
           "reason": "제공받는 자의 연락처가 표시되지 않았습니다(표준 개인정보 보호지침 제7조제3항: \"그 성명(법인 또는 단체인 경우에는 그 명칭)과 연락처를 함께 알려야 한다\". 통합 안내서는 '바람직'으로 안내).",
           "rule": "B2-02",
           "status": "needs_review",
           "title": "제공의 불가피성 및 수령자 특정"
+        },
+        {
+          "block": 1,
+          "capture": "web_cjone_partner_01.png",
+          "reason": "동의 거부권과 거부 시 불이익(위목적에명시된서비스를받을수없습니다)을 구체적으로 알립니다(화면 기준). 필수 동의는 거부하면 그 서비스를 이용할 수 없다고 알리는 것이 정당한 고지입니다. 실제 불이익이 고지 내용과 같은지는 운영 증거로 확인합니다.",
+          "rule": "CMN-02-02",
+          "status": "conforming",
+          "title": "동의 거부에 따른 불이익의 실제성 검증"
         },
         {
           "block": 1,
@@ -5654,6 +5702,14 @@
         },
         {
           "block": 1,
+          "capture": "web_profile_beauty_01.png",
+          "reason": "동의 거부권과 거부 시 불이익(신세계인터넷면세점에서제공하는스킨,헤어관련상품추천서비스를제공받을수없습니다)을 구체적으로 알립니다(화면 기준). 필수 동의는 거부하면 그 서비스를 이용할 수 없다고 알리는 것이 정당한 고지입니다. 실제 불이익이 고지 내용과 같은지는 운영 증거로 확인합니다.",
+          "rule": "CMN-02-02",
+          "status": "conforming",
+          "title": "동의 거부에 따른 불이익의 실제성 검증"
+        },
+        {
+          "block": 1,
           "capture": "web_refund_account_collect_01.png",
           "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 법적 근거",
           "rule": "A1-02",
@@ -5675,6 +5731,14 @@
           "rule": "B2-02",
           "status": "needs_review",
           "title": "제공의 불가피성 및 수령자 특정"
+        },
+        {
+          "block": 1,
+          "capture": "web_refund_account_thirdparty_01.png",
+          "reason": "동의 거부권과 거부 시 불이익(환불처리가불가능합니다)을 구체적으로 알립니다(화면 기준). 필수 동의는 거부하면 그 서비스를 이용할 수 없다고 알리는 것이 정당한 고지입니다. 실제 불이익이 고지 내용과 같은지는 운영 증거로 확인합니다.",
+          "rule": "CMN-02-02",
+          "status": "conforming",
+          "title": "동의 거부에 따른 불이익의 실제성 검증"
         },
         {
           "block": 1,
@@ -5734,6 +5798,14 @@
         },
         {
           "block": 1,
+          "capture": "web_uplus_partner_thirdparty_01.png",
+          "reason": "동의 거부권과 거부 시 불이익(위목적에명시된서비스를받을수없습니다)을 구체적으로 알립니다(화면 기준). 필수 동의는 거부하면 그 서비스를 이용할 수 없다고 알리는 것이 정당한 고지입니다. 실제 불이익이 고지 내용과 같은지는 운영 증거로 확인합니다.",
+          "rule": "CMN-02-02",
+          "status": "conforming",
+          "title": "동의 거부에 따른 불이익의 실제성 검증"
+        },
+        {
+          "block": 1,
           "capture": "web_vendor_worker_collect_01.png",
           "reason": "안내문 전환 대상이라 동의 거부권 고지를 점검하지 않음(안내문으로 바꾸면 삭제 대상). 동의를 유지한다면 거부권 고지 필요. 안내문 전환 대상이라 강조를 점검하지 않음. 동의를 유지한다면 강조 필요.",
           "rule": "B1-02",
@@ -5773,7 +5845,7 @@
     "mapping_version": "1.4.0",
     "ocr_model_version": "rapidocr-3.10.0/onnxruntime-1.32.0/PP-OCRv5-korean-mobile/9d6cb6329b34",
     "onnxruntime": "1.32.0",
-    "pattern_version": "1.0.31",
+    "pattern_version": "1.0.32",
     "rule_version": "1.3.0",
     "threshold_version": "1.0.12"
   }

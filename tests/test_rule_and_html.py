@@ -382,7 +382,8 @@ def test_vague_retention_contradiction_and_legal_basis_advice():
     assert status_of(findings, "CMN-03-01") == "deficient"
     clash = next(f for f in findings if f["rule_id"] == "CMN-02-02")
     assert clash["status"] == "deficient" and "상충" in clash["reason"] and len(clash["evidence"]) == 2
-    assert status_of(rule_engine.evaluate([make_block(lines[:5])]), "CMN-02-02") == "needs_review"
+    # 상충 문장이 없으면: 사실상 필수(B형) + 거부권 + 대상이 구체적인 불이익('회원 서비스 이용이 불가능') → 화면 기준 적합(2026-11-24 결정 8, 이전 기대값은 기본 확인필요)
+    assert status_of(rule_engine.evaluate([make_block(lines[:5])]), "CMN-02-02") == "conforming"
     assert status_of(rule_engine.evaluate([make_block([line.replace("회원탈퇴 시 또는 관계 법령에 따른 보존기간", "회원 탈퇴 후 30일") for line in lines])]), "CMN-03-01") == "conforming"
 
     notice = ["[안내] 개인정보 수집·이용", "항목: 이름", "목적: 계약 이행", "보유 기간: 5년", "법적 근거: 관계 법령"]
