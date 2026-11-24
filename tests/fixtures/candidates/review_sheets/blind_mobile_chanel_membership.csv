@@ -1,11 +1,11 @@
 ﻿구분,파일,capture_state,블록,블록 제목,규칙,규칙명,검수 판정,메모
-판정,mobile_chanel_membership,unknown/unknown,1,샤넬 멤버십 개인정보 제공 동의 ×,B2-01,제3자 제공 필수 별도 동의와 5대 고지사항,,
-판정,mobile_chanel_membership,unknown/unknown,1,샤넬 멤버십 개인정보 제공 동의 ×,B2-02,제공의 불가피성 및 수령자 특정,,
-판정,mobile_chanel_membership,unknown/unknown,1,샤넬 멤버십 개인정보 제공 동의 ×,CMN-03-01,처리 목적·항목·기간·제공처의 구체성,,
-판정,mobile_chanel_membership,unknown/unknown,1,샤넬 멤버십 개인정보 제공 동의 ×,CMN-03-02,가독성 및 중요 정보의 비은닉,,
-판정,mobile_chanel_membership,unknown/unknown,1,샤넬 멤버십 개인정보 제공 동의 ×,CMN-04-01,서면·전자문서 동의의 중요한 내용 강조,,
-판정,mobile_chanel_membership,unknown/unknown,1,샤넬 멤버십 개인정보 제공 동의 ×,CMN-05-01,명시적이고 적극적인 동의 의사표시,,
-판정,mobile_chanel_membership,unknown/unknown,1,샤넬 멤버십 개인정보 제공 동의 ×,CMN-05-03,별도 동의사항의 분리 및 개별 선택권,,
-추가,mobile_chanel_membership,unknown/unknown,,,,도구 목록에 없는 문제(블록·판정 필수),,
-추가,mobile_chanel_membership,unknown/unknown,,,,도구 목록에 없는 문제(블록·판정 필수),,
+판정,mobile_chanel_membership,unknown/unknown,1,샤넬 멤버십 개인정보 제공 동의 ×,B2-01,제3자 제공 필수 별도 동의와 5대 고지사항,미흡,보고서 슬라이드 43 ⓐ: 기간 라벨이 '제공받는 자의 보유·이용 기간'이 아닌 '제공기간'(H03 같은 지적)
+판정,mobile_chanel_membership,unknown/unknown,1,샤넬 멤버십 개인정보 제공 동의 ×,B2-02,제공의 불가피성 및 수령자 특정,적합,보고서 무지적(제공받는 자 '샤넬 코리아 유한회사' 특정)
+판정,mobile_chanel_membership,unknown/unknown,1,샤넬 멤버십 개인정보 제공 동의 ×,CMN-03-01,처리 목적·항목·기간·제공처의 구체성,적합,보고서 무지적
+판정,mobile_chanel_membership,unknown/unknown,1,샤넬 멤버십 개인정보 제공 동의 ×,CMN-03-02,가독성 및 중요 정보의 비은닉,적합,보고서 무지적
+판정,mobile_chanel_membership,unknown/unknown,1,샤넬 멤버십 개인정보 제공 동의 ×,CMN-04-01,서면·전자문서 동의의 중요한 내용 강조,적합,보고서 무지적
+판정,mobile_chanel_membership,unknown/unknown,1,샤넬 멤버십 개인정보 제공 동의 ×,CMN-05-01,명시적이고 적극적인 동의 의사표시,확인필요,"기준 적용(보고서 무지적 정정): 확인·닫기만 있는 제3자 제공 상세 팝업(2026-11-23 확정 기준), 질의: 동의 수단이 이전 화면에 있는지"
+판정,mobile_chanel_membership,unknown/unknown,1,샤넬 멤버십 개인정보 제공 동의 ×,CMN-05-03,별도 동의사항의 분리 및 개별 선택권,적합,보고서 슬라이드 44 ⓐ-⑵ 해석(2026-11-24 사용자 결정): 같은 수령자에게 같은 종류(제3자 제공) 동의 두 건이고 캡처상 목적 문구가 같아 법률상 분리 대상 동의사항의 묶음이 아님
+추가,mobile_chanel_membership,unknown/unknown,1,,,도구 목록에 없는 문제(블록·판정 필수),확인필요,[캡처 밖 확인] 슬라이드 44 ⓐ-⑵ — 실제 제공 목적이 다르면 분리해 개별 동의
+추가,mobile_chanel_membership,unknown/unknown,1,,,도구 목록에 없는 문제(블록·판정 필수),확인필요,[캡처 밖 확인] 슬라이드 44 ⓐ-⑴ — 처리방침의 목적·항목·보유기간이 동의문과 다름(H09 선례)
 추가,mobile_chanel_membership,unknown/unknown,,,,도구 목록에 없는 문제(블록·판정 필수),,

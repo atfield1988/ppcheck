@@ -1,8 +1,8 @@
 {
   "definition_version": 1,
   "determinism": {
-    "checked": 41,
-    "identical": 41
+    "checked": 42,
+    "identical": 42
   },
   "inputs": {
     "captures": [
@@ -64,6 +64,25 @@
         "layout": "modal",
         "result_hash": "8c025b7934b8963d96a751d3ad26b4f919b4c8da1932da7a3b449a92d3f82b8f",
         "sha256": "bd30b0560092bbefbe2add23d343b0a798339d4d0dcb6e42aa9a6611384c0c6f",
+        "split": "holdout"
+      },
+      {
+        "capture": "mobile_chanel_membership",
+        "capture_state": [
+          "unknown",
+          "unknown"
+        ],
+        "control": "none",
+        "dataset": "holdout_unused",
+        "deterministic": true,
+        "device": "mobile",
+        "layout": "modal",
+        "pages": [
+          "mobile_chanel_membership_01.png",
+          "mobile_chanel_membership_02.png"
+        ],
+        "result_hash": "cbfaf5489bd62e34d50879ec3b94fd2760b7f21bc3b90d997e6af1cb0a646856",
+        "sha256": "4e5521fb0d722e7aa86f084b6c39a30845358db475c25a6e4a3e17142a317fc6/5cfed5c23cb419e3c7eab28e3e971ba8ca800f8eb2d175c36c2275fdf5b2cbf7",
         "split": "holdout"
       },
       {
@@ -499,7 +518,7 @@
         "split": "holdout"
       }
     ],
-    "judgments_yaml_sha256": "b34e95d0afdbe39e507f9a15112a4736c3ea1d5d8251ea22b083357728b7d599"
+    "judgments_yaml_sha256": "e8188c984a38944cb78d47360ff21ac4c981b37d5de5fcf556287fa4d7180b82"
   },
   "low_confidence_threshold": 0.55,
   "metrics": {
@@ -1048,28 +1067,28 @@
           "wrong_violation": 0
         },
         "holdout_unused": {
-          "deferred": 0,
-          "deferred_rate": 0.0,
+          "deferred": 1,
+          "deferred_rate": 0.1429,
           "false_negative": 0,
           "false_positive": 0,
-          "match": 0,
-          "match_rate": 0.0,
+          "match": 6,
+          "match_rate": 0.8571,
           "other": 0,
           "over_severity": 0,
           "review_to_violation": 0,
           "small_sample": false,
           "states": {
             "conforming": {
-              "expected": 0,
-              "tool": 0
+              "expected": 5,
+              "tool": 4
             },
             "deficient": {
-              "expected": 0,
-              "tool": 0
+              "expected": 1,
+              "tool": 1
             },
             "needs_review": {
-              "expected": 0,
-              "tool": 0
+              "expected": 1,
+              "tool": 2
             },
             "not_applicable": {
               "expected": 0,
@@ -1080,33 +1099,33 @@
               "tool": 0
             }
           },
-          "total": 0,
+          "total": 7,
           "wrong_violation": 0
         }
       },
       "overall": {
-        "deferred": 34,
-        "deferred_rate": 0.1006,
+        "deferred": 35,
+        "deferred_rate": 0.1014,
         "false_negative": 3,
         "false_positive": 6,
-        "match": 245,
-        "match_rate": 0.7249,
+        "match": 251,
+        "match_rate": 0.7275,
         "other": 50,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 206,
-            "tool": 141
+            "expected": 211,
+            "tool": 145
           },
           "deficient": {
-            "expected": 70,
-            "tool": 70
+            "expected": 71,
+            "tool": 71
           },
           "needs_review": {
-            "expected": 28,
-            "tool": 52
+            "expected": 29,
+            "tool": 54
           },
           "not_applicable": {
             "expected": 30,
@@ -1117,7 +1136,7 @@
             "tool": 4
           }
         },
-        "total": 338,
+        "total": 345,
         "wrong_violation": 0
       }
     },
@@ -1301,6 +1320,42 @@
           }
         },
         "total": 8,
+        "wrong_violation": 0
+      },
+      "mobile_chanel_membership": {
+        "deferred": 1,
+        "deferred_rate": 0.1429,
+        "false_negative": 0,
+        "false_positive": 0,
+        "match": 6,
+        "match_rate": 0.8571,
+        "other": 0,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 5,
+            "tool": 4
+          },
+          "deficient": {
+            "expected": 1,
+            "tool": 1
+          },
+          "needs_review": {
+            "expected": 1,
+            "tool": 2
+          },
+          "not_applicable": {
+            "expected": 0,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 7,
         "wrong_violation": 0
       },
       "mobile_kakao_marketing_01.png": {
@@ -2638,28 +2693,28 @@
         "wrong_violation": 0
       },
       "none": {
-        "deferred": 6,
-        "deferred_rate": 0.0311,
+        "deferred": 7,
+        "deferred_rate": 0.035,
         "false_negative": 3,
         "false_positive": 0,
-        "match": 174,
-        "match_rate": 0.9016,
+        "match": 180,
+        "match_rate": 0.9,
         "other": 10,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 88,
-            "tool": 78
+            "expected": 93,
+            "tool": 82
           },
           "deficient": {
-            "expected": 50,
-            "tool": 43
+            "expected": 51,
+            "tool": 44
           },
           "needs_review": {
-            "expected": 14,
-            "tool": 20
+            "expected": 15,
+            "tool": 22
           },
           "not_applicable": {
             "expected": 39,
@@ -2670,7 +2725,7 @@
             "tool": 2
           }
         },
-        "total": 193,
+        "total": 200,
         "wrong_violation": 0
       },
       "radio": {
@@ -2784,28 +2839,28 @@
         "wrong_violation": 0
       },
       "holdout_unused": {
-        "deferred": 0,
-        "deferred_rate": 0.0,
+        "deferred": 1,
+        "deferred_rate": 0.1429,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 0,
-        "match_rate": 0.0,
+        "match": 6,
+        "match_rate": 0.8571,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 0,
-            "tool": 0
+            "expected": 5,
+            "tool": 4
           },
           "deficient": {
-            "expected": 0,
-            "tool": 0
+            "expected": 1,
+            "tool": 1
           },
           "needs_review": {
-            "expected": 0,
-            "tool": 0
+            "expected": 1,
+            "tool": 2
           },
           "not_applicable": {
             "expected": 0,
@@ -2816,34 +2871,34 @@
             "tool": 0
           }
         },
-        "total": 0,
+        "total": 7,
         "wrong_violation": 0
       }
     },
     "by_device": {
       "mobile": {
-        "deferred": 16,
-        "deferred_rate": 0.126,
+        "deferred": 17,
+        "deferred_rate": 0.1269,
         "false_negative": 2,
         "false_positive": 0,
-        "match": 104,
-        "match_rate": 0.8189,
+        "match": 110,
+        "match_rate": 0.8209,
         "other": 5,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 63,
-            "tool": 55
+            "expected": 68,
+            "tool": 59
           },
           "deficient": {
-            "expected": 22,
-            "tool": 16
+            "expected": 23,
+            "tool": 17
           },
           "needs_review": {
-            "expected": 17,
-            "tool": 31
+            "expected": 18,
+            "tool": 33
           },
           "not_applicable": {
             "expected": 23,
@@ -2854,7 +2909,7 @@
             "tool": 2
           }
         },
-        "total": 127,
+        "total": 134,
         "wrong_violation": 0
       },
       "paper": {
@@ -2968,28 +3023,28 @@
         "wrong_violation": 0
       },
       "modal": {
-        "deferred": 5,
-        "deferred_rate": 0.0345,
+        "deferred": 6,
+        "deferred_rate": 0.0395,
         "false_negative": 2,
         "false_positive": 0,
-        "match": 131,
-        "match_rate": 0.9034,
+        "match": 137,
+        "match_rate": 0.9013,
         "other": 7,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 62,
-            "tool": 55
+            "expected": 67,
+            "tool": 59
           },
           "deficient": {
-            "expected": 41,
-            "tool": 36
+            "expected": 42,
+            "tool": 37
           },
           "needs_review": {
-            "expected": 11,
-            "tool": 16
+            "expected": 12,
+            "tool": 18
           },
           "not_applicable": {
             "expected": 30,
@@ -3000,7 +3055,7 @@
             "tool": 1
           }
         },
-        "total": 145,
+        "total": 152,
         "wrong_violation": 0
       },
       "page": {
@@ -3298,7 +3353,7 @@
         "deferred_rate": 0.0,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 11,
+        "match": 12,
         "match_rate": 1.0,
         "other": 0,
         "over_severity": 0,
@@ -3310,8 +3365,8 @@
             "tool": 0
           },
           "deficient": {
-            "expected": 11,
-            "tool": 11
+            "expected": 12,
+            "tool": 12
           },
           "needs_review": {
             "expected": 0,
@@ -3326,7 +3381,43 @@
             "tool": 0
           }
         },
-        "total": 11,
+        "total": 12,
+        "wrong_violation": 0
+      },
+      "B2-02": {
+        "deferred": 1,
+        "deferred_rate": 1.0,
+        "false_negative": 0,
+        "false_positive": 0,
+        "match": 0,
+        "match_rate": 0.0,
+        "other": 0,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": true,
+        "states": {
+          "conforming": {
+            "expected": 1,
+            "tool": 0
+          },
+          "deficient": {
+            "expected": 0,
+            "tool": 0
+          },
+          "needs_review": {
+            "expected": 0,
+            "tool": 1
+          },
+          "not_applicable": {
+            "expected": 0,
+            "tool": 0
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 1,
         "wrong_violation": 0
       },
       "C1-01": {
@@ -3658,16 +3749,16 @@
         "deferred_rate": 0.0,
         "false_negative": 2,
         "false_positive": 0,
-        "match": 47,
-        "match_rate": 0.9038,
+        "match": 48,
+        "match_rate": 0.9057,
         "other": 3,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 28,
-            "tool": 33
+            "expected": 29,
+            "tool": 34
           },
           "deficient": {
             "expected": 15,
@@ -3686,7 +3777,7 @@
             "tool": 0
           }
         },
-        "total": 52,
+        "total": 53,
         "wrong_violation": 0
       },
       "CMN-03-02": {
@@ -3694,16 +3785,16 @@
         "deferred_rate": 0.0,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 42,
-        "match_rate": 0.9545,
+        "match": 43,
+        "match_rate": 0.9556,
         "other": 2,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 39,
-            "tool": 41
+            "expected": 40,
+            "tool": 42
           },
           "deficient": {
             "expected": 0,
@@ -3722,24 +3813,24 @@
             "tool": 0
           }
         },
-        "total": 44,
+        "total": 45,
         "wrong_violation": 0
       },
       "CMN-04-01": {
         "deferred": 5,
-        "deferred_rate": 0.122,
+        "deferred_rate": 0.119,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 36,
-        "match_rate": 0.878,
+        "match": 37,
+        "match_rate": 0.881,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 11,
-            "tool": 9
+            "expected": 12,
+            "tool": 10
           },
           "deficient": {
             "expected": 10,
@@ -3758,16 +3849,16 @@
             "tool": 0
           }
         },
-        "total": 41,
+        "total": 42,
         "wrong_violation": 0
       },
       "CMN-05-01": {
         "deferred": 6,
-        "deferred_rate": 0.1538,
+        "deferred_rate": 0.15,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 30,
-        "match_rate": 0.7692,
+        "match": 31,
+        "match_rate": 0.775,
         "other": 3,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -3782,8 +3873,8 @@
             "tool": 3
           },
           "needs_review": {
-            "expected": 10,
-            "tool": 16
+            "expected": 11,
+            "tool": 17
           },
           "not_applicable": {
             "expected": 12,
@@ -3794,7 +3885,7 @@
             "tool": 0
           }
         },
-        "total": 39,
+        "total": 40,
         "wrong_violation": 0
       },
       "CMN-05-02": {
@@ -3838,16 +3929,16 @@
         "deferred_rate": 0.0,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 39,
-        "match_rate": 0.975,
+        "match": 40,
+        "match_rate": 0.9756,
         "other": 1,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 31,
-            "tool": 32
+            "expected": 32,
+            "tool": 33
           },
           "deficient": {
             "expected": 1,
@@ -3866,7 +3957,7 @@
             "tool": 0
           }
         },
-        "total": 40,
+        "total": 41,
         "wrong_violation": 0
       }
     },
@@ -3908,28 +3999,28 @@
         "wrong_violation": 0
       },
       "holdout": {
-        "deferred": 22,
-        "deferred_rate": 0.0721,
+        "deferred": 23,
+        "deferred_rate": 0.0737,
         "false_negative": 3,
         "false_positive": 0,
-        "match": 260,
-        "match_rate": 0.8525,
+        "match": 266,
+        "match_rate": 0.8526,
         "other": 20,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 150,
-            "tool": 137
+            "expected": 155,
+            "tool": 141
           },
           "deficient": {
-            "expected": 52,
-            "tool": 45
+            "expected": 53,
+            "tool": 46
           },
           "needs_review": {
-            "expected": 38,
-            "tool": 50
+            "expected": 39,
+            "tool": 52
           },
           "not_applicable": {
             "expected": 63,
@@ -3940,7 +4031,7 @@
             "tool": 2
           }
         },
-        "total": 305,
+        "total": 312,
         "wrong_violation": 0
       }
     },
@@ -4507,7 +4598,7 @@
         "wrong_violation": false
       }
     ],
-    "holdout_captures": 34,
+    "holdout_captures": 35,
     "missed_candidates": [
       {
         "block": 1,
@@ -4516,6 +4607,22 @@
         "rule": "CMN-01-02",
         "split": "holdout",
         "status": "deficient"
+      },
+      {
+        "block": 1,
+        "capture": "mobile_chanel_membership",
+        "note": "[캡처 밖 확인] 슬라이드 44 ⓐ-⑴ — 처리방침의 목적·항목·보유기간이 동의문과 다름(H09 선례)",
+        "rule": "",
+        "split": "holdout",
+        "status": "needs_review"
+      },
+      {
+        "block": 1,
+        "capture": "mobile_chanel_membership",
+        "note": "[캡처 밖 확인] 슬라이드 44 ⓐ-⑵ — 실제 제공 목적이 다르면 분리해 개별 동의",
+        "rule": "",
+        "split": "holdout",
+        "status": "needs_review"
       },
       {
         "block": 4,
@@ -4648,28 +4755,28 @@
     ],
     "notice": "",
     "overall": {
-      "deferred": 22,
-      "deferred_rate": 0.0651,
+      "deferred": 23,
+      "deferred_rate": 0.0667,
       "false_negative": 3,
       "false_positive": 0,
-      "match": 293,
-      "match_rate": 0.8669,
+      "match": 299,
+      "match_rate": 0.8667,
       "other": 20,
       "over_severity": 0,
       "review_to_violation": 0,
       "small_sample": false,
       "states": {
         "conforming": {
-          "expected": 154,
-          "tool": 141
+          "expected": 159,
+          "tool": 145
         },
         "deficient": {
-          "expected": 77,
-          "tool": 70
+          "expected": 78,
+          "tool": 71
         },
         "needs_review": {
-          "expected": 40,
-          "tool": 52
+          "expected": 41,
+          "tool": 54
         },
         "not_applicable": {
           "expected": 63,
@@ -4680,7 +4787,7 @@
           "tool": 4
         }
       },
-      "total": 338,
+      "total": 345,
       "wrong_violation": 0
     },
     "reclassified": [

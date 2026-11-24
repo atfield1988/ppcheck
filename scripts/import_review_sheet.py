@@ -177,16 +177,17 @@ def main(argv: list[str] | None = None) -> None:
             if source.is_file() and not (REAL / page["file"]).is_file():
                 shutil.move(str(source), REAL / page["file"])
     for name, entry in captures.items():
-        try:
-            accuracy.validate_capture_entry(name, entry)
-        except ValueError as error:
-            raise SystemExit(str(error)) from error
+        # holdout 은 이미지 바이트를 고정한다. 검사(평가용 묶음은 장마다 sha256 필요) 전에 채운다.
         if entry.get("split") == "holdout":
             for page in entry.get("pages", []):  # 여러 장 판정 단위는 장마다 고정한다
                 if (REAL / page["file"]).is_file():
                     page["sha256"] = page.get("sha256") or hashlib.sha256((REAL / page["file"]).read_bytes()).hexdigest()
             if "pages" not in entry and (REAL / name).is_file():
-                entry["sha256"] = entry.get("sha256") or hashlib.sha256((REAL / name).read_bytes()).hexdigest()  # holdout 은 이미지 바이트를 고정한다
+                entry["sha256"] = entry.get("sha256") or hashlib.sha256((REAL / name).read_bytes()).hexdigest()
+        try:
+            accuracy.validate_capture_entry(name, entry)
+        except ValueError as error:
+            raise SystemExit(str(error)) from error
         out = {key: entry[key] for key in ENTRY_KEYS if key in entry} | {"expect": entry["expect"]}
         if entry.get("missed"):
             out["missed"] = entry["missed"]

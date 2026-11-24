@@ -182,3 +182,27 @@ def test_bundle_tools_blind_sheet(tmp_path, monkeypatch):
     assert judged and {row["파일"] for row in rows} == {"x_bundle"} and {row["capture_state"] for row in rows} == {"unknown/unknown"}
     assert {row["블록"] for row in judged} == {"1"}  # 두 장에 걸친 블록 하나
     assert "검수 판정" in rows[0] and "도구 판정" not in rows[0]
+
+
+def test_bundle_tools_import_new_holdout_bundle(tmp_path, monkeypatch):
+    """새 평가용 묶음 가져오기: 장마다 sha256 을 채운 뒤 검사한다(채우기 전에 검사하면 '장마다 sha256 필요'로 실패하던 순서 버그, 2026-11-24 실측)."""
+    importer = _load("import_review_sheet")
+    real, images = tmp_path / "real", tmp_path / "images"
+    real.mkdir()
+    images.mkdir()
+    first, second = two_pages()
+    first.image.save(images / "x_1.png")
+    second.image.save(images / "x_2.png")
+    judgments = real / "judgments.yaml"
+    judgments.write_text(yaml.safe_dump({"captures": {}}), encoding="utf-8")
+    monkeypatch.setattr(importer, "JUDGMENTS", judgments)
+    monkeypatch.setattr(importer, "REAL", real)
+    sheet = tmp_path / "sheet.csv"
+    sheet.write_text("구분,파일,capture_state,블록,블록 제목,규칙,규칙명,검수 판정,메모\n판정,x_bundle,unknown/unknown,1,[선택] 제공 동의,C3-01,t,적합,\n"
+                     "추가,x_bundle,unknown/unknown,1,,,,확인필요,캡처 밖\n", encoding="utf-8-sig")
+    importer.main([str(sheet), "--images", str(images), "--split", "holdout", "--device", "mobile", "--control", "none", "--layout", "modal",
+                   "--bundle", "x_bundle=x_1.png,x_2.png"])
+    entry = yaml.safe_load(judgments.read_text(encoding="utf-8"))["captures"]["x_bundle"]
+    assert [page["file"] for page in entry["pages"]] == ["x_1.png", "x_2.png"]
+    assert all(page["sha256"] == hashlib.sha256((real / page["file"]).read_bytes()).hexdigest() for page in entry["pages"])
+    assert "sha256" not in entry and "capture_state" not in entry and entry["missed"] == [{"block": 1, "status": "needs_review", "note": "캡처 밖"}]

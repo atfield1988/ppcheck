@@ -5,6 +5,7 @@
 # 선택 필드 analysed: true 는 평가용(holdout) 캡처가 도구 오류 원인 분석에 쓰였다는 표시다(holdout 에만 허용, 사람이 적는다).
 # 선택 필드 ocr_cause(true|false)는 검수자만 적는다(틀린 건의 원인이 OCR 오인식인지).
 # 선택 필드 adjudicated: true + blind_status 는 첫 측정 뒤 검수자가 재검토로 바꾼 판정이다(blind_status = 처음 블라인드 판정). 지표는 재검토 전·후를 함께 낸다.
+# 여러 장 판정 단위: 키는 묶음 이름, pages: [{file, sha256, capture_state}] (장 순서대로 이어 분석, sha256·capture_state 는 장마다).
 # 선택 목록 missed: 검수자가 '도구 목록에 없는 문제'로 적은 것(미탐 후보, 일치율 분모에 넣지 않는다).
 captures:
   general_consent.png:
@@ -177,6 +178,59 @@ captures:
       rule: CMN-05-03
       status: conforming
       note: 보고서 무지적
+  mobile_chanel_membership:
+    split: holdout
+    device: mobile
+    control: none
+    layout: modal
+    pages:
+    - file: mobile_chanel_membership_01.png
+      sha256: 4e5521fb0d722e7aa86f084b6c39a30845358db475c25a6e4a3e17142a317fc6
+    - file: mobile_chanel_membership_02.png
+      sha256: 5cfed5c23cb419e3c7eab28e3e971ba8ca800f8eb2d175c36c2275fdf5b2cbf7
+    expect:
+    - block: 1
+      title: 샤넬 멤버십 개인정보 제공 동의 ×
+      rule: B2-01
+      status: deficient
+      note: '보고서 슬라이드 43 ⓐ: 기간 라벨이 ''제공받는 자의 보유·이용 기간''이 아닌 ''제공기간''(H03 같은 지적)'
+    - block: 1
+      title: 샤넬 멤버십 개인정보 제공 동의 ×
+      rule: B2-02
+      status: conforming
+      note: 보고서 무지적(제공받는 자 '샤넬 코리아 유한회사' 특정)
+    - block: 1
+      title: 샤넬 멤버십 개인정보 제공 동의 ×
+      rule: CMN-03-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 샤넬 멤버십 개인정보 제공 동의 ×
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 샤넬 멤버십 개인정보 제공 동의 ×
+      rule: CMN-04-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 샤넬 멤버십 개인정보 제공 동의 ×
+      rule: CMN-05-01
+      status: needs_review
+      note: '기준 적용(보고서 무지적 정정): 확인·닫기만 있는 제3자 제공 상세 팝업(2026-11-23 확정 기준), 질의: 동의 수단이 이전 화면에 있는지'
+    - block: 1
+      title: 샤넬 멤버십 개인정보 제공 동의 ×
+      rule: CMN-05-03
+      status: conforming
+      note: '보고서 슬라이드 44 ⓐ-⑵ 해석(2026-11-24 사용자 결정): 같은 수령자에게 같은 종류(제3자 제공) 동의 두 건이고 캡처상 목적 문구가 같아 법률상 분리 대상 동의사항의 묶음이 아님'
+    missed:
+    - block: 1
+      status: needs_review
+      note: '[캡처 밖 확인] 슬라이드 44 ⓐ-⑴ — 처리방침의 목적·항목·보유기간이 동의문과 다름(H09 선례)'
+    - block: 1
+      status: needs_review
+      note: '[캡처 밖 확인] 슬라이드 44 ⓐ-⑵ — 실제 제공 목적이 다르면 분리해 개별 동의'
   mobile_kakao_marketing_01.png:
     split: holdout
     device: mobile
