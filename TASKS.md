@@ -268,7 +268,7 @@
 
 ## R4: 검수 생산성·보고서 품질 (사용자 결정 2026-11-19, 2026-11-20)
 - [x] (2026-11-24 R4-1, 패턴 1.0.33·API 0.4.8: 사유 코드로 판단 전환 후 인용 원문화) 사유 속 인용 문구가 압축 텍스트(띄어쓰기 없음, 예 "마케팅활용")로 보이는 문제 — 보고서·화면에는 OCR 원문(띄어쓰기 포함)을 보여준다(2026-11-20)
-- [ ] 검수 화면에서 글자 선택지·글자 체크(text 영역의 `checked`, `control_type` `glyph`·`glyph_choice`) 상태를 지정 — 지금은 `kind=control`에만 선택칸이 나옴(`frontend/src/components/editor/BlockInspectorList.tsx:23-28`). API corrections는 동작함
+- [x] (2026-11-24 R4-2, `tests/test_glyph_correction.py`, 브라우저 확인: 실제 OCR로 읽은 '예/아니오' 글자 선택지에 '미선택' 지정 → CMN-05-02 확인필요 → 적합) 검수 화면에서 글자 선택지·글자 체크(text 영역의 `checked`, `control_type` `glyph`·`glyph_choice`) 상태를 지정 — 지금은 `kind=control`에만 선택칸이 나옴(`frontend/src/components/editor/BlockInspectorList.tsx:23-28`). API corrections는 동작함
 
 ## 보류 (사용자 결정 2026-11-19)
 - 세로 배치 선택지(□ 동의함 / 다음 줄 □ 동의하지 않음) 지원 — 개발용 실제 캡처에 나타나면 그때 재현해 고친다

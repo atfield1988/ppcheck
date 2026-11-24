@@ -15,6 +15,13 @@ function RegionRow({ region }: { region: Region }) {
   const selected = selectedRegionIds.includes(region.id)
   const features = region.visual_features
   const commit = () => { if (text !== region.text) void saveCorrection(region.id, { text }) }
+  // 글자로 읽은 동의 수단(R4-2): '√동의' 같은 글자 체크(glyph), '예 / 아니오' 같은 글자 선택지(glyph_choice)도 상태를 지정한다
+  const glyph = region.kind === 'text' && (features.control_type === 'glyph' || features.control_type === 'glyph_choice')
+  const stateSelect = (label: string) => (
+    <select className="field max-w-[190px]" disabled={busy !== null} aria-label={label} value={features.checked === true ? 'true' : features.checked === false ? 'false' : 'null'} onChange={(event) => void saveCorrection(region.id, { checked: event.target.value === 'null' ? null : event.target.value === 'true' })}>
+      <option value="true">선택됨 (사전 선택 의심)</option><option value="false">미선택</option><option value="null">판정불가 · 확인필요</option>
+    </select>
+  )
 
   return (
     <li className={`px-3 py-2 ${selected ? 'bg-blue-50' : highlightRegionIds.includes(region.id) ? 'bg-red-50' : ''}`}>
@@ -23,14 +30,18 @@ function RegionRow({ region }: { region: Region }) {
         {region.kind === 'control' ? (
           <>
             <span className="chip shrink-0">{features.control_type === 'toggle' ? '토글' : features.control_type === 'round' ? '원형 체크' : '체크박스'}</span>
-            <select className="field max-w-[190px]" disabled={busy !== null} aria-label="체크박스 상태" value={features.checked === true ? 'true' : features.checked === false ? 'false' : 'null'} onChange={(event) => void saveCorrection(region.id, { checked: event.target.value === 'null' ? null : event.target.value === 'true' })}>
-              <option value="true">선택됨 (사전 선택 의심)</option><option value="false">미선택</option><option value="null">판정불가 · 확인필요</option>
-            </select>
+            {stateSelect('체크박스 상태')}
           </>
         ) : (
           <input className="field" value={text} disabled={busy !== null} aria-label="OCR 텍스트" onChange={(event) => setText(event.target.value)} onBlur={commit} onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); if (event.key === 'Escape') setText(region.text) }} />
         )}
       </div>
+      {glyph && (
+        <div className="mt-1.5 flex items-center gap-2 pl-6">
+          <span className="chip shrink-0" title="OCR이 글자로 읽은 동의 수단">{features.control_type === 'glyph' ? '글자 체크' : '글자 선택지'}</span>
+          {stateSelect(features.control_type === 'glyph' ? '글자 체크 상태' : '글자 선택지 상태')}
+        </div>
+      )}
       {region.kind === 'text' && (
         <div className="mt-1.5 flex flex-wrap items-center gap-1 pl-6 text-xs">
           {FLAGS.map(([flag, label]) => <button key={flag} type="button" disabled={busy !== null} aria-pressed={!!features[flag]} className={`rounded border px-1.5 py-0.5 ${features[flag] ? 'border-fuchsia-500 bg-fuchsia-50 text-fuchsia-800' : 'border-line text-neutral-500'}`} onClick={() => void saveCorrection(region.id, { [flag]: !features[flag] })}>{label}</button>)}
