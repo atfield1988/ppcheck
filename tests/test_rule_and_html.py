@@ -97,7 +97,7 @@ def test_every_rule_is_evaluated_and_manual_rules_never_conform():
     rules = config.catalog_rules()
     specs = config.patterns()["rule_checks"]
     manual = {rule["rule_id"] for rule in rules if rule["automation_level"] == "manual"}
-    assert len(rules) == 72 and len(manual) == 22
+    assert len(rules) == 72 and len(manual) == 21  # B2-02 manual → partial(2026-11-24 결정 6)
     assert set(specs) == {rule["rule_id"] for rule in rules} - manual
     assert {check["type"] for spec in specs.values() for check in spec["checks"]} <= set(rule_engine.CHECKS)
     used_phrases = {name for spec in specs.values() for check in spec["checks"] for key in ("patterns", "require", "unless") for name in check.get(key, [])}

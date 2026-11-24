@@ -1175,7 +1175,7 @@ def evaluate(views: Sequence[BlockView], capture_states: Mapping[int, str] | Non
                 searched = any(issue.get("missing") for issue in issues)
             else:
                 status = spec.get("pass", "needs_review")
-                reason = "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정)." if status == "conforming" else "화면에서 문제 문구는 발견되지 않았으나, 이 규칙은 운영 사실 확인이 필요합니다."
+                reason = spec.get("pass_reason") or ("화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정)." if status == "conforming" else "화면에서 문제 문구는 발견되지 않았으나, 이 규칙은 운영 사실 확인이 필요합니다.")
                 regions = [view.header] if view.header else []
                 searched = False
             if notes:

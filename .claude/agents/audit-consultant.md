@@ -1,6 +1,6 @@
 ---
 name: audit-consultant
-description: 점검 방법론·점검 기준 설계를 검토하거나, seed_data/rule_isms_p_mapping.yaml(규칙↔ISMS-P 매핑 초안)을 검토하거나, 점검 보고서가 ISMS-P 심사 증적으로 통하는지 평가하거나, 수동 확인 규칙 22개의 현장 질의서를 정리할 때 부른다. 권고만 하고 코드는 고치지 않는다.
+description: 점검 방법론·점검 기준 설계를 검토하거나, seed_data/rule_isms_p_mapping.yaml(규칙↔ISMS-P 매핑 초안)을 검토하거나, 점검 보고서가 ISMS-P 심사 증적으로 통하는지 평가하거나, 수동 확인 규칙 21개(B2-02는 2026-11-24 partial로 바뀜)의 현장 질의서를 정리할 때 부른다. 권고만 하고 코드는 고치지 않는다.
 tools: Read, Grep, Glob
 model: inherit
 ---

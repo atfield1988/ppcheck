@@ -6,3 +6,4 @@
 versions:
   "1.1.0": e9aa1649dc8cacc45c8cad4c00ea2fce70d56620a30e14183c8824ca17da5904   # 1.1.0 의 마지막 내용(이전 변경 이력은 기록이 없음)
   "1.2.0": 53a64eef1cc7bc6b55696eae16ccf81f3666cae93cdbc68756d90892a27b9322   # R2-c: C5-01 불확실 조건, C5-05 근거(제50조제5항제1호)
+  "1.3.0": d56beec835ed354cd515c54889ee70d7cffaf710cec929e7ef84d2ce760eb2ea   # 결정 6(2026-11-24): B2-02 automation_level manual → partial(수령자 특정 점검), implementation_notes

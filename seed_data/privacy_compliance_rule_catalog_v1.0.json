@@ -1367,8 +1367,10 @@
         "서비스 제한 테스트",
         "제공 항목(필드) 목록"
       ],
-      "automation_level": "manual",
-      "implementation_notes": []
+      "automation_level": "partial",
+      "implementation_notes": [
+        "2026-11-24 결정 6: 수령자 특정 부분만 화면으로 점검한다(C3-02와 같은 기준 — 포괄 표현·유형만 적음은 미흡, 정보주체 선택형은 양호, 링크·목록 안내·연락처 없음은 확인필요). 제공의 불가피성은 화면으로 알 수 없어 확인필요 질의로 남긴다."
+      ]
     },
     {
       "rule_id": "B3-01",
