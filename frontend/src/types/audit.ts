@@ -155,6 +155,7 @@ export interface Finding {
   status: FindingStatus
   status_label: string
   reason: string
+  reason_codes?: string[]  // 0.4.8 사유 코드(판단용). 옛 분석에는 없다
   recommendation: string
   isms_p_controls: string[]
   evidence: Evidence[]

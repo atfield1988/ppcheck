@@ -26,12 +26,12 @@ from test_b2_recipient import b2, b2_findings
 def test_b2_default_review_reason_unit(recipient, excluded):
     view, findings = b2(recipient)
     (finding,) = b2_findings(findings, view)
-    assert accuracy.is_default_review(finding["status"], finding["reason"], "B2-02") is excluded, (finding["status"], finding["reason"])
+    assert accuracy.is_default_review(finding) is excluded, (finding["status"], finding["reason"], finding["reason_codes"])
 
 
-def _analysis(status: str, reason: str) -> dict:
+def _analysis(status: str, reason: str, codes: list[str]) -> dict:
     return {"order": {"b0": 1}, "titles": {1: "[필수] 개인정보 제3자 제공 동의"}, "regions": [],
-            "findings": [{"rule_id": "B2-02", "consent_block_id": "b0", "status": status, "reason": reason, "evidence": []}]}
+            "findings": [{"rule_id": "B2-02", "consent_block_id": "b0", "status": status, "reason": reason, "reason_codes": codes, "evidence": []}]}
 
 
 def _captures(rule: str = "B2-02", status: str = "conforming") -> dict:
@@ -42,17 +42,17 @@ def _captures(rule: str = "B2-02", status: str = "conforming") -> dict:
 def test_b2_default_review_judged_row_excluded_from_metrics():
     from app import config
     reason = config.patterns()["rule_checks"]["B2-02"]["pass_reason"]
-    rows = accuracy.judged_rows(_captures(), {"x.png": _analysis("needs_review", reason)}, 0.5)
+    rows = accuracy.judged_rows(_captures(), {"x.png": _analysis("needs_review", reason, ["pass_reason"])}, 0.5)
     assert rows == []
-    excluded = accuracy.default_review_rows(_captures(), {"x.png": _analysis("needs_review", reason)})
+    excluded = accuracy.default_review_rows(_captures(), {"x.png": _analysis("needs_review", reason, ["pass_reason"])})
     assert [(row["capture"], row["block"], row["rule"]) for row in excluded] == [("x.png", 1, "B2-02")]
 
 
 def test_b2_default_review_specific_reason_stays_in_metrics():
     reason = "제공받는 자의 연락처가 표시되지 않았습니다."
-    rows = accuracy.judged_rows(_captures(), {"x.png": _analysis("needs_review", reason)}, 0.5)
+    rows = accuracy.judged_rows(_captures(), {"x.png": _analysis("needs_review", reason, ["recipient_specificity"])}, 0.5)
     assert [(row["rule"], row["got"]) for row in rows] == [("B2-02", "needs_review")]
-    assert accuracy.default_review_rows(_captures(), {"x.png": _analysis("needs_review", reason)}) == []
+    assert accuracy.default_review_rows(_captures(), {"x.png": _analysis("needs_review", reason, ["recipient_specificity"])}) == []
 
 
 # ---- reclassified -----------------------------------------------------------------------------------------------

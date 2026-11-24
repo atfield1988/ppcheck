@@ -41,7 +41,7 @@ async def lifespan(_: FastAPI):
 
 
 init_db()
-app = FastAPI(title="Privacy Consent Audit API", version="0.4.7", lifespan=lifespan)
+app = FastAPI(title="Privacy Consent Audit API", version="0.4.8", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
 app.mount("/uploads", StaticFiles(directory=str(config.UPLOAD_DIR)), name="uploads")
 
@@ -356,7 +356,7 @@ def _html_target(session: Session, analysis: m.Analysis, consent_block_id: UUID 
     if not target_case_id and block is not None:
         # 동의문인데 안내문으로 제공해야 한다고 판정된 블록은 A형(안내) 문서를 기본으로 제안한다.
         basis = session.scalar(select(m.Finding).where(m.Finding.analysis_id == analysis.id, m.Finding.consent_block_id == block.id, m.Finding.rule_id == "CMN-01-01", m.Finding.status == "deficient"))
-        if basis is not None and "안내문 형태" in basis.data.get("reason", ""):
+        if basis is not None and rule_engine.suggests_notice_document(basis.data):  # 사유 코드 notice_conversion(R4-1)
             case_id = html_remediator.notice_case_for((block.data or {}).get("areas", []))
     if not case_id:
         raise HTTPException(409, "target_case_required")

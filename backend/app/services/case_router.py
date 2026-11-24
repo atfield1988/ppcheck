@@ -34,6 +34,7 @@ class BlockView:
     is_ad_message: bool = False
     info_types: list[str] = field(default_factory=list)  # 정보 유형(sensitive·unique_id): 조건부 ISMS-P 매핑에 쓴다
     skip_reason: str | None = None  # 개인정보 동의가 아닌 블록(이용약관 등): 규칙 평가 제외
+    skip_code: str | None = None  # 제외 사유 코드(R4-1): age_check | terms | input_prompt | leading | merged. 표시·판단은 이 코드로 한다
     has_detail_link: bool = False  # '>'·'보기' 등 상세 내용이 다른 화면에 있다는 표시
     context_titles: list[str] = field(default_factory=list)  # 바로 앞 제목 조각 블록(팝업 제목 등)의 제목. 규칙 평가에서 그 블록을 빼고 이 블록의 맥락으로 쓴다(1.0.22)
     # 구조 개선 2·3단계(2026-11-23): 라벨 없는 컨트롤(스크롤바 화살표 등)은 controls 에서 빼 둔다(동의 수단·유형 판정에 쓰지 않음, 영역 목록에는 남김).
@@ -181,11 +182,11 @@ def route(view: BlockView, project: dict[str, Any] | None = None) -> BlockView:
             matched[name] = hits
     view.header_text_areas = [name for name, hits in matched.items() if view.header is not None and any(region is view.header for region in hits)]
     if marker("age_check").search(compact(view.header_text)):
-        view.skip_reason = "만 14세 이상 여부를 확인하는 항목으로 개인정보 처리 동의가 아닙니다. 규칙 평가에서 제외했습니다."
+        view.skip_reason, view.skip_code = "만 14세 이상 여부를 확인하는 항목으로 개인정보 처리 동의가 아닙니다. 규칙 평가에서 제외했습니다.", "age_check"
         view.routing_notes.append(view.skip_reason)
         return view
     if not matched and marker("terms").search(compact(view.header_text)):
-        view.skip_reason = "이용약관 동의로 보이며 개인정보 처리 동의가 아닙니다. 규칙 평가에서 제외했습니다."
+        view.skip_reason, view.skip_code = "이용약관 동의로 보이며 개인정보 처리 동의가 아닙니다. 규칙 평가에서 제외했습니다.", "terms"
         view.routing_notes.append(view.skip_reason)
         return view
     if not matched:

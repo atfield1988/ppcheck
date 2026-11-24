@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Privacy Consent Audit API
-  version: 0.4.7
+  version: 0.4.8
   license:
     name: Internal Use
     identifier: internal
@@ -754,6 +754,10 @@ components:
           type: string
           enum: [violation, deficient, needs_review, conforming, not_applicable]
         reason: { type: string }
+        reason_codes:
+          type: array
+          items: { type: string }
+          description: "사유 코드(0.4.8). 판정표 제외(기본 확인필요)·안내문 제안 같은 판단은 사람이 읽는 reason 문구가 아니라 이 코드로 한다. 예: pass(기본 적합), pass_default(기본 확인필요), pass_reason(규칙의 기본 질의), manual(수동 확인 규칙), not_selected(적용 대상 없음), notice_skip(안내문 전환 대상이라 건너뜀), notice_conversion(안내문 전환 대상), unsubscribe_missing, refusal_vague, refusal_concrete, refusal_limited, refusal_other_category, 그 밖에는 점검 종류(require_slots·forbid 등)."
         recommendation: { type: string }
         status_label: { type: string }
         title: { type: string }

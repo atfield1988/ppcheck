@@ -220,5 +220,5 @@ def test_ad_message_block_routing_note():
 def test_c5_05_is_excluded_from_review_sheets_only():
     f = finding([(["[선택] 광고성 정보 수신 동의", "SMS로 광고성 정보를 수신합니다.", REFUSE], False)], "C5-05")
     assert f["status"] == "needs_review" and "수신거부" in f["reason"]  # 보고서·화면에는 그대로 남는다
-    assert is_default_review(f["status"], f["reason"], "C5-05")
-    assert not is_default_review("needs_review", f["reason"], "C5-03")
+    assert is_default_review(f)
+    assert not is_default_review({**f, "rule_id": "C5-03"})

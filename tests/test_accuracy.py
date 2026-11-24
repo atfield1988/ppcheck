@@ -64,7 +64,7 @@ def test_judged_rows_unlisted_and_ocr_signal():
     finding = {"rule_id": "R-1", "status": "violation", "consent_block_id": "b0", "reason": "문제 문구", "title": "t",
                "evidence": [{"kind": "region", "region_id": "r0", "quote": "흐린글"}, {"kind": "search_area", "region_id": None, "quote": ""}]}
     other = {"rule_id": "R-2", "status": "deficient", "consent_block_id": "b0", "reason": "x", "title": "t2", "evidence": []}
-    generic = {"rule_id": "R-3", "status": "needs_review", "consent_block_id": "b0", "reason": "화면 캡처만으로 판단할 수 없는 규칙", "title": "t3", "evidence": []}
+    generic = {"rule_id": "R-3", "status": "needs_review", "consent_block_id": "b0", "reason": "화면 캡처만으로 판단할 수 없는 규칙", "reason_codes": ["manual"], "title": "t3", "evidence": []}
     analyses = {"a.png": _analysis([finding, other, generic], [{"id": "r0", "confidence": 0.4}])}
     captures = {"a.png": {**ATTRS_OK, "expect": [
         {"block": 1, "rule": "R-1", "status": "conforming"}, {"block": 1, "rule": "R-9", "status": "violation", "ocr_cause": True}]}}

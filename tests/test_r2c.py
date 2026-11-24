@@ -180,7 +180,7 @@ def test_complex_unsubscribe_is_needs_review_and_listed(line):
     finding = [f for f in findings if f["rule_id"] == "C5-05"][0]
     assert finding["status"] == "needs_review" and "복잡한 절차" in finding["reason"]
     from app.services import accuracy
-    assert not accuracy.is_default_review(finding["status"], finding["reason"], "C5-05")   # 판정표에 남는다
+    assert not accuracy.is_default_review(finding)   # 판정표에 남는다
 
 
 @pytest.mark.parametrize("line", ["무료 수신거부 080-123-4567", "문자 하단의 수신거부 링크로 언제든 철회할 수 있습니다."])
@@ -193,7 +193,7 @@ def test_missing_unsubscribe_is_default_review():   # U4
     views, findings = _eval((NIGHT_BASE, CONSENT))
     finding = [f for f in findings if f["rule_id"] == "C5-05"][0]
     from app.services import accuracy
-    assert finding["status"] == "needs_review" and accuracy.is_default_review(finding["status"], finding["reason"], "C5-05")
+    assert finding["status"] == "needs_review" and accuracy.is_default_review(finding)
 
 
 # ---------------------------------------------------------------- 기준 3: 쿠폰·이용 촉구 알림(A7-01)

@@ -10,7 +10,7 @@ from typing import Any, Callable, Mapping, Sequence
 
 from app import config
 from app.services.case_router import AREA_LABELS, BlockView
-from app.services.textnorm import compact, phrase
+from app.services.textnorm import compact, normalize, original_of, original_span, phrase
 
 Region = dict[str, Any]
 STATUS_PRIORITY = ["violation", "deficient", "needs_review", "conforming", "not_applicable"]
@@ -70,8 +70,9 @@ def has_slot(view: BlockView, name: str) -> bool:
     return (name == "provision_purpose" and "purpose" in view.slots) or (name == "purpose" and "provision_purpose" in view.slots)
 
 
-def _issue(status: str, reason: str, regions: Sequence[Region] = (), question: str | Sequence[str] | None = None, missing: bool = False, evidence_required: Sequence[str] = ()) -> dict[str, Any]:
-    return {"status": status, "reason": reason, "regions": list(regions), "question": question, "missing": missing, "evidence_required": list(evidence_required)}
+def _issue(status: str, reason: str, regions: Sequence[Region] = (), question: str | Sequence[str] | None = None, missing: bool = False, evidence_required: Sequence[str] = (), code: str | None = None) -> dict[str, Any]:
+    """code: 사유 코드(R4-1). 판정표 제외·안내문 제안 같은 판단은 사유 문구가 아니라 이 코드로 한다. 없으면 evaluate 가 점검 종류(check type)로 채운다."""
+    return {"status": status, "reason": reason, "regions": list(regions), "question": question, "missing": missing, "evidence_required": list(evidence_required), "code": code}
 
 
 def _note(reason: str) -> dict[str, Any]:
@@ -86,7 +87,7 @@ def _blocked(view: BlockView, check: dict[str, Any]) -> bool:
 
 def _skipped(view: BlockView, reason: str) -> dict[str, Any]:
     """안내문 전환 대상이라 건너뛴 점검의 기록. 다른 문제가 없으면 finding 은 해당없음 + 이 사유가 된다(2026-11-19 사용자 결정)."""
-    return {**_issue("not_applicable", reason, [view.header] if view.header else []), "skipped": True}
+    return {**_issue("not_applicable", reason, [view.header] if view.header else [], code="notice_skip"), "skipped": True}
 
 
 def _important_groups(view: BlockView) -> list[tuple[str, str, list[Region]]]:
@@ -597,12 +598,12 @@ def _check_nonconsent_basis(view: BlockView, check: dict[str, Any]) -> list[dict
         advice += " 동의를 받지 않으므로 동의 거부권 문구는 삭제합니다."
     if areas & {"third_party", "overseas"}:
         if legal:
-            return [_issue(check["status"], "제공 목적이 법령상 의무(자료제출 요구 등)의 이행입니다. 법령에 근거한 제공은 동의 대상이 아니므로 동의를 받지 말고 안내문 형태로 제공해야 합니다." + advice, legal)]
+            return [_issue(check["status"], "제공 목적이 법령상 의무(자료제출 요구 등)의 이행입니다. 법령에 근거한 제공은 동의 대상이 아니므로 동의를 받지 말고 안내문 형태로 제공해야 합니다." + advice, legal, code="notice_conversion")]
     elif areas & {"sensitive", "rrn"}:
         # 법령상 의무에 따른 고유식별정보·민감정보 처리는 동의 대상이 아니다. 계약 이행만 적힌 경우는 별도 동의가 필요하므로 지적하지 않는다.
         if legal:
             basis = "계약 이행과 법령상 의무" if contract else "법령상 의무"
-            return [_issue(check["status"], f"{basis}에 따른 고유식별정보·민감정보 처리인데 수집·이용 동의문 형태로 운영하고 있습니다. 동의가 아니라 안내문 형태로 제공해야 합니다." + advice, [*contract, *legal])]
+            return [_issue(check["status"], f"{basis}에 따른 고유식별정보·민감정보 처리인데 수집·이용 동의문 형태로 운영하고 있습니다. 동의가 아니라 안내문 형태로 제공해야 합니다." + advice, [*contract, *legal], code="notice_conversion")]
         if contract:
             # 계약 이행 예외(법 제15조제1항제4호)는 일반 개인정보에만 적용된다.
             return [_issue("needs_review", "목적이 계약 이행이지만 민감정보·고유식별정보에는 계약 이행 예외가 적용되지 않습니다. 법령에 구체적 근거가 없다면 별도 고지와 별도 동의가 필요하므로 동의 형식은 맞습니다(법 제23조제1항, 제24조제1항). 법령상 근거가 따로 있는지 확인하세요.", contract)]
@@ -615,8 +616,8 @@ def _check_nonconsent_basis(view: BlockView, check: dict[str, Any]) -> list[dict
         purpose_text = compact(view.slots.get("purpose", {}).get("value", ""))
         company = phrase("company_driven_purpose").search(purpose_text) if contract else None
         if company:
-            reason += config.patterns()["nonconsent_basis"]["mixed_company"].format(company=company.group(0))
-        return [_issue(check["status"], reason + advice, [*contract, *legal])]
+            reason += config.patterns()["nonconsent_basis"]["mixed_company"].format(company=original_span(view.slots.get("purpose", {}).get("value", ""), company.start(), company.end()))
+        return [_issue(check["status"], reason + advice, [*contract, *legal], code="notice_conversion")]
     return []
 
 
@@ -760,9 +761,11 @@ def _check_mandatory_marketing(view: BlockView, check: dict[str, Any]) -> list[d
     personal = phrase(personalized["pattern"]) if personalized else None
     rest = personal.sub(" ", purpose) if personal else purpose
     found = [match.group(0) for name in check["patterns"] for match in [phrase(name).search(rest)] if match]
+    original = " ".join(view.slots.get(name, {}).get("value", "") for name in ("purpose", "provision_purpose"))
+    found = [original_of(original, item) for item in found]  # 인용은 원문(R4-1)
     if found:
         return [_issue(check["status"], check["reason"].format(found=", ".join(dict.fromkeys(found))), regions)]
-    personal_hits = [match.group(0) for match in personal.finditer(purpose)] if personal else []
+    personal_hits = [original_span(original, match.start(), match.end()) for match in personal.finditer(purpose)] if personal else []
     if personal_hits:
         return [_issue(personalized["status"], personalized["reason"].format(found=", ".join(dict.fromkeys(personal_hits))), regions, personalized.get("question"))]
     return []
@@ -858,6 +861,15 @@ def _recipient_value(view: BlockView) -> tuple[str, list[Region]]:
     return "".join(text.split(":", 1)[-1] for _, text in lines), [region for region, _ in lines]
 
 
+def _recipient_original(view: BlockView) -> str:
+    """_recipient_value 의 원문(인용용, R4-1)."""
+    slot = view.slots.get("recipient")
+    if slot:
+        return slot.get("value", "")
+    scope = phrase("recipient_scope")
+    return " ".join(region["text"].split(":", 1)[-1] for region, text in view.lines if region is not view.header and scope.search(text))
+
+
 def _check_recipient_specificity(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     value, regions = _recipient_value(view)
     if not value:
@@ -868,7 +880,7 @@ def _check_recipient_specificity(view: BlockView, check: dict[str, Any]) -> list
     if phrase("recipient_subject_selected").search(stripped):
         # 정보주체가 고르는 수령자(문의한 브랜드·신청한 제휴사 등)는 유형과 결정 기준만 적어도 양호(R2-c, 2026-11-22). '등'이 붙으면 범위가 넓어져 확인필요.
         if stripped.rstrip(" .").endswith("등"):
-            return [_issue("needs_review", f"제공받는 자가 정보주체가 고르는 대상({stripped})으로 적혀 있으나 '등'이 붙어 범위가 넓어질 수 있습니다.", regions,
+            return [_issue("needs_review", f"제공받는 자가 정보주체가 고르는 대상({original_of(_recipient_original(view), stripped)})으로 적혀 있으나 '등'이 붙어 범위가 넓어질 수 있습니다.", regions,
                            "제공받는 자가 정보주체가 선택한 대상에 한정되는지('등'에 다른 수령자가 포함되는지)")]
         return []
     vague = phrase("vague_recipient").search(stripped)
@@ -877,7 +889,7 @@ def _check_recipient_specificity(view: BlockView, check: dict[str, Any]) -> list
         if has_link:
             return [_issue("needs_review", "제공받는 자를 링크·목록으로 안내하고 있습니다(통합 안내서: 제공받는 제3자를 확인할 수 있는 홈페이지 링크 등을 안내하는 것도 가능).",
                            regions, "링크·목록에 제공받는 자가 모두 이름(법인은 명칭)과 연락처로 특정되는지(목록 화면 캡처 첨부)")]
-        reason = check["reason"] if vague else check["type_only_reason"].format(value=stripped)
+        reason = check["reason"] if vague else check["type_only_reason"].format(value=original_of(_recipient_original(view), stripped))
         return [_issue(check["status"], reason, regions)]
     contact = phrase("recipient_contact")
     contact_lines = [region for region, text in view.lines if phrase("overseas_contact_line").search(text)]
@@ -947,7 +959,7 @@ def _check_ad_display(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
         return []
     word = phrase("ad_word")
     # 사유 인용은 동의 문구 줄(수신 동의 표지·동의 문장)과 팝업 제목만(상태바 글자 등 블록 제목으로 잡힌 잡음 제외, 2026-11-22)
-    consent_lines = [text for _, text in statements if any(phrase(name).search(compact(text)) for name in ("consent_statement", "ad_reception", "ad_reception_broad"))]
+    consent_lines = [normalize(region["text"]) for region, text in statements if any(phrase(name).search(compact(text)) for name in ("consent_statement", "ad_reception", "ad_reception_broad"))]  # 인용은 원문(R4-1)
     quote = " / ".join([*consent_lines, *view.context_titles])[:60] or view.header_text[:60]
     issues: list[dict[str, Any]] = []
     if word.search(_statement_text(view)):
@@ -972,10 +984,10 @@ def _check_unsubscribe_ease(view: BlockView, check: dict[str, Any]) -> list[dict
     """C5-05 기준 2(R2-c): 수신거부·철회 방법이 쉽고 무료인가."""
     lines = [(region, text) for region, text in view.lines if phrase("unsubscribe").search(compact(text))]
     if not lines:
-        return [_issue("needs_review", check["missing_reason"], [view.header] if view.header else [], missing=True)]
+        return [_issue("needs_review", check["missing_reason"], [view.header] if view.header else [], missing=True, code="unsubscribe_missing")]
     complex_lines = [(region, text) for region, text in lines if phrase("unsubscribe_complex").search(compact(text))]
     if complex_lines:
-        quote = " / ".join(text for _, text in complex_lines)[:60]
+        quote = " / ".join(normalize(region["text"]) for region, _ in complex_lines)[:60]
         return [_issue("needs_review", check["complex_reason"].format(quote=quote), [region for region, _ in complex_lines], check["complex_question"])]
     return []  # 쉽고 무료인 방법 → 적합(pass)
 
@@ -997,7 +1009,7 @@ def _check_coupon_notice(view: BlockView, check: dict[str, Any]) -> list[dict[st
     lines = coupon_notice_lines(view)
     if not lines:
         return []
-    quote = " / ".join(text for _, text in lines)[:80]
+    quote = " / ".join(normalize(region["text"]) for region, _ in lines)[:80]
     return [_issue(check["status"], check["reason"].format(quote=quote), [region for region, _ in lines])]
 
 
@@ -1018,41 +1030,54 @@ def _check_refusal_disadvantage(view: BlockView, check: dict[str, Any]) -> list[
         return []  # 목록 항목: 상세가 다른 화면에 있다
     if view.type == "C" and any(view.find(phrase(name)) for name in ("coercion_hard", "coercion_soft_core")):
         return []  # 본래 서비스 제한(강제 문구)은 C1-02·C5-08 등 Case 규칙과 CMN-02-01 이 본다
-    sentences = []
+    sentences, originals = [], []
     for name in ("refusal_right", "disadvantage"):
         slot = view.slots.get(name) or view.shared_slots.get(name) or {}
         value = compact(slot.get("value", ""))
         if value and value not in sentences:
             sentences.append(value)
+            originals.append(slot.get("value", ""))
     condition, consequence, vague = re.compile(cfg["condition"]), re.compile(cfg["consequence"]), re.compile(cfg["vague_object"])
     clause = None
     for sentence in sentences:
         found = [match for match in condition.finditer(sentence)]
         for match in reversed(found):
-            rest = sentence[match.end():].lstrip(",")
+            offset = match.end() + (len(sentence[match.end():]) - len(sentence[match.end():].lstrip(",")))
+            rest = sentence[offset:]
             predicate = consequence.search(rest)
             if predicate:
-                clause = (rest, rest[: predicate.start()])
+                source = next(value for value in originals if compact(value) == sentence)
+                clause = (rest, rest[: predicate.start()], original_span(source, offset, len(sentence)))
                 break
         if clause:
             break
     if clause is None:
         return []
-    result, target = clause
+    result, target, quoted = clause
     regions = [*_slot_regions(view, "refusal_right"), *_slot_regions(view, "disadvantage")] or ([view.header] if view.header else [])
-    shown = result.rstrip(".")[:40]
+    shown = quoted.rstrip(". ")[:50]  # 인용은 원문(R4-1)
     reasons = cfg["reasons"]
     if vague.fullmatch(target):
-        return [_issue("needs_review", reasons["vague"].format(target=shown), regions, reasons["vague_question"])]
+        return [_issue("needs_review", reasons["vague"].format(target=shown), regions, reasons["vague_question"], code="refusal_vague")]
     if view.type == "B":
-        return [_issue("conforming", reasons["b_ok"].format(target=shown), regions, cfg["question"])]
+        return [_issue("conforming", reasons["b_ok"].format(target=shown), regions, cfg["question"], code="refusal_concrete")]
     areas = config.patterns()["areas"]
     own = [name for name in view.areas if name != "general"]
     limited = [name for name in own if any(re.search(pattern, result) for pattern in areas[name]["patterns"])]
     label = ", ".join(AREA_LABELS.get(name, name) for name in (limited or own)) or AREA_LABELS["general"]
     if limited:
-        return [_issue("conforming", reasons["c_ok"].format(area=label, target=shown), regions, cfg["question"])]
-    return [_issue("needs_review", reasons["other_category"].format(area=label, target=shown), regions, reasons["other_question"])]
+        return [_issue("conforming", reasons["c_ok"].format(area=label, target=shown), regions, cfg["question"], code="refusal_limited")]
+    return [_issue("needs_review", reasons["other_category"].format(area=label, target=shown), regions, reasons["other_question"], code="refusal_other_category")]
+
+
+def suggests_notice_document(finding: Mapping[str, Any]) -> bool:
+    """양호 HTML 이 A형(안내) 문서를 기본 제안할 블록인가: CMN-01-01 이 안내문 전환 대상(사유 코드 notice_conversion)으로 미흡을 낸 블록(R4-1).
+    사유 코드가 없는 옛 분석(API 0.4.8 전 저장분)만 사유 문구로 본다."""
+    if finding.get("rule_id") != "CMN-01-01" or finding.get("status") != "deficient":
+        return False
+    if "reason_codes" in finding:
+        return "notice_conversion" in finding["reason_codes"]
+    return "안내문 형태" in (finding.get("reason") or "")  # 옛 저장분 호환
 
 
 CHECKS: dict[str, Callable[[BlockView, dict[str, Any]], list[dict[str, Any]]]] = {
@@ -1197,13 +1222,13 @@ def evaluate(views: Sequence[BlockView], capture_states: Mapping[int, str] | Non
         selected, why_not = _applicable(rule, spec, views, case_ids)
         recommendation = "; ".join(as_list(rule.get("pass_conditions")))
         if not selected:
-            findings.append({**base, "status": "not_applicable", "reason": why_not, "recommendation": "", "evidence": [], "consent_block_id": None, "case_id": None})
+            findings.append({**base, "status": "not_applicable", "reason": why_not, "reason_codes": ["not_selected"], "recommendation": "", "evidence": [], "consent_block_id": None, "case_id": None})
             continue
         if manual or spec is None:
             headers = [view.header for view in selected if view.header]
             findings.append({
                 **base, "status": "needs_review", "isms_p_controls": controls_for(rule, selected[0] if len(selected) == 1 else None),
-                "reason": "화면 캡처만으로 판단할 수 없는 규칙입니다. 아래 질의와 증빙으로 확인하세요. (대상 블록 " + ", ".join(f"#{view.index + 1}" for view in selected) + ")",
+                "reason": "화면 캡처만으로 판단할 수 없는 규칙입니다. 아래 질의와 증빙으로 확인하세요. (대상 블록 " + ", ".join(f"#{view.index + 1}" for view in selected) + ")", "reason_codes": ["manual"],
                 "recommendation": recommendation, "evidence": evidence_of(headers), "consent_block_id": selected[0].id if len(selected) == 1 else None,
                 "case_id": rule["parent_id"] if rule["parent_id"] in case_ids else None,
             })
@@ -1216,7 +1241,8 @@ def evaluate(views: Sequence[BlockView], capture_states: Mapping[int, str] | Non
                 # 맥락상 이 규칙을 점검하지 않는 블록(안내문 전환 대상의 동의 수단): 해당없음 + 사유만 남긴다(2026-11-24 사용자 결정 2).
                 issues = [_skipped(view, config.patterns()["notice_bound"][skip["reason"]])]
             else:
-                issues = [_defer_unknown_type(view, rule["rule_id"], _downgrade_low_confidence(_defer_to_detail(view, {**issue, "type_independent": True} if check.get("type_independent") else issue))) for check in checks for issue in CHECKS[check["type"]](view, check)]
+                issues = [_defer_unknown_type(view, rule["rule_id"], _downgrade_low_confidence(_defer_to_detail(view, {**issue, "code": issue.get("code") or check.get("code") or check["type"], **({"type_independent": True} if check.get("type_independent") else {})})))
+                          for check in checks for issue in CHECKS[check["type"]](view, check)]
             # 메모(note)는 상태·근거에 넣지 않고 사유 끝에만 붙인다.
             notes = [issue["reason"] for issue in issues if issue.get("note")]
             issues = [issue for issue in issues if not issue.get("note")]
@@ -1228,18 +1254,20 @@ def evaluate(views: Sequence[BlockView], capture_states: Mapping[int, str] | Non
                 reason = " ".join(issue["reason"] for issue in [*found, *(issue for issue in issues if issue.get("skipped"))])
                 regions = [region for issue in issues for region in issue["regions"]]
                 searched = any(issue.get("missing") for issue in issues)
+                codes = sorted({issue["code"] for issue in [*found, *(issue for issue in issues if issue.get("skipped"))] if issue.get("code")})
             else:
                 status = spec.get("pass", "needs_review")
                 reason = spec.get("pass_reason") or ("화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정)." if status == "conforming" else "화면에서 문제 문구는 발견되지 않았으나, 이 규칙은 운영 사실 확인이 필요합니다.")
                 regions = [view.header] if view.header else []
                 searched = False
+                codes = ["pass_reason" if spec.get("pass_reason") else "pass" if status == "conforming" else "pass_default"]
             if notes:
                 reason = " ".join([reason, *notes])
             questions = base["audit_questions"] + [question for issue in issues for question in as_list(issue.get("question"))]
             requested = [item for issue in issues for item in issue.get("evidence_required", [])]
             evidence_required = list(dict.fromkeys([*requested, *base["evidence_required"]]))
             findings.append({
-                **base, "isms_p_controls": controls_for(rule, view), "audit_questions": questions, "evidence_required": evidence_required, "status": status, "reason": reason,
+                **base, "isms_p_controls": controls_for(rule, view), "audit_questions": questions, "evidence_required": evidence_required, "status": status, "reason": reason, "reason_codes": codes,
                 "recommendation": recommendation if status in ("violation", "deficient", "needs_review") else "",
                 "evidence": evidence_of(regions) + (search_areas(view) if searched else []), "consent_block_id": view.id,
                 "case_id": rule["parent_id"] if rule["parent_id"] in case_ids else view.primary_case,

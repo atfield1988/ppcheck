@@ -249,10 +249,10 @@ def resolve_units(views: Sequence[BlockView], project: dict[str, Any] | None = N
             target = view
             continue
         if prompt.search(compact(view.header_text)):
-            view.skip_reason = reasons["input_prompt"]
+            view.skip_reason, view.skip_code = reasons["input_prompt"], "input_prompt"
             target = None
         elif target is None:
-            view.skip_reason = reasons["leading"]
+            view.skip_reason, view.skip_code = reasons["leading"], "leading"
             if len(view.texts) <= 2:
                 pending_title = view.header_text  # 제목 조각(팝업 제목 등): 다음 판정 단위의 맥락으로 넘긴다
         else:
@@ -268,7 +268,7 @@ def resolve_units(views: Sequence[BlockView], project: dict[str, Any] | None = N
                         if name not in unit.slots:
                             unit.shared_slots[name] = slot
             view.merged_into = target.id
-            view.skip_reason = reasons["merged"].format(number=target.index + 1)
+            view.skip_reason, view.skip_code = reasons["merged"].format(number=target.index + 1), "merged"
             view.context_titles = [target.header_text]
         view.routing_notes.append(view.skip_reason)
 
@@ -287,7 +287,7 @@ def _controls_near_header(view: BlockView) -> list[dict[str, Any]]:
 
 def block_payload(view: BlockView) -> dict[str, Any]:
     labels = {"A": "안내·고지", "B": "필수 동의", "C": "선택 동의"}
-    skipped = "조각(앞 블록에 합쳐 평가)" if view.merged_into else "이용약관(개인정보 동의 아님)" if (view.skip_reason or "").startswith("이용약관") else "규칙 평가 제외"
+    skipped = "조각(앞 블록에 합쳐 평가)" if view.merged_into else "이용약관(개인정보 동의 아님)" if view.skip_code == "terms" else "규칙 평가 제외"
     return {
         "document_type": "master_toggle" if view.is_master else skipped if view.skip_reason else labels[view.type],
         "block_type": view.type, "type_source": view.type_source, "header_text": view.header_text,

@@ -76,7 +76,7 @@ def snapshot(name: str, entry: dict) -> dict:
     title_of = {view.id: view.header_text for view in result["blocks"]}
     # default_review: 판정표·지표에서 빼는 기본 확인필요(accuracy.is_default_review, 2026-11-24 결정 7에서 추가 — 옛 스냅샷에는 없다)
     findings = [{"block_index": index_of.get(f.get("consent_block_id")), "header_text": title_of.get(f.get("consent_block_id"), ""), "rule_id": f["rule_id"], "status": f["status"],
-                 "default_review": accuracy.is_default_review(f["status"], f.get("reason", ""), f["rule_id"])} for f in result["findings"]]
+                 "default_review": accuracy.is_default_review(f)} for f in result["findings"]]
     findings.sort(key=lambda f: (f["block_index"] if f["block_index"] is not None else 0, f["rule_id"], f["status"]))
     emphasis = [row for view in result["blocks"] if not view.is_master for row in emphasis_rows(view, cfg)]
     return {

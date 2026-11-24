@@ -48,7 +48,8 @@ def capture_state_for(name: str, option: str | None, captures: dict) -> str:
     return recorded or option or "unknown"
 
 
-def rows_for(path: Path, include: set[str], state: str = "unknown") -> list[list[str]]:
+def rows_for(path: Path, include: set[str], state: str = "unknown", defaults: set[tuple[str, str]] | None = None) -> list[list[str]]:
+    """defaults 를 주면 기본 확인필요(accuracy.is_default_review — 사유 코드 기준, R4-1)인 행의 (블록 번호, 규칙)을 담는다."""
     result = analyse_files([path], capture_states=[state])
     titles = {view.id: (view.index, view.header_text) for view in result["blocks"]}
     rows = []
@@ -57,6 +58,8 @@ def rows_for(path: Path, include: set[str], state: str = "unknown") -> list[list
         if finding["status"] not in include or block is None:
             continue
         rows.append([path.name, state, str(block[0] + 1), block[1], finding["rule_id"], finding["title"], LABELS[finding["status"]], finding["reason"], "", ""])
+        if defaults is not None and is_default_review(finding):
+            defaults.add((str(block[0] + 1), finding["rule_id"]))
     return sorted(rows, key=lambda row: (int(row[2]), list(LABELS.values()).index(row[6]), row[4]))
 
 
@@ -69,7 +72,8 @@ def write_blind(images: list[Path], output: Path, option: str | None = None) -> 
         captures = load_captures()
         for path in images:
             state = capture_state_for(path.name, option, captures)
-            found = [row for row in rows_for(path, include, state) if not (row[6] == "확인필요" and is_default_review("needs_review", row[7], row[4]))]
+            defaults: set[tuple[str, str]] = set()
+            found = [row for row in rows_for(path, include, state, defaults) if (row[2], row[4]) not in defaults]
             for row in sorted(found, key=lambda row: (int(row[2]), row[4])):
                 writer.writerow(["판정", row[0], row[1], row[2], row[3], row[4], row[5], "", ""])
             for _ in range(ADD_ROWS_PER_CAPTURE):
@@ -103,10 +107,11 @@ def main() -> None:
         writer.writerow(COLUMNS)
         known = load_captures()
         for path in args.images:
-            for row in rows_for(path, include, capture_state_for(path.name, args.capture_state, known)):
+            defaults: set[tuple[str, str]] = set()
+            for row in rows_for(path, include, capture_state_for(path.name, args.capture_state, known), defaults):
                 if (row[0], int(row[2]), row[4]) in judged:
                     continue
-                if not args.all and row[6] == "확인필요" and is_default_review("needs_review", row[7], row[4]):
+                if not args.all and (row[2], row[4]) in defaults:
                     continue  # 수동 확인 규칙·기본 확인필요(구체적 지적 없음)는 판정표에서 뺀다
                 writer.writerow(row)
     print(f"written: {args.output}")

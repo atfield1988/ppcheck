@@ -71,7 +71,7 @@ def test_contract_mixed_with_survey_gets_the_same_split_advice():
 
     findings = rule_engine.evaluate([make_block(["[필수] 개인정보 수집·이용 동의", "수집 목적: 회원 관리 및 만족도 조사", "수집 항목: 이름"], checked=False)])
     finding = next(f for f in findings if f["rule_id"] == "CMN-01-01")
-    assert finding["status"] == "deficient" and SPLIT in finding["reason"] and "만족도조사" in finding["reason"]
+    assert finding["status"] == "deficient" and SPLIT in finding["reason"] and "만족도 조사" in finding["reason"]  # 인용은 원문 띄어쓰기(R4-1, 이전 기대값은 압축 텍스트 "만족도조사")
 
 
 @pytest.mark.parametrize("purpose", ["고객 문의 접수 및 답변", "회원 관리"])

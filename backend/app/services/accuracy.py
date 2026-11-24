@@ -122,32 +122,28 @@ def normalise_title(text: str) -> str:
 
 STATUS_ORDER = ("violation", "deficient", "needs_review", "conforming", "not_applicable")
 SMALL_SAMPLE_MAX = 3
-# 판정표 제외 기준(scripts/review_sheet.py 와 공유): 수동 확인 규칙·구체적 지적 없는 기본 확인필요
-GENERIC_REASONS = ("화면 캡처만으로 판단할 수 없는 규칙", "화면에서 문제 문구는 발견되지 않았으나")
+# 판정표 제외 기준(scripts/review_sheet.py 와 공유): 수동 확인 규칙·구체적 지적 없는 기본 확인필요. 사유 문구가 아니라 사유 코드로 판단한다(R4-1).
+GENERIC_CODES = ({"manual"}, {"pass_default"})
 
 
 # 거의 모든 광고 수신 동의 화면에서 나오는 확인필요라 판정표에서만 빼는 규칙(보고서에는 남긴다, 배치 4 Q9 2026-11-21 사용자 결정)
-DEFAULT_REVIEW_RULES = ("C5-05", "B2-02")
-# R2-c 기준 2(2026-11-22): C5-05 는 규칙 단위가 아니라 사유 단위로 뺀다. '방법 없음' 기본 확인필요만 빼고 로그인·본인인증 등 복잡한 절차 사유는 판정표·지표에 남긴다.
-DEFAULT_REVIEW_REASONS = {"C5-05": ("수신거부·동의 철회 방법이 화면에 없습니다",)}
-# 2026-11-24 결정 7: B2-02 는 사유가 '제공의 불가피성' 기본 질의(rule_checks.B2-02.pass_reason)뿐이면 기본 확인필요로 뺀다(사유 단위).
+# R2-c 기준 2(2026-11-22): C5-05 는 규칙 단위가 아니라 사유 단위로 뺀다. '방법 없음'(unsubscribe_missing)만 빼고 로그인·본인인증 등 복잡한 절차 사유는 남긴다.
+# 2026-11-24 결정 7: B2-02 는 '제공의 불가피성' 기본 질의(rule_checks.B2-02.pass_reason → 코드 pass_reason)뿐이면 뺀다(사유 단위).
 # 포괄 수령자 미흡, 링크·목록·연락처 확인필요 사유는 남는다. 판정이 기록된 행도 지표에서 빼고 따로 센다(JUDGED_DEFAULT_EXCLUDE).
-PASS_REASON_RULES = ("B2-02",)
+DEFAULT_REVIEW_CODES = {"C5-05": {"unsubscribe_missing"}, "B2-02": {"pass_reason"}}
+DEFAULT_REVIEW_RULES = tuple(DEFAULT_REVIEW_CODES)
 JUDGED_DEFAULT_EXCLUDE = ("B2-02",)
 
 
-def _default_reasons(rule_id: str) -> tuple[str, ...]:
-    if rule_id in PASS_REASON_RULES:
-        from app import config
-        reason = config.patterns()["rule_checks"].get(rule_id, {}).get("pass_reason")
-        return (reason,) if reason else ()
-    return DEFAULT_REVIEW_REASONS.get(rule_id, ())
-
-
-def is_default_review(status: str, reason: str, rule_id: str = "") -> bool:
-    if status == "needs_review" and rule_id in DEFAULT_REVIEW_RULES:
-        return any(text in (reason or "") for text in _default_reasons(rule_id))
-    return status == "needs_review" and any(text in (reason or "") for text in GENERIC_REASONS)
+def is_default_review(finding: Mapping[str, Any]) -> bool:
+    """판정표·지표에서 빼는 기본 확인필요인가. finding 의 status·rule_id·reason_codes 로만 판단한다(사유 문구를 바꿔도 같다)."""
+    if finding.get("status") != "needs_review":
+        return False
+    codes = set(finding.get("reason_codes") or ())
+    rule_id = finding.get("rule_id", "")
+    if rule_id in DEFAULT_REVIEW_CODES:
+        return bool(codes) and codes <= DEFAULT_REVIEW_CODES[rule_id]
+    return codes in GENERIC_CODES
 
 
 def classify(expected: str, got: str) -> str:
@@ -265,7 +261,7 @@ def judged_rows(captures: Mapping[str, Mapping[str, Any]], analyses: Mapping[str
 
 
 def _judged_default(item: Mapping[str, Any], finding: Mapping[str, Any] | None) -> bool:
-    return item["rule"] in JUDGED_DEFAULT_EXCLUDE and finding is not None and is_default_review(finding["status"], finding.get("reason", ""), item["rule"])
+    return item["rule"] in JUDGED_DEFAULT_EXCLUDE and finding is not None and is_default_review({**finding, "rule_id": item["rule"]})
 
 
 def default_review_rows(captures: Mapping[str, Mapping[str, Any]], analyses: Mapping[str, Mapping[str, Any]]) -> list[dict[str, Any]]:
@@ -298,7 +294,7 @@ def unlisted_findings(captures: Mapping[str, Mapping[str, Any]], analyses: Mappi
         listed = {(item["block"], item["rule"]) for item in captures.get(name, {}).get("expect", [])}
         for finding in analysis["findings"]:
             block = analysis["order"].get(finding.get("consent_block_id"))
-            if block is None or (block, finding["rule_id"]) in listed or is_default_review(finding["status"], finding.get("reason", ""), finding["rule_id"]):
+            if block is None or (block, finding["rule_id"]) in listed or is_default_review(finding):
                 continue
             out.append({"capture": name, "block": block, "rule": finding["rule_id"], "title": finding.get("title", ""), "status": finding["status"], "reason": finding.get("reason", "")})
     return sorted(out, key=lambda row: (row["capture"], row["block"], row["rule"]))
