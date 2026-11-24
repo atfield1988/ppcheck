@@ -310,9 +310,20 @@ def classify_control(image: np.ndarray, bbox: BBox, control_type: str, cfg: dict
 
     filled_min, margin = cfg["checked_fill_density_min"], cfg["ambiguous_margin"]
     if control_type == "toggle":
-        whole = cv2.cvtColor(np.ascontiguousarray(image[y1:y2, x1:x2]), cv2.COLOR_BGR2HSV)
+        body = np.ascontiguousarray(image[y1:y2, x1:x2])
+        whole = cv2.cvtColor(body, cv2.COLOR_BGR2HSV)
         saturation = float(whole[:, :, 1].mean() / 255.0)
-        checked = True if saturation >= cfg["checked_saturation_min"] else False if saturation <= cfg["unchecked_saturation_max"] else None
+        # 색만으로 판정하므로 '꺼짐'은 연한 무채색 트랙일 때만 확정한다(R3 판독 2026-11-24). 진한 무채색(검정·진회색 켜짐 디자인)·
+        # 옅은 유채색(흐린 켜짐·옅은 색 꺼짐)은 판정 불가로 둔다. 꺼짐을 잘못 확신하면 사전 선택(CMN-05-02)을 놓친다.
+        body_lab = to_lab(body)
+        body_ink = np.sqrt(((body_lab - reference) ** 2).sum(axis=2)) > 10.0
+        lightness = float(np.median(body_lab[:, :, 0][body_ink])) if body_ink.any() else float(reference[0])
+        if saturation >= cfg["checked_saturation_min"]:
+            checked = True
+        elif saturation <= cfg["toggle_off_saturation_max"] and lightness >= cfg["toggle_off_lightness_min"]:
+            checked = False
+        else:
+            checked = None
     elif density < filled_min - margin:
         checked = False
     elif density < filled_min:
