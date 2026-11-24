@@ -96,6 +96,9 @@ def _important_groups(view: BlockView) -> list[tuple[str, str, list[Region]]]:
     groups: list[tuple[str, str, list[Region]]] = []
     for name in cfg["important_content"]["slots"]:
         regions = _slot_regions(view, name)
+        if not regions and name == "provision_purpose" and PURPOSE_ALIAS_AREAS & set(view.areas):
+            # 제3자 제공·국외 이전 블록의 '목적'·'이용 목적'은 제공받는 자의 이용 목적이다(has_slot·과잉 강조 점검과 같은 원리, 5단계 C-1)
+            regions = _slot_regions(view, "purpose")
         if regions:
             groups.append((name, labels[name], regions))
     used = {region["id"] for _, _, regions in groups for region in regions}

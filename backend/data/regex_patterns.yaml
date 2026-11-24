@@ -1,6 +1,6 @@
 # 패턴 사전. 모든 정규식은 "압축 텍스트"(NFC, 기호 통일, 공백 제거)에 적용한다.
 # 증거의 quote 는 정규화 전 원문을 보존한다.
-version: "1.0.26"
+version: "1.0.27"
 
 normalize:
   char_map:
@@ -257,7 +257,7 @@ document_type_areas:
 
 # 시행령 제17조제3항의 "중요한 내용". 슬롯과 문구로 해당 행을 찾는다.
 important_content:
-  slots: [retention_period, recipient, provision_purpose]
+  slots: [retention_period, recipient, provision_purpose]   # 1.0.27(5단계 C-1): 제3자 제공·국외 이전 블록에 provision_purpose 가 없으면 '목적' 슬롯을 제공받는 자의 이용 목적으로 본다(rule_engine._important_groups)
   phrases: [important_marketing, important_identifiers]
 
 phrases:
