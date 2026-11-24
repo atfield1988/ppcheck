@@ -173,7 +173,8 @@
 4. 평가용 사본 14장(제휴 같은 서식)은 "평가용 사본 — 사용 안 함"이다. 샤넬 C16·C17 같은 여러 장 묶음 판정은 R4 과제다.
 
 **2026-11-24 구조 개선 0~4단계 커밋(패턴 1.0.25, thresholds 1.0.9):** 5단계는 되돌림(아래). 안내문 전환 대상 블록은 CMN-05-01·05-02 해당없음(민감·고유식별·주민번호 항목이 있으면 계속 점검). 회귀 세트(일반화 지표 아님) 같은 판정 행 309개 기준 일치 198 → 249, 나빠짐 0, 개발용 33/33, 잘못된 위반 0. 평가용 2차 오탐 27 → 5(`docs/metrics/history.md` 유형별 표).
-- [ ] 남은 오탐: web_vendor_signup_01·web_vendor_worker_collect_01 블록 1을 도구가 안내문 전환 대상으로 보지 못함(CMN-01-01 정답 미흡/도구 확인필요) → 거부권·강조 오탐 3·기타 1. web_vendor_worker_thirdparty_01 '2.[필수] …제3자 제공…' CMN-02-02 오탐. 개발용·합성 화면으로 재현해 고친다(원리 테스트 3종 이상, red 기록).
+- [x] (2026-11-24, 패턴 1.0.26) 남은 오탐: web_vendor_signup_01·web_vendor_worker_collect_01 블록 1을 도구가 안내문 전환 대상으로 보지 못함 → 거래 제안 협의·상담(계약 체결 과정), '법규'·'고시에 따른'(법령상 의무), 밑줄 OCR '고식'→'고시' 정규화. web_vendor_worker_thirdparty_01 블록 1 CMN-02-02도 해소. 같은 판정 행 309개 기준 일치 249 → 260, 나빠짐 0, 평가용 2차 오탐 5 → 1(#27만 남음). `tests/test_notice_basis_vocab.py`, history.md.
+- [ ] 보류(사용자 판단): 거부권 문장 '…(수집·이용·제공)을 거부할 수 있으나'를 거부권으로 읽는 패턴(refusal_object_sentence, 원리 테스트 초안 있음). 넣으면 web_vendor_worker_thirdparty_01 블록 2(표시 없는 제3자 제공)가 C(유형 미상) → B(기본값)가 되어 C3-01·C3-02 판정 행 2개가 해당없음 — 판정 행을 B2-01로 바꿀지 결정 필요. '유형 미상' 범위를 넓히는 대안은 brand·sgi·inquiry 3장의 B2-01 판정 행을 깨뜨려 버림.
 
 **구조 개선 5단계(강조 기준선 표본) — 되돌림, 다음에 따로(2026-11-24 사용자 결정 1):**
 - [ ] 보존본: 저장소 밖 `C:\Users\user\ppcheck_stage5_backup\` — `stage5_pipeline.patch`·`stage5_layout.patch`·`stage5_thresholds.patch`(되돌린 부분만, 5단계 파일 → 되돌린 파일 방향이라 `git apply -R`로 다시 적용), `files/`(5단계 적용 파일), `test_emphasis_baseline.py`(원리 테스트 emph_baseline_*), `after5/`·`diff_after5.md`·`diff_after4d_5.md`(조사 메모: 강조 여부 변경 18건, 개발용 1건).
