@@ -78,6 +78,14 @@ def _split_inline(text: str) -> tuple[str, str] | None:
     return None
 
 
+def _exact_label(text: str) -> bool:
+    """줄 전체가 슬롯 라벨이거나, '라벨: 값'의 라벨 부분이 슬롯 라벨과 정확히 일치하는가(앞부분 일치 _split_inline 의 둘째 경로는 보지 않는다)."""
+    if label_of(text):
+        return True
+    normalized = normalize(text)
+    return ":" in normalized and label_of(normalized.split(":", 1)[0]) is not None
+
+
 def _is_sentence_slot(text: str) -> bool:
     return any(rx(spec["sentence"]).search(text) for spec in config.patterns()["slots"].values() if spec.get("sentence"))
 
@@ -157,7 +165,7 @@ def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str,
     # 1. 머리글 행 표 -------------------------------------------------------------------------
     def split_headers(row_index: int) -> list[tuple[Region, str]]:
         """머리글 행의 라벨 셀. 좁은 열에서 두 줄로 나뉜 머리글('보유 및 이용' / '기간')은 아래 줄과 합쳐 읽는다."""
-        found_headers = []
+        found_headers, unders = [], []
         below = rows[row_index + 1] if row_index + 1 < len(rows) else []
         for cell in rows[row_index]:
             name = label_of(cell["text"])
@@ -165,9 +173,11 @@ def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str,
                 under = next((item for item in below if item["bbox"][0] < cell["bbox"][2] and item["bbox"][2] > cell["bbox"][0] and label_of(cell["text"] + item["text"])), None)
                 if under is not None:
                     name = label_of(cell["text"] + under["text"])
-                    used.add(under["id"])
+                    unders.append(under["id"])
             if name:
                 found_headers.append((cell, name))
+        if len(found_headers) >= 2:  # 머리글 행 표로 채택될 때만 아래 줄을 쓴 것으로 표시한다(표가 아니면 다른 단계가 읽는다, 5단계 C-2)
+            used.update(unders)
         return found_headers
 
     row_index = 0
@@ -225,11 +235,29 @@ def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str,
             if values:
                 add(label_of(label["text"]), values, label=label)
 
+    # 3-0. 라벨 첫 글자가 떨어진 줄(5단계 C-2): OCR이 '보' / '유/이용기간: …'처럼 라벨 첫 음절을 따로 읽으면, 이어 붙인 라벨이
+    # 기존 슬롯 라벨 어휘와 정확히 일치하고 아래 줄만으로는 라벨이 아닐 때 그 라벨로 읽는다(머리글 두 줄 합치기 split_headers 와 같은 원리).
+    # 떨어진 한 글자 줄은 슬롯 영역에 넣지 않는다.
+    joined: dict[str, str] = {}
+    for row_index, row in enumerate(rows[:-1]):
+        one, below = (row[0] if len(row) == 1 else None), rows[row_index + 1][0]
+        if one is None or one["id"] in used or below["id"] in used or not re.fullmatch(r"[가-힣]", compact(one["text"])):
+            continue
+        height = max(one["vy2"] - one["vy1"], below["vy2"] - below["vy1"])
+        # '바로 아래 줄': 사이 간격이 목록 항목 간격(글자 높이의 2배) 이하이고 왼쪽 끝이 맞는다
+        if below["vy1"] - one["vy2"] > height * 2 or abs(below["bbox"][0] - one["bbox"][0]) > height * 2:
+            continue
+        combined = compact(one["text"]) + normalize(below["text"])
+        if _exact_label(combined) and not _exact_label(below["text"]):
+            joined[below["id"]] = combined
+            used.add(one["id"])
+
     # 3. 값이 아래 줄에 오는 라벨, '라벨: 값' --------------------------------------------------
     for row_index, row in enumerate(rows):
         for cell in row:
             if cell["id"] in used:
                 continue
+            cell = {**cell, "text": joined[cell["id"]]} if cell["id"] in joined else cell
             name = label_of(cell["text"])
             if name:
                 if row_index + 1 < len(rows) and not _is_structural(rows[row_index + 1][0]) and rows[row_index + 1][0]["id"] not in used:
