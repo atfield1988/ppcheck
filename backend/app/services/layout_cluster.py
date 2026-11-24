@@ -23,6 +23,27 @@ MARKER_TAIL = re.compile(r"[\W_]*")  # 표지 뒤에 올 수 있는 것: 문장�
 TITLE_MARKER = re.compile(r"[\[\(<]?(필수|선택)[\]\)>]?")
 
 
+def _glyph_width(char: str) -> float:
+    """글자 폭 어림(한글·한자 1, 영문·숫자 0.55, 문장부호 0.35, 공백 0.3)."""
+    if char.isspace():
+        return 0.3
+    if "가" <= char <= "힣" or "一" <= char <= "鿿":
+        return 1.0
+    return 0.55 if char.isalnum() else 0.35
+
+
+def inline_value_start(text: str, label_of) -> float | None:
+    """'라벨: 값' 한 줄이면 값이 시작하는 위치(줄 폭에 대한 비율, 콜론 뒤 공백 포함). 라벨 부분이 슬롯 라벨과 정확히 일치할 때만."""
+    if ":" not in text:
+        return None
+    left, right = text.split(":", 1)
+    if not right.strip() or not label_of(left):
+        return None
+    head = left + ":" + right[: len(right) - len(right.lstrip())]
+    total = sum(_glyph_width(char) for char in text)
+    return sum(_glyph_width(char) for char in head) / total if total else None
+
+
 def extract_page(image: np.ndarray, lines: Sequence[OcrLine], asset_id: str, page_index: int) -> tuple[list[Region], list[float]]:
     """한 장의 이미지에서 텍스트 행·컨트롤 영역과 수평 구분선을 뽑는다. 좌표는 해당 이미지의 원본 픽셀이다."""
     cfg = config.thresholds()
@@ -73,6 +94,20 @@ def extract_page(image: np.ndarray, lines: Sequence[OcrLine], asset_id: str, pag
             region["bbox"] = [round(float(x1), 1), y1, round(float(x2), 1), y2]
             mx1, my1, mx2, my2 = region["_measure_box"]
             region["_metrics"] = features.measure_line(image, (max(mx1, x1), my1, min(mx2, x2), my2), cfg["emphasis"])
+    # '라벨: 값' 한 줄은 값 부분을 따로 잰다(강조는 값으로 판단, 2026-11-24 결정 5). 글자 폭 비율로 값이 시작하는 x를 어림한다.
+    for region in regions:
+        split = inline_value_start(region["text"], label_of)
+        if split is None:
+            continue
+        mx1, my1, mx2, my2 = region["_measure_box"]
+        x1, x2 = max(mx1, region["bbox"][0]), min(mx2, region["bbox"][2])
+        start = x1 + (x2 - x1) * split
+        if x2 - start >= (my2 - my1):  # 값 부분이 글자 하나 폭보다 좁으면 따로 재지 않는다
+            value = features.measure_line(image, (start, my1, x2, my2), cfg["emphasis"])
+            # 줄 전체에 그은 밑줄은 값 부분의 밑줄이다(값만 잘라 재면 선이 라벨 쪽으로 이어져 '글자 폭 밖으로 이어지는 선'으로 빠진다).
+            # 줄 밑줄은 줄 글자 폭의 80% 이상을 덮어야 하므로 라벨에만 그은 짧은 밑줄은 여기 해당하지 않는다.
+            value.has_underline = value.has_underline or region["_metrics"].has_underline
+            region["_value_metrics"] = value
     for control in controls:
         regions.append({
             "asset_id": asset_id, "page_index": page_index, "kind": "control", "bbox": [round(float(v), 1) for v in control.bbox],
@@ -424,11 +459,18 @@ def apply_emphasis(regions: Sequence[Region], blocks: Sequence[dict[str, Any]]) 
         body = [region for region in block_texts if region is not block["header"]]
         baseline = features.baseline_of([region["_metrics"] for region in body]) if len(body) >= cfg["baseline_min_rows"] else page_baseline
         for region in block_texts:
-            region["visual_features"].update(features.emphasis_features(region["_metrics"], baseline, cfg))
+            _update_emphasis(region, baseline, cfg)
             assigned.add(id(region))
     for region in texts:
         if id(region) not in assigned:
-            region["visual_features"].update(features.emphasis_features(region["_metrics"], page_baseline, cfg))
+            _update_emphasis(region, page_baseline, cfg)
+
+
+def _update_emphasis(region: Region, baseline: dict[str, Any], cfg: dict[str, Any]) -> None:
+    """4대 강조 속성을 채운다. '라벨: 값' 한 줄은 값 부분의 강조 여부를 value_emphasized 로 함께 둔다(2026-11-24 결정 5)."""
+    region["visual_features"].update(features.emphasis_features(region["_metrics"], baseline, cfg))
+    if region.get("_value_metrics") is not None:
+        region["visual_features"]["value_emphasized"] = features.emphasis_features(region["_value_metrics"], baseline, cfg)["is_emphasized"]
 
 
 def apply_unit_emphasis(regions: Sequence[Region], units: Sequence[tuple[Sequence[str], Sequence[str]]]) -> None:
@@ -446,4 +488,4 @@ def apply_unit_emphasis(regions: Sequence[Region], units: Sequence[tuple[Sequenc
         baseline = features.baseline_of([region["_metrics"] for region in body])
         for region_id in ids:
             if region_id in by_id:
-                by_id[region_id]["visual_features"].update(features.emphasis_features(by_id[region_id]["_metrics"], baseline, cfg))
+                _update_emphasis(by_id[region_id], baseline, cfg)

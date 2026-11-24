@@ -446,6 +446,7 @@ def apply_correction(session: Session, analysis: m.Analysis, region: m.Region, p
             features[key] = patch[key]
     if any(key in patch for key in EMPHASIS_FLAGS):
         features["is_emphasized"] = any(features.get(key) for key in EMPHASIS_FLAGS)
+        features.pop("value_emphasized", None)  # 사람이 고친 강조 속성을 따른다(값 부분 자동 판정은 버림)
     if "checked" in patch:
         features["checked"] = patch["checked"]  # None = 판정불가로 되돌림
     if "case_id" in patch:

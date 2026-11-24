@@ -7,6 +7,7 @@
   emph_baseline_prose_control_line: 컨트롤 옆 굵은 라벨 줄이 표본을 차지하지 않는다.
 - emph_baseline_min_rows_*(B): 본문 문장 행이 baseline_prose_min_rows(4) 미만이면 판정 단위 기준선을 쓰지 않고 1.0.9 방식(레이아웃 블록
   본문 중앙값)을 그대로 둔다. 3·4·5행 변형으로 경계를 보인다. 값의 근거는 thresholds.yaml 주석(41장 표본 흔들림 실측)에 있다.
+- emph_value_cell_*(2026-11-24 결정 5): 강조 여부는 값으로 본다(표 = 값 셀, '라벨: 값' 한 줄 = 값 부분, 문장 = 그 줄). 라벨만 굵으면 강조 없음.
 - emph_baseline_bold_majority(#27 재현): 강조된 중요 줄이 보통 글씨보다 많은 블록 — 보통 글씨 본문 문장 행이 4행 이상이면 강조로 잡는다.
 
 화면은 저장소의 나눔고딕으로 그리고 고정 OCR 결과(그린 글자의 bbox)로 돌린다. 문구·회사명은 원래 캡처와 겹치지 않게 지었다.
@@ -194,3 +195,107 @@ def test_emph_baseline_prose_control_line_excluded(name, tmp_path, monkeypatch):
     assert row(view, "누리택배")["visual_features"]["is_emphasized"], row(view, "누리택배")["visual_features"]
     assert status(result, view, "CMN-04-01") == "conforming"
 
+
+# ---- emph_value_cell: 라벨 셀만 굵은 표는 강조가 아니다(검수자 확정 판정 web_beautypoint_partner_01 '라벨만 굵게, 내용은 강조 없음' 미흡) ----
+# 원리(2026-11-24 결정 5 — 새 기준이 아니라 확정 판정과 'CLAUDE.md: 판정 가능 여부는 값 셀로 본다'에 맞춤): 강조 여부는 값으로 본다.
+# 표(라벨 열·머리글 행)는 값 셀, '라벨: 값' 한 줄은 값 부분, 문장은 그 줄. 라벨만 굵고 값은 보통이면 강조 없음.
+LABEL_TABLES = {
+    "recipient_first": [("제공받는 자", "다솜보험중개"), ("제공 목적", "자동차 보험 견적 안내"), ("제공 항목", "이름, 생년월일"), ("제공받는 자의 보유·이용 기간", "견적 안내 후 3개월")],
+    "purpose_first": [("제공 목적", "가전 설치 일정 조율"), ("제공받는 자", "바른설치서비스"), ("제공 항목", "이름, 주소"), ("제공받는 자의 보유·이용 기간", "설치 완료 후 1개월")],
+    "long_values": [("제공받는 자", "한결여행 및 현지 협력 여행사"), ("제공 목적", "단체 여행 일정 안내와 숙소 배정"), ("제공 항목", "이름, 여권 영문명"),
+                    ("제공받는 자의 보유·이용 기간", "여행 종료일로부터 6개월")],
+}
+
+
+def label_table_screen(table, bold_values: bool) -> Screen:
+    s = Screen(height=1100)
+    s.text("[선택] 개인정보 제3자 제공 동의", size=26, bold=True)
+    for label, value in table:
+        s.text(label, x=40, size=22, bold=True, advance=False)
+        strong = bold_values and label != "제공 항목"  # 일반 항목은 강조 대상이 아니다
+        s.text(value, x=420, size=22, bold=strong, color=BLUE if strong else None)
+    paragraph(s, ["동의를 거부할 권리가 있으며 거부하셔도 본 서비스는", "그대로 이용하실 수 있고 해당 안내만 받으실 수",
+                  "없습니다. 동의는 언제든지 철회할 수 있으며 철회 후", "에는 지체 없이 파기합니다. 문의는 고객센터로 해 주세요."], size=22, color=GRAY)
+    s.labelled_checkbox("unchecked", "위 제공에 동의합니다.", size=22)
+    return s
+
+
+@pytest.mark.parametrize("name", sorted(LABEL_TABLES))
+def test_emph_value_cell_label_only_bold_is_not_emphasis(name, tmp_path, monkeypatch):
+    result = analyse(label_table_screen(LABEL_TABLES[name], bold_values=False), tmp_path, monkeypatch)
+    view = unit_of(result, LABEL_TABLES[name][0][1])
+    assert status(result, view, "CMN-04-01") == "deficient", [f["reason"] for f in result["findings"] if f["rule_id"] == "CMN-04-01"]
+
+
+@pytest.mark.parametrize("name", sorted(LABEL_TABLES))
+def test_emph_value_cell_bold_values_are_emphasis(name, tmp_path, monkeypatch):
+    result = analyse(label_table_screen(LABEL_TABLES[name], bold_values=True), tmp_path, monkeypatch)
+    view = unit_of(result, LABEL_TABLES[name][0][1])
+    assert status(result, view, "CMN-04-01") == "conforming", [f["reason"] for f in result["findings"] if f["rule_id"] == "CMN-04-01"]
+
+
+INLINE_PAIRS = {
+    "inline_recipient": [("제공받는 자", "가온보험중개"), ("제공 목적", "여행자 보험 가입 안내"), ("제공 항목", "이름, 생년월일"),
+                         ("제공받는 자의 보유·이용 기간", "안내 후 3개월")],
+    "inline_purpose": [("제공 목적", "정기 배송 일정 안내"), ("제공받는 자", "새봄물류"), ("제공 항목", "이름, 주소"),
+                       ("제공받는 자의 보유·이용 기간", "배송 종료 후 1개월")],
+    "inline_long": [("제공받는 자", "하늘빛여행 및 현지 안내 협력사"), ("제공 목적", "단체 관광 일정 안내와 숙소 배정 확인"),
+                    ("제공 항목", "이름, 영문 성명"), ("제공받는 자의 보유·이용 기간", "여행 종료일로부터 6개월")],
+}
+
+
+def inline_screen(pairs, bold_values: bool) -> Screen:
+    """'라벨: 값' 한 줄(OCR 한 행). 라벨은 굵게, 값은 bold_values 일 때만 굵게."""
+    s = Screen(height=1100)
+    s.text("[선택] 개인정보 제3자 제공 동의", size=26, bold=True)
+    for label, value in pairs:
+        left = s.text(label + ": ", size=22, bold=True, advance=False)
+        strong = bold_values and label != "제공 항목"
+        right = s.text(value, x=int(left[2]) + 2, size=22, bold=strong, color=BLUE if strong else None)
+        (_, box2), (_, box1) = s.lines.pop(), s.lines.pop()
+        s.lines.append((label + ": " + value, (box1[0], min(box1[1], box2[1]), box2[2], max(box1[3], box2[3]))))
+    paragraph(s, ["동의를 거부할 권리가 있으며 거부하셔도 본 서비스는", "그대로 이용하실 수 있고 해당 안내만 받으실 수",
+                  "없습니다. 동의는 언제든지 철회할 수 있으며 철회 후", "에는 지체 없이 파기합니다. 문의는 고객센터로 해 주세요."], size=22, color=GRAY)
+    s.labelled_checkbox("unchecked", "위 제공에 동의합니다.", size=22)
+    return s
+
+
+@pytest.mark.parametrize("name", sorted(INLINE_PAIRS))
+def test_emph_value_cell_inline_label_only_bold_is_not_emphasis(name, tmp_path, monkeypatch):
+    result = analyse(inline_screen(INLINE_PAIRS[name], bold_values=False), tmp_path, monkeypatch)
+    view = unit_of(result, INLINE_PAIRS[name][0][1])
+    assert status(result, view, "CMN-04-01") == "deficient", [f["reason"] for f in result["findings"] if f["rule_id"] == "CMN-04-01"]
+
+
+@pytest.mark.parametrize("name", sorted(INLINE_PAIRS))
+def test_emph_value_cell_inline_bold_value_is_emphasis(name, tmp_path, monkeypatch):
+    result = analyse(inline_screen(INLINE_PAIRS[name], bold_values=True), tmp_path, monkeypatch)
+    view = unit_of(result, INLINE_PAIRS[name][0][1])
+    assert status(result, view, "CMN-04-01") == "conforming", [f["reason"] for f in result["findings"] if f["rule_id"] == "CMN-04-01"]
+
+
+def test_emph_value_cell_corrected_region_follows_reviewer():
+    """사람이 강조 속성을 고친 영역은 값 부분 자동 판정(value_emphasized)보다 고친 is_emphasized 를 따른다."""
+    from app.services.rule_engine import value_emphasized
+    region = {"id": "r1", "text": "제공받는 자: 가온보험중개", "visual_features": {"is_emphasized": True, "value_emphasized": False}}
+    assert not value_emphasized([region])
+    assert value_emphasized([{**region, "corrected": True}])
+    label_only = [{"id": "r2", "text": "제공받는 자", "visual_features": {"is_emphasized": True}},
+                  {"id": "r3", "text": "가온보험중개", "visual_features": {"is_emphasized": False}}]
+    assert not value_emphasized(label_only)
+
+
+@pytest.mark.parametrize("name", sorted(INLINE_PAIRS))
+def test_emph_value_cell_inline_whole_row_underlined_is_emphasis(name, tmp_path, monkeypatch):
+    """'라벨: 값' 줄 전체에 그은 밑줄(라벨부터 값까지 한 선)은 값 부분의 밑줄이기도 하다(값 부분만 잘라 재면 선이 라벨 쪽으로 이어져 놓친다)."""
+    s = Screen(height=1100)
+    s.text("[선택] 개인정보 제3자 제공 동의", size=26, bold=True)
+    for label, value in INLINE_PAIRS[name]:
+        plain = label == "제공 항목"
+        s.text(label + ": " + value, size=22, color=GRAY if plain else None, underline=not plain)
+    paragraph(s, ["동의를 거부할 권리가 있으며 거부하셔도 본 서비스는", "그대로 이용하실 수 있고 해당 안내만 받으실 수",
+                  "없습니다. 동의는 언제든지 철회할 수 있으며 철회 후", "에는 지체 없이 파기합니다. 문의는 고객센터로 해 주세요."], size=22, color=GRAY)
+    s.labelled_checkbox("unchecked", "위 제공에 동의합니다.", size=22)
+    result = analyse(s, tmp_path, monkeypatch)
+    view = unit_of(result, INLINE_PAIRS[name][0][1])
+    assert status(result, view, "CMN-04-01") == "conforming", [f["reason"] for f in result["findings"] if f["rule_id"] == "CMN-04-01"]

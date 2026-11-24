@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Privacy Consent Audit API
-  version: 0.4.6
+  version: 0.4.7
   license:
     name: Internal Use
     identifier: internal
@@ -609,6 +609,7 @@ components:
             is_bold: { type: boolean }
             color_highlight: { type: boolean }
             is_emphasized: { type: boolean }
+            value_emphasized: { type: boolean, description: "'라벨: 값' 한 줄의 값 부분 강조 여부. 강조 점검은 값으로 판단한다(표는 값 셀, 한 줄은 이 값, 문장은 그 줄). 사람이 강조 속성을 고치면 지워진다. (0.4.7)" }
             checked:
               type: [boolean, 'null']
             control_type:

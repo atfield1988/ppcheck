@@ -257,8 +257,24 @@ def _check_emphasis(view: BlockView, check: dict[str, Any]) -> list[dict[str, An
     return _emphasis_issues(view, check, groups, lambda labels: "중요한 내용이 다른 내용과 구분되도록 강조(크기·색·굵기·밑줄)되어 있지 않습니다: " + labels)
 
 
+def value_emphasized(regions: Sequence[Region]) -> bool:
+    """중요 내용 영역의 강조 여부를 값으로 본다(2026-11-24 결정 5: 확정 판정 '라벨만 굵게 → 미흡'과 '판정 가능 여부는 값 셀로 본다'에 맞춤).
+    표의 라벨 셀(줄 전체가 슬롯 라벨)은 빼고, '라벨: 값' 한 줄은 값 부분(value_emphasized), 문장은 그 줄로 본다.
+    사람이 강조 속성을 고친 영역은 고친 값을 따른다. 라벨 셀만 있으면 라벨 셀로 본다."""
+    from app.services.slot_detector import label_of
+
+    def flag(region: Region) -> bool:
+        features = region.get("visual_features", {})
+        if region.get("corrected") or "value_emphasized" not in features:
+            return bool(features.get("is_emphasized"))
+        return bool(features["value_emphasized"])
+
+    values = [region for region in regions if not label_of(region["text"])] or list(regions)
+    return any(flag(region) for region in values)
+
+
 def _emphasis_issues(view: BlockView, check: dict[str, Any], groups: list[tuple[str, list[Region]]], reason_of: Callable[[str], str]) -> list[dict[str, Any]]:
-    plain =[(label, regions) for label, regions in groups if not any(region.get("visual_features", {}).get("is_emphasized") for region in regions)]
+    plain = [(label, regions) for label, regions in groups if not value_emphasized(regions)]
     if not plain:
         return []
     # 판정 가능 여부는 값 셀로 본다(라벨 셀 '보유기간'이 커도 값 '2년'을 잴 수 없으면 판정 불가).
@@ -771,7 +787,7 @@ def _check_over_emphasis(view: BlockView, check: dict[str, Any]) -> list[dict[st
     flagged = []
     for name, label in candidates:
         regions = _slot_value_regions(view, name)
-        if regions and all(region.get("visual_features", {}).get("is_emphasized") for region in regions):
+        if regions and all(value_emphasized([region]) for region in regions):
             flagged.append((label, regions))
     if not flagged:
         return []
