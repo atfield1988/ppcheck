@@ -548,6 +548,13 @@ def _slot_value_regions(view: BlockView, name: str) -> list[Region]:
     return regions[1:] if len(regions) > 1 else regions
 
 
+def is_subject_negotiation(text: str) -> bool:
+    """정보주체가 먼저 제안·신청한 거래의 검토·협의·상담인가(계약 체결 과정의 요청에 따른 조치, 2026-11-24 사용자 확정 기준).
+    회사가 먼저 연락하는 영업·제휴 권유(company_solicitation)는 아니다."""
+    value = compact(text)
+    return bool(phrase("negotiation_basis").search(value)) and not phrase("company_solicitation").search(value)
+
+
 def _check_nonconsent_basis(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     """처리 목적이 동의가 아닌 적법근거(계약 이행, 법령상 의무)를 가리키는데 동의 형식으로 받는 경우."""
     def hits(name: str, slots: Sequence[str]) -> list[Region]:
@@ -562,6 +569,8 @@ def _check_nonconsent_basis(view: BlockView, check: dict[str, Any]) -> list[dict
     legal = hits("legal_duty_basis", ["purpose", "provision_purpose"])
     # 정보주체가 먼저 요청한 문의·건의·민원·상담·A/S 의 접수·처리·회신은 법 제15조제1항제4호 후단의 처리다(2026-11-19 사용자 결정).
     agreement, request = hits("contract_basis", ["purpose"]), hits("request_basis", ["purpose"])
+    agreement += [region for region in (hits("negotiation_basis", ["purpose"]) if is_subject_negotiation(view.slots.get("purpose", {}).get("value", "")) else [])
+                  if not any(region is other for other in agreement)]
     contract = [*agreement, *(region for region in request if not any(region is other for other in agreement))]
     # 안내문으로 바꿀 때의 권고: 제목, 법적 근거 열(구체적 법률명), 동의 거부권 문구 삭제
     advice = " 문서 제목을 '동의'가 아닌 '안내'로 바꾸고, 법적 근거 열을 추가해 근거 조항과 구체적인 법률명을 함께 적는 것을 권고합니다."

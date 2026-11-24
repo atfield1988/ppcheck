@@ -76,7 +76,9 @@ def suggest_legal_basis(case_id: str, detected: dict[str, str]) -> str:
 
     area = case_profile(case_id)["area"]
     text = compact(" ".join(detected.get(key, "") for key in ("purpose", "provision_purpose", "retention_period")))
-    contract, legal = bool(phrase("contract_basis").search(text)), bool(phrase("legal_duty_basis").search(text))
+    from app.services.rule_engine import is_subject_negotiation
+
+    contract, legal = bool(phrase("contract_basis").search(text)) or is_subject_negotiation(detected.get("purpose", "")), bool(phrase("legal_duty_basis").search(text))
     request = bool(phrase("request_basis").search(compact(detected.get("purpose", ""))))  # 정보주체 요청 응대(2026-11-19 사용자 결정)
     if area == "rrn":
         return f"{LAW} 제24조의2제1항제1호(법령에서 구체적으로 주민등록번호 처리를 요구·허용) — {NEED_LAW}"

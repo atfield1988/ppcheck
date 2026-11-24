@@ -88,3 +88,16 @@ def test_ocr_underline_jongseong_restored_in_legal_context(text, expected):
 def test_ocr_underline_jongseong_other_words_untouched(text):
     assert "고시" not in compact(text)
 
+
+
+# basis_contract_negotiation 반례(2026-11-24 사용자 확정 기준): 회사가 먼저 연락하는 영업·제휴 권유는 정보주체의 요청에 따른 조치가 아니다.
+@pytest.mark.parametrize("purpose", [
+    "신규 거래처 발굴을 위한 제휴 협의 연락",
+    "당사가 먼저 제안하는 입점 상담 안내",
+    "영업 담당자의 납품 상담 연락",
+    "B2B 영업을 위한 거래 상담 권유",
+])
+def test_basis_contract_negotiation_company_solicitation_is_not_notice(purpose):
+    views, _ = run([["[필수] 파트너 정보 수집·이용 동의", f"수집 목적: {purpose}", "수집 항목: 담당자 이름, 연락처",
+                     "보유 기간: 동의 철회 시까지"]])
+    assert views[0].context["notice_kind"] == "consent", purpose
