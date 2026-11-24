@@ -69,8 +69,10 @@ def emphasis_rows(view, cfg: dict) -> list[dict]:
 
 
 def snapshot(name: str, entry: dict) -> dict:
-    state = accuracy.capture_state_of(entry)
-    result = analyse_files([REAL / name], capture_states=[state])
+    pages = accuracy.page_files(name, entry)  # 여러 장 판정 단위(R4-3)는 yaml 순서대로 이어 분석한다
+    states = [page["capture_state"] for page in pages]
+    state = states[0] if "pages" not in entry else states
+    result = analyse_files([REAL / page["file"] for page in pages], capture_states=states)
     cfg = config.thresholds()["emphasis"]
     index_of = {view.id: view.index + 1 for view in result["blocks"]}
     title_of = {view.id: view.header_text for view in result["blocks"]}

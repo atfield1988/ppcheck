@@ -37,8 +37,9 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def result_hash(result: dict, versions: list[str], capture_state: str = "unknown") -> str:
-    """분석 결과의 정규화 해시(영역·블록·판정). ID 는 등장 순서 번호로 바꿔 비교한다."""
+def result_hash(result: dict, versions: list[str], capture_state: str | list[str] = "unknown") -> str:
+    """분석 결과의 정규화 해시(영역·블록·판정). ID 는 등장 순서 번호로 바꿔 비교한다.
+    capture_state: 1장 항목은 문자열(기존 해시 유지), 여러 장 묶음(R4-3)은 장 순서대로의 목록."""
     ids = [region["id"] for region in result["regions"]] + [view.id for view in result["blocks"]]
     blocks = [{"id": view.id, "index": view.index, "header": view.header_text} for view in result["blocks"]]
     return canonical_hash({"versions": versions, "capture_state": capture_state, "regions": result["regions"], "blocks": blocks, "findings": result["findings"]}, ids)
@@ -55,16 +56,18 @@ def measure() -> dict:
     captures = (yaml.safe_load(JUDGMENTS.read_text(encoding="utf-8")) or {}).get("captures", {})
     for name, entry in captures.items():
         accuracy.validate_capture_entry(name, entry)  # 허용되지 않은 속성 값이면 여기서 실패한다
+    accuracy.validate_unique_files(captures)
     low = config.thresholds()["ocr"]["minimum_confidence_for_auto_pattern"]
     info = versions()
     analyses, inputs = {}, []
     for name in sorted(captures):
-        path = REAL / name
-        state = accuracy.capture_state_of(captures[name])
-        first, second = analyse_files([path], capture_states=[state]), analyse_files([path], capture_states=[state])
+        pages = accuracy.page_files(name, captures[name])  # 여러 장 판정 단위(R4-3)
+        paths, states = [REAL / page["file"] for page in pages], [page["capture_state"] for page in pages]
+        state = states if "pages" in captures[name] else states[0]
+        first, second = analyse_files(paths, capture_states=states), analyse_files(paths, capture_states=states)
         hashes = [result_hash(first, list(info.values()), state), result_hash(second, list(info.values()), state)]
         analyses[name] = {"order": {view.id: view.index + 1 for view in first["blocks"]}, "titles": {view.index + 1: view.header_text for view in first["blocks"]}, "findings": first["findings"], "regions": first["regions"]}
-        inputs.append({"capture": name, "sha256": sha256(path), "split": captures[name]["split"], "dataset": accuracy.dataset_of(captures[name]), "device": captures[name]["device"],
+        inputs.append({"capture": name, "sha256": "/".join(sha256(path) for path in paths), **({"pages": [page["file"] for page in pages]} if "pages" in captures[name] else {}), "split": captures[name]["split"], "dataset": accuracy.dataset_of(captures[name]), "device": captures[name]["device"],
                        "control": captures[name]["control"], "layout": captures[name]["layout"], "capture_state": state, "result_hash": hashes[0], "deterministic": hashes[0] == hashes[1]})
     rows = accuracy.judged_rows(captures, analyses, low)
     unlisted = accuracy.unlisted_findings(captures, analyses)

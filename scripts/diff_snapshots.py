@@ -27,7 +27,8 @@ LABELS = {"violation": "위반", "deficient": "미흡", "needs_review": "확인�
 
 
 def load_snapshots(directory: Path) -> dict[str, dict]:
-    return {path.name[: -len(".json")]: json.loads(path.read_text(encoding="utf-8")) for path in sorted(directory.glob("*.png.json")) + sorted(directory.glob("*.jpg.json")) + sorted(directory.glob("*.jpeg.json"))}
+    # 키 = 판정 단위 이름: 1장은 '<파일>.png', 여러 장 묶음(R4-3)은 '<묶음>'. 스냅샷 폴더에는 스냅샷 JSON 만 둔다.
+    return {path.name[: -len(".json")]: json.loads(path.read_text(encoding="utf-8")) for path in sorted(directory.glob("*.json"))}
 
 
 def rename_titles(snapshots: dict[str, dict], mapping: Mapping[str, Mapping[str, str]]) -> dict[str, dict]:

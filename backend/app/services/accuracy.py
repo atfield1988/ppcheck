@@ -46,10 +46,64 @@ def validate_capture_entry(name: str, entry: Mapping[str, Any]) -> None:
             raise ValueError(f"{name}: analysed 는 split: holdout 캡처에만 쓸 수 있다(현재 split {entry['split']})")
     if "capture_state" in entry and entry["capture_state"] not in CAPTURE_STATES:
         raise ValueError(f"{name}: capture_state 는 {'|'.join(CAPTURE_STATES)} 중 하나여야 한다(현재 {entry['capture_state']!r})")
+    if "pages" in entry:
+        validate_pages(name, entry)
     items = entry.get("expect", []) or []
     for item in items:
         validate_adjudication(name, item)
         validate_reclassification(name, item, items)
+
+
+IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg")
+
+
+def validate_pages(name: str, entry: Mapping[str, Any]) -> None:
+    """여러 장 판정 단위(R4-3)의 pages 검사: 2장 이상, 키는 묶음 이름(이미지 확장자 아님), 최상위 sha256·capture_state 금지(장마다 적는다),
+    장 파일은 이미지 확장자·서로 다름, 장 capture_state 는 허용 값, 평가용은 장마다 sha256."""
+    pages = entry["pages"]
+    if not isinstance(pages, list) or len(pages) < 2:
+        raise ValueError(f"{name}: pages 는 2장 이상이어야 한다(1장이면 pages 없이 파일 이름을 키로 쓴다)")
+    if name.lower().endswith(IMAGE_SUFFIXES):
+        raise ValueError(f"{name}: pages 가 있는 항목의 키는 묶음 이름이다(이미지 확장자로 끝나면 안 된다)")
+    for key in ("sha256", "capture_state"):
+        if key in entry:
+            raise ValueError(f"{name}: pages 가 있으면 최상위 {key} 를 쓰지 않는다(장마다 적는다)")
+    files = [page.get("file", "") for page in pages]
+    if len(set(files)) != len(files):
+        raise ValueError(f"{name}: pages 에 같은 파일이 두 번 있다")
+    for page in pages:
+        if not str(page.get("file", "")).lower().endswith(IMAGE_SUFFIXES):
+            raise ValueError(f"{name}: 장 파일 {page.get('file')!r} 은 이미지 파일이어야 한다")
+        if "capture_state" in page and page["capture_state"] not in CAPTURE_STATES:
+            raise ValueError(f"{name}: {page['file']} 의 capture_state 는 {'|'.join(CAPTURE_STATES)} 중 하나여야 한다(현재 {page['capture_state']!r})")
+        if entry.get("split") == "holdout" and not page.get("sha256"):
+            raise ValueError(f"{name}: 평가용 묶음은 장마다 sha256 이 필요하다({page['file']})")
+
+
+def page_files(name: str, entry: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """판정 단위의 장 목록 [{file, sha256, capture_state}] (yaml 순서). pages 가 없으면 키 파일 1장(기존 항목)."""
+    if "pages" in entry:
+        return [{"file": page["file"], "sha256": page.get("sha256"), "capture_state": page.get("capture_state", "unknown")} for page in entry["pages"]]
+    return [{"file": name, "sha256": entry.get("sha256"), "capture_state": capture_state_of(entry)}]
+
+
+def capture_states_of(name: str, entry: Mapping[str, Any]) -> list[str]:
+    return [page["capture_state"] for page in page_files(name, entry)]
+
+
+def capture_state_label(name: str, entry: Mapping[str, Any]) -> str:
+    """판정표·보고서에 적는 capture_state: 1장은 값 그대로, 묶음은 장 순서대로 '/'로 잇는다."""
+    return "/".join(capture_states_of(name, entry))
+
+
+def validate_unique_files(captures: Mapping[str, Mapping[str, Any]]) -> None:
+    """한 이미지 파일은 한 판정 단위에만 나온다(개발용·평가용 사이 누수 방지, R4-3)."""
+    seen: dict[str, str] = {}
+    for name, entry in captures.items():
+        for page in page_files(name, entry):
+            if page["file"] in seen and seen[page["file"]] != name:
+                raise ValueError(f"{page['file']}: 두 판정 단위({seen[page['file']]}, {name})에 나온다")
+            seen[page["file"]] = name
 
 
 def validate_reclassification(name: str, item: Mapping[str, Any], items: Sequence[Mapping[str, Any]]) -> None:

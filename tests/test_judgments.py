@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+from app.services import accuracy
 from app.services.offline import analyse_files
 
 REAL = Path(__file__).resolve().parent / "fixtures" / "real"
@@ -24,7 +25,8 @@ LABELS = {"violation": "위반", "deficient": "미흡", "needs_review": "확인�
 @pytest.mark.ocr
 @pytest.mark.parametrize("name", sorted(CASES))
 def test_reviewer_judgments(name):
-    result = analyse_files([REAL / name], capture_states=[CASES[name].get("capture_state", "unknown")])
+    pages = accuracy.page_files(name, CASES[name])  # 여러 장 판정 단위(R4-3)
+    result = analyse_files([REAL / page["file"] for page in pages], capture_states=[page["capture_state"] for page in pages])
     order = {view.id: view.index + 1 for view in result["blocks"]}
     actual = {(order.get(finding.get("consent_block_id")), finding["rule_id"]): finding for finding in result["findings"]}
     mismatches = []

@@ -85,8 +85,10 @@ def test_dataset_fields_and_holdout_frozen():
         for item in entry.get("missed", []) or []:
             assert item["status"] in accuracy.MISSED_STATUSES and isinstance(item["block"], int), f"{name}: missed 항목 형식"
         if entry["split"] == "holdout":
-            digest = hashlib.sha256((REAL / name).read_bytes()).hexdigest()
-            assert entry.get("sha256") == digest, f"{name}: holdout 캡처가 바뀌었거나 sha256이 없다(판정 후 고정)"
+            for page in accuracy.page_files(name, entry):  # 여러 장 판정 단위(R4-3)는 장마다
+                digest = hashlib.sha256((REAL / page["file"]).read_bytes()).hexdigest()
+                assert page["sha256"] == digest, f"{name}: holdout 캡처 {page['file']} 가 바뀌었거나 sha256이 없다(판정 후 고정)"
+    accuracy.validate_unique_files(CAPTURES)
 
 
 def test_attribute_value_sets_and_validation():
@@ -230,7 +232,8 @@ def test_import_preserves_existing_attributes_and_rejects_bad_values(tmp_path, m
 def _analyse_all():
     analyses = {}
     for name in sorted(CAPTURES):
-        result = analyse_files([REAL / name], capture_states=[accuracy.capture_state_of(CAPTURES[name])])
+        pages = accuracy.page_files(name, CAPTURES[name])
+        result = analyse_files([REAL / page["file"] for page in pages], capture_states=[page["capture_state"] for page in pages])
         analyses[name] = {"order": {view.id: view.index + 1 for view in result["blocks"]}, "titles": {view.index + 1: view.header_text for view in result["blocks"]},
                           "findings": result["findings"], "regions": result["regions"]}
     return analyses
