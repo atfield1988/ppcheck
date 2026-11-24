@@ -99,6 +99,53 @@ def build_views(regions: Sequence[dict[str, Any]], block_defs: Sequence[dict[str
     return views, automatic
 
 
+def baseline_prose(view: BlockView) -> list[dict[str, Any]]:
+    """강조 기준선 표본 — 판정 단위의 본문 문장 행(구조 개선 5단계 A, 2026-11-24 사용자 승인). 빼는 것:
+    제목 줄, 버튼 줄(rule_engine.button_kinds), 강조 판정 대상 줄(rule_engine._important_groups), 컨트롤과 같은 줄(컨트롤 라벨·링크),
+    한글 4자 미만 행(아이콘·기호·OCR 조각), 내용 범위 밖의 행(푸터·상태바 — 문구가 아니라 위치로 판별).
+    내용 범위 = 슬롯 영역과 컨트롤의 첫 줄부터 마지막 줄까지, 그리고 마지막 줄에 줄 간격(행 높이 이하)으로 이어지는 문단 줄."""
+    excluded = {view.header["id"]} if view.header is not None else set()
+    excluded |= {region["id"] for region, _ in rule_engine.button_kinds(view)}
+    excluded |= {region["id"] for _, _, members in rule_engine._important_groups(view) for region in members}
+    controls = [control for control in view.controls if control.get("kind") == "control"]
+    by_id = {region["id"]: region for region in view.texts}
+    content = [by_id[region_id] for slot in view.slots.values() for region_id in slot.get("region_ids", []) if region_id in by_id] + controls
+    texts = sorted(view.texts, key=_order)
+    if content:
+        start, end = min(region["vy1"] for region in content), max(region["vy2"] for region in content)
+        for region in texts:
+            if region["vy2"] <= end:
+                continue  # 이미 범위 안(또는 위)
+            if region["vy1"] - end > region["vy2"] - region["vy1"]:
+                break  # 행 높이보다 멀리 떨어진 줄부터는 다른 덩어리(푸터 등)
+            end = region["vy2"]  # 맞닿거나 겹치거나 줄 간격으로 이어진 문단 줄
+    else:
+        start, end = float("-inf"), float("inf")
+
+    def on_control_line(region: dict[str, Any]) -> bool:
+        center = (region["vy1"] + region["vy2"]) / 2
+        return any(control["vy1"] - 2 <= center <= control["vy2"] + 2 for control in controls)
+
+    return [region for region in texts if region["id"] not in excluded and not on_control_line(region)
+            and len(re.findall(r"[가-힣]", region["text"])) >= 4 and start - 1 <= (region["vy1"] + region["vy2"]) / 2 <= end + 1]
+
+
+def refine_emphasis(regions: Sequence[dict[str, Any]], block_defs: Sequence[dict[str, Any]], project: dict[str, Any], total_height: float) -> None:
+    """판정 단위(병합 뒤 블록)의 본문 문장 행 기준선으로 강조 속성을 다시 채운다(구조 개선 5단계 A+B). regions 는 계측값(_metrics)·id·
+    consent_block_id 가 붙은 원본이고 제자리에서 바뀐다. 판정 단위는 assess 와 같은 build_views 로 정한다(복사본에서 계산).
+    본문 문장 행이 emphasis.baseline_prose_min_rows 미만인 단위는 apply_emphasis 값을 그대로 둔다(B)."""
+    copies = []
+    for region in regions:
+        copy = {key: value for key, value in region.items() if not key.startswith("_")}
+        copy["visual_features"] = dict(region["visual_features"])
+        copy.setdefault("consent_block_id", None)
+        copy.setdefault("corrected", False)
+        copies.append(copy)
+    views, _ = build_views(copies, block_defs, [], project, total_height)
+    units = [([region["id"] for region in view.texts], [region["id"] for region in baseline_prose(view)]) for view in views if not view.merged_into]
+    layout.apply_unit_emphasis(regions, units)
+
+
 def _order(region: dict[str, Any]) -> tuple:
     return (region["vy1"], region["bbox"][0], region["kind"])
 
@@ -344,6 +391,8 @@ def run_full_analysis(analysis_id: str) -> None:
                 for region in block["regions"]:
                     region["consent_block_id"] = block_id
                 block_defs.append({"id": block_id, "index": block["index"], "header_region_id": block["header"]["id"], "is_master": block["is_master"]})
+            # 강조 기준선을 판정 단위의 본문 문장 행으로 다시 잡는다(구조 개선 5단계 A+B). 판정 단위는 _store_assessment 의 assess 와 같은 높이로 정한다.
+            refine_emphasis(regions, block_defs, _project_dict(project), max((region["vy2"] for region in regions), default=0.0))
 
             analysis.ocr_model_version = provider.version
             # 캡처 상태는 분석 시작 시점의 Asset 표시를 페이지에 복사한다(끝난 분석은 자기 복사본을 쓴다, result_hash 에 포함).

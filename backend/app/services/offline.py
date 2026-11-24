@@ -37,6 +37,7 @@ def analyse_files(paths: Sequence[Path], project: dict[str, Any] | None = None, 
         for region in block["regions"]:
             region["consent_block_id"] = f"b{block['index']}"
         definitions.append({"id": f"b{block['index']}", "index": block["index"], "header_region_id": block["header"]["id"], "is_master": block["is_master"]})
+    pipeline.refine_emphasis(regions, definitions, project or {"document_type": "auto"}, total)  # 판정 단위 본문 문장 행 기준선(5단계 A+B)
     clean = [{key: value for key, value in region.items() if not key.startswith("_")} for region in regions]
     for region in clean:
         region.setdefault("consent_block_id", None)

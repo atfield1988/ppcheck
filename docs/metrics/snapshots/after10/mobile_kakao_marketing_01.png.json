@@ -1,0 +1,748 @@
+{
+  "block_count": 2,
+  "blocks": [
+    {
+      "area_count": 1,
+      "areas": [
+        "marketing"
+      ],
+      "control_count": 3,
+      "header_text": "4:33",
+      "index": 1,
+      "is_fragment": false,
+      "is_master": false,
+      "primary_case": "C-5",
+      "skip_reason": "",
+      "text_count": 22,
+      "type": "C",
+      "unlabeled_control_count": 3,
+      "vy_range": [
+        28.3,
+        2299.9
+      ]
+    },
+    {
+      "area_count": 1,
+      "areas": [
+        "marketing"
+      ],
+      "control_count": 1,
+      "header_text": "고객님은 동의를 거부할 권리가 있으며,동의를 거부할",
+      "index": 2,
+      "is_fragment": true,
+      "is_master": false,
+      "primary_case": "C-5",
+      "skip_reason": "고지 내용(목적·항목·보유기간·제공받는 자)도 동의 수단도 없는 조각이라 앞 판정 단위(블록 1)에 합쳐 평가합니다.",
+      "text_count": 10,
+      "type": "C",
+      "unlabeled_control_count": 1,
+      "vy_range": [
+        772.5,
+        2299.9
+      ]
+    }
+  ],
+  "capture": "mobile_kakao_marketing_01.png",
+  "capture_state": "unknown",
+  "dataset": "holdout_analysed",
+  "emphasis": [
+    {
+      "block_index": 1,
+      "block_title": "4:33",
+      "color_distance": 0.0699,
+      "color_highlight": false,
+      "combined_emphasis": false,
+      "font_height_px": 41.3333,
+      "font_scale_ratio": 1.3933,
+      "group": "important_marketing",
+      "has_underline": false,
+      "is_bold": false,
+      "is_emphasized": true,
+      "is_larger": true,
+      "label": "홍보·판매 권유 목적의 연락",
+      "margin": {
+        "color": -49.9301,
+        "font_scale": 0.1933,
+        "stroke": -0.1434
+      },
+      "stroke_density": 0.9766,
+      "text": "마케팅 수신 동의",
+      "vy1": 218.2
+    },
+    {
+      "block_index": 1,
+      "block_title": "4:33",
+      "color_distance": 13.1897,
+      "color_highlight": false,
+      "combined_emphasis": false,
+      "font_height_px": 17.0,
+      "font_scale_ratio": 0.573,
+      "group": "important_marketing",
+      "has_underline": false,
+      "is_bold": false,
+      "is_emphasized": false,
+      "is_larger": false,
+      "label": "홍보·판매 권유 목적의 연락",
+      "margin": {
+        "color": -36.8103,
+        "font_scale": -0.627,
+        "stroke": -0.0205
+      },
+      "stroke_density": 1.0995,
+      "text": "목적",
+      "vy1": 360.9
+    },
+    {
+      "block_index": 1,
+      "block_title": "4:33",
+      "color_distance": 78.7866,
+      "color_highlight": true,
+      "combined_emphasis": true,
+      "font_height_px": 32.6667,
+      "font_scale_ratio": 1.1011,
+      "group": "important_marketing",
+      "has_underline": true,
+      "is_bold": false,
+      "is_emphasized": true,
+      "is_larger": false,
+      "label": "홍보·판매 권유 목적의 연락",
+      "margin": {
+        "color": 28.7866,
+        "font_scale": -0.0989,
+        "stroke": -0.12
+      },
+      "stroke_density": 1.0,
+      "text": "행사 및 상품정보안내 및 마케팅 활동",
+      "vy1": 368.0
+    },
+    {
+      "block_index": 1,
+      "block_title": "4:33",
+      "color_distance": 13.1897,
+      "color_highlight": false,
+      "combined_emphasis": false,
+      "font_height_px": 29.6667,
+      "font_scale_ratio": 1.0,
+      "group": "important_marketing",
+      "has_underline": false,
+      "is_bold": false,
+      "is_emphasized": false,
+      "is_larger": false,
+      "label": "홍보·판매 권유 목적의 연락",
+      "margin": {
+        "color": -36.8103,
+        "font_scale": -0.2,
+        "stroke": -0.4737
+      },
+      "stroke_density": 0.6463,
+      "text": "항목",
+      "vy1": 491.8
+    },
+    {
+      "block_index": 1,
+      "block_title": "4:33",
+      "color_distance": 13.1897,
+      "color_highlight": false,
+      "combined_emphasis": false,
+      "font_height_px": 29.3333,
+      "font_scale_ratio": 0.9888,
+      "group": "important_marketing",
+      "has_underline": false,
+      "is_bold": false,
+      "is_emphasized": false,
+      "is_larger": false,
+      "label": "홍보·판매 권유 목적의 연락",
+      "margin": {
+        "color": -36.8103,
+        "font_scale": -0.2112,
+        "stroke": -0.4779
+      },
+      "stroke_density": 0.6421,
+      "text": "이메일, 휴대폰 번호, 주소",
+      "vy1": 501.3
+    },
+    {
+      "block_index": 1,
+      "block_title": "4:33",
+      "color_distance": 32.1228,
+      "color_highlight": true,
+      "combined_emphasis": true,
+      "font_height_px": 38.0,
+      "font_scale_ratio": 1.2258,
+      "group": "important_marketing",
+      "has_underline": false,
+      "is_bold": false,
+      "is_emphasized": true,
+      "is_larger": true,
+      "label": "홍보·판매 권유 목적의 연락",
+      "margin": {
+        "color": -17.8772,
+        "font_scale": 0.0258,
+        "stroke": -0.2126
+      },
+      "stroke_density": 0.9074,
+      "text": "경우 신세계인터넷면세점에서 제공하는 마케팅/홍보",
+      "vy1": 844.5
+    },
+    {
+      "block_index": 1,
+      "block_title": "4:33",
+      "color_distance": 32.1228,
+      "color_highlight": true,
+      "combined_emphasis": true,
+      "font_height_px": 37.3333,
+      "font_scale_ratio": 1.2043,
+      "group": "important_marketing",
+      "has_underline": false,
+      "is_bold": false,
+      "is_emphasized": true,
+      "is_larger": true,
+      "label": "홍보·판매 권유 목적의 연락",
+      "margin": {
+        "color": -17.8772,
+        "font_scale": 0.0043,
+        "stroke": -0.3076
+      },
+      "stroke_density": 0.8124,
+      "text": "안내를 받을 수 없습니다.",
+      "vy1": 907.0
+    },
+    {
+      "block_index": 1,
+      "block_title": "4:33",
+      "color_distance": 1.5259,
+      "color_highlight": false,
+      "combined_emphasis": false,
+      "font_height_px": 30.3333,
+      "font_scale_ratio": 0.9785,
+      "group": "important_marketing",
+      "has_underline": false,
+      "is_bold": false,
+      "is_emphasized": false,
+      "is_larger": false,
+      "label": "홍보·판매 권유 목적의 연락",
+      "margin": {
+        "color": -48.4741,
+        "font_scale": -0.2215,
+        "stroke": -0.147
+      },
+      "stroke_density": 0.973,
+      "text": "이용약관|>",
+      "vy1": 1023.8
+    },
+    {
+      "block_index": 2,
+      "block_title": "고객님은 동의를 거부할 권리가 있으며,동의를 거부할",
+      "color_distance": 32.1228,
+      "color_highlight": true,
+      "combined_emphasis": true,
+      "font_height_px": 38.0,
+      "font_scale_ratio": 1.2258,
+      "group": "important_marketing",
+      "has_underline": false,
+      "is_bold": false,
+      "is_emphasized": true,
+      "is_larger": true,
+      "label": "홍보·판매 권유 목적의 연락",
+      "margin": {
+        "color": -17.8772,
+        "font_scale": 0.0258,
+        "stroke": -0.2126
+      },
+      "stroke_density": 0.9074,
+      "text": "경우 신세계인터넷면세점에서 제공하는 마케팅/홍보",
+      "vy1": 844.5
+    },
+    {
+      "block_index": 2,
+      "block_title": "고객님은 동의를 거부할 권리가 있으며,동의를 거부할",
+      "color_distance": 32.1228,
+      "color_highlight": true,
+      "combined_emphasis": true,
+      "font_height_px": 37.3333,
+      "font_scale_ratio": 1.2043,
+      "group": "important_marketing",
+      "has_underline": false,
+      "is_bold": false,
+      "is_emphasized": true,
+      "is_larger": true,
+      "label": "홍보·판매 권유 목적의 연락",
+      "margin": {
+        "color": -17.8772,
+        "font_scale": 0.0043,
+        "stroke": -0.3076
+      },
+      "stroke_density": 0.8124,
+      "text": "안내를 받을 수 없습니다.",
+      "vy1": 907.0
+    },
+    {
+      "block_index": 2,
+      "block_title": "고객님은 동의를 거부할 권리가 있으며,동의를 거부할",
+      "color_distance": 1.5259,
+      "color_highlight": false,
+      "combined_emphasis": false,
+      "font_height_px": 30.3333,
+      "font_scale_ratio": 0.9785,
+      "group": "important_marketing",
+      "has_underline": false,
+      "is_bold": false,
+      "is_emphasized": false,
+      "is_larger": false,
+      "label": "홍보·판매 권유 목적의 연락",
+      "margin": {
+        "color": -48.4741,
+        "font_scale": -0.2215,
+        "stroke": -0.147
+      },
+      "stroke_density": 0.973,
+      "text": "이용약관|>",
+      "vy1": 1023.8
+    }
+  ],
+  "findings": [
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "A1-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "A1-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "A1-03",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "A2-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "A2-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "A3-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "A3-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "A4-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "A4-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "A5-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "A5-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "A6-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "A6-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "A6-03",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "A6-04",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "A7-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "A7-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "A7-03",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "A7-04",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "A8-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "A8-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "A9-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "B1-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "B1-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "B2-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "B2-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "B3-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "B3-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "B3-03",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "B4-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "B4-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "B4-03",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "C1-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "C1-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "C2-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "C2-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "C3-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "C3-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "C3-03",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "C4-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "C4-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "C4-03",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "C4-04",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "C6-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "C6-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "C7-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "C7-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "C8-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "C8-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "CMN-05-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "header_text": "",
+      "rule_id": "SPAM-OUT-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": 1,
+      "header_text": "4:33",
+      "rule_id": "C5-01",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "header_text": "4:33",
+      "rule_id": "C5-02",
+      "status": "violation"
+    },
+    {
+      "block_index": 1,
+      "header_text": "4:33",
+      "rule_id": "C5-03",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "header_text": "4:33",
+      "rule_id": "C5-04",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": 1,
+      "header_text": "4:33",
+      "rule_id": "C5-05",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "header_text": "4:33",
+      "rule_id": "C5-06",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "header_text": "4:33",
+      "rule_id": "C5-07",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "header_text": "4:33",
+      "rule_id": "C5-08",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "header_text": "4:33",
+      "rule_id": "CMN-01-01",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "header_text": "4:33",
+      "rule_id": "CMN-01-02",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "header_text": "4:33",
+      "rule_id": "CMN-01-03",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "header_text": "4:33",
+      "rule_id": "CMN-02-01",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "header_text": "4:33",
+      "rule_id": "CMN-02-02",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "header_text": "4:33",
+      "rule_id": "CMN-03-01",
+      "status": "conforming"
+    },
+    {
+      "block_index": 1,
+      "header_text": "4:33",
+      "rule_id": "CMN-03-02",
+      "status": "conforming"
+    },
+    {
+      "block_index": 1,
+      "header_text": "4:33",
+      "rule_id": "CMN-04-01",
+      "status": "conforming"
+    },
+    {
+      "block_index": 1,
+      "header_text": "4:33",
+      "rule_id": "CMN-05-01",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "header_text": "4:33",
+      "rule_id": "CMN-05-03",
+      "status": "conforming"
+    },
+    {
+      "block_index": 1,
+      "header_text": "4:33",
+      "rule_id": "CMN-06-01",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "header_text": "4:33",
+      "rule_id": "SPAM-OUT-01",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "header_text": "4:33",
+      "rule_id": "SPAM-OUT-03",
+      "status": "needs_review"
+    }
+  ],
+  "schema_version": 1,
+  "thresholds": {
+    "color_distance_min": 50,
+    "font_scale_ratio_min": 1.2,
+    "stroke_density_ratio_min": 1.12
+  },
+  "versions": {
+    "pattern_version": "1.0.28",
+    "rule_version": "1.2.0",
+    "threshold_version": "1.0.10"
+  }
+}

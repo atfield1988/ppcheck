@@ -429,3 +429,21 @@ def apply_emphasis(regions: Sequence[Region], blocks: Sequence[dict[str, Any]]) 
     for region in texts:
         if id(region) not in assigned:
             region["visual_features"].update(features.emphasis_features(region["_metrics"], page_baseline, cfg))
+
+
+def apply_unit_emphasis(regions: Sequence[Region], units: Sequence[tuple[Sequence[str], Sequence[str]]]) -> None:
+    """판정 단위 본문 문장 행 기준선으로 4대 강조 속성을 다시 채운다(구조 개선 5단계 A+B, thresholds 1.0.10).
+
+    units: (단위의 텍스트 영역 id 목록, 기준선 표본 — 본문 문장 행 id 목록). 표본이 emphasis.baseline_prose_min_rows 미만인 단위는
+    apply_emphasis 가 채운 값(레이아웃 블록 본문 기준선)을 그대로 둔다.
+    """
+    cfg = config.thresholds()["emphasis"]
+    by_id = {region["id"]: region for region in regions if region["kind"] == "text"}
+    for ids, sample in units:
+        body = [by_id[region_id] for region_id in sample if region_id in by_id]
+        if len(body) < cfg["baseline_prose_min_rows"]:
+            continue
+        baseline = features.baseline_of([region["_metrics"] for region in body])
+        for region_id in ids:
+            if region_id in by_id:
+                by_id[region_id]["visual_features"].update(features.emphasis_features(by_id[region_id]["_metrics"], baseline, cfg))
