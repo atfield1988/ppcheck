@@ -2159,14 +2159,18 @@ captures:
       note: 보고서 무지적
     - block: 2
       title: 제공받는자
-      rule: C3-01
+      rule: B2-01
       status: deficient
-      note: '보고서 슬라이드 53 ⓑ: 라벨 ''보유·이용기간''(제공받는 자의 보유·이용 기간 아님)'
+      reclassified_from: C3-01
+      reclassified_status: deficient
+      note: '유형 재분류(사실상 필수, 판정 내용 동일). 보고서 슬라이드 53 ⓑ: 라벨 ''보유·이용기간''(제공받는 자의 보유·이용 기간 아님)'
     - block: 2
       title: 제공받는자
-      rule: C3-02
+      rule: B2-02
       status: conforming
-      note: 보고서 무지적('근무자 소속 브랜드 에이전트' — 정보주체 쪽에서 정해지는 수령자, 2026-11-22 기준 양호)
+      reclassified_from: C3-02
+      reclassified_status: conforming
+      note: '판정표 제외(기본 확인필요), 정답 내용: 수령자 특정 양호. 보고서 무지적(''근무자 소속 브랜드 에이전트'' — 정보주체 쪽에서 정해지는 수령자, 2026-11-22 기준 양호)'
     - block: 2
       title: 제공받는자
       rule: CMN-02-02

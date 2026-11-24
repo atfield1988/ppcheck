@@ -53,17 +53,34 @@ def tool_status(snap: Mapping[str, Any] | None, block: Mapping[str, Any] | None,
     return status or "not_applicable"
 
 
+def tool_finding(snap: Mapping[str, Any] | None, block: Mapping[str, Any] | None, rule: str) -> dict | None:
+    if snap is None or block is None:
+        return None
+    found = None
+    for finding in snap["findings"]:
+        if finding["block_index"] == block["index"] and finding["rule_id"] == rule:
+            found = finding
+    return found
+
+
 def verdict(expected: str, got: str | None) -> str | None:
     return None if got is None else accuracy.classify(expected, got)
 
 
 def row_diff(captures: Mapping[str, Any], before: Mapping[str, dict], after: Mapping[str, dict]) -> dict[str, list[dict]]:
-    out: dict[str, list[dict]] = {"improved": [], "worse": [], "still_wrong": [], "unchanged_right": [], "changed_both_wrong": [], "no_block": []}
+    out: dict[str, list[dict]] = {"improved": [], "worse": [], "still_wrong": [], "unchanged_right": [], "changed_both_wrong": [], "no_block": [], "excluded_default": []}
     for name in sorted(captures):
         for item in captures[name]["expect"]:
             title, number, rule, expected = item.get("title", ""), item["block"], item["rule"], item["status"]
             b_block, a_block = find_block(before.get(name), title, number), find_block(after.get(name), title, number)
             b_got, a_got = tool_status(before.get(name), b_block, rule), tool_status(after.get(name), a_block, rule)
+            # 규칙 ID 재분류 행(결정 7): before 에 새 규칙 finding 이 없으면 원래 규칙(reclassified_from)의 판정과 비교한다
+            if item.get("reclassified_from") and b_block is not None and tool_finding(before.get(name), b_block, rule) is None:
+                b_got = tool_status(before.get(name), b_block, item["reclassified_from"])
+            a_finding = tool_finding(after.get(name), a_block, rule)
+            if rule in accuracy.JUDGED_DEFAULT_EXCLUDE and a_finding is not None and a_finding.get("default_review"):
+                out["excluded_default"].append({"capture": name, "dataset": accuracy.dataset_of(captures[name]), "title": title, "block": number, "rule": rule, "expected": expected, "before": b_got, "after": a_got})
+                continue  # 기본 확인필요는 판정표·지표에서 뺀다(분모 변화로 따로 보고)
             row = {"capture": name, "dataset": accuracy.dataset_of(captures[name]), "title": title, "block": number, "rule": rule, "expected": expected, "adjudicated": item.get("adjudicated") is True, "before": b_got, "after": a_got}
             if a_got is None or b_got is None:
                 out["no_block"].append({**row, "missing_in": "after" if a_got is None else "before"} if (a_got is None) != (b_got is None) else {**row, "missing_in": "both"})
@@ -165,7 +182,7 @@ def render(before_label: str, after_label: str, captures: Mapping[str, Any], bef
     blocks = block_diff(before, after)
     st = lambda v: "(대응 블록 없음)" if v is None else LABELS[v]
     out = [f"# 스냅샷 비교: {before_label} → {after_label}", "", f"- 캡처 수: before {len(before)}, after {len(after)}"]
-    out += [f"- 판정 행: 좋아짐 {len(rows['improved'])}, 나빠짐 {len(rows['worse'])}, 그대로 틀림 {len(rows['still_wrong'])}, 틀린 채 판정만 변경 {len(rows['changed_both_wrong'])}, 그대로 맞음 {len(rows['unchanged_right'])}, 대응 블록 없음 {len(rows['no_block'])}",
+    out += [f"- 판정 행: 좋아짐 {len(rows['improved'])}, 나빠짐 {len(rows['worse'])}, 그대로 틀림 {len(rows['still_wrong'])}, 틀린 채 판정만 변경 {len(rows['changed_both_wrong'])}, 그대로 맞음 {len(rows['unchanged_right'])}, 대응 블록 없음 {len(rows['no_block'])}, 기본 확인필요 제외 {len(rows['excluded_default'])}",
             f"- 판정 목록 밖 위반(after): {len(unl['unlisted'])}건, before에 없던 위반: {len(unl['new'])}건", f"- 강조 여부 변경: {len(emph)}건(개발용 {sum(1 for c in emph if c['dataset'] == 'dev')}건)", f"- 블록 구조가 바뀐 캡처: {len(blocks)}장", ""]
     out += ["## 블록 구조 diff", ""]
     if not blocks:
@@ -187,6 +204,9 @@ def render(before_label: str, after_label: str, captures: Mapping[str, Any], bef
     table("그대로 틀림", rows["still_wrong"])
     table("틀린 채 도구 판정만 바뀜", rows["changed_both_wrong"])
     table("대응 블록 없음", rows["no_block"], "제목으로 맞는 블록이 before 또는 after 에 없다(블록 번호가 달라진 것과 구분).")
+    out += ["", f"## 기본 확인필요 제외 ({len(rows['excluded_default'])}건)", "", "판정이 기록됐지만 after 의 도구 사유가 기본 질의뿐이라 같은 판정 행 비교·지표에서 뺀 행(2026-11-24 결정 7). 분모 변화로 따로 보고한다.", ""]
+    out += ["없음."] if not rows["excluded_default"] else ["| 캡처 | 블록 제목 | 규칙 | 기대 | before | after |", "| --- | --- | --- | --- | --- | --- |"] + [
+        f"| {r['capture']} | {_cell(r['title'])} | {r['rule']} | {LABELS[r['expected']]} | {st(r['before'])} | {st(r['after'])} |" for r in rows["excluded_default"]]
     out += ["", "## 판정 목록 밖 위반", ""]
     for key, title in (("unlisted", "after 의 위반 중 judgments.yaml 에 대응 행이 없는 것"), ("new", "after 의 위반 중 before 에 없던 것")):
         out += [f"### {title} ({len(unl[key])}건)", ""]

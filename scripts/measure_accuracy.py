@@ -71,11 +71,15 @@ def measure() -> dict:
     mismatches = accuracy.block_mismatches(captures, analyses)
     missed = accuracy.missed_candidates(captures)
     holdout = sum(1 for entry in captures.values() if entry["split"] == "holdout")
+    metrics = accuracy.build_metrics(rows, unlisted, mismatches, missed, holdout)
+    # 규칙 ID 재분류 행(재검토 행과 따로)과, 판정이 기록됐지만 기본 확인필요라 지표에서 뺀 행(2026-11-24 결정 7)
+    metrics["reclassified"] = accuracy.reclassified_rows(captures)
+    metrics["default_review_excluded"] = accuracy.default_review_rows(captures, analyses)
     return {
         "definition_version": 1, "low_confidence_threshold": low, "versions": info,
         "inputs": {"judgments_yaml_sha256": sha256(JUDGMENTS), "captures": inputs},
         "determinism": {"checked": len(inputs), "identical": sum(1 for item in inputs if item["deterministic"])},
-        "title_normalisation": accuracy.normalise_title.__doc__, "metrics": accuracy.build_metrics(rows, unlisted, mismatches, missed, holdout),
+        "title_normalisation": accuracy.normalise_title.__doc__, "metrics": metrics,
     }
 
 
@@ -105,6 +109,7 @@ def render(report: dict) -> str:
             "### 판정 상태 분포", "", "| 상태 | 검수 판정 | 도구 판정 |", "| --- | ---: | ---: |"]
     out += [f"| {LABELS[s]} | {o['states'][s]['expected']} | {o['states'][s]['tool']} |" for s in accuracy.STATUS_ORDER]
     out += _adjudication_section(m)
+    out += _reclassified_section(m)
     out += ["", "## split별", "", "평가용은 도구 오류 원인 분석·재검토·수정에 쓰였는지에 따라 둘로 나눈다(judgments.yaml 의 `analysed`). 쓰인 것은 회귀 세트이고 일반화 점수가 아니다. 미사용이 0건이면 0으로 둔다.", "", *_table(m["by_dataset"], "split", accuracy.DATASET_LABELS, dev_note=True), "", "## device별", "", *_table(m["by_device"], "device"), "", "## control별", "", *_table(m["by_control"], "control"), "", "## layout별", "", *_table(m["by_layout"], "layout"), "", "## 규칙별", "", *_table(m["by_rule"], "규칙"), "", "## 캡처별", "", *_table(m["by_capture"], "캡처"), "",
             "## 틀린 건 상세 (오탐·과대·확인필요→위반·미탐·기타 불일치)", ""]
     if not m["errors"]:
@@ -149,6 +154,21 @@ def _adjudication_section(m: dict) -> list[str]:
             out.append(f"| {accuracy.DATASET_LABELS[key]} | {before['match']} | {before['wrong_violation']} | {before['match_rate']:.4f} | {after['match']} | {after['wrong_violation']} | {after['match_rate']:.4f} | {after['total']} |")
     out += ["", "| 캡처 | 블록 | 규칙 | 재검토 전 | 재검토 후 | 도구 |", "| --- | ---: | --- | --- | --- | --- |"]
     out += [f"| {r['capture']} | {r['block']} | {r['rule']} | {LABELS[r['blind_status']]} | {LABELS[r['status']]} | {LABELS[r['got']]} |" for r in b["adjudicated"]]
+    return out
+
+
+def _reclassified_section(m: dict) -> list[str]:
+    """규칙 ID 재분류 행과 기본 확인필요 제외 행(2026-11-24 결정 7). 재검토(adjudicated) 행과 따로 센다."""
+    reclassified, excluded = m.get("reclassified", []), m.get("default_review_excluded", [])
+    out = ["", "## 규칙 ID 재분류·기본 확인필요 제외", "",
+           "재분류는 판정이 아니라 규칙 ID만 바뀐 행이다(`reclassified_from`, 재검토 건수에 넣지 않는다). 제외는 판정이 기록됐지만 도구 사유가 기본 질의뿐이라 일치율 분모에서 뺀 행이다.", "",
+           f"재분류 행: {len(reclassified)}건 · 기본 확인필요 제외 행: {len(excluded)}건"]
+    if reclassified:
+        out += ["", "| 캡처 | 블록 | 규칙 | 원래 규칙 | 판정 |", "| --- | ---: | --- | --- | --- |"]
+        out += [f"| {r['capture']} | {r['block']} | {r['rule']} | {r['reclassified_from']} | {LABELS[r['status']]} |" for r in reclassified]
+    if excluded:
+        out += ["", "| 캡처 | 블록 | 규칙 | 정답 | 제외 사유 |", "| --- | ---: | --- | --- | --- |"]
+        out += [f"| {r['capture']} | {r['block']} | {r['rule']} | {LABELS[r['expected']]} | 도구 사유가 기본 질의(제공의 불가피성)뿐 |" for r in excluded]
     return out
 
 

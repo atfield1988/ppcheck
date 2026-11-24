@@ -14,7 +14,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "1f1100ef252c774ba3965568a25a3c7e31f7d1018275b79e44a4ca52aa86d93e",
+        "result_hash": "e6e1e8c4d7217ba0ba26a52f8838e88a02382130af8b684543b9762e0ad4e11d",
         "sha256": "0a5e3c99a8835a4b42a1147a0e99ae0428f021bc3f69361056ce803a7399cc4d",
         "split": "dev"
       },
@@ -26,7 +26,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "list",
-        "result_hash": "0028ea91e03fbf9b56c39d1694814d3057344b9c7525f9aa15a67ea6c82d3282",
+        "result_hash": "8b66801425692a1444af3f080a522719c516ef215e98130b51a2c72647ce7f34",
         "sha256": "f73ad00dd5cb252870eb2e9919e4d5abcd33417d9788fd65159cffa38e3d1e41",
         "split": "dev"
       },
@@ -38,7 +38,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "b1cd2cee930151124cc96df53c6bf0ec9aed49970ea8c8eb481220347a515ef6",
+        "result_hash": "641c0935cf63b309227d49634e3da29c9895d41738175a72692692f6ff013b71",
         "sha256": "47a824244b19397b03e836382b6be24245726bb7c58297e4a209562ad9931c39",
         "split": "holdout"
       },
@@ -50,7 +50,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "dfc097c950b7e424c09fc3afcc05e7342364ae229d632a43ec93feb220609ff1",
+        "result_hash": "f5e5d253ec2f2b90d844879e59d1af46aef399d428921c53d71320e08e77cb1c",
         "sha256": "58b8643dd57efeb68e396a912a6778ac1d8c899a7a7bdc5951070b7d5a0c5ad9",
         "split": "holdout"
       },
@@ -62,7 +62,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "eda5d8a41ba7a561061a1a01a641ccc79674ab3d87cfd77dee3deb131c6be26d",
+        "result_hash": "8785aacc41804540195bc127dac2e599aa314d5c2398c411695a5f48de564f0d",
         "sha256": "bd30b0560092bbefbe2add23d343b0a798339d4d0dcb6e42aa9a6611384c0c6f",
         "split": "holdout"
       },
@@ -74,7 +74,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "page",
-        "result_hash": "a7173d1dae2aed2b47c007e5afd2033d37a469bd7506d36ec13e54895a6afb8d",
+        "result_hash": "2030e1022ac6f2774b2d152f1aa125583d60c6188e0afda6e9de80d40bdcd8e0",
         "sha256": "7c150faecf1c16ef95bf00bf81874bc4aa2eadb76390bd248b0589a4d9f8bb7f",
         "split": "holdout"
       },
@@ -86,7 +86,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "93587b66e9ead6b5bab817f1c955bbed6a81db732ee8235a4f1bd5cf2379ad08",
+        "result_hash": "508db9d5b0862867f06bf8ee3afc6761e3f83bcd9b15bad2dc68ede30054b24f",
         "sha256": "a7823508192398a66c2f8f73a3f2830b291a4f0eda531222a2ee71e38b1a8b2f",
         "split": "holdout"
       },
@@ -98,7 +98,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "list",
-        "result_hash": "1d36e28363272705afb6c34015c41149eb22648876043dbf2d636c57c4188791",
+        "result_hash": "f8a2c7e489f45a3d929174019675ba99e96e0a2a11c1d56c7d504f976c93c4ce",
         "sha256": "fe44d87ec8a4351fecc1d62ae85332512f9eafc2fb2002bba07ff2f6d39d0abc",
         "split": "holdout"
       },
@@ -110,7 +110,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "1ba85dd2b366211050d09a2db99a45ef293be30c632d2c838e571f38db1cfb30",
+        "result_hash": "6c30a652048ff64210a2f45935b0aee7b5d04ebd917d5e0e9124a573bba99661",
         "sha256": "78366fc31862ea8458e6325cdd95c4b785a2c817d8580fd4855ed0b87b6b3e69",
         "split": "holdout"
       },
@@ -122,7 +122,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "1e4759bad0be32f6793013a5bbb617243dbf4013ad5c3be2a73ef9038f323d23",
+        "result_hash": "ede925adc633918c6f7e2472d6beb42743c1559ad0a7e6e70d799fbda94db05c",
         "sha256": "d805266634ce1e5aa2c14fc7952771c342657600332de8dc06f7b821657ec276",
         "split": "holdout"
       },
@@ -134,7 +134,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "f64a6afcfd93110023710857173f3641f3da561a69c0e263525918a621ca405f",
+        "result_hash": "64432c697d4becb77d1a93a04fa347eaea06ee385a4a45f0b3105979531aff5f",
         "sha256": "5945c1bbe592fa6ff177e5257cb3a3a88f66eeac9dbb967909c9414179c719ce",
         "split": "holdout"
       },
@@ -146,7 +146,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "f0c167ebc212de78e4f078e93cc5b54b9cacf4db3082b51a9205987bb31a7683",
+        "result_hash": "4a48d2be9fcea0b07ee397838225da595d27a4257bc7ffc29a68b3fda87add43",
         "sha256": "a14e963b0169e97a7da02bb0f6332d3cecd5b5b89973beb4fa20760a91dbc351",
         "split": "holdout"
       },
@@ -158,7 +158,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "b6eb44129898908d49bf46957d9751e1f3f7d82d737d0e070aab2f074222e331",
+        "result_hash": "69c466fdda9a3e047dff092d68bc345d7f1fa9fc035656c2969c937f3c75fee6",
         "sha256": "505a68e6ded29b720b7063c92c171b7f5c737fa3a52ef0b8ffbc1b34017974a8",
         "split": "holdout"
       },
@@ -170,7 +170,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "3b3eef5e4c53fe5153a0b01cf5e17aeba4db873becc3b020d55b40940424e884",
+        "result_hash": "b2682e88e11459facadf1e89c2c07a333ba839b9cfd25cd233d5c09d595341a3",
         "sha256": "6dba52410db3cca345d4c2da3bcc7c228609ba949321a2862c065293be613938",
         "split": "holdout"
       },
@@ -182,7 +182,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "5d856bec6e40b05acff1a92e3bd3021d471045cfac25ec1cd61288d40b4f3e0d",
+        "result_hash": "1b3caf045dfe0d8ff50db1bb746f0ff01919b84cfb5589b54194424d593bc0cd",
         "sha256": "1201213faa37eaf13f7b819a3fb8ae9ac6bb3e656d274222359465fd357bab36",
         "split": "holdout"
       },
@@ -194,7 +194,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "e30a6a7c71425a8e03555677f79820cea61d462a329719ba9e30e7556c328643",
+        "result_hash": "592587d4c6ebe65c9b8b359d0300da7e35206fe57e320a7500c2508200327dd1",
         "sha256": "78c7955709ccc6a84f621e0ae10dc252ea5dead4a9b3569aea1ed9f4156f5c29",
         "split": "holdout"
       },
@@ -206,7 +206,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "15f063c5a042c1929f082f0f22a7d910a8e256e7b5c65168c336e90ba851368e",
+        "result_hash": "380bc29def53231d4f5c90b531ea5f11bc4eeeda5421f12a71d3eb3d40b2faf5",
         "sha256": "65326834f7a300b4de5b7a8a4ada4b0ec9935ca887a3e11f3adeb657a0a28850",
         "split": "dev"
       },
@@ -218,7 +218,7 @@
         "deterministic": true,
         "device": "paper",
         "layout": "page",
-        "result_hash": "789165c2f36d93cebd705e62d9fca514d02fe5dc2c5380f4edf8f89642ce4b6f",
+        "result_hash": "66d55e7973a170a3785a57f5e1c80a698ca69b61a18ac9f12ddd643053e984a6",
         "sha256": "06b9dbf6bcc2ae310b351da833a21fa4ae3eca5a9468eceb8e7e852a064b0263",
         "split": "dev"
       },
@@ -230,7 +230,7 @@
         "deterministic": true,
         "device": "paper",
         "layout": "page",
-        "result_hash": "494d4a5c4233e3d2583a1d1042d51fecf71e5f49d5c9b72b93f502aab54ea1a2",
+        "result_hash": "e84ca558e757ea97709087182d14fbd43318bfc616545fee322a00dba666b663",
         "sha256": "cb4e4aa4d8b3f619e212836c8942ac4a207a16cc174fcb1c1a613d9e5379e530",
         "split": "holdout"
       },
@@ -242,7 +242,7 @@
         "deterministic": true,
         "device": "paper",
         "layout": "page",
-        "result_hash": "92074257485af7c1e583f81df92522e313dba83065ad28072967d39f28226c8d",
+        "result_hash": "695309dc3bfb217358ec9a39ae38e6a30419250fba877bcb40c94514bc3fe005",
         "sha256": "4eb5d08e9e7a8efffc510041d6f7e4ac69c0d35d62d36dc881e6d6224030e15e",
         "split": "holdout"
       },
@@ -254,7 +254,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "2858e6facceab9607121595c71a21601d7ff6efd41445a587e45630bda1b412a",
+        "result_hash": "3f2ae4cbb144d334a26b3d13f03ad380897bd5f56909c7654b5bd69d58b70330",
         "sha256": "982cdc25d97fac4262c1cacd3955807854e0587cc6cf8a645c9a00166294b374",
         "split": "dev"
       },
@@ -266,7 +266,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "4233c9b517bd0e65b803c725b1049a8aa67a275c86993ebdb4f7a59d5a05c730",
+        "result_hash": "1f2bd3136becf938b85a34e11d9f256dc86f9f6fadd2a6f41a37511fb75159e3",
         "sha256": "3cfa4fbbb012fc152e7566799cfa61f93c29f86b985b0b66272a3404379bf6dc",
         "split": "dev"
       },
@@ -278,7 +278,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "a648b9df7396fadace294db974d5f3e8eb0e5738ead49874aee8625fe31b27fb",
+        "result_hash": "777ceae183dd435075777412477ba49cd88060f77832a45af09c6052e2a1a307",
         "sha256": "16421d825f392c3a978cb8f55744112600c3050ad17041ab9fc8fe4953db286c",
         "split": "dev"
       },
@@ -290,7 +290,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "46175c5e7a51cd79c0296b3302e93478817c9cfb84217b1bce35c3b558df064b",
+        "result_hash": "a01dbb7b07ba73a0838a42006573497c49836346c2b36f406e605970b4399e4c",
         "sha256": "f1dc404a56f4192975c4211f12c037076a8781fef721d9291b62d39bac29f1bd",
         "split": "holdout"
       },
@@ -302,7 +302,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "a0e369866ae4080bff837c7585ab97e7a67872f042edf7a0dbde9ad66f833a78",
+        "result_hash": "cbae95d9653b8018edadbe83a65c0e675c874a8f6115994933e60d5185200246",
         "sha256": "c199b37382e284ee9f55b97dde78883a418bf031d7275af5dfbeb691cf9e027e",
         "split": "holdout"
       },
@@ -314,7 +314,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "3a5a99d4a28665f666a8a422885a80995b1a0fbda8df5df78d969d5647d5a286",
+        "result_hash": "fcfeb3a6129cf0547abb4238c0ca8459eb821f1929c6d0b5ee67ff2105423fad",
         "sha256": "65060e414a6a91b860ab1968cbf6f7099812640b6139f36e6c24c25e5cff094b",
         "split": "holdout"
       },
@@ -326,7 +326,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "dff35cdecc32a119e5ddf929c1f6b4abbe33c0cee0c0e554a695cb0172638a9b",
+        "result_hash": "c37a9bfaf23261f06dfcf4144c18e799334d92c185a62b8a050ce790131e03f9",
         "sha256": "d9f0d5b3719fbdaa2582895466c7bcc2dfcb5dbaaa4fc69cf4eaaf55cf909348",
         "split": "holdout"
       },
@@ -338,7 +338,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "63d7a59fd43f4882d128a602d24d0fc5f1dcbfe19e47ba9c5fb5beb040c7ec74",
+        "result_hash": "77d39abaad46ccb463f1e47fc7366637d1d536d58afd4830a749c3392b251a15",
         "sha256": "6d4aa82c08da3e81fa8894d528c4a8d1c0dcffd9c2b155b52c526656c8bee124",
         "split": "holdout"
       },
@@ -350,7 +350,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "7a793c76dbcacf6dd67de70006369eff3ae70d6b10ed7c2280318863fb7bf0b7",
+        "result_hash": "008194ff9a43b9de3488c005ccfdf0ba2b53cf0b7e30ba0ef488b65f31dff8de",
         "sha256": "6a9f784102bb6011a5c30faeb847eaf6db88b81218efc4e62c2acec75e7264a7",
         "split": "holdout"
       },
@@ -362,7 +362,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "0db42ca8cb7d548d8540fcc7840c0f2bee332fedee260f1cae77687699894c6e",
+        "result_hash": "1f6e1f2cc56aefe4f44257d6b0f0d7349d33bac80a9e45a331f2b50e3c3d91ed",
         "sha256": "0b0650023040eee833263ef23d4784fe91eea19d23e354a79e1f6493a030a250",
         "split": "holdout"
       },
@@ -374,7 +374,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "09169b9ef5aa2f4ead8b66aabd8c7b8d8702c75b434a7add73aa76c3118dcec3",
+        "result_hash": "8aee1f1944576f2b3be4cb10163ca9f5cbfc831bf7c6846d870eeb6fd97e5619",
         "sha256": "37913713254f028ba24b8804321b50cf1e57ad047cc3cea801858c70084094e7",
         "split": "holdout"
       },
@@ -386,7 +386,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "2a6ed6162f065cc0b2d1fac60daa44d0ffb383786b7f6c5328940c638f0e69df",
+        "result_hash": "fd80ec1323eb079c0dd21613115a0ab9afe3981fa3ace5d805969d5d950b4c6a",
         "sha256": "d8e2c846f97cc3bd657871869c254849f26e92311b8d722fd55be434e1ef4890",
         "split": "holdout"
       },
@@ -398,7 +398,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "c124d9790f243b5cee9e62f716765a2fb5c65e9d07de593ed873351316e6d2cc",
+        "result_hash": "f12564f757e7b6812535872724af39de2b9645b9f02ddf2f80db07973f80cf9a",
         "sha256": "ece729a3d35d0ffc572e5e06ae12eb9e770266320af4f3bb3f93167a61ee8588",
         "split": "holdout"
       },
@@ -410,7 +410,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "dbe842b87e21554a187a626323cd1f4b1ded339841d30152e438da43ee8b2c0c",
+        "result_hash": "908af9ebcccebc8aefbc69d655b37131f104547cbe6afd3bcb6bbb4c2c2621c4",
         "sha256": "776d2dbb98d417e6ed8d9b741acd2acfe377298cc6ee7c092b05b978f8293881",
         "split": "holdout"
       },
@@ -422,7 +422,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "d69a95cb89bec2ecc7a6326c2acac27128c254ede92f4b7596599ade36dacef0",
+        "result_hash": "a1d09374c3e03c539e7199ad886a1a168f348e765528e477103f5ec547729a80",
         "sha256": "60e431c6605e58e13eaf583cbbaa53058e966fb6e3ac2f1bffd3eb6d3ea91d7f",
         "split": "holdout"
       },
@@ -434,7 +434,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "c1e6568d966dbe324a6900c833f5dfddcbbafc7409a5a3afb366c3868dc9b935",
+        "result_hash": "6bf47839ad85edb940f07696d37597b018503915bb2bd6bdec300436e5d20beb",
         "sha256": "995d953b1482a9357fdc663c5d8976e677607be82997d1e54f8f7c5ce7a82056",
         "split": "holdout"
       },
@@ -446,7 +446,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "5ac270e72afc9d73a79a12157d5d546c56ea794fecece8353fbf468c11cda4a0",
+        "result_hash": "6b3b3a613e53d320da7581eb626579704a06d78db4722e6d0be9b71189ee8f3f",
         "sha256": "7a96b9b917cbeafba84eaa5709bff8ae0866d5212f2aa735f62c3c30cf00e25f",
         "split": "holdout"
       },
@@ -458,7 +458,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "fa5fb19b60d77617d0e1773a3cfad55b4dc59f216deb5b6cc082d3d8ed29d861",
+        "result_hash": "578c8c396b5444edb6b32b46fbe31da075afcb78d1a6ec404ca3a242fe404552",
         "sha256": "07a6f114212d40e698364cffffaf058ac312ddd02775ce87dd4075390a09e87d",
         "split": "holdout"
       },
@@ -470,7 +470,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "365f5c8da7db07a8d41af60131bcc58a76d03398d96f668a138b154b02bdc078",
+        "result_hash": "3f8cd2d1b3d8bdb1e3799384d524a6da565eddd36f8187788cea143e3dd0e9a3",
         "sha256": "d1fcc6eaad749e26cd5f73379bb12a07cabb62e59a251a8b0ba6073f14f1c743",
         "split": "holdout"
       },
@@ -482,7 +482,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "be9b1efdaecd7454b577038a771994437f190be77bc67ef6cd0385200d9dadf7",
+        "result_hash": "3e8512c35d4fd2bd24a9f3aac953e4d64866698b211735d3c72421ab82be4e47",
         "sha256": "7f7da05bb5bf142019d0758d4a7b0494d3b723c456c802f0e8336690acc3d1dc",
         "split": "holdout"
       },
@@ -494,12 +494,12 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "e55165e242c0bacacec239502569e6ffa3ae54be1ced6bf860247f6583d2511a",
+        "result_hash": "e43946ed38aa0261c6c29fa296b50c5649a3a0f904524f62720e22eb1ed68d12",
         "sha256": "68582e68db4eee8494556f4a62a3268e6c8e8e6bddf929788a201d2424849011",
         "split": "holdout"
       }
     ],
-    "judgments_yaml_sha256": "3ce02d40573fed09f97848da9f4e77b04cc832b18a59f2a74a3617155d2cb19b"
+    "judgments_yaml_sha256": "9b65fdb60000020ffb762be305a2ac4a708d86404cd884288a79eacd6c5aa1b6"
   },
   "low_confidence_threshold": 0.55,
   "metrics": {
@@ -1040,19 +1040,19 @@
         },
         "holdout_analysed": {
           "deferred": 36,
-          "deferred_rate": 0.1165,
-          "false_negative": 4,
-          "false_positive": 7,
-          "match": 209,
-          "match_rate": 0.6764,
+          "deferred_rate": 0.1169,
+          "false_negative": 3,
+          "false_positive": 6,
+          "match": 210,
+          "match_rate": 0.6818,
           "other": 53,
           "over_severity": 0,
           "review_to_violation": 0,
           "small_sample": false,
           "states": {
             "conforming": {
-              "expected": 206,
-              "tool": 136
+              "expected": 205,
+              "tool": 135
             },
             "deficient": {
               "expected": 45,
@@ -1071,7 +1071,7 @@
               "tool": 2
             }
           },
-          "total": 309,
+          "total": 308,
           "wrong_violation": 0
         },
         "holdout_unused": {
@@ -1113,19 +1113,19 @@
       },
       "overall": {
         "deferred": 36,
-        "deferred_rate": 0.1053,
-        "false_negative": 4,
-        "false_positive": 7,
-        "match": 242,
-        "match_rate": 0.7076,
+        "deferred_rate": 0.1056,
+        "false_negative": 3,
+        "false_positive": 6,
+        "match": 243,
+        "match_rate": 0.7126,
         "other": 53,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 210,
-            "tool": 140
+            "expected": 209,
+            "tool": 139
           },
           "deficient": {
             "expected": 70,
@@ -1144,7 +1144,7 @@
             "tool": 4
           }
         },
-        "total": 342,
+        "total": 341,
         "wrong_violation": 0
       }
     },
@@ -1262,9 +1262,9 @@
         "deferred": 0,
         "deferred_rate": 0.0,
         "false_negative": 0,
-        "false_positive": 1,
-        "match": 6,
-        "match_rate": 0.8571,
+        "false_positive": 0,
+        "match": 7,
+        "match_rate": 1.0,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -1272,11 +1272,11 @@
         "states": {
           "conforming": {
             "expected": 4,
-            "tool": 3
+            "tool": 4
           },
           "deficient": {
             "expected": 1,
-            "tool": 2
+            "tool": 1
           },
           "needs_review": {
             "expected": 1,
@@ -1477,10 +1477,10 @@
       "mobile_profile_fashion_01.png": {
         "deferred": 1,
         "deferred_rate": 0.1667,
-        "false_negative": 2,
+        "false_negative": 1,
         "false_positive": 0,
-        "match": 3,
-        "match_rate": 0.5,
+        "match": 4,
+        "match_rate": 0.6667,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -1488,11 +1488,11 @@
         "states": {
           "conforming": {
             "expected": 3,
-            "tool": 4
+            "tool": 3
           },
           "deficient": {
             "expected": 2,
-            "tool": 0
+            "tool": 1
           },
           "needs_review": {
             "expected": 1,
@@ -2592,19 +2592,19 @@
       },
       "web_vendor_worker_thirdparty_01.png": {
         "deferred": 1,
-        "deferred_rate": 0.0625,
+        "deferred_rate": 0.0667,
         "false_negative": 1,
         "false_positive": 0,
-        "match": 13,
-        "match_rate": 0.8125,
+        "match": 12,
+        "match_rate": 0.8,
         "other": 1,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 10,
-            "tool": 8
+            "expected": 9,
+            "tool": 7
           },
           "deficient": {
             "expected": 2,
@@ -2623,7 +2623,7 @@
             "tool": 0
           }
         },
-        "total": 16,
+        "total": 15,
         "wrong_violation": 0
       }
     },
@@ -2666,19 +2666,19 @@
       },
       "none": {
         "deferred": 8,
-        "deferred_rate": 0.0412,
-        "false_negative": 4,
-        "false_positive": 1,
-        "match": 171,
-        "match_rate": 0.8814,
+        "deferred_rate": 0.0415,
+        "false_negative": 3,
+        "false_positive": 0,
+        "match": 172,
+        "match_rate": 0.8912,
         "other": 10,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 89,
-            "tool": 77
+            "expected": 88,
+            "tool": 76
           },
           "deficient": {
             "expected": 50,
@@ -2697,7 +2697,7 @@
             "tool": 2
           }
         },
-        "total": 194,
+        "total": 193,
         "wrong_violation": 0
       },
       "radio": {
@@ -2776,19 +2776,19 @@
       },
       "holdout_analysed": {
         "deferred": 24,
-        "deferred_rate": 0.0777,
-        "false_negative": 4,
-        "false_positive": 1,
-        "match": 260,
-        "match_rate": 0.8414,
+        "deferred_rate": 0.0779,
+        "false_negative": 3,
+        "false_positive": 0,
+        "match": 261,
+        "match_rate": 0.8474,
         "other": 20,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 151,
-            "tool": 136
+            "expected": 150,
+            "tool": 135
           },
           "deficient": {
             "expected": 52,
@@ -2807,7 +2807,7 @@
             "tool": 2
           }
         },
-        "total": 309,
+        "total": 308,
         "wrong_violation": 0
       },
       "holdout_unused": {
@@ -2851,10 +2851,10 @@
       "mobile": {
         "deferred": 17,
         "deferred_rate": 0.1308,
-        "false_negative": 3,
-        "false_positive": 1,
-        "match": 104,
-        "match_rate": 0.8,
+        "false_negative": 2,
+        "false_positive": 0,
+        "match": 106,
+        "match_rate": 0.8154,
         "other": 5,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -2922,19 +2922,19 @@
       },
       "web": {
         "deferred": 7,
-        "deferred_rate": 0.0372,
+        "deferred_rate": 0.0374,
         "false_negative": 1,
         "false_positive": 0,
-        "match": 165,
-        "match_rate": 0.8777,
+        "match": 164,
+        "match_rate": 0.877,
         "other": 15,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 86,
-            "tool": 80
+            "expected": 85,
+            "tool": 79
           },
           "deficient": {
             "expected": 41,
@@ -2953,7 +2953,7 @@
             "tool": 0
           }
         },
-        "total": 188,
+        "total": 187,
         "wrong_violation": 0
       }
     },
@@ -2997,10 +2997,10 @@
       "modal": {
         "deferred": 5,
         "deferred_rate": 0.0345,
-        "false_negative": 3,
-        "false_positive": 1,
-        "match": 129,
-        "match_rate": 0.8897,
+        "false_negative": 2,
+        "false_positive": 0,
+        "match": 131,
+        "match_rate": 0.9034,
         "other": 7,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -3032,19 +3032,19 @@
       },
       "page": {
         "deferred": 9,
-        "deferred_rate": 0.0596,
+        "deferred_rate": 0.06,
         "false_negative": 1,
         "false_positive": 0,
-        "match": 130,
-        "match_rate": 0.8609,
+        "match": 129,
+        "match_rate": 0.86,
         "other": 11,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 71,
-            "tool": 68
+            "expected": 70,
+            "tool": 67
           },
           "deficient": {
             "expected": 32,
@@ -3063,7 +3063,7 @@
             "tool": 3
           }
         },
-        "total": 151,
+        "total": 150,
         "wrong_violation": 0
       }
     },
@@ -3325,7 +3325,7 @@
         "deferred_rate": 0.0,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 10,
+        "match": 11,
         "match_rate": 1.0,
         "other": 0,
         "over_severity": 0,
@@ -3337,8 +3337,8 @@
             "tool": 0
           },
           "deficient": {
-            "expected": 10,
-            "tool": 10
+            "expected": 11,
+            "tool": 11
           },
           "needs_review": {
             "expected": 0,
@@ -3353,7 +3353,7 @@
             "tool": 0
           }
         },
-        "total": 10,
+        "total": 11,
         "wrong_violation": 0
       },
       "C1-01": {
@@ -3397,8 +3397,8 @@
         "deferred_rate": 0.0,
         "false_negative": 1,
         "false_positive": 0,
-        "match": 2,
-        "match_rate": 0.6667,
+        "match": 1,
+        "match_rate": 0.5,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -3409,8 +3409,8 @@
             "tool": 0
           },
           "deficient": {
-            "expected": 2,
-            "tool": 1
+            "expected": 1,
+            "tool": 0
           },
           "needs_review": {
             "expected": 1,
@@ -3425,7 +3425,7 @@
             "tool": 0
           }
         },
-        "total": 3,
+        "total": 2,
         "wrong_violation": 0
       },
       "C3-02": {
@@ -3433,16 +3433,16 @@
         "deferred_rate": 0.0,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 1,
-        "match_rate": 0.3333,
+        "match": 0,
+        "match_rate": 0.0,
         "other": 2,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": true,
         "states": {
           "conforming": {
-            "expected": 2,
-            "tool": 2
+            "expected": 1,
+            "tool": 1
           },
           "deficient": {
             "expected": 0,
@@ -3461,7 +3461,7 @@
             "tool": 0
           }
         },
-        "total": 3,
+        "total": 2,
         "wrong_violation": 0
       },
       "C5-01": {
@@ -3755,10 +3755,10 @@
       "CMN-04-01": {
         "deferred": 5,
         "deferred_rate": 0.122,
-        "false_negative": 1,
-        "false_positive": 1,
-        "match": 34,
-        "match_rate": 0.8293,
+        "false_negative": 0,
+        "false_positive": 0,
+        "match": 36,
+        "match_rate": 0.878,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -3936,19 +3936,19 @@
       },
       "holdout": {
         "deferred": 24,
-        "deferred_rate": 0.0777,
-        "false_negative": 4,
-        "false_positive": 1,
-        "match": 260,
-        "match_rate": 0.8414,
+        "deferred_rate": 0.0779,
+        "false_negative": 3,
+        "false_positive": 0,
+        "match": 261,
+        "match_rate": 0.8474,
         "other": 20,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 151,
-            "tool": 136
+            "expected": 150,
+            "tool": 135
           },
           "deficient": {
             "expected": 52,
@@ -3967,36 +3967,19 @@
             "tool": 2
           }
         },
-        "total": 309,
+        "total": 308,
         "wrong_violation": 0
       }
     },
-    "errors": [
+    "default_review_excluded": [
       {
-        "adjudicated": false,
-        "block": 1,
-        "capture": "mobile_beauty_trial_brand_01.png",
-        "category": "false_positive",
-        "control": "none",
-        "dataset": "holdout_analysed",
-        "device": "mobile",
+        "block": 2,
+        "capture": "web_vendor_worker_thirdparty_01.png",
         "expected": "conforming",
-        "got": "deficient",
-        "layout": "modal",
-        "ocr_suspect": {
-          "has_evidence": true,
-          "min_confidence": 0.9876,
-          "quotes": [
-            "제공받는자:체험단 브랜드사"
-          ],
-          "suspect": false
-        },
-        "reason": "중요한 내용이 다른 내용과 구분되도록 강조(크기·색·굵기·밑줄)되어 있지 않습니다: 제공받는 자",
-        "rule": "CMN-04-01",
-        "split": "holdout",
-        "title": "개인정보 제3자 정보 제공 동의",
-        "wrong_violation": false
-      },
+        "rule": "B2-02"
+      }
+    ],
+    "errors": [
       {
         "adjudicated": false,
         "block": 1,
@@ -4137,31 +4120,6 @@
         },
         "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
         "rule": "CMN-03-01",
-        "split": "holdout",
-        "title": "패션 정보수집 및 이용동의",
-        "wrong_violation": false
-      },
-      {
-        "adjudicated": false,
-        "block": 1,
-        "capture": "mobile_profile_fashion_01.png",
-        "category": "false_negative",
-        "control": "none",
-        "dataset": "holdout_analysed",
-        "device": "mobile",
-        "expected": "deficient",
-        "got": "conforming",
-        "layout": "modal",
-        "ocr_suspect": {
-          "has_evidence": true,
-          "min_confidence": 0.9475,
-          "quotes": [
-            "패션 정보수집 및 이용동의"
-          ],
-          "suspect": false
-        },
-        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
-        "rule": "CMN-04-01",
         "split": "holdout",
         "title": "패션 정보수집 및 이용동의",
         "wrong_violation": false
@@ -4718,19 +4676,19 @@
     "notice": "",
     "overall": {
       "deferred": 24,
-      "deferred_rate": 0.0702,
-      "false_negative": 4,
-      "false_positive": 1,
-      "match": 293,
-      "match_rate": 0.8567,
+      "deferred_rate": 0.0704,
+      "false_negative": 3,
+      "false_positive": 0,
+      "match": 294,
+      "match_rate": 0.8622,
       "other": 20,
       "over_severity": 0,
       "review_to_violation": 0,
       "small_sample": false,
       "states": {
         "conforming": {
-          "expected": 155,
-          "tool": 140
+          "expected": 154,
+          "tool": 139
         },
         "deficient": {
           "expected": 77,
@@ -4749,14 +4707,30 @@
           "tool": 4
         }
       },
-      "total": 342,
+      "total": 341,
       "wrong_violation": 0
     },
+    "reclassified": [
+      {
+        "block": 2,
+        "capture": "web_vendor_worker_thirdparty_01.png",
+        "reclassified_from": "C3-01",
+        "rule": "B2-01",
+        "status": "deficient"
+      },
+      {
+        "block": 2,
+        "capture": "web_vendor_worker_thirdparty_01.png",
+        "reclassified_from": "C3-02",
+        "rule": "B2-02",
+        "status": "conforming"
+      }
+    ],
     "unlisted": {
       "counts": {
         "conforming": 55,
         "deficient": 23,
-        "needs_review": 19,
+        "needs_review": 28,
         "not_applicable": 26,
         "violation": 0
       },
@@ -4971,6 +4945,14 @@
         },
         {
           "block": 1,
+          "capture": "mobile_beauty_trial_brand_01.png",
+          "reason": "제공받는 자의 연락처가 표시되지 않았습니다(표준 개인정보 보호지침 제7조제3항: \"그 성명(법인 또는 단체인 경우에는 그 명칭)과 연락처를 함께 알려야 한다\". 통합 안내서는 '바람직'으로 안내).",
+          "rule": "B2-02",
+          "status": "needs_review",
+          "title": "제공의 불가피성 및 수령자 특정"
+        },
+        {
+          "block": 1,
           "capture": "mobile_beauty_trial_marketing_01.png",
           "reason": "야간(21시~익일 8시) 광고 전송 문구가 없습니다.",
           "rule": "C5-04",
@@ -5172,6 +5154,14 @@
         {
           "block": 3,
           "capture": "paper_form.png",
+          "reason": "제공받는 자의 연락처가 표시되지 않았습니다(표준 개인정보 보호지침 제7조제3항: \"그 성명(법인 또는 단체인 경우에는 그 명칭)과 연락처를 함께 알려야 한다\". 통합 안내서는 '바람직'으로 안내).",
+          "rule": "B2-02",
+          "status": "needs_review",
+          "title": "제공의 불가피성 및 수령자 특정"
+        },
+        {
+          "block": 3,
+          "capture": "paper_form.png",
           "reason": "안내문 전환 대상이라 동의 거부권 고지를 점검하지 않음(안내문으로 바꾸면 삭제 대상). 동의를 유지한다면 거부권 고지 필요.",
           "rule": "CMN-02-02",
           "status": "not_applicable",
@@ -5216,6 +5206,14 @@
           "rule": "B1-02",
           "status": "deficient",
           "title": "민감정보·고유식별정보 별도 동의 고지사항 및 강조"
+        },
+        {
+          "block": 4,
+          "capture": "paper_form.png",
+          "reason": "제공받는 자의 연락처가 표시되지 않았습니다(표준 개인정보 보호지침 제7조제3항: \"그 성명(법인 또는 단체인 경우에는 그 명칭)과 연락처를 함께 알려야 한다\". 통합 안내서는 '바람직'으로 안내).",
+          "rule": "B2-02",
+          "status": "needs_review",
+          "title": "제공의 불가피성 및 수령자 특정"
         },
         {
           "block": 4,
@@ -5618,6 +5616,22 @@
           "title": "별도 동의사항의 분리 및 개별 선택권"
         },
         {
+          "block": 2,
+          "capture": "web_beautypoint_partner_01.png",
+          "reason": "제공받는 자의 연락처가 표시되지 않았습니다(표준 개인정보 보호지침 제7조제3항: \"그 성명(법인 또는 단체인 경우에는 그 명칭)과 연락처를 함께 알려야 한다\". 통합 안내서는 '바람직'으로 안내).",
+          "rule": "B2-02",
+          "status": "needs_review",
+          "title": "제공의 불가피성 및 수령자 특정"
+        },
+        {
+          "block": 1,
+          "capture": "web_cjone_partner_01.png",
+          "reason": "제공받는 자의 연락처가 표시되지 않았습니다(표준 개인정보 보호지침 제7조제3항: \"그 성명(법인 또는 단체인 경우에는 그 명칭)과 연락처를 함께 알려야 한다\". 통합 안내서는 '바람직'으로 안내).",
+          "rule": "B2-02",
+          "status": "needs_review",
+          "title": "제공의 불가피성 및 수령자 특정"
+        },
+        {
           "block": 1,
           "capture": "web_hotline_report_01.png",
           "reason": "안내문 전환 대상이라 동의 거부권 고지를 점검하지 않음(안내문으로 바꾸면 삭제 대상). 동의를 유지한다면 거부권 고지 필요.",
@@ -5683,11 +5697,27 @@
         },
         {
           "block": 1,
+          "capture": "web_refund_account_thirdparty_01.png",
+          "reason": "제공받는 자의 연락처가 표시되지 않았습니다(표준 개인정보 보호지침 제7조제3항: \"그 성명(법인 또는 단체인 경우에는 그 명칭)과 연락처를 함께 알려야 한다\". 통합 안내서는 '바람직'으로 안내).",
+          "rule": "B2-02",
+          "status": "needs_review",
+          "title": "제공의 불가피성 및 수령자 특정"
+        },
+        {
+          "block": 1,
           "capture": "web_restock_alert_01.png",
           "reason": "안내문 전환 대상이라 동의 거부권 고지를 점검하지 않음(안내문으로 바꾸면 삭제 대상). 동의를 유지한다면 거부권 고지 필요.",
           "rule": "CMN-02-02",
           "status": "not_applicable",
           "title": "동의 거부에 따른 불이익의 실제성 검증"
+        },
+        {
+          "block": 1,
+          "capture": "web_shinhan_exchange_01.png",
+          "reason": "제공받는 자의 연락처가 표시되지 않았습니다(표준 개인정보 보호지침 제7조제3항: \"그 성명(법인 또는 단체인 경우에는 그 명칭)과 연락처를 함께 알려야 한다\". 통합 안내서는 '바람직'으로 안내).",
+          "rule": "B2-02",
+          "status": "needs_review",
+          "title": "제공의 불가피성 및 수령자 특정"
         },
         {
           "block": 1,
@@ -5723,6 +5753,14 @@
         },
         {
           "block": 1,
+          "capture": "web_uplus_partner_thirdparty_01.png",
+          "reason": "제공받는 자의 연락처가 표시되지 않았습니다(표준 개인정보 보호지침 제7조제3항: \"그 성명(법인 또는 단체인 경우에는 그 명칭)과 연락처를 함께 알려야 한다\". 통합 안내서는 '바람직'으로 안내).",
+          "rule": "B2-02",
+          "status": "needs_review",
+          "title": "제공의 불가피성 및 수령자 특정"
+        },
+        {
+          "block": 1,
           "capture": "web_vendor_worker_collect_01.png",
           "reason": "안내문 전환 대상이라 동의 거부권 고지를 점검하지 않음(안내문으로 바꾸면 삭제 대상). 동의를 유지한다면 거부권 고지 필요. 안내문 전환 대상이라 강조를 점검하지 않음. 동의를 유지한다면 강조 필요.",
           "rule": "B1-02",
@@ -5732,7 +5770,7 @@
         {
           "block": 1,
           "capture": "web_vendor_worker_thirdparty_01.png",
-          "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 동의 거부권 제3자 제공 동의의 보유기간이 '제공받는 자의 보유·이용 기간'으로 표시되어 있지 않습니다(법 제17조제2항제4호).",
+          "reason": "제3자 제공 동의의 보유기간이 '제공받는 자의 보유·이용 기간'으로 표시되어 있지 않습니다(법 제17조제2항제4호).",
           "rule": "B2-01",
           "status": "deficient",
           "title": "제3자 제공 필수 별도 동의와 5대 고지사항"
@@ -5740,7 +5778,15 @@
         {
           "block": 1,
           "capture": "web_vendor_worker_thirdparty_01.png",
-          "reason": "제공 목적이 법령상 의무(자료제출 요구 등)의 이행입니다. 법령에 근거한 제공은 동의 대상이 아니므로 동의를 받지 말고 안내문 형태로 제공해야 합니다. 문서 제목을 '동의'가 아닌 '안내'로 바꾸고, 법적 근거 열을 추가해 근거 조항과 구체적인 법률명을 함께 적는 것을 권고합니다.",
+          "reason": "제공받는 자의 연락처가 표시되지 않았습니다(표준 개인정보 보호지침 제7조제3항: \"그 성명(법인 또는 단체인 경우에는 그 명칭)과 연락처를 함께 알려야 한다\". 통합 안내서는 '바람직'으로 안내).",
+          "rule": "B2-02",
+          "status": "needs_review",
+          "title": "제공의 불가피성 및 수령자 특정"
+        },
+        {
+          "block": 1,
+          "capture": "web_vendor_worker_thirdparty_01.png",
+          "reason": "제공 목적이 법령상 의무(자료제출 요구 등)의 이행입니다. 법령에 근거한 제공은 동의 대상이 아니므로 동의를 받지 말고 안내문 형태로 제공해야 합니다. 문서 제목을 '동의'가 아닌 '안내'로 바꾸고, 법적 근거 열을 추가해 근거 조항과 구체적인 법률명을 함께 적는 것을 권고합니다. 동의를 받지 않으므로 동의 거부권 문구는 삭제합니다.",
           "rule": "CMN-01-01",
           "status": "deficient",
           "title": "처리 목적·정보항목별 적법근거 식별"
@@ -5754,8 +5800,8 @@
     "mapping_version": "1.4.0",
     "ocr_model_version": "rapidocr-3.10.0/onnxruntime-1.32.0/PP-OCRv5-korean-mobile/9d6cb6329b34",
     "onnxruntime": "1.32.0",
-    "pattern_version": "1.0.26",
-    "rule_version": "1.2.0",
-    "threshold_version": "1.0.9"
+    "pattern_version": "1.0.30",
+    "rule_version": "1.3.0",
+    "threshold_version": "1.0.10"
   }
 }

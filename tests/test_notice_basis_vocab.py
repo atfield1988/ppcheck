@@ -1,6 +1,9 @@
 """평가용 2차 남은 오탐(web_vendor_*) 원리 테스트 — 2026-11-24.
 
 원리(유형 ID):
+- refusal_object_sentence: '…(수집·이용·제공 등)을 거부할 수 있(습니다|으나|으며)'처럼 처리 행위를 목적어로 둔 거부 문장은 동의 거부권 고지다.
+  지금까지는 '동의를 거부할 수'·'거부할 권리'만 거부권으로 읽어 이 문장이 있어도 '동의 거부권 없음'(CMN-02-02 미흡)으로 판정했다.
+  반례: 광고 '수신을 거부할 수'(수신거부 안내)·권리 행사 '요구를 거부할 수'(회사가 거절)는 거부권이 아니다.
 - basis_contract_negotiation: 정보주체가 제안·신청한 거래(입점·제휴·납품·공급·입찰 등)의 협의·상담·검토는 계약을 체결하는 과정에서
   정보주체의 요청에 따른 조치(법 제15조제1항제4호 후단)다 → 안내문 전환 대상(CMN-01-01 미흡). 거래 명사 없이 '상담'만 있으면 아님.
 - basis_legal_vocab: '법규'는 '법령'과 같고, 고시(행정규칙)에 따른 처리도 법령상 의무다('관계 법규상 의무 준수', '○○ 고시에 따른').
@@ -14,7 +17,43 @@ from __future__ import annotations
 import pytest
 
 from app.services.textnorm import compact
-from test_structure_units import run, status
+from test_structure_units import block_findings, run, status
+
+REFUSAL_MISSING = "동의 거부권"
+
+
+def _refusal_missing(findings, view) -> bool:
+    return any(f["rule_id"] == "CMN-02-02" and f["status"] == "deficient" and REFUSAL_MISSING in f["reason"] for f in block_findings(findings, view))
+
+
+# ---- refusal_object_sentence ----------------------------------------------------------------------------------
+REFUSAL_SENTENCES = [
+    "회원님은 위 개인정보의 수집·이용을 거부할 수 있습니다. 다만 거부 시 맞춤 추천을 받을 수 없습니다.",
+    "고객은 위치정보 제공을 거부하실 수 있으며, 거부하시면 주변 매장 안내가 제한됩니다.",
+    "이용자는 개인정보 처리를 거부할 수 있고 거부해도 기본 서비스는 이용할 수 있습니다.",
+    "상기 정보의 활용을 거부할 권리가 있으나 거부 시 이벤트 응모가 어렵습니다.",
+]
+
+
+@pytest.mark.parametrize("sentence", REFUSAL_SENTENCES)
+def test_refusal_object_sentence_is_refusal_right(sentence):
+    views, findings = run([["[선택] 맞춤 추천 정보 수집·이용 동의", "수집 목적: 구매 성향 분석 및 맞춤 상품 추천", "수집 항목: 구매 이력, 관심 분야",
+                            "보유 기간: 동의 철회 시까지", sentence]])
+    view = views[0]
+    assert "refusal_right" in view.slots, view.slots
+    assert not _refusal_missing(findings, view)
+
+
+@pytest.mark.parametrize("sentence", [
+    "광고성 정보는 앱 설정에서 언제든지 수신을 거부할 수 있습니다.",
+    "회사는 법령에 따라 열람 요구를 거부할 수 있습니다.",
+])
+def test_refusal_object_sentence_counterexamples(sentence):
+    views, findings = run([["[선택] 맞춤 추천 정보 수집·이용 동의", "수집 목적: 구매 성향 분석 및 맞춤 상품 추천", "수집 항목: 구매 이력",
+                            "보유 기간: 동의 철회 시까지", sentence]])
+    view = views[0]
+    assert "refusal_right" not in view.slots, view.slots
+    assert _refusal_missing(findings, view)
 
 
 # ---- basis_contract_negotiation -------------------------------------------------------------------------------

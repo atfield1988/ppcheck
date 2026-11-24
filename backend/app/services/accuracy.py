@@ -46,8 +46,40 @@ def validate_capture_entry(name: str, entry: Mapping[str, Any]) -> None:
             raise ValueError(f"{name}: analysed 는 split: holdout 캡처에만 쓸 수 있다(현재 split {entry['split']})")
     if "capture_state" in entry and entry["capture_state"] not in CAPTURE_STATES:
         raise ValueError(f"{name}: capture_state 는 {'|'.join(CAPTURE_STATES)} 중 하나여야 한다(현재 {entry['capture_state']!r})")
-    for item in entry.get("expect", []) or []:
+    items = entry.get("expect", []) or []
+    for item in items:
         validate_adjudication(name, item)
+        validate_reclassification(name, item, items)
+
+
+def validate_reclassification(name: str, item: Mapping[str, Any], items: Sequence[Mapping[str, Any]]) -> None:
+    """규칙 ID 재분류 표시 검사(2026-11-24 결정 7). 판정이 아니라 규칙 ID만 바뀐 행은 reclassified_from(원래 규칙)과
+    reclassified_status(원래 상태)를 적는다. 원래 규칙이 카탈로그에 있어야 하고, 지금 규칙과 달라야 하며, 같은 블록에 원래 규칙 행이
+    남아 있으면 안 되고, 상태가 원래와 같아야 한다(다르면 판정이 바뀐 것이므로 adjudicated). adjudicated 와 함께 쓰지 않는다."""
+    if "reclassified_from" not in item and "reclassified_status" not in item:
+        return
+    where = f"{name} 블록 {item.get('block')} {item.get('rule')}"
+    from app import config
+    original = item.get("reclassified_from")
+    if original not in {rule["rule_id"] for rule in config.catalog_rules()}:
+        raise ValueError(f"{where}: reclassified_from({original!r})이 카탈로그 규칙 ID가 아니다")
+    if original == item.get("rule"):
+        raise ValueError(f"{where}: reclassified_from 이 지금 규칙과 같다. 재분류가 아니면 필드를 지운다")
+    if item.get("reclassified_status") not in STATUS_ORDER:
+        raise ValueError(f"{where}: 재분류 행에는 원래 상태 reclassified_status({'|'.join(STATUS_ORDER)})가 필요하다")
+    if item["reclassified_status"] != item.get("status"):
+        raise ValueError(f"{where}: 재분류 행의 상태가 원래 상태와 다르다({item['reclassified_status']} → {item.get('status')}). 판정이 바뀌었으면 adjudicated 로 적는다")
+    if "adjudicated" in item:
+        raise ValueError(f"{where}: 재분류(reclassified_from)와 재검토(adjudicated)를 함께 쓰지 않는다")
+    if any(other is not item and other.get("block") == item.get("block") and other.get("rule") == original for other in items):
+        raise ValueError(f"{where}: 같은 블록에 원래 규칙 {original} 행이 남아 있다")
+
+
+def reclassified_rows(captures: Mapping[str, Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """규칙 ID 재분류 행(재검토 행과 따로 센다)."""
+    return sorted(({"capture": name, "block": item["block"], "rule": item["rule"], "reclassified_from": item["reclassified_from"], "status": item["status"]}
+                   for name, entry in captures.items() for item in entry.get("expect", []) or [] if "reclassified_from" in item),
+                  key=lambda row: (row["capture"], row["block"], row["rule"]))
 
 
 def validate_adjudication(name: str, item: Mapping[str, Any]) -> None:
@@ -95,14 +127,26 @@ GENERIC_REASONS = ("화면 캡처만으로 판단할 수 없는 규칙", "화면
 
 
 # 거의 모든 광고 수신 동의 화면에서 나오는 확인필요라 판정표에서만 빼는 규칙(보고서에는 남긴다, 배치 4 Q9 2026-11-21 사용자 결정)
-DEFAULT_REVIEW_RULES = ("C5-05",)
+DEFAULT_REVIEW_RULES = ("C5-05", "B2-02")
 # R2-c 기준 2(2026-11-22): C5-05 는 규칙 단위가 아니라 사유 단위로 뺀다. '방법 없음' 기본 확인필요만 빼고 로그인·본인인증 등 복잡한 절차 사유는 판정표·지표에 남긴다.
 DEFAULT_REVIEW_REASONS = {"C5-05": ("수신거부·동의 철회 방법이 화면에 없습니다",)}
+# 2026-11-24 결정 7: B2-02 는 사유가 '제공의 불가피성' 기본 질의(rule_checks.B2-02.pass_reason)뿐이면 기본 확인필요로 뺀다(사유 단위).
+# 포괄 수령자 미흡, 링크·목록·연락처 확인필요 사유는 남는다. 판정이 기록된 행도 지표에서 빼고 따로 센다(JUDGED_DEFAULT_EXCLUDE).
+PASS_REASON_RULES = ("B2-02",)
+JUDGED_DEFAULT_EXCLUDE = ("B2-02",)
+
+
+def _default_reasons(rule_id: str) -> tuple[str, ...]:
+    if rule_id in PASS_REASON_RULES:
+        from app import config
+        reason = config.patterns()["rule_checks"].get(rule_id, {}).get("pass_reason")
+        return (reason,) if reason else ()
+    return DEFAULT_REVIEW_REASONS.get(rule_id, ())
 
 
 def is_default_review(status: str, reason: str, rule_id: str = "") -> bool:
     if status == "needs_review" and rule_id in DEFAULT_REVIEW_RULES:
-        return any(text in (reason or "") for text in DEFAULT_REVIEW_REASONS.get(rule_id, ()))
+        return any(text in (reason or "") for text in _default_reasons(rule_id))
     return status == "needs_review" and any(text in (reason or "") for text in GENERIC_REASONS)
 
 
@@ -201,6 +245,8 @@ def judged_rows(captures: Mapping[str, Mapping[str, Any]], analyses: Mapping[str
                 continue  # C5-05 는 사유 단위로 판정표에서 빼므로(R2-c 기준 2) 기록된 판정은 지표에 넣는다
             finding = actual.get((item["block"], item["rule"]))
             got = finding["status"] if finding else "not_applicable"
+            if _judged_default(item, finding):
+                continue  # 기본 확인필요(B2-02 불가피성 기본 질의)는 판정이 기록돼 있어도 지표에서 뺀다(결정 7) — default_review_rows 로 따로 센다
             category = classify(item["status"], got)
             row = {
                 "capture": name, "split": captures[name].get("split", ""), "dataset": dataset_of(captures[name]), "device": captures[name].get("device", ""), "control": captures[name].get("control", ""),
@@ -216,6 +262,22 @@ def judged_rows(captures: Mapping[str, Mapping[str, Any]], analyses: Mapping[str
                     row["ocr_cause"] = item["ocr_cause"]
             rows.append(row)
     return sorted(rows, key=lambda row: (row["capture"], row["block"], row["rule"]))
+
+
+def _judged_default(item: Mapping[str, Any], finding: Mapping[str, Any] | None) -> bool:
+    return item["rule"] in JUDGED_DEFAULT_EXCLUDE and finding is not None and is_default_review(finding["status"], finding.get("reason", ""), item["rule"])
+
+
+def default_review_rows(captures: Mapping[str, Mapping[str, Any]], analyses: Mapping[str, Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """판정이 기록됐지만 도구 사유가 기본 질의뿐이라 지표에서 뺀 행(결정 7). 분모 변화로 따로 보고한다."""
+    out = []
+    for name in sorted(captures):
+        analysis = analyses[name]
+        actual = {(analysis["order"].get(finding.get("consent_block_id")), finding["rule_id"]): finding for finding in analysis["findings"]}
+        for item in captures[name]["expect"]:
+            if _title_matches(item, analysis) and _judged_default(item, actual.get((item["block"], item["rule"]))):
+                out.append({"capture": name, "block": item["block"], "rule": item["rule"], "expected": item["status"]})
+    return sorted(out, key=lambda row: (row["capture"], row["block"], row["rule"]))
 
 
 def missed_candidates(captures: Mapping[str, Mapping[str, Any]]) -> list[dict[str, Any]]:
