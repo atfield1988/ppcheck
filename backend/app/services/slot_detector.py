@@ -22,6 +22,7 @@ STRONG_PREFIX = {"purpose", "items", "retention_period", "recipient", "provision
 MAX_CONTINUATION = 3
 LABEL_COLUMN_TOLERANCE = 18.0
 SENTENCE_END = re.compile(r"[.?!。]$")
+SENTENCE_CLOSE = re.compile(r"([.?!。]|다)\s*$")  # 문장이 끝난 줄: 문장부호 또는 종결 어미 '다'(마침표 없는 '…없습니다')
 TITLE_MAX = 30  # 문장 절 탐색에서 맨 앞 제목 줄로 보는 최대 글자 수(압축)
 
 
@@ -162,6 +163,44 @@ def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str,
             text += row[0]["text"]
         return extra
 
+    def sentence_lines(hit: Region, blocked: set[str], pattern: re.Pattern[str]) -> list[Region]:
+        """hit 줄이 든 문장의 줄들(위에서 아래로). 거부권·불이익 문장 슬롯(slots.*.sentence_span, R3 판독 2026-11-24)에 쓴다.
+
+        같은 문단의 줄 = 한 줄에 글자 영역이 하나뿐이고, 줄 간격이 행 높이 이하이며, 왼쪽 끝이 맞거나 글머리 들여쓰기만큼(글자 높이
+        1.5배 이내) 들어간 줄. 위로는 앞 줄이 문장부호로 끝나거나, 라벨·'라벨: 값'·블록 표지 줄이거나, 이미 다른 슬롯이 쓴 줄이거나,
+        지금 줄이 글머리로 시작하면 멈춘다. 아래로는 지금 줄이 문장부호(또는 종결 어미 '다')로 끝나거나 다음 줄이 그런 줄·글머리 줄이면 멈춘다.
+        blocked: 표·라벨 단계(1~3단계)가 값으로 쓴 줄. 같은 문장의 다른 문장 슬롯(거부권 줄 ↔ 불이익 줄)이 쓴 줄은 막지 않는다.
+        pattern: 슬롯 문장 정규식. hit 줄 안에서 일치 위치 앞에 문장부호가 있으면 문장이 그 줄 가운데서 시작한 것이라 위로 붙이지 않는다.
+        """
+        index = next((i for i, row in enumerate(rows) if any(region is hit for region in row)), None)
+        if index is None or len(rows[index]) != 1:
+            return [hit]
+        bullets = rx(config.patterns().get("sentence_clauses", {}).get("bullets", r"^[·※\-*]"))
+
+        def plain(region: Region) -> bool:
+            text = normalize(region["text"])
+            return not (region["id"] in blocked or label_of(region["text"]) or _split_inline(region["text"]) or _is_block_marker(compact(text)))
+
+        def same_paragraph(upper: Region, lower: Region) -> bool:
+            height = upper["vy2"] - upper["vy1"]
+            return (lower["vy1"] - upper["vy2"] <= height and upper["bbox"][0] - 6 <= lower["bbox"][0] <= upper["bbox"][0] + max(6.0, height * 1.5))
+
+        lines = [hit]
+        head = compact(hit["text"])
+        match = pattern.search(head)
+        upward = [] if match and re.search(r"[.?!。]", head[: match.start()]) else rows[max(0, index - MAX_CONTINUATION): index]
+        for row in reversed(upward):
+            top = lines[0]
+            if len(row) != 1 or bullets.match(normalize(top["text"])) or SENTENCE_CLOSE.search(normalize(row[0]["text"])) or not plain(row[0]) or not same_paragraph(row[0], top):
+                break
+            lines.insert(0, row[0])
+        for row in rows[index + 1: index + 1 + MAX_CONTINUATION]:
+            bottom = lines[-1]
+            if SENTENCE_CLOSE.search(normalize(bottom["text"])) or len(row) != 1 or bullets.match(normalize(row[0]["text"])) or not plain(row[0]) or not same_paragraph(bottom, row[0]):
+                break
+            lines.append(row[0])
+        return lines
+
     # 1. 머리글 행 표 -------------------------------------------------------------------------
     def split_headers(row_index: int) -> list[tuple[Region, str]]:
         """머리글 행의 라벨 셀. 좁은 열에서 두 줄로 나뉜 머리글('보유 및 이용' / '기간')은 아래 줄과 합쳐 읽는다."""
@@ -282,7 +321,11 @@ def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str,
         hit = next((region for region in texts if pattern.search(compact(region["text"])) and not (name == "legal_basis" and (
             region["id"] in used or not pattern.search(_outside_proviso(previous_text[region["id"]], region["text"]))))), None)
         if hit is not None:
-            add(name, [], label=hit, text=hit["text"])
+            if spec.get("sentence_span"):
+                lines = sentence_lines(hit, structured, pattern)
+                add(name, [line for line in lines if line is not hit], label=hit, text=" ".join(line["text"] for line in lines))
+            else:
+                add(name, [], label=hit, text=hit["text"])
 
     # 5. 문장형 고지의 절 ------------------------------------------------------------------------
     clauses = config.patterns().get("sentence_clauses") or {}

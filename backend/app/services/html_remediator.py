@@ -124,7 +124,15 @@ def render(case_id: str, fields: dict[str, str], detected: dict[str, str] | None
         if gaps:
             row["value"] += " [입력 필요: " + ", ".join(GAP_LABELS[name] for name in gaps) + "]"
     placeholders = [row["key"] for row in rows if not row["value"] or "[입력 필요:" in row["value"]]
-    refusal = " ".join(part for part in (value_of("refusal_right"), value_of("disadvantage")) if part)
+    # 거부권과 불이익이 한 문장이면 두 슬롯 값이 같은 문장이다(문장 범위, 1.0.31). 다른 값에 이미 들어 있는 값은 다시 붙이지 않는다.
+    parts = [part for part in (value_of("refusal_right"), value_of("disadvantage")) if part]
+    kept: list[str] = []
+    for part in parts:
+        key = "".join(part.split())
+        if any(key in "".join(other.split()) for other in kept):
+            continue  # 앞 값에 이미 들어 있다
+        kept = [other for other in kept if "".join(other.split()) not in key] + [part]  # 이 값에 들어 있는 앞 값은 뺀다
+    refusal = " ".join(kept)
     if profile["type"] != "A" and not refusal:
         placeholders.append("refusal_right")
     html = _env.get_template(TEMPLATES[profile["type"]]).render(
