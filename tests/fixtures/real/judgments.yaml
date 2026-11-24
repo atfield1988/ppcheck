@@ -183,6 +183,7 @@ captures:
     device: mobile
     control: none
     layout: modal
+    analysed: true
     pages:
     - file: mobile_chanel_membership_01.png
       sha256: 4e5521fb0d722e7aa86f084b6c39a30845358db475c25a6e4a3e17142a317fc6

@@ -14,7 +14,7 @@
 
 ## 입력
 
-- judgments.yaml SHA-256: e8188c984a38944cb78d47360ff21ac4c981b37d5de5fcf556287fa4d7180b82
+- judgments.yaml SHA-256: 1330b3bde7efde86b46ce44513ae72c1d32c37d372803f59d27da33215a10378
 
 | 캡처 | split | 구분 | device | control | layout | capture_state | 이미지 SHA-256 | result_hash | 재분석 동일 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -23,7 +23,7 @@
 | mobile_beauty_trial_apply_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | unknown | 47a824244b19397b03e836382b6be24245726bb7c58297e4a209562ad9931c39 | 26d322f18504ba1b037ce0428ebe74d306b0d427b6ea9f7c31debc8acd9221fe | 예 |
 | mobile_beauty_trial_brand_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | unknown | 58b8643dd57efeb68e396a912a6778ac1d8c899a7a7bdc5951070b7d5a0c5ad9 | f2b236a97ff9283595df60a9e2c6ac6daacd7a551d9081fd6abf5a1b9ad76142 | 예 |
 | mobile_beauty_trial_marketing_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | unknown | bd30b0560092bbefbe2add23d343b0a798339d4d0dcb6e42aa9a6611384c0c6f | 8c025b7934b8963d96a751d3ad26b4f919b4c8da1932da7a3b449a92d3f82b8f | 예 |
-| mobile_chanel_membership | holdout | 평가용(미사용) | mobile | none | modal | ['unknown', 'unknown'] | 4e5521fb0d722e7aa86f084b6c39a30845358db475c25a6e4a3e17142a317fc6/5cfed5c23cb419e3c7eab28e3e971ba8ca800f8eb2d175c36c2275fdf5b2cbf7 | cbfaf5489bd62e34d50879ec3b94fd2760b7f21bc3b90d997e6af1cb0a646856 | 예 |
+| mobile_chanel_membership | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | ['unknown', 'unknown'] | 4e5521fb0d722e7aa86f084b6c39a30845358db475c25a6e4a3e17142a317fc6/5cfed5c23cb419e3c7eab28e3e971ba8ca800f8eb2d175c36c2275fdf5b2cbf7 | cbfaf5489bd62e34d50879ec3b94fd2760b7f21bc3b90d997e6af1cb0a646856 | 예 |
 | mobile_kakao_marketing_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | page | unknown | 7c150faecf1c16ef95bf00bf81874bc4aa2eadb76390bd248b0589a4d9f8bb7f | 61c57ba6739ae1b9bfac013d1e32d3b544e6593d81ac85885937b6fe05825604 | 예 |
 | mobile_offlineqr_marketing_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | unknown | a7823508192398a66c2f8f73a3f2830b291a4f0eda531222a2ee71e38b1a8b2f | 45877846508c54ea1c696332575db1a90acd34e69b9146e76160e70b8cdc7a4d | 예 |
 | mobile_posqr_signup_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | checkbox | list | unknown | fe44d87ec8a4351fecc1d62ae85332512f9eafc2fb2002bba07ff2f6d39d0abc | 4c1c930e849d407546ed4fdaa1f3929f1611178d6b70b22fa767cc7f2ee01f46 | 예 |
@@ -92,8 +92,7 @@
 | 구분 | 재검토 전 일치 | 재검토 전 잘못된 위반 | 재검토 전 일치율 | 재검토 후 일치 | 재검토 후 잘못된 위반 | 재검토 후 일치율 | 판정 수 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 개발용 | 33 | 0 | 1.0000 | 33 | 0 | 1.0000 | 33 |
-| 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | 212 | 0 | 0.6951 | 260 | 0 | 0.8525 | 305 |
-| 평가용(미사용) | 6 | 0 | 0.8571 | 6 | 0 | 0.8571 | 7 |
+| 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | 218 | 0 | 0.6987 | 266 | 0 | 0.8526 | 312 |
 
 | 캡처 | 블록 | 규칙 | 재검토 전 | 재검토 후 | 도구 |
 | --- | ---: | --- | --- | --- | --- |
@@ -172,8 +171,8 @@
 | split | 판정 수 | 일치 | 오탐 | 과대 | 확인필요→위반 | 미탐 | 기타 불일치 | 보류 | 잘못된 위반 | 보류율 | 비고 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | 개발용 | 33 | 33 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 | 튜닝에 쓴 데이터라 정확도를 뜻하지 않음 |
-| 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | 305 | 260 | 0 | 0 | 0 | 3 | 20 | 22 | 0 | 0.0721 |  |
-| 평가용(미사용) | 7 | 6 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0.1429 |  |
+| 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | 312 | 266 | 0 | 0 | 0 | 3 | 20 | 23 | 0 | 0.0737 |  |
+| 평가용(미사용) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 |  |
 
 ## device별
 
