@@ -19,15 +19,21 @@ def analyse_files(paths: Sequence[Path], project: dict[str, Any] | None = None, 
         raise ValueError("capture_states_length_mismatch")
     provider = get_provider()
     images = [pipeline.load_image(path) for path in paths]
-    pages, separators = [], []
+    pages, separators, raw_lines = [], [], []
     for index, (path, image) in enumerate(zip(paths, images)):
-        regions, seps = layout.extract_page(image, provider.recognize(image), Path(path).name, index)
+        page_lines: list = []
+        regions, seps = layout.extract_page(image, provider.recognize(image), Path(path).name, index, page_lines)
         pages.append(regions)
         separators.append(seps)
-    offsets = layout.stitch_offsets(images)
-    regions = layout.apply_virtual_coordinates(pages, offsets)
+        raw_lines.append(page_lines)
+    stitched = layout.stitch_pages(images, pages)
+    offsets, bottoms = [(offset, cut) for offset, cut, _ in stitched], [bottom for _, _, bottom in stitched]
+    regions = layout.apply_virtual_coordinates(pages, offsets, bottoms)
     total = max((offset + image.shape[0] for image, (offset, _) in zip(images, offsets)), default=0.0)
-    seps = [value + offset for values, (offset, overlap) in zip(separators, offsets) for value in values if value > overlap]
+    if len(images) > 1:  # 여러 장: 이어 붙인 좌표에서 구분선을 한 번에 거른다(장 끝 표 테두리, STITCH-FIXED-BAR)
+        seps = layout.stitched_separators(raw_lines, stitched, regions, [image.shape[1] for image in images], total)
+    else:
+        seps = [value + offset for values, (offset, overlap), bottom in zip(separators, offsets, bottoms) for value in values if overlap < value < bottom]
     blocks = layout.build_blocks(regions, seps, total)
     layout.apply_emphasis(regions, blocks)
     for index, region in enumerate(regions):

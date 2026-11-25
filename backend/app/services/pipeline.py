@@ -365,20 +365,26 @@ def run_full_analysis(analysis_id: str) -> None:
             images = [load_image(config.UPLOAD_DIR / asset.stored_name) for asset in assets]
             with ocr_lock:
                 lines = [provider.recognize(image) for image in images]
-            pages, separators_by_page = [], []
+            pages, separators_by_page, raw_lines = [], [], []
             for index, (asset, image, page_lines) in enumerate(zip(assets, images, lines)):
-                regions, separators = layout.extract_page(image, page_lines, asset.id, index)
+                page_raw: list = []
+                regions, separators = layout.extract_page(image, page_lines, asset.id, index, page_raw)
                 pages.append(regions)
                 separators_by_page.append(separators)
-            offsets = layout.stitch_offsets(images) if analysis.stitch_images else []
+                raw_lines.append(page_raw)
+            stitched = layout.stitch_pages(images, pages) if analysis.stitch_images else []
             if not analysis.stitch_images:
                 top = 0.0
                 for image in images:
-                    offsets.append((top, 0.0))
+                    stitched.append((top, 0.0, float(image.shape[0])))
                     top += image.shape[0]
-            regions = layout.apply_virtual_coordinates(pages, offsets)
-            separators = [value + offset for values, (offset, overlap) in zip(separators_by_page, offsets) for value in values if value > overlap]
+            offsets, bottoms = [(offset, cut) for offset, cut, _ in stitched], [bottom for _, _, bottom in stitched]
+            regions = layout.apply_virtual_coordinates(pages, offsets, bottoms)
             total_height = max((offset + image.shape[0] for image, (offset, _) in zip(images, offsets)), default=0.0)
+            if analysis.stitch_images and len(images) > 1:  # 여러 장: 이어 붙인 좌표에서 구분선을 한 번에 거른다(장 끝 표 테두리, STITCH-FIXED-BAR)
+                separators = layout.stitched_separators(raw_lines, stitched, regions, [image.shape[1] for image in images], total_height)
+            else:
+                separators = [value + offset for values, (offset, overlap), bottom in zip(separators_by_page, offsets, bottoms) for value in values if overlap < value < bottom]
             page_starts = [] if analysis.stitch_images else [offset for offset, _ in offsets]
             blocks = layout.build_blocks(regions, separators, total_height, page_starts)
             layout.apply_emphasis(regions, blocks)

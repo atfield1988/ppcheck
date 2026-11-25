@@ -44,8 +44,10 @@ def inline_value_start(text: str, label_of) -> float | None:
     return sum(_glyph_width(char) for char in head) / total if total else None
 
 
-def extract_page(image: np.ndarray, lines: Sequence[OcrLine], asset_id: str, page_index: int) -> tuple[list[Region], list[float]]:
-    """한 장의 이미지에서 텍스트 행·컨트롤 영역과 수평 구분선을 뽑는다. 좌표는 해당 이미지의 원본 픽셀이다."""
+def extract_page(image: np.ndarray, lines: Sequence[OcrLine], asset_id: str, page_index: int,
+                 raw_lines: list[tuple[float, float, float]] | None = None) -> tuple[list[Region], list[float]]:
+    """한 장의 이미지에서 텍스트 행·컨트롤 영역과 수평 구분선을 뽑는다. 좌표는 해당 이미지의 원본 픽셀이다.
+    raw_lines 를 주면 표 행 구분선을 거르기 전의 가로선 (y, x1, x2)를 채운다(여러 장 묶음은 이어 붙인 뒤 stitched_separators 로 다시 거른다)."""
     cfg = config.thresholds()
     regions: list[Region] = []
     measure_boxes = _unoverlapped(lines)
@@ -117,8 +119,20 @@ def extract_page(image: np.ndarray, lines: Sequence[OcrLine], asset_id: str, pag
             "visual_features": {"checked": control.checked, "control_type": control.control_type, "fill_density": control.fill_density, "saturation": control.saturation},
         })
     separator_lines = features.detect_separator_lines(image, text_boxes, cfg["consent_block"])
+    if raw_lines is not None:
+        raw_lines.extend(separator_lines)
     texts = [region["bbox"] for region in regions if region["kind"] == "text"]
     return regions, block_separators(separator_lines, texts, image.shape[1], image.shape[0], cfg["consent_block"])
+
+
+def stitched_separators(raw_lines: Sequence[Sequence[tuple[float, float, float]]], stitched: Sequence[tuple[float, float, float]],
+                        regions: Sequence[Region], widths: Sequence[int], total_height: float) -> list[float]:
+    """여러 장 묶음의 블록 구분선(가상 y). 장마다 따로 거르면 장 끝의 표 테두리는 아래 띠(다음 장의 표 행)를 못 봐 블록 구분선으로 남는다
+    (실측: mobile_kakao_signup_01 표 3 아래 테두리 — 이어 붙인 한 장에서는 표 안쪽 선). 그래서 겹침·시스템 띠 밖의 가로선을 가상 좌표로 옮겨
+    이어 붙인 글자 행과 함께 block_separators 로 한 번에 거른다(2026-11-25, 유형 STITCH-FIXED-BAR)."""
+    lines = [(y + offset, x1, x2) for page_lines, (offset, cut, bottom) in zip(raw_lines, stitched) for y, x1, x2 in page_lines if cut < y < bottom]
+    texts = [(region["bbox"][0], region["vy1"], region["bbox"][2], region["vy2"]) for region in regions if region["kind"] == "text"]
+    return block_separators(lines, texts, max(widths), total_height, config.thresholds()["consent_block"])
 
 
 HANGUL = re.compile(r"[가-힣ㄱ-ㅎㅏ-ㅣ]")
@@ -149,6 +163,28 @@ def mark_system_bands(image: np.ndarray, regions: Sequence[Region], cfg: dict[st
         for region in members:
             region["_system_ui"] = True
     return lambda bbox: any(inside(bbox, start, end) for start, end in bands)
+
+
+def system_band_limits(image: np.ndarray, regions: Sequence[Region], cfg: dict[str, Any]) -> tuple[float, float]:
+    """시스템 띠의 범위 (위 띠 끝 y, 아래 띠 시작 y). 없으면 (0, 높이). mark_system_bands 와 같은 판별(edge_bands + 띠 안 한글 행 보호)이다.
+    여러 장 묶음의 겹침 찾기(stitch_pages)가 장마다 같은 화면 위치에 찍히는 상태바·내비게이션 바를 빼는 데 쓴다."""
+    top, bottom = features.edge_bands(image, cfg)
+    slack, height = float(cfg["edge_slack_px"]), float(image.shape[0])
+
+    def korean(start: float, end: float) -> bool:
+        for region in regions:
+            if region["kind"] != "text":
+                continue
+            center = (region["bbox"][1] + region["bbox"][3]) / 2
+            if start <= center < end and region["bbox"][1] >= start - slack and region["bbox"][3] <= end + slack and HANGUL.search(unicodedata.normalize("NFC", region["text"])):
+                return True
+        return False
+
+    if top > 0 and korean(0.0, top):
+        top = 0.0
+    if bottom < height and korean(bottom, height):
+        bottom = height
+    return top, bottom
 
 
 def baseline_texts(regions: Sequence[Region]) -> list[Region]:
@@ -225,36 +261,61 @@ def _unoverlapped(lines: Sequence[OcrLine]) -> list[tuple[float, float, float, f
     return [tuple(box) for box in boxes]
 
 
-def stitch_offsets(images: Sequence[np.ndarray]) -> list[tuple[float, float]]:
-    """각 장의 (virtual_offset, 앞 장과 겹쳐 중복되는 상단 높이). 이미지를 다시 인코딩하지 않고 좌표만 잇는다."""
+def stitch_pages(images: Sequence[np.ndarray], pages: Sequence[Sequence[Region]] | None = None) -> list[tuple[float, float, float]]:
+    """각 장의 (virtual_offset, 위에서 버릴 높이, 남길 아래 끝 y). 이미지를 다시 인코딩하지 않고 좌표만 잇는다.
+
+    겹침 찾기(2026-11-25 사용자 승인, 유형 STITCH-FIXED-BAR): 앞 장의 아래 시스템 띠(내비게이션 바)와 뒷장의 위 시스템 띠(상태바)를 빼고,
+    앞 장 본문 맨 아래 띠를 뒷장 본문 위쪽에서 찾는다(띠는 system_band_limits — 장마다 같은 화면 위치에 찍히는 고정 띠, 한글 행 보호).
+    찾으면 뒷장의 겹친 높이(상태바 포함)를 버리고, 못 찾아도 뒷장 상태바는 버린다. 뒤에 장이 이어지는 앞 장은 내비게이션 바 앞까지만 남긴다.
+    pages(장별 영역)가 없거나 띠가 없으면 예전과 같다(앞 장 맨 아래 띠를 뒷장 위쪽 절반에서 찾음).
+    """
     cfg = config.thresholds()["stitching"]
-    result: list[tuple[float, float]] = []
-    offset = 0.0
+    bar_cfg = config.thresholds()["system_bar"]
+    if pages is not None:
+        limits = [system_band_limits(image, regions, bar_cfg) for image, regions in zip(images, pages)]
+    else:
+        limits = [(0.0, float(image.shape[0])) for image in images]
+    offsets: list[float] = []
+    cuts: list[float] = []
+    bottoms = [float(image.shape[0]) for image in images]
     for index, image in enumerate(images):
-        overlap = 0.0
-        if index > 0:
-            previous = images[index - 1]
-            if previous.shape[1] == image.shape[1]:
-                strip_height = max(8, int(previous.shape[0] * cfg["duplicate_match_region_ratio"]))
-                strip = cv2.cvtColor(previous[-strip_height:], cv2.COLOR_BGR2GRAY)
-                search = cv2.cvtColor(image[: max(strip_height + 1, image.shape[0] // 2)], cv2.COLOR_BGR2GRAY)
-                if strip.std() > 2.0 and search.shape[0] > strip.shape[0]:
-                    scores = cv2.matchTemplate(search, strip, cv2.TM_CCOEFF_NORMED)
-                    _, best, _, location = cv2.minMaxLoc(scores)
-                    if best >= cfg["template_match_threshold"]:
-                        overlap = float(location[1] + strip_height)
-            offset -= overlap
-        result.append((offset, overlap))
-        offset += image.shape[0]
-    return result
+        if index == 0:
+            offsets.append(0.0)
+            cuts.append(0.0)
+            continue
+        previous = images[index - 1]
+        content_end, content_top = int(limits[index - 1][1]), int(limits[index][0])
+        cut = float(content_top)
+        if previous.shape[1] == image.shape[1]:
+            strip_height = max(8, int(previous.shape[0] * cfg["duplicate_match_region_ratio"]))
+            strip = cv2.cvtColor(previous[max(0, content_end - strip_height):content_end], cv2.COLOR_BGR2GRAY)
+            search = cv2.cvtColor(image[content_top:content_top + max(strip.shape[0] + 1, image.shape[0] // 2)], cv2.COLOR_BGR2GRAY)
+            if strip.shape[0] > 0 and strip.std() > 2.0 and search.shape[0] > strip.shape[0]:
+                scores = cv2.matchTemplate(search, strip, cv2.TM_CCOEFF_NORMED)
+                _, best, _, location = cv2.minMaxLoc(scores)
+                if best >= cfg["template_match_threshold"]:
+                    cut = float(content_top + location[1] + strip.shape[0])
+        bottoms[index - 1] = float(content_end)
+        offsets.append(offsets[-1] + content_end - cut)
+        cuts.append(cut)
+    return list(zip(offsets, cuts, bottoms))
 
 
-def apply_virtual_coordinates(pages: Sequence[list[Region]], offsets: Sequence[tuple[float, float]]) -> list[Region]:
-    """가상 Y좌표(vy1, vy2)를 붙이고, 겹친 영역에서 중복으로 읽힌 뒷장 상단 영역은 버린다."""
+def stitch_offsets(images: Sequence[np.ndarray], pages: Sequence[Sequence[Region]] | None = None) -> list[tuple[float, float]]:
+    """각 장의 (virtual_offset, 앞 장과 겹쳐 버리는 상단 높이) — stitch_pages 의 앞 두 값."""
+    return [(offset, cut) for offset, cut, _ in stitch_pages(images, pages)]
+
+
+def apply_virtual_coordinates(pages: Sequence[list[Region]], offsets: Sequence[tuple[float, float]], bottoms: Sequence[float] | None = None) -> list[Region]:
+    """가상 Y좌표(vy1, vy2)를 붙이고, 겹친 영역에서 중복으로 읽힌 뒷장 상단 영역(상태바 포함)은 버린다.
+    bottoms(장별 남길 아래 끝 y, stitch_pages)가 있으면 그 아래에서 시작하는 영역(다음 장이 이어지는 장의 내비게이션 바)도 버린다."""
     merged: list[Region] = []
-    for regions, (offset, overlap) in zip(pages, offsets):
+    for index, (regions, (offset, overlap)) in enumerate(zip(pages, offsets)):
+        bottom = bottoms[index] if bottoms is not None else None
         for region in regions:
             if overlap and region["bbox"][3] <= overlap + 1:
+                continue
+            if bottom is not None and region["bbox"][1] >= bottom:
                 continue
             region["vy1"], region["vy2"] = round(region["bbox"][1] + offset, 1), round(region["bbox"][3] + offset, 1)
             merged.append(region)
