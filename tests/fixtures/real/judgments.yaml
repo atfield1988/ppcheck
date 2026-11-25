@@ -1209,7 +1209,6 @@ captures:
       rule: CMN-01-01
       status: deficient
       note: '계약 이행과 법령상 의무 → 안내로 변경. 같은 화면: web_passport_info_01.png(해상도만 다름, 2026-11-25 확인)'
-      거부권 문구 삭제: null
     - block: 1
       title: 고유식별정보의 수집·이용
       rule: CMN-02-02

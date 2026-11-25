@@ -14,7 +14,7 @@
 
 ## 입력
 
-- judgments.yaml SHA-256: 271d48b6fc5743d597b969c91c1b0e1b0e0462816d6cc36ecf9c6b5dc8904464
+- judgments.yaml SHA-256: f28bbd02a74ce827956b4dc0da6392a7dbb84bffbba6c3cd094d6caacea6ab4e
 
 | 캡처 | split | 구분 | device | control | layout | capture_state | 이미지 SHA-256 | result_hash | 재분석 동일 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
