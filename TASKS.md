@@ -104,6 +104,7 @@
 - [x] 웹 화면 검수 판정 기록·불일치 표시·판정표 내보내기 (API 0.4.0)
 - [x] 검수 기준 반영: 회원가입=계약 이행, 고유식별정보 중복 미흡, 필수 동의 속 프로모션 3분류, 항목 태그 상세 표, 안내문 대상의 거부권 누락 비지적 (pattern 1.0.9)
 - [ ] 색 강조 임계값 50 재검토 — R1 지표가 나온 뒤 (근거 1건, ΔE 60, 여유 10. `backend/data/thresholds.yaml:3,32-36`)
+- [ ] (기록만, 2026-11-25 사용자 지시) 불이익 문장으로 B형(사실상 필수)이 된 블록의 `type_source`가 `assumed`로 남는 문제 — 보고서에 '유형 추정'으로 보일 수 있음. `case_router.detect_type`은 `coercion_other`·`consent_demand`에 걸리면 `inferred`, 아무것도 안 걸리면 마지막 줄에서 `B`/`assumed`를 돌려준다 — 불이익 문장이 B형 근거인데 출처는 '추정'으로 남는다. `type_source`는 블록 API 응답(`main.py` 블록 직렬화)으로 나가고, `rule_engine`은 `assumed`이면 `allow_assumed` 없는 B형 점검을 건너뛴다 — 고칠 때 판정 변화(행 단위 diff)를 함께 본다
 
 ## R1: 측정 기반 (사용자 확정 2026-11-18, `docs/meetings/decisions.md`)
 
