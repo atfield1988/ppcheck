@@ -272,7 +272,47 @@ def resolve_units(views: Sequence[BlockView], project: dict[str, Any] | None = N
             view.skip_reason, view.skip_code = reasons["merged"].format(number=target.index + 1), "merged"
             view.context_titles = [target.header_text]
         view.routing_notes.append(view.skip_reason)
+    _merge_line_into_box(views, units, project, total_height, manual_slots)
     _share_trailing_refusal(views, units)
+
+
+def _merge_line_into_box(views: Sequence[BlockView], units: list[BlockView], project: dict[str, Any] | None, total_height: float | None,
+                         manual_slots: Sequence[dict[str, Any]]) -> None:
+    """동의 줄 + 바로 아래 상세 상자를 한 판정 단위로 묶는다(2026-11-25 사용자 승인, 유형 LINE-PLUS-BOX).
+
+    조건: 앞 단위는 동의 수단(컨트롤)만 있고 고지 슬롯이 없으며 상세 표시('>')가 없고, 바로 다음 블록인 뒤 단위는 고지 슬롯만 있고 컨트롤이 없으며,
+    두 제목의 [필수]/[선택] 표시가 같다. 앞 단위(동의 줄)를 뒤 단위(상자)에 합친다 — 상자 제목이 단위 제목, 동의 줄의 체크박스가 그 단위의 동의 수단.
+    """
+    spec = config.patterns()["fragments"]
+    reason = spec["reasons"]["merged_into_box"]
+
+    def substantive(view: BlockView) -> bool:
+        return any(compact(view.slots.get(name, {}).get("value", "")) for name in spec["substantive_slots"])
+
+    def detail_marked(view: BlockView) -> bool:  # 목록 항목의 상세 표시('>'·'보기') — 슬롯 없는 짧은 줄이라는 이유만으로는 목록 항목이 아니다
+        return any(marker("detail_link").search(text) for _, text in view.lines)
+
+    def mark(view: BlockView) -> str | None:
+        header = compact(view.header_text)
+        return "mandatory" if marker("mandatory").search(header) else "optional" if marker("optional").search(header) else None
+
+    position = 0
+    while position < len(units) - 1:
+        line, box = units[position], units[position + 1]
+        if (box.index == line.index + 1 and line.controls and not substantive(line) and not detail_marked(line) and not line.merged_ids
+                and not box.controls and substantive(box) and mark(line) is not None and mark(line) == mark(box)):
+            box.texts = sorted([*line.texts, *box.texts], key=_order)
+            box.controls = sorted([*line.controls, *box.controls], key=_order)
+            box.unlabeled_controls = sorted([*line.unlabeled_controls, *box.unlabeled_controls], key=_order)
+            box.merged_ids.append(line.id)
+            _analyse(box, manual_slots, project, total_height)
+            line.merged_into = box.id
+            line.skip_reason, line.skip_code = reason.format(number=box.index + 1), "merged"
+            line.context_titles = [box.header_text]
+            line.routing_notes.append(line.skip_reason)
+            units.pop(position)
+            continue
+        position += 1
 
 
 def _names_specific_area(text: str) -> bool:
