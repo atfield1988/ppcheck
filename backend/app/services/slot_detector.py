@@ -131,8 +131,41 @@ def _center_y(region: Region) -> float:
     return (region["vy1"] + region["vy2"]) / 2
 
 
+def merge_split_labels(texts: Sequence[Region]) -> list[Region]:
+    """두 줄로 나뉜 라벨 칸·머리글 칸('보유' / '기간', '제공받는' / '자')을 한 라벨 영역으로 합친다(4(b), 2026-11-25, 유형 SPLIT-LABEL).
+
+    조건(5단계 C-2 와 같은 원리): 위아래로 붙은 두 줄(사이 간격이 글자 높이 이하, 왼쪽 끝 또는 가운데가 글자 높이 2배 안에서 맞음)이
+    각각은 라벨이 아니고, 합친 결과가 기존 슬롯 라벨 어휘와 정확히 일치할 때만. 합친 영역은 윗줄의 id 를 쓰고 두 줄을 덮는다.
+    문구 목록이 아니라 라벨 어휘(label_of)와 위치로만 판별한다.
+    """
+    ordered = sorted(texts, key=lambda region: (_center_y(region), region["bbox"][0]))
+    consumed: set[str] = set()
+    merged: dict[str, Region] = {}
+    for upper in ordered:
+        if upper["id"] in consumed or label_of(upper["text"]) or re.fullmatch(r"[가-힣]", compact(upper["text"])):
+            continue  # 첫 음절만 떨어진 줄('보' / '유기간: …')은 3-0 단계(C-2)가 읽는다(떨어진 글자 줄은 슬롯 영역에 넣지 않음)
+        height = upper["vy2"] - upper["vy1"]
+        best = None
+        for lower in ordered:
+            if lower is upper or lower["id"] in consumed or lower["id"] in merged or lower["vy1"] <= upper["vy1"]:
+                continue
+            gap = lower["vy1"] - upper["vy2"]
+            aligned = abs(lower["bbox"][0] - upper["bbox"][0]) <= height * 2 or abs(_center_x(lower) - _center_x(upper)) <= height * 2
+            if gap > height or not aligned or label_of(lower["text"]) or not label_of(upper["text"] + lower["text"]):
+                continue
+            if best is None or lower["vy1"] < best["vy1"]:
+                best = lower
+        if best is not None:
+            consumed.update((upper["id"], best["id"]))
+            box = [min(upper["bbox"][0], best["bbox"][0]), upper["bbox"][1], max(upper["bbox"][2], best["bbox"][2]), best["bbox"][3]]
+            merged[upper["id"]] = {**upper, "text": f"{upper['text']}{best['text']}", "bbox": box, "vy2": best["vy2"], "merged_region_ids": [best["id"]]}
+            consumed.discard(upper["id"])
+    return [merged.get(region["id"], region) for region in texts if region["id"] not in consumed or region["id"] in merged]
+
+
 def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str, Any]]:
     """블록의 텍스트 영역에서 슬롯을 찾는다. 같은 슬롯은 먼저 나온 것 하나만 채택한다."""
+    texts = merge_split_labels(texts)
     rows = cluster_rows(texts, total_height)
     found: dict[str, dict[str, Any]] = {}
     used: set[str] = set()
