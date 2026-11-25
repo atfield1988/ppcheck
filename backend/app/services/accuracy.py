@@ -107,9 +107,10 @@ def validate_unique_files(captures: Mapping[str, Mapping[str, Any]]) -> None:
 
 
 def validate_reclassification(name: str, item: Mapping[str, Any], items: Sequence[Mapping[str, Any]]) -> None:
-    """규칙 ID 재분류 표시 검사(2026-11-24 결정 7). 판정이 아니라 규칙 ID만 바뀐 행은 reclassified_from(원래 규칙)과
-    reclassified_status(원래 상태)를 적는다. 원래 규칙이 카탈로그에 있어야 하고, 지금 규칙과 달라야 하며, 같은 블록에 원래 규칙 행이
-    남아 있으면 안 되고, 상태가 원래와 같아야 한다(다르면 판정이 바뀐 것이므로 adjudicated). adjudicated 와 함께 쓰지 않는다."""
+    """규칙 ID 재분류 표시 검사(2026-11-24 결정 7, 2026-11-25 수정). 규칙 ID가 바뀐 행은 reclassified_from(원래 규칙)과
+    reclassified_status 를 적는다. 원래 규칙이 카탈로그에 있어야 하고, 지금 규칙과 달라야 하며, 같은 블록에 원래 규칙 행이 남아 있으면 안 된다.
+    reclassified_status 는 지금 상태(status)와 같아야 한다 — 재분류만이면 원래 상태 = 지금 상태, 재검토 후 재분류(adjudicated: true 와 함께,
+    2026-11-25 결정 7 수정)면 재검토 후 상태다. 처음 블라인드 판정은 blind_status 에 남는다(validate_adjudication 이 본다)."""
     if "reclassified_from" not in item and "reclassified_status" not in item:
         return
     where = f"{name} 블록 {item.get('block')} {item.get('rule')}"
@@ -122,16 +123,16 @@ def validate_reclassification(name: str, item: Mapping[str, Any], items: Sequenc
     if item.get("reclassified_status") not in STATUS_ORDER:
         raise ValueError(f"{where}: 재분류 행에는 원래 상태 reclassified_status({'|'.join(STATUS_ORDER)})가 필요하다")
     if item["reclassified_status"] != item.get("status"):
-        raise ValueError(f"{where}: 재분류 행의 상태가 원래 상태와 다르다({item['reclassified_status']} → {item.get('status')}). 판정이 바뀌었으면 adjudicated 로 적는다")
-    if "adjudicated" in item:
-        raise ValueError(f"{where}: 재분류(reclassified_from)와 재검토(adjudicated)를 함께 쓰지 않는다")
+        raise ValueError(f"{where}: 재분류 행의 상태(reclassified_status {item['reclassified_status']})가 지금 상태({item.get('status')})와 다르다. "
+                         "판정이 바뀌었으면 adjudicated: true + blind_status(처음 판정)로 적고 reclassified_status 는 재검토 후 상태로 둔다")
     if any(other is not item and other.get("block") == item.get("block") and other.get("rule") == original for other in items):
         raise ValueError(f"{where}: 같은 블록에 원래 규칙 {original} 행이 남아 있다")
 
 
 def reclassified_rows(captures: Mapping[str, Mapping[str, Any]]) -> list[dict[str, Any]]:
-    """규칙 ID 재분류 행(재검토 행과 따로 센다)."""
-    return sorted(({"capture": name, "block": item["block"], "rule": item["rule"], "reclassified_from": item["reclassified_from"], "status": item["status"]}
+    """규칙 ID 재분류 행(재검토 행과 따로 센다). 재검토 후 재분류한 행은 blind_status(처음 판정)도 싣는다 — 재검토 표에도 함께 나온다."""
+    return sorted(({"capture": name, "block": item["block"], "rule": item["rule"], "reclassified_from": item["reclassified_from"], "status": item["status"],
+                    **({"blind_status": item["blind_status"]} if item.get("adjudicated") else {})}
                    for name, entry in captures.items() for item in entry.get("expect", []) or [] if "reclassified_from" in item),
                   key=lambda row: (row["capture"], row["block"], row["rule"]))
 

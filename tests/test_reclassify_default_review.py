@@ -10,6 +10,8 @@
 """
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from app.services import accuracy
@@ -73,12 +75,28 @@ def test_reclassified_valid_row_passes():
     ({"reclassified_from": "Z9-99"}, "카탈로그"),               # 원래 규칙 ID가 없음
     ({"reclassified_from": "B2-01"}, "같다"),                   # 지금 규칙과 같음
     ({"reclassified_status": None}, "reclassified_status"),     # 원래 상태를 적지 않음
-    ({"adjudicated": True, "blind_status": "conforming"}, "adjudicated"),  # 재분류와 재검토를 함께 씀
+    ({"adjudicated": True, "blind_status": "deficient"}, "같다"),  # 재검토+재분류인데 처음 판정이 지금과 같음(재검토가 아님)
 ])
 def test_reclassified_invalid_rows_raise(change, message):
     item = {key: value for key, value in {**GOOD, **change}.items() if value is not None}
     with pytest.raises(ValueError, match=message):
         accuracy.validate_capture_entry("x.png", _entry(item))
+
+
+def test_reclassified_with_adjudication_passes():
+    """2026-11-25 결정 7 수정: 재검토 후 재분류 허용 — 두 기록 모두(reclassified_status = 재검토 후 상태 = status)."""
+    item = {**GOOD, "rule": "B2-02", "reclassified_from": "C3-02", "status": "needs_review", "reclassified_status": "needs_review",
+            "adjudicated": True, "blind_status": "conforming"}
+    accuracy.validate_capture_entry("x.png", _entry(item))
+    with pytest.raises(ValueError, match="상태"):  # reclassified_status 는 재검토 전(blind) 상태가 아니라 재검토 후 상태
+        accuracy.validate_capture_entry("x.png", _entry({**item, "reclassified_status": "conforming"}))
+
+
+def test_reclassified_adjudicated_rows_listed_in_both():
+    both = {**GOOD, "rule": "B2-02", "reclassified_from": "C3-02", "status": "needs_review", "reclassified_status": "needs_review",
+            "adjudicated": True, "blind_status": "conforming"}
+    rows = accuracy.reclassified_rows({"x.png": _entry(GOOD, both)})
+    assert [(row["rule"], row.get("blind_status")) for row in rows] == [("B2-01", None), ("B2-02", "conforming")]
 
 
 def test_reclassified_original_rule_row_must_be_gone():
@@ -104,3 +122,30 @@ def test_snapshot_row_diff_reclassified_and_excluded():
     assert [(r["rule"], r["before"], r["after"]) for r in out["unchanged_right"]] == [("B2-01", "deficient", "deficient")]
     assert [(r["rule"], r["before"], r["after"]) for r in out["excluded_default"]] == [("B2-02", "conforming", "needs_review")]
     assert not out["worse"]
+
+
+# ---- 가져오기(import_review_sheet)가 재분류 기록을 지키는지(2026-11-25 결정 7 수정) -------------------------------------------
+def _importer(tmp_path, monkeypatch, entry):
+    import importlib.util
+    import yaml as _yaml
+    spec = importlib.util.spec_from_file_location("import_review_sheet", Path(__file__).resolve().parent.parent / "scripts" / "import_review_sheet.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    judgments = tmp_path / "judgments.yaml"
+    judgments.write_text(_yaml.safe_dump({"captures": {"x.png": entry}}, allow_unicode=True), encoding="utf-8")
+    monkeypatch.setattr(module, "JUDGMENTS", judgments)
+    monkeypatch.setattr(module, "REAL", tmp_path)
+    return module, judgments
+
+
+@pytest.mark.parametrize("verdict, expect_status", [("미흡", "deficient"), ("적합", "deficient")])
+def test_import_keeps_reclassification_record(tmp_path, monkeypatch, verdict, expect_status):
+    """재분류 행을 다시 가져와도 reclassified_from·reclassified_status 를 지킨다. 판정이 다르면 덮어쓰지 않는다(재검토로 judgments.yaml 에서 고친다)."""
+    import yaml as _yaml
+    module, judgments = _importer(tmp_path, monkeypatch, _entry(GOOD))
+    sheet = tmp_path / "s.csv"
+    sheet.write_text("파일,capture_state,블록,블록 제목,규칙,규칙명,도구 판정,사유,검수 판정,메모\n"
+                     f"x.png,unknown,2,제공받는자,B2-01,t,미흡,r,{verdict},메모\n", encoding="utf-8-sig")
+    module.main([str(sheet), "--images", str(tmp_path)])
+    item = _yaml.safe_load(judgments.read_text(encoding="utf-8"))["captures"]["x.png"]["expect"][0]
+    assert (item["status"], item.get("reclassified_from"), item.get("reclassified_status")) == (expect_status, "C3-01", expect_status)

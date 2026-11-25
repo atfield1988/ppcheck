@@ -151,8 +151,15 @@ def main(argv: list[str] | None = None) -> None:
             if any(item["block"] == block and item["rule"] == row["규칙"] and item.get("adjudicated") for item in entry["expect"]):
                 print(f"재검토한 판정은 덮어쓰지 않음: {name} 블록 {block} {row['규칙']}")  # adjudicated 판정은 judgments.yaml 에서 직접 고친다
                 continue
+            previous = next((item for item in entry["expect"] if item["block"] == block and item["rule"] == row["규칙"]), None)
+            if previous is not None and previous.get("reclassified_from") and previous["status"] != expected:
+                # 재분류 행의 판정이 바뀌면 재검토다(2026-11-25 결정 7 수정: adjudicated + blind_status, reclassified_status = 재검토 후 상태) — judgments.yaml 에서 직접 고친다
+                print(f"재분류 행의 판정 변경은 덮어쓰지 않음(재검토로 고침): {name} 블록 {block} {row['규칙']} {previous['status']} → {expected}")
+                continue
             entry["expect"] = [item for item in entry["expect"] if not (item["block"] == block and item["rule"] == row["규칙"])]
             item = {"block": block, "title": row["블록 제목"], "rule": row["규칙"], "status": expected}
+            if previous is not None and previous.get("reclassified_from"):  # 재분류 기록은 다시 가져와도 지킨다
+                item.update(reclassified_from=previous["reclassified_from"], reclassified_status=expected)
             if (row.get("메모") or "").strip():
                 item["note"] = row["메모"].strip()
             if (row.get("OCR 원인") or "").strip() in ("예", "아니오"):  # 선택 열: 검수자가 기입한 경우만

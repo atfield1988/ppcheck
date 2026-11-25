@@ -167,11 +167,12 @@ def _reclassified_section(m: dict) -> list[str]:
     """규칙 ID 재분류 행과 기본 확인필요 제외 행(2026-11-24 결정 7). 재검토(adjudicated) 행과 따로 센다."""
     reclassified, excluded = m.get("reclassified", []), m.get("default_review_excluded", [])
     out = ["", "## 규칙 ID 재분류·기본 확인필요 제외", "",
-           "재분류는 판정이 아니라 규칙 ID만 바뀐 행이다(`reclassified_from`, 재검토 건수에 넣지 않는다). 제외는 판정이 기록됐지만 도구 사유가 기본 질의뿐이라 일치율 분모에서 뺀 행이다.", "",
+           "재분류는 규칙 ID가 바뀐 행이다(`reclassified_from`). 재분류만이면 재검토 건수에 넣지 않고, 재검토 후 재분류(2026-11-25 결정 7 수정)는 재검토 표와 이 표 양쪽에 나온다('재검토' 열). 제외는 판정이 기록됐지만 도구 사유가 기본 질의뿐이라 일치율 분모에서 뺀 행이다.", "",
            f"재분류 행: {len(reclassified)}건 · 기본 확인필요 제외 행: {len(excluded)}건"]
     if reclassified:
-        out += ["", "| 캡처 | 블록 | 규칙 | 원래 규칙 | 판정 |", "| --- | ---: | --- | --- | --- |"]
-        out += [f"| {r['capture']} | {r['block']} | {r['rule']} | {r['reclassified_from']} | {LABELS[r['status']]} |" for r in reclassified]
+        out += ["", "| 캡처 | 블록 | 규칙 | 원래 규칙 | 판정 | 재검토 |", "| --- | ---: | --- | --- | --- | --- |"]
+        out += [f"| {r['capture']} | {r['block']} | {r['rule']} | {r['reclassified_from']} | {LABELS[r['status']]} | "
+                f"{(LABELS[r['blind_status']] + ' → ' + LABELS[r['status']]) if r.get('blind_status') else '-'} |" for r in reclassified]
     if excluded:
         out += ["", "| 캡처 | 블록 | 규칙 | 정답 | 제외 사유 |", "| --- | ---: | --- | --- | --- |"]
         out += [f"| {r['capture']} | {r['block']} | {r['rule']} | {LABELS[r['expected']]} | 도구 사유가 기본 질의(제공의 불가피성)뿐 |" for r in excluded]
