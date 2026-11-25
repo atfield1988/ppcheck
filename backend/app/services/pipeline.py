@@ -19,6 +19,7 @@ from app.database import SessionLocal
 from app.models import domain as m
 from app.services import layout_cluster as layout
 from app.services import image_features, rule_engine, slot_detector
+from app.services import case_router
 from app.services.case_router import BlockView, route
 from app.services.ocr_provider import get_provider
 from app.services.textnorm import compact, marker
@@ -271,6 +272,43 @@ def resolve_units(views: Sequence[BlockView], project: dict[str, Any] | None = N
             view.skip_reason, view.skip_code = reasons["merged"].format(number=target.index + 1), "merged"
             view.context_titles = [target.header_text]
         view.routing_notes.append(view.skip_reason)
+    _share_trailing_refusal(views, units)
+
+
+def _names_specific_area(text: str) -> bool:
+    """문장이 일반 수집·이용이 아닌 특정 영역(마케팅·제3자 제공·국외 이전 등)을 가리키는가(case_router 영역 패턴, 문구 목록 아님)."""
+    value = compact(text)
+    for name, spec in config.patterns()["areas"].items():
+        if name == "general":
+            continue
+        cleaned = case_router._strip_excluded(value, spec.get("exclude", []))
+        if any(re.search(pattern, cleaned) for pattern in spec["patterns"]):
+            return True
+    return False
+
+
+def _share_trailing_refusal(views: Sequence[BlockView], units: Sequence[BlockView]) -> None:
+    """문서 맨 끝 공통 거부권(4(c), 2026-11-25, 유형 TRAILING-REFUSAL, CLAUDE.md "문서 하단의 공통 거부권 문구는 앞의 모든 동의 블록에 적용").
+
+    거부권 문장이 문서의 마지막 블록(판정 단위에 합쳐진 조각)이고 특정 영역을 가리키지 않으면, 공통 범위 표지('위 동의' 등)가 없어도
+    앞의 모든 판정 단위에 거부권·불이익 고지로 적용한다. 앞 단위의 유형(필수/선택)이 그 문장이 합쳐진 단위와 같을 때만(선택 동의에
+    '가입 불가'가 번지면 잘못된 위반이 생긴다). 이미 자기 거부권 문구가 있는 단위는 그대로 둔다.
+    """
+    if len(units) < 2:
+        return
+    tail = next((view for view in reversed(views) if not view.is_master and (view.merged_into or any(view is unit for unit in units))), None)
+    last = units[-1]
+    if tail is None or tail.merged_into != last.id:
+        return
+    slot = tail.slots.get("refusal_right")
+    if slot is None or _names_specific_area(slot.get("value", "")):
+        return
+    for unit in units[:-1]:
+        if unit.type != last.type:
+            continue
+        for name in ("refusal_right", "disadvantage"):
+            if name in tail.slots and name not in unit.slots and name not in unit.shared_slots:
+                unit.shared_slots[name] = tail.slots[name]
 
 
 mark_fragments = resolve_units  # 이전 이름(1.0.22 조각 제외). 지금은 판정 단위 병합이다.
