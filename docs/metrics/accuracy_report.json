@@ -518,7 +518,7 @@
         "split": "holdout"
       }
     ],
-    "judgments_yaml_sha256": "edd99aeca26adf8fd004c3fbd8886118bcabc8c35b5bb6a101c1ae2d9d7999cf"
+    "judgments_yaml_sha256": "10bc78d7d3fa50bdf33b83ff5726dc0afa14949b7d1f19cddbd72f792ce7a0fe"
   },
   "low_confidence_threshold": 0.55,
   "metrics": {
@@ -982,6 +982,15 @@
           "got": "not_applicable",
           "rule": "CMN-05-01",
           "status": "not_applicable"
+        },
+        {
+          "blind_status": "conforming",
+          "block": 1,
+          "capture": "web_vendor_worker_thirdparty_01.png",
+          "dataset": "holdout_analysed",
+          "got": "not_applicable",
+          "rule": "C3-02",
+          "status": "needs_review"
         },
         {
           "blind_status": "conforming",
@@ -3019,7 +3028,7 @@
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 9,
+            "expected": 8,
             "tool": 8
           },
           "deficient": {
@@ -3027,7 +3036,7 @@
             "tool": 1
           },
           "needs_review": {
-            "expected": 1,
+            "expected": 2,
             "tool": 1
           },
           "not_applicable": {
@@ -3093,7 +3102,7 @@
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 92,
+            "expected": 91,
             "tool": 82
           },
           "deficient": {
@@ -3101,7 +3110,7 @@
             "tool": 44
           },
           "needs_review": {
-            "expected": 16,
+            "expected": 17,
             "tool": 22
           },
           "not_applicable": {
@@ -3203,7 +3212,7 @@
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 154,
+            "expected": 153,
             "tool": 141
           },
           "deficient": {
@@ -3211,7 +3220,7 @@
             "tool": 46
           },
           "needs_review": {
-            "expected": 40,
+            "expected": 41,
             "tool": 52
           },
           "not_applicable": {
@@ -3349,7 +3358,7 @@
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 85,
+            "expected": 84,
             "tool": 80
           },
           "deficient": {
@@ -3357,7 +3366,7 @@
             "tool": 40
           },
           "needs_review": {
-            "expected": 23,
+            "expected": 24,
             "tool": 21
           },
           "not_applicable": {
@@ -3459,7 +3468,7 @@
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 70,
+            "expected": 69,
             "tool": 69
           },
           "deficient": {
@@ -3467,7 +3476,7 @@
             "tool": 30
           },
           "needs_review": {
-            "expected": 22,
+            "expected": 23,
             "tool": 21
           },
           "not_applicable": {
@@ -3893,7 +3902,7 @@
         "small_sample": true,
         "states": {
           "conforming": {
-            "expected": 1,
+            "expected": 0,
             "tool": 1
           },
           "deficient": {
@@ -3901,7 +3910,7 @@
             "tool": 0
           },
           "needs_review": {
-            "expected": 1,
+            "expected": 2,
             "tool": 0
           },
           "not_applicable": {
@@ -4399,7 +4408,7 @@
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 154,
+            "expected": 153,
             "tool": 141
           },
           "deficient": {
@@ -4407,7 +4416,7 @@
             "tool": 46
           },
           "needs_review": {
-            "expected": 40,
+            "expected": 41,
             "tool": 52
           },
           "not_applicable": {
@@ -4963,14 +4972,15 @@
         "wrong_violation": false
       },
       {
-        "adjudicated": false,
+        "adjudicated": true,
+        "blind_expected": "conforming",
         "block": 1,
         "capture": "web_vendor_worker_thirdparty_01.png",
         "category": "other",
         "control": "none",
         "dataset": "holdout_analysed",
         "device": "web",
-        "expected": "conforming",
+        "expected": "needs_review",
         "got": "not_applicable",
         "layout": "page",
         "ocr_suspect": {
@@ -5155,7 +5165,7 @@
       "small_sample": false,
       "states": {
         "conforming": {
-          "expected": 158,
+          "expected": 157,
           "tool": 145
         },
         "deficient": {
@@ -5163,7 +5173,7 @@
           "tool": 71
         },
         "needs_review": {
-          "expected": 42,
+          "expected": 43,
           "tool": 54
         },
         "not_applicable": {

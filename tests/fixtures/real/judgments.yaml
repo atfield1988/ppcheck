@@ -2159,8 +2159,10 @@ captures:
     - block: 1
       title: 2.[필수] 개인정보의 제3자 제공에 관한 사항
       rule: C3-02
-      status: conforming
-      note: 보고서 무지적(관세청, 세관, 한국면세점협회)
+      status: needs_review
+      note: '결정 6 적용(보고서 무지적 정정, 측정 후): 제공받는 자(관세청, 세관, 한국면세점협회)는 특정됐으나 연락처가 없음(표준 개인정보 보호지침 제7조제3항). 처음 판정 메모: 보고서 무지적(관세청, 세관, 한국면세점협회)'
+      adjudicated: true
+      blind_status: conforming
     - block: 1
       title: 2.[필수] 개인정보의 제3자 제공에 관한 사항
       rule: CMN-02-02

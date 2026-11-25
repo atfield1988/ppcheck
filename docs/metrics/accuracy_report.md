@@ -14,7 +14,7 @@
 
 ## 입력
 
-- judgments.yaml SHA-256: edd99aeca26adf8fd004c3fbd8886118bcabc8c35b5bb6a101c1ae2d9d7999cf
+- judgments.yaml SHA-256: 10bc78d7d3fa50bdf33b83ff5726dc0afa14949b7d1f19cddbd72f792ce7a0fe
 
 | 캡처 | split | 구분 | device | control | layout | capture_state | 이미지 SHA-256 | result_hash | 재분석 동일 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -79,15 +79,15 @@
 | --- | ---: | ---: |
 | 위반 | 4 | 4 |
 | 미흡 | 78 | 71 |
-| 확인필요 | 42 | 54 |
-| 적합 | 158 | 145 |
+| 확인필요 | 43 | 54 |
+| 적합 | 157 | 145 |
 | 해당없음 | 63 | 71 |
 
 ## 재검토 전·후
 
 재검토 전은 처음 블라인드 판정(judgments.yaml 의 `blind_status`), 재검토 후는 첫 측정 뒤 검수자가 바꾼 판정(`adjudicated: true`)을 기대값으로 센 것이다.
 
-재검토한 판정: 53건
+재검토한 판정: 54건
 
 | 구분 | 재검토 전 일치 | 재검토 전 잘못된 위반 | 재검토 전 일치율 | 재검토 후 일치 | 재검토 후 잘못된 위반 | 재검토 후 일치율 | 판정 수 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -181,6 +181,7 @@
 | web_vendor_signup_01.png | 1 | CMN-03-01 | 적합 | 미흡 | 미흡 |
 | web_vendor_signup_01.png | 1 | CMN-05-01 | 적합 | 해당없음 | 해당없음 |
 | web_vendor_worker_collect_01.png | 1 | CMN-05-01 | 적합 | 해당없음 | 해당없음 |
+| web_vendor_worker_thirdparty_01.png | 1 | C3-02 | 적합 | 확인필요 | 해당없음 |
 | web_vendor_worker_thirdparty_01.png | 1 | CMN-05-01 | 적합 | 해당없음 | 해당없음 |
 | web_vendor_worker_thirdparty_01.png | 2 | CMN-05-01 | 적합 | 확인필요 | 확인필요 |
 
@@ -337,7 +338,7 @@ OCR 의심 신호는 근거 영역 중 신뢰도가 저신뢰 임계값 미만�
 | web_singapore_partner_collect_01.png | 1 | CMN-01-01 | 적합 | 해당없음 | 기타 불일치 | 근거 없음 | - |  | 미기입 |
 | web_singapore_partner_collect_01.png | 1 | CMN-05-01 | 적합 | 해당없음 | 기타 불일치 | 근거 없음 | - |  | 미기입 |
 | web_vendor_worker_thirdparty_01.png | 1 | C3-01 | 미흡 | 해당없음 | 미탐 | 근거 없음 | - |  | 미기입 |
-| web_vendor_worker_thirdparty_01.png | 1 | C3-02 | 적합 | 해당없음 | 기타 불일치 | 근거 없음 | - |  | 미기입 |
+| web_vendor_worker_thirdparty_01.png | 1 | C3-02 | 확인필요 | 해당없음 | 기타 불일치 | 근거 없음 | - |  | 미기입 |
 
 ## 블록 불일치
 
