@@ -781,6 +781,19 @@ def _check_specific_law(view: BlockView, check: dict[str, Any]) -> list[dict[str
     return [_issue(check["status"], "(권고) 법적 근거가 '관계 법령' 수준으로만 적혀 있습니다. 근거 조항과 구체적인 법률명(예: 전자상거래법, 근로기준법, 의료법)을 함께 적는 것을 권고합니다.", _slot_regions(view, "legal_basis"))]
 
 
+def _small_bold_only(region: Region) -> bool:
+    """기준선보다 분명히 작은 줄(크기비 ≤ emphasis.small_text_scale_max)인데 강조 신호가 굵기뿐(밑줄·색·크기 없음)인가.
+    작은 글씨는 획 두께가 글자 크기만큼 줄지 않아 보통 굵기도 굵게 잡힐 수 있어(실측: web_cathay_partner_01 '제공하는 항목' 0.846·획 1.20,
+    mobile_chanel_membership '제공받는 자'(굵음) 0.846·획 1.21 — 수치로 가를 수 없음) 과잉 강조 지적에는 세지 않는다(2026-11-25, SMALL-TEXT-BOLD).
+    강조 누락 판정에서는 지금처럼 강조로 인정한다(두 방향 모두 계측이 불확실하면 미흡을 내지 않는다). 사람이 고친 영역은 고친 값을 따른다."""
+    features = region.get("visual_features", {})
+    if region.get("corrected"):
+        return False
+    scale = features.get("font_scale_ratio")
+    limit = config.thresholds()["emphasis"].get("small_text_scale_max", 0.0)
+    return scale is not None and scale <= limit and not (features.get("has_underline") or features.get("color_highlight") or features.get("is_larger"))
+
+
 def _check_over_emphasis(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     """강조 대상(시행령 제17조제3항)이 아닌 내용을 강조하면 중요한 내용이 구분되지 않는다."""
     areas = set(view.areas)
@@ -793,7 +806,7 @@ def _check_over_emphasis(view: BlockView, check: dict[str, Any]) -> list[dict[st
     flagged = []
     for name, label in candidates:
         regions = _slot_value_regions(view, name)
-        if regions and all(value_emphasized([region]) for region in regions):
+        if regions and all(value_emphasized([region]) and not _small_bold_only(region) for region in regions):
             flagged.append((label, regions))
     if not flagged:
         return []
