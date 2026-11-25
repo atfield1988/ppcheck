@@ -9,7 +9,7 @@ import re
 from typing import Any, Callable, Mapping, Sequence
 
 from app import config
-from app.services.case_router import AREA_LABELS, BlockView
+from app.services.case_router import AREA_LABELS, BlockView, without_other_consent
 from app.services.textnorm import compact, normalize, original_of, original_span, phrase
 
 Region = dict[str, Any]
@@ -150,12 +150,15 @@ def block_context(view: BlockView) -> dict[str, Any]:
 def _identifier_items(view: BlockView) -> list[tuple[str, list[Region]]]:
     """민감정보·고유식별정보·주민등록번호 항목 영역. 뒷자리를 가린 주민등록번호 증명서 항목만 걸린 줄은 뺀다(강조 예외 범위, 2026-11-23 결정 6)."""
     pattern = phrase("important_identifiers")
+    # 다른 동의를 가리키는 구절('(…동의 후 여권번호 입력 시)') 속 정보 유형은 이 블록의 항목이 아니다(4(e), 2026-11-25 사용자 결정 A)
+    own = {id(region): text for region, text in without_other_consent(view.lines)}
     items = []
     for key, label, regions in _important_groups(view):
         if key != "important_identifiers":
             continue
         regions = [region for region in regions if not pattern.search(compact(region["text"])) or _outside_masked(view, region, pattern)]
-        if regions:
+        regions = [region for region in regions if not pattern.search(compact(region["text"])) or pattern.search(own.get(id(region), compact(region["text"])))]
+        if any(pattern.search(own.get(id(region), compact(region["text"]))) for region in regions):
             items.append((label, regions))
     return items
 

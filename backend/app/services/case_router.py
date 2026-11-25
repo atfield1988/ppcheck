@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Sequence
 
 from app import config
 from app.services.textnorm import compact, marker, rx
@@ -109,10 +109,28 @@ def is_button_line(view: BlockView, region: Region) -> bool:
     return abs(centre - (left + right) / 2) <= span * cfg["centre_tolerance"] and width <= span * cfg["centre_max_width"]
 
 
-def _area_hits(view: BlockView, spec: dict[str, Any]) -> list[Region]:
+def without_other_consent(lines: Sequence[tuple[Region, str]]) -> list[tuple[Region, str]]:
+    """다른 동의를 가리키는 구절('(…동의 후 여권번호 입력 시)', phrases.other_consent_reference)을 지운 줄(4(e), 2026-11-25 사용자 결정 A:
+    다른 동의를 가리키는 문구 속 정보 유형은 이 블록의 항목이 아니다). 구절이 여러 줄에 걸쳐도 이어 붙여 찾고 줄마다 덮인 글자를 지운다."""
+    pattern = rx(config.patterns()["phrases"]["other_consent_reference"])
+    joined = "".join(text for _, text in lines)
+    covered = [False] * len(joined)
+    for match in pattern.finditer(joined):
+        for index in range(match.start(), match.end()):
+            covered[index] = True
+    if not any(covered):
+        return list(lines)
+    out, start = [], 0
+    for region, text in lines:
+        out.append((region, "".join(char for offset, char in enumerate(text) if not covered[start + offset])))
+        start += len(text)
+    return out
+
+
+def _area_hits(view: BlockView, spec: dict[str, Any], lines: Sequence[tuple[Region, str]] | None = None) -> list[Region]:
     hits: list[Region] = []
     excludes = spec.get("exclude", [])
-    for region, text in view.lines:
+    for region, text in (view.lines if lines is None else lines):
         if is_button_line(view, region):
             continue  # 버튼 글자로 영역이 바뀌면 안 된다(2026-11-22 사용자 지시)
         cleaned = _strip_excluded(text, excludes)
@@ -174,8 +192,9 @@ def route(view: BlockView, project: dict[str, Any] | None = None) -> BlockView:
     view.has_detail_link = any(marker("detail_link").search(text) for _, text in view.lines) or (not view.slots and len(view.texts) <= 3)
 
     matched: dict[str, list[Region]] = {}
+    own_lines = without_other_consent(view.lines)  # 다른 동의를 가리키는 구절 속 정보 유형은 이 블록의 항목이 아니다(4(e))
     for name, spec in cfg["areas"].items():
-        hits = _area_hits(view, spec)
+        hits = _area_hits(view, spec, own_lines)
         if name == "general":
             hits = [region for region in hits if region is view.header]  # 일반 수집·이용은 제목으로만 판단
         if hits:
@@ -202,7 +221,7 @@ def route(view: BlockView, project: dict[str, Any] | None = None) -> BlockView:
     if special_in_title:
         matched.pop("general", None)
     sensitive = cfg["areas"]["sensitive"]
-    cleaned_lines = [_strip_excluded(text, sensitive.get("exclude", [])) for _, text in view.lines]
+    cleaned_lines = [_strip_excluded(text, sensitive.get("exclude", [])) for _, text in own_lines]
     view.info_types = sorted(name for name, pattern in (sensitive.get("info_types") or {}).items() if any(rx(pattern).search(text) for text in cleaned_lines))
     # 체크박스 없는 제3자 제공 상세(팝업)가 법적 근거 없이 안내문으로 분류되면 동의 문서로 본다(1.0.22, 첫 평가용 측정 유형 오분류 재현).
     # 제목이 '안내'인 제3자 제공(2026-11-23 Q2 의 A형 판정)도 같다: 제공은 계약 이행 예외가 없어 동의가 필요하다(법 제17조제1항, 2026-11-23 결정).
