@@ -1,8 +1,8 @@
 {
   "definition_version": 1,
   "determinism": {
-    "checked": 45,
-    "identical": 45
+    "checked": 46,
+    "identical": 46
   },
   "inputs": {
     "captures": [
@@ -14,7 +14,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "1e211b35a2654d39af557c3dea473f81558608aae7537c24028238a1d77bbe25",
+        "result_hash": "12e705db903a55794c56d0a06d8026f85490aed7ac2db30e486f94040fded84c",
         "sha256": "0a5e3c99a8835a4b42a1147a0e99ae0428f021bc3f69361056ce803a7399cc4d",
         "split": "dev"
       },
@@ -26,7 +26,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "list",
-        "result_hash": "dbf4f2b77a7876b453851ad2baef920e1093777980bff6aff5b5c4be5f03e9fc",
+        "result_hash": "cefb9c43ea4b986ce767ad19bc22c9c4d0802f5ad88fdf8689aedcdef4e3ea4f",
         "sha256": "f73ad00dd5cb252870eb2e9919e4d5abcd33417d9788fd65159cffa38e3d1e41",
         "split": "dev"
       },
@@ -38,7 +38,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "dd28198b5bdfe998a9e44a7f66e76ebe1ae3c053c07dc7a519634c464278a587",
+        "result_hash": "3a0508ff1716f6557804e71ab9c90b8698399c85ba39ee54f5d125a013e717bb",
         "sha256": "47a824244b19397b03e836382b6be24245726bb7c58297e4a209562ad9931c39",
         "split": "holdout"
       },
@@ -50,7 +50,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "acca2c23888ca72037f7478880b2193f8b93eb3ae0ca5252b5306b6f33b0aacf",
+        "result_hash": "738599aeb7a7649df0bd25feff4f72fc40f2396001f9f41a3d011c4e96502130",
         "sha256": "58b8643dd57efeb68e396a912a6778ac1d8c899a7a7bdc5951070b7d5a0c5ad9",
         "split": "holdout"
       },
@@ -62,7 +62,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "1ff321e0395ecb8abde930fb36bff3b3084356d31aeb46cd07e998b371be6d2a",
+        "result_hash": "b6aa72fc207e4a2d8740e28b67a6ddf82a894b52f7731a773e94368702d5d308",
         "sha256": "bd30b0560092bbefbe2add23d343b0a798339d4d0dcb6e42aa9a6611384c0c6f",
         "split": "holdout"
       },
@@ -81,9 +81,21 @@
           "mobile_chanel_membership_01.png",
           "mobile_chanel_membership_02.png"
         ],
-        "result_hash": "3cfef63432618667ca3c68f380769a6e75ec11c4b62c3f176621892129a03576",
+        "result_hash": "a086e46ac659f2f43526e7446256b03795cba2b6896fc5d0041f1972dfdb3768",
         "sha256": "4e5521fb0d722e7aa86f084b6c39a30845358db475c25a6e4a3e17142a317fc6/5cfed5c23cb419e3c7eab28e3e971ba8ca800f8eb2d175c36c2275fdf5b2cbf7",
         "split": "holdout"
+      },
+      {
+        "capture": "mobile_employee_spouse_01.png",
+        "capture_state": "unknown",
+        "control": "none",
+        "dataset": "dev",
+        "deterministic": true,
+        "device": "mobile",
+        "layout": "modal",
+        "result_hash": "ec2411934fafd4b6f63c9993b8c9a66e0cf1ef10c319647a1680c4851cb19537",
+        "sha256": "42398f959620dcd3926f527cc8d3ba491fb60b4a5d687d6163f249f5fa641a8a",
+        "split": "dev"
       },
       {
         "capture": "mobile_kakao_marketing_01.png",
@@ -93,7 +105,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "page",
-        "result_hash": "155cde90dd76ed2b5828b5432de4e0f44dafd46f2aec35c4f1c8c5749dbd70bf",
+        "result_hash": "b105ca0d3c241a1cc44378c18105251bd24886c484a598a2884a36b2acbc46b7",
         "sha256": "7c150faecf1c16ef95bf00bf81874bc4aa2eadb76390bd248b0589a4d9f8bb7f",
         "split": "holdout"
       },
@@ -112,7 +124,7 @@
           "mobile_kakao_signup_01.png",
           "mobile_kakao_signup_02.png"
         ],
-        "result_hash": "a30e24170647beed2f551190c72c5de435f738ce9e291b4d9609a95862988c92",
+        "result_hash": "d1f3b9a12dd27861fe6aa6d68dc6fbdc64677db5000e88c332a598056fc242b2",
         "sha256": "4ebd2f2cc148e06619dd117c7cc04b73de680e8fb9325162d17b1c0ac8b1280d/f7761e0b9315ac4645380985393852a062f5806cd4bc1fba1f316dc9a9c9ab95",
         "split": "dev"
       },
@@ -124,7 +136,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "350931b23b27e60503dd667b633764572edb8bcdfdebdb3b819d20fb5549bb75",
+        "result_hash": "db26f44abd55f17f8d6fb86e752e1be5904c70d376668cd907ffb0d0c83d3d2d",
         "sha256": "a7823508192398a66c2f8f73a3f2830b291a4f0eda531222a2ee71e38b1a8b2f",
         "split": "holdout"
       },
@@ -136,7 +148,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "list",
-        "result_hash": "645fe207db080c7f25c496c336dff8f5938bd1e21f300b855a3dbc6751748e5b",
+        "result_hash": "09f253c1edeb03ba21fd0057a202dc1faead971818b40e7434630e1020f48f7e",
         "sha256": "fe44d87ec8a4351fecc1d62ae85332512f9eafc2fb2002bba07ff2f6d39d0abc",
         "split": "holdout"
       },
@@ -148,7 +160,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "de5569b1300269ae82037f956f98cdfbe1758a711379f780123f6fcf3fa0e131",
+        "result_hash": "3366d8b338b6dfe14fc53781eacc933b228de30ec29c70599da3f3e5771b5e72",
         "sha256": "78366fc31862ea8458e6325cdd95c4b785a2c817d8580fd4855ed0b87b6b3e69",
         "split": "holdout"
       },
@@ -160,7 +172,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "60520ff87fca3d2694cc3ba04d21fc080e27c472fa238d288ab1d41d590ad063",
+        "result_hash": "c1086966cd4d6f17a6cca58383e9a045953f5cf0e9e1a4e0e2de97dba5423a5a",
         "sha256": "d805266634ce1e5aa2c14fc7952771c342657600332de8dc06f7b821657ec276",
         "split": "holdout"
       },
@@ -172,7 +184,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "090d61d3ba4e310f5a547133298021c1d3f8e7dafb9d18045406e4f5e44b183e",
+        "result_hash": "40936ec8e434b931713a5bf6f23fa3eba238cd13192a5093528b2371f932757c",
         "sha256": "5945c1bbe592fa6ff177e5257cb3a3a88f66eeac9dbb967909c9414179c719ce",
         "split": "holdout"
       },
@@ -184,7 +196,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "547ca02e11b258301dd6af0576a051176299e97348e5477748b141372b85a65a",
+        "result_hash": "38f5dbadac8ddedb669419370069aa5e57b996fba47b4d77677840061f8d0ff0",
         "sha256": "a14e963b0169e97a7da02bb0f6332d3cecd5b5b89973beb4fa20760a91dbc351",
         "split": "holdout"
       },
@@ -196,7 +208,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "090aca8e60540c4b7fec45610537ee1b3a1ec6af2254222fe5758c5fb2dec30f",
+        "result_hash": "e90fdfff065692006bd660af74534fdb7c58ee722c6db8c6c1fe1d657e064e40",
         "sha256": "505a68e6ded29b720b7063c92c171b7f5c737fa3a52ef0b8ffbc1b34017974a8",
         "split": "holdout"
       },
@@ -208,7 +220,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "5bd9cbb8166d46e783955dd3a29af5d4f9abe8cacc77a536c208625952f0ceb6",
+        "result_hash": "0014b1cf38d6cc3aeee7cf174c2fec8b8b4379ce88b54a57bf0f3b8c2d8c31c4",
         "sha256": "6dba52410db3cca345d4c2da3bcc7c228609ba949321a2862c065293be613938",
         "split": "holdout"
       },
@@ -220,7 +232,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "6930f6312af376cab8e8097af4246e61174352549201dc50157f752d85ca7bd0",
+        "result_hash": "b0afd1c073e3bb98acdfdedc38b3fbfecbf8dd01e01f16b477dd00a5a5079ddf",
         "sha256": "1201213faa37eaf13f7b819a3fb8ae9ac6bb3e656d274222359465fd357bab36",
         "split": "holdout"
       },
@@ -232,7 +244,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "aadcd031594f50d8c7388e32a7310a744bb39bc40f318db4e5782508fd03b170",
+        "result_hash": "6446203ff2a012d8a1b8b53ba6acf7f4ddb8784ee0e0b6140bba61dd128534d6",
         "sha256": "78c7955709ccc6a84f621e0ae10dc252ea5dead4a9b3569aea1ed9f4156f5c29",
         "split": "holdout"
       },
@@ -244,7 +256,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "bfaf680861afc2e1fdeeb8e62a890ac6aa85b9dcc3e1f36b6fb3d5296676a352",
+        "result_hash": "25f87a7bed80eef5778fb1369f478ddd896516ab08d9d4676637a44e1295da52",
         "sha256": "65326834f7a300b4de5b7a8a4ada4b0ec9935ca887a3e11f3adeb657a0a28850",
         "split": "dev"
       },
@@ -256,7 +268,7 @@
         "deterministic": true,
         "device": "paper",
         "layout": "page",
-        "result_hash": "5520a5852cea33eaf94dd3edb6ff3c130e490dec9d88f9050c88b5d425f40760",
+        "result_hash": "806818047b35ce6a36650164e24fe2f5899b303f68ed92f0ff6f7c62301d624f",
         "sha256": "06b9dbf6bcc2ae310b351da833a21fa4ae3eca5a9468eceb8e7e852a064b0263",
         "split": "dev"
       },
@@ -268,7 +280,7 @@
         "deterministic": true,
         "device": "paper",
         "layout": "page",
-        "result_hash": "9eefb514a774e1867525f083b055aa665bc223b758fec0ef77c680bdedc1bf62",
+        "result_hash": "94952657afb10b1b780eb96529682a85f55f8a6b2627053e267dab05ec1f0989",
         "sha256": "cb4e4aa4d8b3f619e212836c8942ac4a207a16cc174fcb1c1a613d9e5379e530",
         "split": "holdout"
       },
@@ -280,7 +292,7 @@
         "deterministic": true,
         "device": "paper",
         "layout": "page",
-        "result_hash": "d3526b4c6c135f26f24924cc2e75f850231993870c8d6aea3efcaabfd1a67721",
+        "result_hash": "5b638a23160c07cf97472c92ff55bfc42fea97c8385b0aa4beac963e099ea5fd",
         "sha256": "4eb5d08e9e7a8efffc510041d6f7e4ac69c0d35d62d36dc881e6d6224030e15e",
         "split": "holdout"
       },
@@ -292,7 +304,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "8260140e75d0650fe9500d39ad1c82e871f9bb9d889d1be3feaba1a3e40c90dd",
+        "result_hash": "bd2634e10b566d3f679c5aabde3bdf571db58256b0e9126930275a35c9dcd8ec",
         "sha256": "982cdc25d97fac4262c1cacd3955807854e0587cc6cf8a645c9a00166294b374",
         "split": "dev"
       },
@@ -304,7 +316,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "88b0bb33833e6d7fb7df438aa0ae0a5a4cb3e19d499e26b47ebfe9a486182b44",
+        "result_hash": "9f8adf8e3dc234a651f39b95c78671e139a36d1d3844dfd9ec5e6be42c01bd49",
         "sha256": "3cfa4fbbb012fc152e7566799cfa61f93c29f86b985b0b66272a3404379bf6dc",
         "split": "dev"
       },
@@ -316,7 +328,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "210c1db0cf71c157e43abcbaac21fa9ef10fe2514b9dbebc8e3642a36b2ca135",
+        "result_hash": "689880e01790e0785302a69b137dffbd87975bf765151cb04477c90cd322d24f",
         "sha256": "16421d825f392c3a978cb8f55744112600c3050ad17041ab9fc8fe4953db286c",
         "split": "dev"
       },
@@ -328,7 +340,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "581656e08bfbbd741aedd51a3d480daf3e21fbe1fdc0769b1c788e448936f653",
+        "result_hash": "82833ed651eeb861ec78735d026fe92b8342f6c0500cabb4876e13ee2b6951e6",
         "sha256": "f1dc404a56f4192975c4211f12c037076a8781fef721d9291b62d39bac29f1bd",
         "split": "holdout"
       },
@@ -340,7 +352,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "dc13e517d34f7ecf28eb8312f0ac08a9a224a7430cf011556346827724ae3396",
+        "result_hash": "b648782819a49efe537417f202f825c4e54924eb568a73f27f7d089c954ca60e",
         "sha256": "110d589c080fa152ed6eb5473712687eb22fda21a76efb46560ed46e65b55ab8",
         "split": "dev"
       },
@@ -352,7 +364,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "6750191b6063e66264991599412daf71bca370bf8edb48579f424807d71381b8",
+        "result_hash": "577fe12b09d7eb1c287efab76ef616301df751b79caeccaa4d26b37cec14a1a5",
         "sha256": "c199b37382e284ee9f55b97dde78883a418bf031d7275af5dfbeb691cf9e027e",
         "split": "holdout"
       },
@@ -364,7 +376,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "23e5ee453bea834c954754483b838d191df963354bbae0dece154a6c46f23abc",
+        "result_hash": "32bdd0f9203da0e40fc037cecd7455711cddd575f18b6c9c9f2e02ac9d009aa8",
         "sha256": "65060e414a6a91b860ab1968cbf6f7099812640b6139f36e6c24c25e5cff094b",
         "split": "holdout"
       },
@@ -376,7 +388,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "12bdc0bb4e75f4fdd56fd48ff222868201cf99b6c296d720c72003ad1883174a",
+        "result_hash": "6b24853a96ffa6d4d723aefee5b35d815419af35dcaf8c1e5d1816d50aa4c99d",
         "sha256": "d9f0d5b3719fbdaa2582895466c7bcc2dfcb5dbaaa4fc69cf4eaaf55cf909348",
         "split": "holdout"
       },
@@ -388,7 +400,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "9af505d4e538a68e336fdfae403703cf89d5c127e4e31807cda43cf8ac6066cd",
+        "result_hash": "0fa5eead50f3b831da0077a994597900aa6f74708f4ae2c8dd0adf221e1eaf74",
         "sha256": "6d4aa82c08da3e81fa8894d528c4a8d1c0dcffd9c2b155b52c526656c8bee124",
         "split": "holdout"
       },
@@ -400,7 +412,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "078105b271c4e1c36370c27d227fa679f6d6ff2c173db81d7b2cd7d34e75eb18",
+        "result_hash": "a1fd720e0d48c8a4d471de3cb323348a7fcb425be03d8c43fa52958b85f5444b",
         "sha256": "6a9f784102bb6011a5c30faeb847eaf6db88b81218efc4e62c2acec75e7264a7",
         "split": "holdout"
       },
@@ -412,7 +424,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "bb345b7fbdd6fc87f3126e47127215c91943263ee16f41c0767bbfc36925c31e",
+        "result_hash": "85d948297187d92070cafa91d9c35fb51cdabe97a87d20c8b7ecfb6d014ea5c1",
         "sha256": "0b0650023040eee833263ef23d4784fe91eea19d23e354a79e1f6493a030a250",
         "split": "holdout"
       },
@@ -424,7 +436,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "8977a65fd6f7457d85715eca1da4fff4136c6343de453d07a756a0c25aea1dcb",
+        "result_hash": "8908dcc1a78361a760bad0c1d76269edc6e34478d7522cb2a97c731e94b72758",
         "sha256": "d746d2353533d964654179b104bd7824eaae87d9bc533222ab43bd9192d4a28c",
         "split": "dev"
       },
@@ -436,7 +448,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "27b2faf9113c7308c3e366f5fbd30b86c76b275bca627b95abefacc613c133ee",
+        "result_hash": "a6bffbbc2b631c3001a1d99c42676402b72c0538b0a9bcee60b7fdef86f658c3",
         "sha256": "37913713254f028ba24b8804321b50cf1e57ad047cc3cea801858c70084094e7",
         "split": "holdout"
       },
@@ -448,7 +460,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "2a701f6d2af105f170c3f63883ac6f3b2b16f91bb479306cf5bac8dca7364a8c",
+        "result_hash": "399b2165f6048270e9259bf41b63712264c9193960dd2a88d773d5bd0fe97640",
         "sha256": "d8e2c846f97cc3bd657871869c254849f26e92311b8d722fd55be434e1ef4890",
         "split": "holdout"
       },
@@ -460,7 +472,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "cf53f8ab3c1a09c92353a62a5201e9d6da4ff565cd67b9d2978d46aca77b35ce",
+        "result_hash": "ea6314aec9bd393a6f75e540b87e7971fa3db5195dbe00b08149b57ddb73c8a8",
         "sha256": "ece729a3d35d0ffc572e5e06ae12eb9e770266320af4f3bb3f93167a61ee8588",
         "split": "holdout"
       },
@@ -472,7 +484,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "ff0804ebd21adc459ea0dcf2c05537b0f4f7d49700aa4fa222f0e4cc9b1a1853",
+        "result_hash": "69712f486c0e1fd297ec431723893d575c15291a6abd9e304ce79f83dca1ad34",
         "sha256": "776d2dbb98d417e6ed8d9b741acd2acfe377298cc6ee7c092b05b978f8293881",
         "split": "holdout"
       },
@@ -484,7 +496,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "1016de315b0ba185d9b2c9601bcaf830b4bea04b4c4e635337e19c6ead1355af",
+        "result_hash": "a8e7e53dbff0fa377da4355a170a1c8ee50e6a8b5dc62733a099200a22e9fe61",
         "sha256": "60e431c6605e58e13eaf583cbbaa53058e966fb6e3ac2f1bffd3eb6d3ea91d7f",
         "split": "holdout"
       },
@@ -496,7 +508,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "8370c7d83aedf9ce674f67be61dcc822591767846f7fa617e7f87c8cac4fb949",
+        "result_hash": "f6d77ca184fb64b155b4bd917e628b26cad5438711a073ab6296ba9070df3a9f",
         "sha256": "995d953b1482a9357fdc663c5d8976e677607be82997d1e54f8f7c5ce7a82056",
         "split": "holdout"
       },
@@ -508,7 +520,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "e391277833155d4481d3ff8db478ce7e7770c38f0380121fdd2c8256e9c9dbf5",
+        "result_hash": "8e69487ef5ebed8b4ca6772cf67fce624dc63bfc081a79b7edd9e9e82ab9fa8a",
         "sha256": "7a96b9b917cbeafba84eaa5709bff8ae0866d5212f2aa735f62c3c30cf00e25f",
         "split": "holdout"
       },
@@ -520,7 +532,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "32337e9a78502410c73912b2cf7dcaacbe04dfdc692b4a7e88823e3532859ed0",
+        "result_hash": "b6a94f70e85626b8c6d8248e8486dd6526901b0519ce998b14947b5ca29f6605",
         "sha256": "07a6f114212d40e698364cffffaf058ac312ddd02775ce87dd4075390a09e87d",
         "split": "holdout"
       },
@@ -532,7 +544,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "eda86f41a99076e9d64356d4c8ffd729ced27226a1d3f70dea14cd6fdca3ba72",
+        "result_hash": "da0c906b301273b6af3553c019572858e53d99de2898f38c27f769a388ffe55e",
         "sha256": "d1fcc6eaad749e26cd5f73379bb12a07cabb62e59a251a8b0ba6073f14f1c743",
         "split": "holdout"
       },
@@ -544,7 +556,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "8fce35f769a34104371c2da222001180bbcdce1c06c9fe7019968223fbcd3fe7",
+        "result_hash": "6b87a708d6c2e01ef7082945cb9d66021382e6ee76b15cd21da5b408626e0633",
         "sha256": "7f7da05bb5bf142019d0758d4a7b0494d3b723c456c802f0e8336690acc3d1dc",
         "split": "holdout"
       },
@@ -556,12 +568,12 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "50877f2eeb9e4a25424d6424db61eabdc043d867f76a065b684f7e5367219188",
+        "result_hash": "7e13c3d8a316e1d1eaaab0b17fcb72d20e8f4820465a0e2fd7b72c373a77541d",
         "sha256": "68582e68db4eee8494556f4a62a3268e6c8e8e6bddf929788a201d2424849011",
         "split": "holdout"
       }
     ],
-    "judgments_yaml_sha256": "5d1b46fbe87b42efc13dfb5bbbcab9edfd8599d76f77aca343062865f50b301b"
+    "judgments_yaml_sha256": "4e561bbfae2e0ed8d68495d68828d753caaabf67398a5ae4454e3ca31a8cd69f"
   },
   "low_confidence_threshold": 0.55,
   "metrics": {
@@ -1439,7 +1451,7 @@
           "deferred_rate": 0.0,
           "false_negative": 0,
           "false_positive": 0,
-          "match": 64,
+          "match": 73,
           "match_rate": 1.0,
           "other": 0,
           "over_severity": 0,
@@ -1447,27 +1459,27 @@
           "small_sample": false,
           "states": {
             "conforming": {
-              "expected": 18,
-              "tool": 18
+              "expected": 22,
+              "tool": 22
             },
             "deficient": {
-              "expected": 33,
-              "tool": 33
+              "expected": 34,
+              "tool": 34
             },
             "needs_review": {
-              "expected": 4,
-              "tool": 4
-            },
-            "not_applicable": {
               "expected": 7,
               "tool": 7
+            },
+            "not_applicable": {
+              "expected": 8,
+              "tool": 8
             },
             "violation": {
               "expected": 2,
               "tool": 2
             }
           },
-          "total": 64,
+          "total": 73,
           "wrong_violation": 0
         },
         "holdout_analysed": {
@@ -1545,38 +1557,38 @@
       },
       "overall": {
         "deferred": 36,
-        "deferred_rate": 0.0957,
+        "deferred_rate": 0.0935,
         "false_negative": 2,
         "false_positive": 6,
-        "match": 283,
-        "match_rate": 0.7527,
+        "match": 292,
+        "match_rate": 0.7584,
         "other": 49,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 225,
-            "tool": 159
+            "expected": 229,
+            "tool": 163
           },
           "deficient": {
-            "expected": 79,
-            "tool": 80
+            "expected": 80,
+            "tool": 81
           },
           "needs_review": {
-            "expected": 31,
-            "tool": 57
+            "expected": 34,
+            "tool": 60
           },
           "not_applicable": {
-            "expected": 37,
-            "tool": 76
+            "expected": 38,
+            "tool": 77
           },
           "violation": {
             "expected": 4,
             "tool": 4
           }
         },
-        "total": 376,
+        "total": 385,
         "wrong_violation": 0
       }
     },
@@ -1796,6 +1808,42 @@
           }
         },
         "total": 7,
+        "wrong_violation": 0
+      },
+      "mobile_employee_spouse_01.png": {
+        "deferred": 0,
+        "deferred_rate": 0.0,
+        "false_negative": 0,
+        "false_positive": 0,
+        "match": 9,
+        "match_rate": 1.0,
+        "other": 0,
+        "over_severity": 0,
+        "review_to_violation": 0,
+        "small_sample": false,
+        "states": {
+          "conforming": {
+            "expected": 4,
+            "tool": 4
+          },
+          "deficient": {
+            "expected": 1,
+            "tool": 1
+          },
+          "needs_review": {
+            "expected": 3,
+            "tool": 3
+          },
+          "not_applicable": {
+            "expected": 1,
+            "tool": 1
+          },
+          "violation": {
+            "expected": 0,
+            "tool": 0
+          }
+        },
+        "total": 9,
         "wrong_violation": 0
       },
       "mobile_kakao_marketing_01.png": {
@@ -3242,38 +3290,38 @@
       },
       "none": {
         "deferred": 6,
-        "deferred_rate": 0.026,
+        "deferred_rate": 0.025,
         "false_negative": 2,
         "false_positive": 0,
-        "match": 214,
-        "match_rate": 0.9264,
+        "match": 223,
+        "match_rate": 0.9292,
         "other": 9,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 105,
-            "tool": 96
+            "expected": 109,
+            "tool": 100
           },
           "deficient": {
-            "expected": 59,
-            "tool": 53
+            "expected": 60,
+            "tool": 54
           },
           "needs_review": {
-            "expected": 19,
-            "tool": 25
+            "expected": 22,
+            "tool": 28
           },
           "not_applicable": {
-            "expected": 46,
-            "tool": 55
+            "expected": 47,
+            "tool": 56
           },
           "violation": {
             "expected": 2,
             "tool": 2
           }
         },
-        "total": 231,
+        "total": 240,
         "wrong_violation": 0
       },
       "radio": {
@@ -3319,7 +3367,7 @@
         "deferred_rate": 0.0,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 64,
+        "match": 73,
         "match_rate": 1.0,
         "other": 0,
         "over_severity": 0,
@@ -3327,27 +3375,27 @@
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 18,
-            "tool": 18
+            "expected": 22,
+            "tool": 22
           },
           "deficient": {
-            "expected": 33,
-            "tool": 33
+            "expected": 34,
+            "tool": 34
           },
           "needs_review": {
-            "expected": 4,
-            "tool": 4
-          },
-          "not_applicable": {
             "expected": 7,
             "tool": 7
+          },
+          "not_applicable": {
+            "expected": 8,
+            "tool": 8
           },
           "violation": {
             "expected": 2,
             "tool": 2
           }
         },
-        "total": 64,
+        "total": 73,
         "wrong_violation": 0
       },
       "holdout_analysed": {
@@ -3426,38 +3474,38 @@
     "by_device": {
       "mobile": {
         "deferred": 16,
-        "deferred_rate": 0.1074,
+        "deferred_rate": 0.1013,
         "false_negative": 2,
         "false_positive": 0,
-        "match": 126,
-        "match_rate": 0.8456,
+        "match": 135,
+        "match_rate": 0.8544,
         "other": 5,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 72,
-            "tool": 64
+            "expected": 76,
+            "tool": 68
           },
           "deficient": {
-            "expected": 26,
-            "tool": 20
+            "expected": 27,
+            "tool": 21
           },
           "needs_review": {
-            "expected": 19,
-            "tool": 33
+            "expected": 22,
+            "tool": 36
           },
           "not_applicable": {
-            "expected": 30,
-            "tool": 30
+            "expected": 31,
+            "tool": 31
           },
           "violation": {
             "expected": 2,
             "tool": 2
           }
         },
-        "total": 149,
+        "total": 158,
         "wrong_violation": 0
       },
       "paper": {
@@ -3572,38 +3620,38 @@
       },
       "modal": {
         "deferred": 5,
-        "deferred_rate": 0.0298,
+        "deferred_rate": 0.0282,
         "false_negative": 2,
         "false_positive": 0,
-        "match": 154,
-        "match_rate": 0.9167,
+        "match": 163,
+        "match_rate": 0.9209,
         "other": 7,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 75,
-            "tool": 68
+            "expected": 79,
+            "tool": 72
           },
           "deficient": {
-            "expected": 47,
-            "tool": 42
+            "expected": 48,
+            "tool": 43
           },
           "needs_review": {
-            "expected": 15,
-            "tool": 20
+            "expected": 18,
+            "tool": 23
           },
           "not_applicable": {
-            "expected": 30,
-            "tool": 37
+            "expected": 31,
+            "tool": 38
           },
           "violation": {
             "expected": 1,
             "tool": 1
           }
         },
-        "total": 168,
+        "total": 177,
         "wrong_violation": 0
       },
       "page": {
@@ -3646,11 +3694,11 @@
     "by_rule": {
       "A1-02": {
         "deferred": 1,
-        "deferred_rate": 0.1667,
+        "deferred_rate": 0.1429,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 5,
-        "match_rate": 0.8333,
+        "match": 6,
+        "match_rate": 0.8571,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -3669,15 +3717,15 @@
             "tool": 2
           },
           "not_applicable": {
-            "expected": 1,
-            "tool": 1
+            "expected": 2,
+            "tool": 2
           },
           "violation": {
             "expected": 0,
             "tool": 0
           }
         },
-        "total": 6,
+        "total": 7,
         "wrong_violation": 0
       },
       "A3-02": {
@@ -4009,7 +4057,7 @@
         "deferred_rate": 0.0,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 1,
+        "match": 2,
         "match_rate": 1.0,
         "other": 0,
         "over_severity": 0,
@@ -4021,8 +4069,8 @@
             "tool": 0
           },
           "deficient": {
-            "expected": 0,
-            "tool": 0
+            "expected": 1,
+            "tool": 1
           },
           "needs_review": {
             "expected": 1,
@@ -4037,7 +4085,7 @@
             "tool": 0
           }
         },
-        "total": 1,
+        "total": 2,
         "wrong_violation": 0
       },
       "C3-02": {
@@ -4045,8 +4093,8 @@
         "deferred_rate": 0.0,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 0,
-        "match_rate": 0.0,
+        "match": 1,
+        "match_rate": 0.5,
         "other": 1,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -4061,8 +4109,8 @@
             "tool": 0
           },
           "needs_review": {
-            "expected": 1,
-            "tool": 0
+            "expected": 2,
+            "tool": 1
           },
           "not_applicable": {
             "expected": 0,
@@ -4073,7 +4121,7 @@
             "tool": 0
           }
         },
-        "total": 1,
+        "total": 2,
         "wrong_violation": 0
       },
       "C5-01": {
@@ -4258,11 +4306,11 @@
       },
       "CMN-02-02": {
         "deferred": 6,
-        "deferred_rate": 0.2,
+        "deferred_rate": 0.1935,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 24,
-        "match_rate": 0.8,
+        "match": 25,
+        "match_rate": 0.8065,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -4277,8 +4325,8 @@
             "tool": 7
           },
           "needs_review": {
-            "expected": 2,
-            "tool": 8
+            "expected": 3,
+            "tool": 9
           },
           "not_applicable": {
             "expected": 14,
@@ -4289,7 +4337,7 @@
             "tool": 0
           }
         },
-        "total": 30,
+        "total": 31,
         "wrong_violation": 0
       },
       "CMN-03-01": {
@@ -4297,16 +4345,16 @@
         "deferred_rate": 0.0,
         "false_negative": 2,
         "false_positive": 0,
-        "match": 52,
-        "match_rate": 0.9123,
+        "match": 53,
+        "match_rate": 0.9138,
         "other": 3,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 31,
-            "tool": 36
+            "expected": 32,
+            "tool": 37
           },
           "deficient": {
             "expected": 17,
@@ -4325,7 +4373,7 @@
             "tool": 0
           }
         },
-        "total": 57,
+        "total": 58,
         "wrong_violation": 0
       },
       "CMN-03-02": {
@@ -4333,16 +4381,16 @@
         "deferred_rate": 0.0,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 47,
-        "match_rate": 0.9592,
+        "match": 48,
+        "match_rate": 0.96,
         "other": 2,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 44,
-            "tool": 46
+            "expected": 45,
+            "tool": 47
           },
           "deficient": {
             "expected": 0,
@@ -4361,24 +4409,24 @@
             "tool": 0
           }
         },
-        "total": 49,
+        "total": 50,
         "wrong_violation": 0
       },
       "CMN-04-01": {
         "deferred": 5,
-        "deferred_rate": 0.1087,
+        "deferred_rate": 0.1064,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 41,
-        "match_rate": 0.8913,
+        "match": 42,
+        "match_rate": 0.8936,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 14,
-            "tool": 12
+            "expected": 15,
+            "tool": 13
           },
           "deficient": {
             "expected": 10,
@@ -4397,16 +4445,16 @@
             "tool": 0
           }
         },
-        "total": 46,
+        "total": 47,
         "wrong_violation": 0
       },
       "CMN-05-01": {
         "deferred": 6,
-        "deferred_rate": 0.1364,
+        "deferred_rate": 0.1333,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 35,
-        "match_rate": 0.7955,
+        "match": 36,
+        "match_rate": 0.8,
         "other": 3,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -4421,8 +4469,8 @@
             "tool": 4
           },
           "needs_review": {
-            "expected": 12,
-            "tool": 18
+            "expected": 13,
+            "tool": 19
           },
           "not_applicable": {
             "expected": 14,
@@ -4433,7 +4481,7 @@
             "tool": 0
           }
         },
-        "total": 44,
+        "total": 45,
         "wrong_violation": 0
       },
       "CMN-05-02": {
@@ -4477,16 +4525,16 @@
         "deferred_rate": 0.0,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 44,
-        "match_rate": 0.9778,
+        "match": 45,
+        "match_rate": 0.9783,
         "other": 1,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 36,
-            "tool": 37
+            "expected": 37,
+            "tool": 38
           },
           "deficient": {
             "expected": 1,
@@ -4505,7 +4553,7 @@
             "tool": 0
           }
         },
-        "total": 45,
+        "total": 46,
         "wrong_violation": 0
       }
     },
@@ -4515,7 +4563,7 @@
         "deferred_rate": 0.0,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 64,
+        "match": 73,
         "match_rate": 1.0,
         "other": 0,
         "over_severity": 0,
@@ -4523,27 +4571,27 @@
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 18,
-            "tool": 18
+            "expected": 22,
+            "tool": 22
           },
           "deficient": {
-            "expected": 33,
-            "tool": 33
+            "expected": 34,
+            "tool": 34
           },
           "needs_review": {
-            "expected": 4,
-            "tool": 4
-          },
-          "not_applicable": {
             "expected": 7,
             "tool": 7
+          },
+          "not_applicable": {
+            "expected": 8,
+            "tool": 8
           },
           "violation": {
             "expected": 2,
             "tool": 2
           }
         },
-        "total": 64,
+        "total": 73,
         "wrong_violation": 0
       },
       "holdout": {
@@ -5274,38 +5322,38 @@
     "notice": "",
     "overall": {
       "deferred": 22,
-      "deferred_rate": 0.0585,
+      "deferred_rate": 0.0571,
       "false_negative": 2,
       "false_positive": 0,
-      "match": 333,
-      "match_rate": 0.8856,
+      "match": 342,
+      "match_rate": 0.8883,
       "other": 19,
       "over_severity": 0,
       "review_to_violation": 0,
       "small_sample": false,
       "states": {
         "conforming": {
-          "expected": 171,
-          "tool": 159
+          "expected": 175,
+          "tool": 163
         },
         "deficient": {
-          "expected": 86,
-          "tool": 80
+          "expected": 87,
+          "tool": 81
         },
         "needs_review": {
-          "expected": 45,
-          "tool": 57
+          "expected": 48,
+          "tool": 60
         },
         "not_applicable": {
-          "expected": 70,
-          "tool": 76
+          "expected": 71,
+          "tool": 77
         },
         "violation": {
           "expected": 4,
           "tool": 4
         }
       },
-      "total": 376,
+      "total": 385,
       "wrong_violation": 0
     },
     "reclassified": [
@@ -6469,7 +6517,7 @@
     "mapping_version": "1.4.0",
     "ocr_model_version": "rapidocr-3.10.0/onnxruntime-1.32.0/PP-OCRv5-korean-mobile/9d6cb6329b34",
     "onnxruntime": "1.32.0",
-    "pattern_version": "1.0.35",
+    "pattern_version": "1.0.36",
     "rule_version": "1.3.0",
     "threshold_version": "1.0.13"
   }

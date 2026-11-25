@@ -234,6 +234,57 @@ captures:
     - block: 1
       status: needs_review
       note: '[캡처 밖 확인] 슬라이드 44 ⓐ-⑵ — 실제 제공 목적이 다르면 분리해 개별 동의'
+  mobile_employee_spouse_01.png:
+    split: dev
+    device: mobile
+    control: none
+    layout: modal
+    expect:
+    - block: 1
+      title: 임직원 배우자 개인정보 제3자
+      rule: A1-02
+      status: not_applicable
+      note: 안내문이 아니라 제3자 제공 상세 팝업(유형 미상 C, 결정 4-2)
+    - block: 1
+      title: 임직원 배우자 개인정보 제3자
+      rule: C3-01
+      status: deficient
+      note: '슬라이드 55: 라벨 ''보유 기간''(제공받는 자의 보유·이용 기간 아님)'
+    - block: 1
+      title: 임직원 배우자 개인정보 제3자
+      rule: C3-02
+      status: needs_review
+      note: ㈜신세계디에프 특정, 연락처 없음(결정 6, 항목 칸의 '연락처'는 수집 항목)
+    - block: 1
+      title: 임직원 배우자 개인정보 제3자
+      rule: CMN-02-02
+      status: needs_review
+      note: 유형 미상(필수·선택 표시 없음, 결정 4-2) — 유형 의존 규칙 확인필요(2026-11-25 E 정정)
+    - block: 1
+      title: 임직원 배우자 개인정보 제3자
+      rule: CMN-03-01
+      status: conforming
+      note: 보고서 무지적('회원 탈퇴하거나 회원에서 제명된 때, 동의를 철회한 때까지')
+    - block: 1
+      title: 임직원 배우자 개인정보 제3자
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 임직원 배우자 개인정보 제3자
+      rule: CMN-04-01
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 임직원 배우자 개인정보 제3자
+      rule: CMN-05-01
+      status: needs_review
+      note: '''확인''만 있는 제3자 제공 상세 팝업 — 동의 수단이 이전 화면에 있는지(결정 3·8)'
+    - block: 1
+      title: 임직원 배우자 개인정보 제3자
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
   mobile_kakao_marketing_01.png:
     split: holdout
     device: mobile
