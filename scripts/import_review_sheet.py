@@ -16,6 +16,7 @@ capture_state: 판정표의 'capture_state' 칸 값(unknown|initial|after_intera
 C5-05 행은 비어 있으면 오류 없이 빼고 판정을 적었으면 넣는다(R2-c 기준 2, 2026-11-22; 이전에는 적어도 넣지 않았다 — 지표 제외, 2026-11-21).
 '구분'이 '추가'인 행은 "도구 목록에 없는 문제"다. 블록·판정(필수)과 규칙·메모(선택)를 judgments.yaml 캡처별 `missed` 목록으로 저장한다(미탐 후보, 일치율 분모 아님).
 재검토한 판정(adjudicated: true + blind_status)은 다시 가져와도 덮어쓰지 않는다.
+원자성: 모든 검사(항목·묶음·파일 중복)를 끝낸 뒤에만 이미지를 real/ 로 옮기고 judgments.yaml 을 쓴다. 옮기기·쓰기 중 실패하면 옮긴 이미지와 judgments.yaml 을 되돌린다.
 도구와 다른 판정은 tests/test_judgments.py 를 실패시키므로, 규칙을 보정할 지점이 그대로 드러난다.
 """
 from __future__ import annotations
@@ -53,6 +54,25 @@ HEADER = (
 
 def fail(row_number: int, message: str) -> None:
     raise SystemExit(f"판정표 {row_number}행: {message}")
+
+
+def commit(moves: dict[Path, Path], text: str) -> None:
+    """이미지를 real/ 로 옮기고 judgments.yaml 을 쓴다. 중간에 실패하면 옮긴 이미지를 되돌리고 judgments.yaml 을 처음 바이트로 되돌린 뒤 다시 던진다."""
+    original = JUDGMENTS.read_bytes() if JUDGMENTS.is_file() else None
+    done: list[tuple[Path, Path]] = []
+    try:
+        for target, source in sorted(moves.items()):
+            shutil.move(str(source), target)
+            done.append((source, target))
+        JUDGMENTS.write_text(text, encoding="utf-8", newline="\n")
+    except BaseException:
+        for source, target in reversed(done):
+            shutil.move(str(target), source)
+        if original is None:
+            JUDGMENTS.unlink(missing_ok=True)
+        else:
+            JUDGMENTS.write_bytes(original)
+        raise
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -171,19 +191,19 @@ def main(argv: list[str] | None = None) -> None:
             if captures[name].get("split") != "holdout":
                 raise SystemExit(f"{name}: --analysed 는 split: holdout 캡처에만 쓸 수 있다(현재 split {captures[name].get('split')})")  # 이미지를 옮기기 전에 멈춘다
             captures[name]["analysed"] = True
+
+    def located(file: str) -> Path | None:
+        """검사·sha256 에 쓸 이미지 위치. 이미 real/ 에 있으면 그것, 아니면 --images 의 원본(아직 옮기지 않는다)."""
+        return next((path for path in (REAL / file, args.images / file) if path.is_file()), None)
+
     for name, entry in captures.items():
-        for page in accuracy.page_files(name, entry):
-            source = args.images / page["file"]
-            if source.is_file() and not (REAL / page["file"]).is_file():
-                shutil.move(str(source), REAL / page["file"])
-    for name, entry in captures.items():
-        # holdout 은 이미지 바이트를 고정한다. 검사(평가용 묶음은 장마다 sha256 필요) 전에 채운다.
+        # holdout 은 이미지 바이트를 고정한다. 검사(평가용 묶음은 장마다 sha256 필요) 전에 채운다. 옮기기는 모든 검사가 끝난 뒤(원자성).
         if entry.get("split") == "holdout":
             for page in entry.get("pages", []):  # 여러 장 판정 단위는 장마다 고정한다
-                if (REAL / page["file"]).is_file():
-                    page["sha256"] = page.get("sha256") or hashlib.sha256((REAL / page["file"]).read_bytes()).hexdigest()
-            if "pages" not in entry and (REAL / name).is_file():
-                entry["sha256"] = entry.get("sha256") or hashlib.sha256((REAL / name).read_bytes()).hexdigest()
+                if (path := located(page["file"])) is not None:
+                    page["sha256"] = page.get("sha256") or hashlib.sha256(path.read_bytes()).hexdigest()
+            if "pages" not in entry and (path := located(name)) is not None:
+                entry["sha256"] = entry.get("sha256") or hashlib.sha256(path.read_bytes()).hexdigest()
         try:
             accuracy.validate_capture_entry(name, entry)
         except ValueError as error:
@@ -200,7 +220,14 @@ def main(argv: list[str] | None = None) -> None:
         entry["expect"].sort(key=lambda item: (item["block"], item["rule"]))
         if "missed" in entry:
             entry["missed"].sort(key=lambda item: (item["block"], item.get("rule", ""), item["status"], item.get("note", "")))
-    JUDGMENTS.write_text(HEADER + yaml.safe_dump({"captures": dict(sorted(captures.items()))}, allow_unicode=True, sort_keys=False, width=200), encoding="utf-8", newline="\n")
+    text = HEADER + yaml.safe_dump({"captures": dict(sorted(captures.items()))}, allow_unicode=True, sort_keys=False, width=200)
+    moves: dict[Path, Path] = {}  # 옮길 이미지(받는 곳 → 원본). 검사가 모두 끝난 뒤에만 정한다
+    for name, entry in captures.items():
+        for page in accuracy.page_files(name, entry):
+            source, target = args.images / page["file"], REAL / page["file"]
+            if source.is_file() and not target.is_file():
+                moves.setdefault(target, source)
+    commit(moves, text)
     shown = JUDGMENTS.relative_to(ROOT) if JUDGMENTS.is_relative_to(ROOT) else JUDGMENTS
     print(f"{changed} judgments, {added} missed, {dropped} dropped (판정표 제외 규칙) -> {shown}")
 
