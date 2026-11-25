@@ -2484,3 +2484,89 @@ captures:
       status: deficient
       rule: CMN-01-01
       note: '보고서 슬라이드 53 ⓐ·54 ⓒ: 보세판매장 고시에 따른 제공(법령상 의무)은 동의가 아니라 안내로, 브랜드 에이전트 제공 동의와 분리하고 거부권 문구 삭제'
+  web_wedding_member_01.png:
+    split: dev
+    device: web
+    control: checkbox
+    layout: page
+    expect:
+    - block: 1
+      title: 증빙 자료 분석을 위한 개인정보 수집 및 이용에 동의합니다. (필수)
+      rule: CMN-01-01
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님) — 고지 없는 동의 줄, 바로 아래 상세 상자(블록 2)와 한 동의로 합쳐 판정(9절 D, 패턴 1.0.36)
+    - block: 1
+      title: 증빙 자료 분석을 위한 개인정보 수집 및 이용에 동의합니다. (필수)
+      rule: CMN-02-02
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님) — 고지 없는 동의 줄, 바로 아래 상세 상자(블록 2)와 한 동의로 합쳐 판정(9절 D, 패턴 1.0.36)
+    - block: 1
+      title: 증빙 자료 분석을 위한 개인정보 수집 및 이용에 동의합니다. (필수)
+      rule: CMN-03-01
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님) — 고지 없는 동의 줄, 바로 아래 상세 상자(블록 2)와 한 동의로 합쳐 판정(9절 D, 패턴 1.0.36)
+    - block: 1
+      title: 증빙 자료 분석을 위한 개인정보 수집 및 이용에 동의합니다. (필수)
+      rule: CMN-03-02
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님) — 고지 없는 동의 줄, 바로 아래 상세 상자(블록 2)와 한 동의로 합쳐 판정(9절 D, 패턴 1.0.36)
+    - block: 1
+      title: 증빙 자료 분석을 위한 개인정보 수집 및 이용에 동의합니다. (필수)
+      rule: CMN-04-01
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님) — 고지 없는 동의 줄, 바로 아래 상세 상자(블록 2)와 한 동의로 합쳐 판정(9절 D, 패턴 1.0.36)
+    - block: 1
+      title: 증빙 자료 분석을 위한 개인정보 수집 및 이용에 동의합니다. (필수)
+      rule: CMN-05-01
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님) — 고지 없는 동의 줄, 바로 아래 상세 상자(블록 2)와 한 동의로 합쳐 판정(9절 D, 패턴 1.0.36)
+    - block: 1
+      title: 증빙 자료 분석을 위한 개인정보 수집 및 이용에 동의합니다. (필수)
+      rule: CMN-05-02
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님) — 고지 없는 동의 줄, 바로 아래 상세 상자(블록 2)와 한 동의로 합쳐 판정(9절 D, 패턴 1.0.36)
+    - block: 1
+      title: 증빙 자료 분석을 위한 개인정보 수집 및 이용에 동의합니다. (필수)
+      rule: CMN-05-03
+      status: not_applicable
+      note: 조각 블록(동의 블록 아님) — 고지 없는 동의 줄, 바로 아래 상세 상자(블록 2)와 한 동의로 합쳐 판정(9절 D, 패턴 1.0.36)
+    - block: 2
+      title: '[필수] 개인정보 수집 및 이용 동의'
+      rule: CMN-01-01
+      status: deficient
+      note: '슬라이드 76 ⓐ: 웨딩 멤버십 가입 대상 확인 및 혜택 제공 — 회원제 서비스(멤버십) 가입은 계약 이행 → 안내문 전환. 슬라이드 77 ⓑ(추가 행 없음, 메모만 — 편집 권고, 2026-11-23 ⚠5 선례): 동의문 제목이 위(체크박스 줄)에 있으므로 상자 안 ''[필수] 개인정보 수집 및 이용 동의'' 문구 삭제. OCR이 목적 칸 ''멤버십''을 ''엠버십''으로 읽음(패턴 1.0.37 보정)'
+    - block: 2
+      title: '[필수] 개인정보 수집 및 이용 동의'
+      rule: CMN-02-02
+      status: not_applicable
+      note: '슬라이드 77 ⓒ: 동의를 받지 않으므로 거부권 문구 삭제(안내문 전환 대상)'
+    - block: 2
+      title: '[필수] 개인정보 수집 및 이용 동의'
+      rule: CMN-03-01
+      status: conforming
+      note: '보고서 무지적(''이미지는 판독 완료 후 즉시 파기'', ''탈퇴 시까지'')'
+    - block: 2
+      title: '[필수] 개인정보 수집 및 이용 동의'
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: '[필수] 개인정보 수집 및 이용 동의'
+      rule: CMN-04-01
+      status: not_applicable
+      note: 안내문 전환 대상(강조 점검 안 함)
+    - block: 2
+      title: '[필수] 개인정보 수집 및 이용 동의'
+      rule: CMN-05-01
+      status: not_applicable
+      note: 안내문 전환 대상(동의 수단 점검 안 함)
+    - block: 2
+      title: '[필수] 개인정보 수집 및 이용 동의'
+      rule: CMN-05-02
+      status: not_applicable
+      note: '기준 적용(2026-11-24): 안내문 전환 대상 블록은 동의 수단을 점검하지 않음 — 1.0.36 합침으로 체크박스가 이 단위에 들어옴(채우기안 블록 1 행의 해당없음과 같은 결론)'
+    - block: 2
+      title: '[필수] 개인정보 수집 및 이용 동의'
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
