@@ -229,3 +229,10 @@
 
 - `accuracy.validate_reclassification`: reclassified_status 는 지금 상태(재검토 후 상태)와 같아야 하고 adjudicated 와 함께 쓸 수 있다. `reclassified_rows` 는 재검토 행의 blind_status 를 함께 싣고, 지표 보고서 재분류 표에 '재검토' 열(처음 → 재검토 후). `import_review_sheet`: 재분류 기록을 지키고 판정 변경은 덮어쓰지 않음(고치기 전 실패 2건 — 기록이 지워짐 — 확인).
 - web_vendor_worker_thirdparty_01 블록 1(type_source header): C3-01 → B2-01(재분류), C3-02 → B2-02(재검토 + 재분류). 판정 단위 재검토 전 11/15 → 12/15, 재검토 후 13/15 → **15/15**. 회귀 세트 재검토 전 218 → 219, 후 267 → 269/312. 전체 331 → 333/376, 잘못된 위반 0.
+
+### 2026-11-25 배우자 화면 — 슬롯으로 제3자 제공 영역(TP-FROM-SLOTS)·닫기 버튼 글자 헤더 제외(CLOSE-GLYPH-HEADER), 사용자 승인(결정 E 정정)
+
+- `case_router.route`: 제공받는 자·제공 목적 슬롯이 있고 글자로 잡힌 다른 영역(위탁·국외 이전 등)이 없으면 제3자 제공 영역('수탁자'·'이전받는 자'도 recipient 슬롯이라 다른 영역이 있으면 그대로). `layout_cluster.build_blocks`: 표시 있는 제목이 없을 때 첫 글자 줄 헤더에서 글자·숫자·한글이 없는 줄('×' 등)을 뺀다.
+- `tests/test_third_party_slots.py`: 슬롯 변형 3종·닫기 글자 3종 고치기 전 실패(red), 반례 4종(위탁·국외 이전·슬롯 없음·기호로 시작하는 한글 제목) 통과.
+- 스냅숏 after23 → after24: finding 변화 0, 새 위반 0. 회귀 세트 2장의 블록 1 헤더가 '×' → 실제 제목(mobile_beauty_trial_apply_01 '개인정보 수집 및 이용 안내', mobile_smilepay_thirdparty_01 '스마일페이 개인정보 제3자 이용') — 판정은 그대로이고 judgments.yaml 의 블록 제목 표기만 고쳤다(블록 불일치 0). 강조 스냅숏 14행 변경(헤더가 바뀌어 기준선 표본이 달라짐, 판정 불변).
+- 개발용 배우자 화면: 헤더 '임직원 배우자 개인정보 제3자', 제3자 제공·유형 미상(C-3). C3-02 는 아직 적합(항목 칸의 '연락처' 줄을 제공받는 자 연락처로 읽음) — 다음 수정.

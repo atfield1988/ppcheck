@@ -199,6 +199,14 @@ def route(view: BlockView, project: dict[str, Any] | None = None) -> BlockView:
             hits = [region for region in hits if region is view.header]  # 일반 수집·이용은 제목으로만 판단
         if hits:
             matched[name] = hits
+    # 제공받는 자·제공 목적 슬롯이 있고 글자로 잡힌 다른 영역(위탁·국외 이전 등)이 없으면 제3자 제공 영역이다(2026-11-25 사용자 승인, 유형 TP-FROM-SLOTS).
+    # 표 머리글이 두 줄로 갈리거나('제공받는'/'자') 라벨 어휘가 영역 글자 패턴보다 넓을 때('제공받는 곳') 슬롯 구조로 정한다. '수탁자'·'이전받는 자'도
+    # recipient 슬롯이므로 다른 영역이 잡힌 블록은 그대로 둔다. 문구 목록이 아니라 슬롯 구조로 판별한다.
+    slot_names = [name for name in ("recipient", "provision_purpose") if name in view.slots]
+    if slot_names and not any(name != "general" for name in matched):
+        ids = {region_id for name in slot_names for region_id in view.slots[name].get("region_ids", [])}
+        matched["third_party"] = [region for region in view.texts if region["id"] in ids] or ([view.header] if view.header else [])
+        view.routing_notes.append("제공받는 자·제공 목적 칸이 있어 제3자 제공 영역으로 심사합니다(글자로 다른 영역을 찾지 못함).")
     view.header_text_areas = [name for name, hits in matched.items() if view.header is not None and any(region is view.header for region in hits)]
     if marker("age_check").search(compact(view.header_text)):
         view.skip_reason, view.skip_code = "만 14세 이상 여부를 확인하는 항목으로 개인정보 처리 동의가 아닙니다. 규칙 평가에서 제외했습니다.", "age_check"

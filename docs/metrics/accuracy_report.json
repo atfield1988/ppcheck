@@ -38,7 +38,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "3aeec136896907ce1fe13f43477d5c6d0e434616fd19bac5393d902e852bdae6",
+        "result_hash": "dd28198b5bdfe998a9e44a7f66e76ebe1ae3c053c07dc7a519634c464278a587",
         "sha256": "47a824244b19397b03e836382b6be24245726bb7c58297e4a209562ad9931c39",
         "split": "holdout"
       },
@@ -196,7 +196,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "499fd58c7cd95f262144ebc6d6f2d1906fca876733a5f30e1ea8ff2feb1e81d0",
+        "result_hash": "090aca8e60540c4b7fec45610537ee1b3a1ec6af2254222fe5758c5fb2dec30f",
         "sha256": "505a68e6ded29b720b7063c92c171b7f5c737fa3a52ef0b8ffbc1b34017974a8",
         "split": "holdout"
       },
@@ -561,7 +561,7 @@
         "split": "holdout"
       }
     ],
-    "judgments_yaml_sha256": "f28bbd02a74ce827956b4dc0da6392a7dbb84bffbba6c3cd094d6caacea6ab4e"
+    "judgments_yaml_sha256": "5d1b46fbe87b42efc13dfb5bbbcab9edfd8599d76f77aca343062865f50b301b"
   },
   "low_confidence_threshold": 0.55,
   "metrics": {

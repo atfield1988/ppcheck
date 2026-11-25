@@ -14,13 +14,13 @@
 
 ## 입력
 
-- judgments.yaml SHA-256: f28bbd02a74ce827956b4dc0da6392a7dbb84bffbba6c3cd094d6caacea6ab4e
+- judgments.yaml SHA-256: 5d1b46fbe87b42efc13dfb5bbbcab9edfd8599d76f77aca343062865f50b301b
 
 | 캡처 | split | 구분 | device | control | layout | capture_state | 이미지 SHA-256 | result_hash | 재분석 동일 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | general_consent.png | dev | 개발용 | web | none | modal | unknown | 0a5e3c99a8835a4b42a1147a0e99ae0428f021bc3f69361056ce803a7399cc4d | 1e211b35a2654d39af557c3dea473f81558608aae7537c24028238a1d77bbe25 | 예 |
 | list_screen.png | dev | 개발용 | web | checkbox | list | unknown | f73ad00dd5cb252870eb2e9919e4d5abcd33417d9788fd65159cffa38e3d1e41 | dbf4f2b77a7876b453851ad2baef920e1093777980bff6aff5b5c4be5f03e9fc | 예 |
-| mobile_beauty_trial_apply_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | unknown | 47a824244b19397b03e836382b6be24245726bb7c58297e4a209562ad9931c39 | 3aeec136896907ce1fe13f43477d5c6d0e434616fd19bac5393d902e852bdae6 | 예 |
+| mobile_beauty_trial_apply_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | unknown | 47a824244b19397b03e836382b6be24245726bb7c58297e4a209562ad9931c39 | dd28198b5bdfe998a9e44a7f66e76ebe1ae3c053c07dc7a519634c464278a587 | 예 |
 | mobile_beauty_trial_brand_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | unknown | 58b8643dd57efeb68e396a912a6778ac1d8c899a7a7bdc5951070b7d5a0c5ad9 | acca2c23888ca72037f7478880b2193f8b93eb3ae0ca5252b5306b6f33b0aacf | 예 |
 | mobile_beauty_trial_marketing_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | unknown | bd30b0560092bbefbe2add23d343b0a798339d4d0dcb6e42aa9a6611384c0c6f | 1ff321e0395ecb8abde930fb36bff3b3084356d31aeb46cd07e998b371be6d2a | 예 |
 | mobile_chanel_membership | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | ['unknown', 'unknown'] | 4e5521fb0d722e7aa86f084b6c39a30845358db475c25a6e4a3e17142a317fc6/5cfed5c23cb419e3c7eab28e3e971ba8ca800f8eb2d175c36c2275fdf5b2cbf7 | 3cfef63432618667ca3c68f380769a6e75ec11c4b62c3f176621892129a03576 | 예 |
@@ -32,7 +32,7 @@
 | mobile_profile_fashion_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | unknown | d805266634ce1e5aa2c14fc7952771c342657600332de8dc06f7b821657ec276 | 60520ff87fca3d2694cc3ba04d21fc080e27c472fa238d288ab1d41d590ad063 | 예 |
 | mobile_profile_fashion_list_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | unknown | 5945c1bbe592fa6ff177e5257cb3a3a88f66eeac9dbb967909c9414179c719ce | 090d61d3ba4e310f5a547133298021c1d3f8e7dafb9d18045406e4f5e44b183e | 예 |
 | mobile_sgi_insurance_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | unknown | a14e963b0169e97a7da02bb0f6332d3cecd5b5b89973beb4fa20760a91dbc351 | 547ca02e11b258301dd6af0576a051176299e97348e5477748b141372b85a65a | 예 |
-| mobile_smilepay_thirdparty_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | unknown | 505a68e6ded29b720b7063c92c171b7f5c737fa3a52ef0b8ffbc1b34017974a8 | 499fd58c7cd95f262144ebc6d6f2d1906fca876733a5f30e1ea8ff2feb1e81d0 | 예 |
+| mobile_smilepay_thirdparty_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | unknown | 505a68e6ded29b720b7063c92c171b7f5c737fa3a52ef0b8ffbc1b34017974a8 | 090aca8e60540c4b7fec45610537ee1b3a1ec6af2254222fe5758c5fb2dec30f | 예 |
 | mobile_special_order_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | checkbox | modal | unknown | 6dba52410db3cca345d4c2da3bcc7c228609ba949321a2862c065293be613938 | 5bd9cbb8166d46e783955dd3a29af5d4f9abe8cacc77a536c208625952f0ceb6 | 예 |
 | mobile_voc_event_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | unknown | 1201213faa37eaf13f7b819a3fb8ae9ac6bb3e656d274222359465fd357bab36 | 6930f6312af376cab8e8097af4246e61174352549201dc50157f752d85ca7bd0 | 예 |
 | mobile_voc_receipt_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | unknown | 78c7955709ccc6a84f621e0ae10dc252ea5dead4a9b3569aea1ed9f4156f5c29 | aadcd031594f50d8c7388e32a7310a744bb39bc40f318db4e5782508fd03b170 | 예 |

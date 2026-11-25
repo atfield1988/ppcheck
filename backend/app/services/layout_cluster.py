@@ -18,6 +18,7 @@ Region = dict[str, Any]
 CHOICE_OPTION = re.compile(r"(동의)?거부")  # 압축 텍스트(□○● 제거 후) 전체가 선택지 '거부'·'동의 거부'인 경우
 # 헤더 표지('필수'·'선택')의 구조 위치(구조 개선 1단계, 2026-11-23): 줄 앞쪽(번호·기호 뒤 포함) 또는 줄 끝에 있을 때만 헤더다.
 # 문장 중간의 '필수 동의'·'(필수)'·'[선택]'은 헤더가 아니다. 압축 텍스트(공백 제거)에 적용한다.
+GLYPH_ONLY = re.compile(r"[^0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ]+")  # 글자·숫자·한글이 하나도 없는 줄(닫기 버튼 '×'·화살표 등)
 MARKER_HEAD = re.compile(r"[\d①-⑳\W_]*")  # 표지 앞에 올 수 있는 것: 번호('1.')·기호('·')·괄호뿐
 MARKER_TAIL = re.compile(r"[\W_]*")  # 표지 뒤에 올 수 있는 것: 문장부호·괄호뿐
 TITLE_MARKER = re.compile(r"[\[\(<]?(필수|선택)[\]\)>]?")
@@ -508,7 +509,9 @@ def build_blocks(regions: list[Region], separators: Sequence[float], total_heigh
         members = sorted(segment["regions"], key=lambda region: (region["vy1"], region["bbox"][0], region["kind"]))
         for region in members:
             region["_block"] = index
-        header = segment["header"] or next(region for region in members if region["kind"] == "text")
+        # 표시 있는 제목이 없으면 첫 글자 줄이 헤더다. 다만 닫기 버튼 글자('×' 등 — 글자·숫자·한글이 하나도 없는 줄)는 헤더 후보에서 뺀다(2026-11-25, CLOSE-GLYPH-HEADER)
+        texts = [region for region in members if region["kind"] == "text"]
+        header = segment["header"] or next((region for region in texts if not GLYPH_ONLY.fullmatch(compact(region["text"]))), texts[0])
         blocks.append({"index": index, "regions": members, "header": header, "is_master": segment["is_master"]})
     for block in blocks:
         if not block["is_master"]:

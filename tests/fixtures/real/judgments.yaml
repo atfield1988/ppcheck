@@ -57,19 +57,19 @@ captures:
     analysed: true
     expect:
     - block: 1
-      title: ×
+      title: 개인정보 수집 및 이용 안내
       rule: A1-02
       status: deficient
       note: '재검토(2026-11-23, A1-02 기준): 안내문에 처리의 법적 근거가 없음(목적·항목·기간만). 법 제22조제3항상 항목과 처리의 법적 근거 필요, 배치 4 ''법적 근거 누락은 미흡''. 처음 판정 메모: 보고서 무지적'
       adjudicated: true
       blind_status: conforming
     - block: 1
-      title: ×
+      title: 개인정보 수집 및 이용 안내
       rule: CMN-03-01
       status: conforming
       note: 보고서 무지적
     - block: 1
-      title: ×
+      title: 개인정보 수집 및 이용 안내
       rule: CMN-03-02
       status: conforming
       note: 보고서 무지적
@@ -851,19 +851,19 @@ captures:
     analysed: true
     expect:
     - block: 1
-      title: ×
+      title: 스마일페이 개인정보 제3자 이용
       rule: A1-02
       status: not_applicable
       note: '재검토(2026-11-23, A1-02 기준): 선택 제3자 제공 동의(C형)라 비동의 처리 안내 규칙(A1-02) 대상 아님. 처음 판정 메모: 보고서 무지적'
       adjudicated: true
       blind_status: conforming
     - block: 1
-      title: ×
+      title: 스마일페이 개인정보 제3자 이용
       rule: CMN-03-01
       status: conforming
       note: 보고서 무지적
     - block: 1
-      title: ×
+      title: 스마일페이 개인정보 제3자 이용
       rule: CMN-03-02
       status: conforming
       note: 보고서 무지적
