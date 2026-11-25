@@ -296,6 +296,94 @@ captures:
       rule: CMN-05-03
       status: conforming
       note: 보고서 무지적
+  mobile_kakao_signup:
+    split: dev
+    device: mobile
+    control: none
+    layout: page
+    pages:
+    - file: mobile_kakao_signup_01.png
+    - file: mobile_kakao_signup_02.png
+    expect:
+    - block: 1
+      title: 개인정보 수집 및 이용 동의
+      rule: CMN-01-01
+      status: deficient
+      note: '슬라이드 6 ⓐ: 회원가입 본인 확인·이용자 식별(계약 이행)인데 동의문 형태 → 안내문 전환'
+    - block: 1
+      title: 개인정보 수집 및 이용 동의
+      rule: CMN-02-02
+      status: not_applicable
+      note: 안내문 전환 대상 — 거부권 문구 삭제 대상(선례)
+    - block: 1
+      title: 개인정보 수집 및 이용 동의
+      rule: CMN-03-01
+      status: conforming
+      note: 보고서 무지적. '회원탈퇴/제명시(5일 이내 삭제)'는 탈퇴가 기산점(확정 기준)
+    - block: 1
+      title: 개인정보 수집 및 이용 동의
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 개인정보 수집 및 이용 동의
+      rule: CMN-04-01
+      status: not_applicable
+      note: 안내문 전환 대상(강조 점검 안 함)
+    - block: 1
+      title: 개인정보 수집 및 이용 동의
+      rule: CMN-05-01
+      status: not_applicable
+      note: 안내문 전환 대상(동의 수단 점검 안 함, 2026-11-24)
+    - block: 1
+      title: 개인정보 수집 및 이용 동의
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: 계약 이행을 위한 연락 및 민원업무 처리 등의 의
+      rule: B1-02
+      status: not_applicable
+      note: 고유식별정보 블록 아님(확정 A)
+    - block: 2
+      title: 계약 이행을 위한 연락 및 민원업무 처리 등의 의
+      rule: CMN-01-01
+      status: deficient
+      note: '슬라이드 6 ⓐ: 같은 문서(계약 이행·법령상 의무). 표 4의 ''(마이페이지 내 고유식별정보 수집·이용 동의 후 여권번호 입력 시)''는 다른 동의를 가리키는 구절 — 고유식별 블록 아님(2026-11-25 확정 A)'
+    - block: 2
+      title: 계약 이행을 위한 연락 및 민원업무 처리 등의 의
+      rule: CMN-02-02
+      status: not_applicable
+      note: 안내문 전환 대상(거부권 삭제 대상)
+    - block: 2
+      title: 계약 이행을 위한 연락 및 민원업무 처리 등의 의
+      rule: CMN-03-01
+      status: deficient
+      note: '슬라이드 7 ⓑ: ''… 또는 법령에 따른 보존기간까지'' — 법령 언급뿐'
+    - block: 2
+      title: 계약 이행을 위한 연락 및 민원업무 처리 등의 의
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 2
+      title: 계약 이행을 위한 연락 및 민원업무 처리 등의 의
+      rule: CMN-04-01
+      status: not_applicable
+      note: 안내문 전환 대상(강조 점검 안 함), 고유식별 블록 아님(확정 A)
+    - block: 2
+      title: 계약 이행을 위한 연락 및 민원업무 처리 등의 의
+      rule: CMN-05-01
+      status: not_applicable
+      note: 안내문 전환 대상, 고유식별 블록 아님(확정 A)
+    - block: 2
+      title: 계약 이행을 위한 연락 및 민원업무 처리 등의 의
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
+    missed:
+    - block: 2
+      status: deficient
+      note: '슬라이드 7 ⓒ: 회원가입 화면에 마이페이지 고유식별정보 동의 시점의 동의문(표 4)이 섞임(ISMS-P 3.1.1-2 동의 방법·시점) — 맞는 규칙 없음(2026-11-25 확정 B)'
   mobile_offlineqr_marketing_01.png:
     split: holdout
     device: mobile
