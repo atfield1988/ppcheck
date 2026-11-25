@@ -908,7 +908,9 @@ def _check_recipient_specificity(view: BlockView, check: dict[str, Any]) -> list
         reason = check["reason"] if vague else check["type_only_reason"].format(value=original_of(_recipient_original(view), stripped))
         return [_issue(check["status"], reason, regions)]
     contact = phrase("recipient_contact")
-    contact_lines = [region for region, text in view.lines if phrase("overseas_contact_line").search(text)]
+    # 다른 슬롯(수집·제공 항목 등)의 값으로 쓰인 줄('연락처'·'주소'만 한 줄로 읽힌 항목)은 제공받는 자의 연락처 줄이 아니다(2026-11-25, CONTACT-LINE-ITEMS)
+    other = {region_id for name, slot in view.slots.items() if name != "recipient" for region_id in slot.get("region_ids", [])}
+    contact_lines = [region for region, text in view.lines if phrase("overseas_contact_line").search(text) and region["id"] not in other]
     if contact.search(value) or contact_lines:
         return []
     return [_issue("needs_review", "제공받는 자의 연락처가 표시되지 않았습니다(표준 개인정보 보호지침 제7조제3항: \"그 성명(법인 또는 단체인 경우에는 그 명칭)과 연락처를 함께 알려야 한다\". 통합 안내서는 '바람직'으로 안내).",
