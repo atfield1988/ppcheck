@@ -183,12 +183,12 @@ captures:
     device: mobile
     control: none
     layout: modal
-    analysed: true
     pages:
     - file: mobile_chanel_membership_01.png
       sha256: 4e5521fb0d722e7aa86f084b6c39a30845358db475c25a6e4a3e17142a317fc6
     - file: mobile_chanel_membership_02.png
       sha256: 5cfed5c23cb419e3c7eab28e3e971ba8ca800f8eb2d175c36c2275fdf5b2cbf7
+    analysed: true
     expect:
     - block: 1
       title: 샤넬 멤버십 개인정보 제공 동의 ×
@@ -1120,7 +1120,7 @@ captures:
       title: 고유식별정보의 수집·이용
       rule: CMN-01-01
       status: deficient
-      note: 계약 이행과 법령상 의무 → 안내로 변경
+      note: '계약 이행과 법령상 의무 → 안내로 변경. 같은 화면: web_passport_info_01.png(해상도만 다름, 2026-11-25 확인)'
       거부권 문구 삭제: null
     - block: 1
       title: 고유식별정보의 수집·이용
@@ -1593,6 +1593,52 @@ captures:
       status: deficient
       rule: CMN-01-02
       note: '보고서 슬라이드 84: 안내문에 ''동의를 거부할 권리가 있으나 … 제공받을 수 없습니다'' 거부권 문구 → 삭제'
+  web_passport_info_01.png:
+    split: dev
+    device: web
+    control: none
+    layout: modal
+    expect:
+    - block: 1
+      title: 고유식별정보의 수집·이용
+      rule: B1-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 고유식별정보의 수집·이용
+      rule: CMN-01-01
+      status: deficient
+      note: '슬라이드 33 ⓐ: 계약 이행·법령상 의무에 따른 고유식별정보 처리를 동의문 형태로 운영 → 안내로 변경. 같은 화면: unique_id_consent.png(해상도만 다름)'
+    - block: 1
+      title: 고유식별정보의 수집·이용
+      rule: CMN-02-02
+      status: deficient
+      note: '슬라이드 34 ⓒ: ''이용 불가''와 ''가입 이후·구매 시 입력 가능''이 상충'
+    - block: 1
+      title: 고유식별정보의 수집·이용
+      rule: CMN-03-01
+      status: deficient
+      note: '슬라이드 34 ⓑ: 보유기간 불명확(''또는 관계 법령에 따른 보존기간'')'
+    - block: 1
+      title: 고유식별정보의 수집·이용
+      rule: CMN-03-02
+      status: conforming
+      note: 보고서 무지적
+    - block: 1
+      title: 고유식별정보의 수집·이용
+      rule: CMN-04-01
+      status: conforming
+      note: 보고서 무지적(여권번호·보유기간 강조)
+    - block: 1
+      title: 고유식별정보의 수집·이용
+      rule: CMN-05-01
+      status: needs_review
+      note: 고유식별정보 블록이라 동의 수단을 계속 점검 — '확인' 버튼만(2026-11-25 확정 C, 보고서 무지적)
+    - block: 1
+      title: 고유식별정보의 수집·이용
+      rule: CMN-05-03
+      status: conforming
+      note: 보고서 무지적
   web_profile_beauty_01.png:
     split: holdout
     device: web
