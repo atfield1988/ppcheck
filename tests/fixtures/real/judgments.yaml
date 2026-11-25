@@ -198,8 +198,10 @@ captures:
     - block: 1
       title: 샤넬 멤버십 개인정보 제공 동의 ×
       rule: B2-02
-      status: conforming
-      note: 보고서 무지적(제공받는 자 '샤넬 코리아 유한회사' 특정)
+      status: needs_review
+      note: '결정 6 적용(보고서 무지적 정정, 측정 후): 제공받는 자 ''샤넬 코리아 유한회사''는 특정됐으나 연락처가 없음(표준 개인정보 보호지침 제7조제3항). 처음 판정 메모: 보고서 무지적(제공받는 자 특정)'
+      adjudicated: true
+      blind_status: conforming
     - block: 1
       title: 샤넬 멤버십 개인정보 제공 동의 ×
       rule: CMN-03-01

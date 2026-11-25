@@ -280,6 +280,8 @@ def test_metrics_keep_before_and_after_adjudication():
     after, before = metrics["by_dataset"]["holdout_unused"], metrics["before_adjudication"]["by_dataset"]["holdout_unused"]
     assert (after["match"], after["wrong_violation"]) == (2, 1) and (before["match"], before["wrong_violation"]) == (2, 0)
     assert [(r["rule"], r["blind_status"], r["status"]) for r in metrics["before_adjudication"]["adjudicated"]] == [("R-1", "conforming", "deficient"), ("R-3", "violation", "conforming")]
+    unit = metrics["before_adjudication"]["by_capture"]["h.png"]  # 판정 단위별 전·후(예: 6/7 → 7/7)
+    assert (unit["dataset"], unit["before"]["match"], unit["after"]["match"], unit["after"]["total"]) == ("holdout_unused", 2, 2, 3)
 
 
 @pytest.mark.parametrize("item, message", [
@@ -303,4 +305,5 @@ def test_history_rows_split_before_and_after_adjudication():
               "metrics": accuracy.build_metrics(_adjudication_rows(), [], holdout_captures=1)}
     rows = module.history_rows(report, "2026-01-01")
     assert len(rows) == 2 and "미사용(재검토 전)" in rows[0] and "미사용(재검토 후)" in rows[1]
-    assert "## 재검토 전·후" in "\n".join(module._adjudication_section(report["metrics"]))
+    section = "\n".join(module._adjudication_section(report["metrics"]))
+    assert "## 재검토 전·후" in section and "| h.png | 평가용(미사용) | 2/3 | 2/3 |" in section

@@ -155,6 +155,9 @@ def _adjudication_section(m: dict) -> list[str]:
         before, after = b["by_dataset"][key], m["by_dataset"][key]
         if after["total"]:
             out.append(f"| {accuracy.DATASET_LABELS[key]} | {before['match']} | {before['wrong_violation']} | {before['match_rate']:.4f} | {after['match']} | {after['wrong_violation']} | {after['match_rate']:.4f} | {after['total']} |")
+    out += ["", "판정 단위별(재검토한 판정이 있는 것만, 일치/판정 수):", "", "| 판정 단위 | 구분 | 재검토 전 | 재검토 후 |", "| --- | --- | ---: | ---: |"]
+    out += [f"| {name} | {accuracy.DATASET_LABELS[c['dataset']]} | {c['before']['match']}/{c['before']['total']} | {c['after']['match']}/{c['after']['total']} |"
+            for name, c in b.get("by_capture", {}).items()]
     out += ["", "| 캡처 | 블록 | 규칙 | 재검토 전 | 재검토 후 | 도구 |", "| --- | ---: | --- | --- | --- | --- |"]
     out += [f"| {r['capture']} | {r['block']} | {r['rule']} | {LABELS[r['blind_status']]} | {LABELS[r['status']]} | {LABELS[r['got']]} |" for r in b["adjudicated"]]
     return out

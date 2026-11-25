@@ -518,7 +518,7 @@
         "split": "holdout"
       }
     ],
-    "judgments_yaml_sha256": "1330b3bde7efde86b46ce44513ae72c1d32c37d372803f59d27da33215a10378"
+    "judgments_yaml_sha256": "edd99aeca26adf8fd004c3fbd8886118bcabc8c35b5bb6a101c1ae2d9d7999cf"
   },
   "low_confidence_threshold": 0.55,
   "metrics": {
@@ -558,6 +558,15 @@
           "dataset": "holdout_analysed",
           "got": "needs_review",
           "rule": "CMN-05-01",
+          "status": "needs_review"
+        },
+        {
+          "blind_status": "conforming",
+          "block": 1,
+          "capture": "mobile_chanel_membership",
+          "dataset": "holdout_analysed",
+          "got": "needs_review",
+          "rule": "B2-02",
           "status": "needs_review"
         },
         {
@@ -993,6 +1002,385 @@
           "status": "needs_review"
         }
       ],
+      "by_capture": {
+        "mobile_beauty_trial_apply_01.png": {
+          "after": {
+            "match": 2,
+            "total": 3,
+            "wrong_violation": 0
+          },
+          "before": {
+            "match": 2,
+            "total": 3,
+            "wrong_violation": 0
+          },
+          "dataset": "holdout_analysed"
+        },
+        "mobile_beauty_trial_brand_01.png": {
+          "after": {
+            "match": 7,
+            "total": 7,
+            "wrong_violation": 0
+          },
+          "before": {
+            "match": 5,
+            "total": 7,
+            "wrong_violation": 0
+          },
+          "dataset": "holdout_analysed"
+        },
+        "mobile_beauty_trial_marketing_01.png": {
+          "after": {
+            "match": 8,
+            "total": 8,
+            "wrong_violation": 0
+          },
+          "before": {
+            "match": 7,
+            "total": 8,
+            "wrong_violation": 0
+          },
+          "dataset": "holdout_analysed"
+        },
+        "mobile_chanel_membership": {
+          "after": {
+            "match": 7,
+            "total": 7,
+            "wrong_violation": 0
+          },
+          "before": {
+            "match": 6,
+            "total": 7,
+            "wrong_violation": 0
+          },
+          "dataset": "holdout_analysed"
+        },
+        "mobile_kakao_marketing_01.png": {
+          "after": {
+            "match": 9,
+            "total": 10,
+            "wrong_violation": 0
+          },
+          "before": {
+            "match": 7,
+            "total": 10,
+            "wrong_violation": 0
+          },
+          "dataset": "holdout_analysed"
+        },
+        "mobile_offlineqr_marketing_01.png": {
+          "after": {
+            "match": 5,
+            "total": 8,
+            "wrong_violation": 0
+          },
+          "before": {
+            "match": 3,
+            "total": 8,
+            "wrong_violation": 0
+          },
+          "dataset": "holdout_analysed"
+        },
+        "mobile_posqr_signup_01.png": {
+          "after": {
+            "match": 27,
+            "total": 39,
+            "wrong_violation": 0
+          },
+          "before": {
+            "match": 19,
+            "total": 39,
+            "wrong_violation": 0
+          },
+          "dataset": "holdout_analysed"
+        },
+        "mobile_profile_beauty_01.png": {
+          "after": {
+            "match": 6,
+            "total": 7,
+            "wrong_violation": 0
+          },
+          "before": {
+            "match": 5,
+            "total": 7,
+            "wrong_violation": 0
+          },
+          "dataset": "holdout_analysed"
+        },
+        "mobile_profile_fashion_01.png": {
+          "after": {
+            "match": 4,
+            "total": 6,
+            "wrong_violation": 0
+          },
+          "before": {
+            "match": 3,
+            "total": 6,
+            "wrong_violation": 0
+          },
+          "dataset": "holdout_analysed"
+        },
+        "mobile_profile_fashion_list_01.png": {
+          "after": {
+            "match": 5,
+            "total": 7,
+            "wrong_violation": 0
+          },
+          "before": {
+            "match": 4,
+            "total": 7,
+            "wrong_violation": 0
+          },
+          "dataset": "holdout_analysed"
+        },
+        "mobile_sgi_insurance_01.png": {
+          "after": {
+            "match": 6,
+            "total": 7,
+            "wrong_violation": 0
+          },
+          "before": {
+            "match": 5,
+            "total": 7,
+            "wrong_violation": 0
+          },
+          "dataset": "holdout_analysed"
+        },
+        "mobile_smilepay_thirdparty_01.png": {
+          "after": {
+            "match": 3,
+            "total": 3,
+            "wrong_violation": 0
+          },
+          "before": {
+            "match": 2,
+            "total": 3,
+            "wrong_violation": 0
+          },
+          "dataset": "holdout_analysed"
+        },
+        "mobile_special_order_01.png": {
+          "after": {
+            "match": 8,
+            "total": 8,
+            "wrong_violation": 0
+          },
+          "before": {
+            "match": 4,
+            "total": 8,
+            "wrong_violation": 0
+          },
+          "dataset": "holdout_analysed"
+        },
+        "mobile_voc_event_01.png": {
+          "after": {
+            "match": 7,
+            "total": 7,
+            "wrong_violation": 0
+          },
+          "before": {
+            "match": 4,
+            "total": 7,
+            "wrong_violation": 0
+          },
+          "dataset": "holdout_analysed"
+        },
+        "mobile_voc_receipt_01.png": {
+          "after": {
+            "match": 7,
+            "total": 7,
+            "wrong_violation": 0
+          },
+          "before": {
+            "match": 6,
+            "total": 7,
+            "wrong_violation": 0
+          },
+          "dataset": "holdout_analysed"
+        },
+        "paper_guide2025_consent_01.png": {
+          "after": {
+            "match": 6,
+            "total": 6,
+            "wrong_violation": 0
+          },
+          "before": {
+            "match": 5,
+            "total": 6,
+            "wrong_violation": 0
+          },
+          "dataset": "holdout_analysed"
+        },
+        "web_cjone_partner_01.png": {
+          "after": {
+            "match": 7,
+            "total": 7,
+            "wrong_violation": 0
+          },
+          "before": {
+            "match": 6,
+            "total": 7,
+            "wrong_violation": 0
+          },
+          "dataset": "holdout_analysed"
+        },
+        "web_hotline_report_01.png": {
+          "after": {
+            "match": 5,
+            "total": 5,
+            "wrong_violation": 0
+          },
+          "before": {
+            "match": 3,
+            "total": 5,
+            "wrong_violation": 0
+          },
+          "dataset": "holdout_analysed"
+        },
+        "web_inquiry_thirdparty_01.png": {
+          "after": {
+            "match": 7,
+            "total": 7,
+            "wrong_violation": 0
+          },
+          "before": {
+            "match": 4,
+            "total": 7,
+            "wrong_violation": 0
+          },
+          "dataset": "holdout_analysed"
+        },
+        "web_josun_member_01.png": {
+          "after": {
+            "match": 14,
+            "total": 24,
+            "wrong_violation": 0
+          },
+          "before": {
+            "match": 13,
+            "total": 24,
+            "wrong_violation": 0
+          },
+          "dataset": "holdout_analysed"
+        },
+        "web_kt_partner_collect_01.png": {
+          "after": {
+            "match": 4,
+            "total": 6,
+            "wrong_violation": 0
+          },
+          "before": {
+            "match": 3,
+            "total": 6,
+            "wrong_violation": 0
+          },
+          "dataset": "holdout_analysed"
+        },
+        "web_refund_account_collect_01.png": {
+          "after": {
+            "match": 5,
+            "total": 7,
+            "wrong_violation": 0
+          },
+          "before": {
+            "match": 4,
+            "total": 7,
+            "wrong_violation": 0
+          },
+          "dataset": "holdout_analysed"
+        },
+        "web_restock_alert_01.png": {
+          "after": {
+            "match": 7,
+            "total": 7,
+            "wrong_violation": 0
+          },
+          "before": {
+            "match": 5,
+            "total": 7,
+            "wrong_violation": 0
+          },
+          "dataset": "holdout_analysed"
+        },
+        "web_singapore_partner_collect_01.png": {
+          "after": {
+            "match": 4,
+            "total": 6,
+            "wrong_violation": 0
+          },
+          "before": {
+            "match": 3,
+            "total": 6,
+            "wrong_violation": 0
+          },
+          "dataset": "holdout_analysed"
+        },
+        "web_ssgpoint_signup_01.png": {
+          "after": {
+            "match": 19,
+            "total": 23,
+            "wrong_violation": 0
+          },
+          "before": {
+            "match": 18,
+            "total": 23,
+            "wrong_violation": 0
+          },
+          "dataset": "holdout_analysed"
+        },
+        "web_uplus_partner_thirdparty_01.png": {
+          "after": {
+            "match": 7,
+            "total": 7,
+            "wrong_violation": 0
+          },
+          "before": {
+            "match": 6,
+            "total": 7,
+            "wrong_violation": 0
+          },
+          "dataset": "holdout_analysed"
+        },
+        "web_vendor_signup_01.png": {
+          "after": {
+            "match": 7,
+            "total": 7,
+            "wrong_violation": 0
+          },
+          "before": {
+            "match": 5,
+            "total": 7,
+            "wrong_violation": 0
+          },
+          "dataset": "holdout_analysed"
+        },
+        "web_vendor_worker_collect_01.png": {
+          "after": {
+            "match": 7,
+            "total": 7,
+            "wrong_violation": 0
+          },
+          "before": {
+            "match": 6,
+            "total": 7,
+            "wrong_violation": 0
+          },
+          "dataset": "holdout_analysed"
+        },
+        "web_vendor_worker_thirdparty_01.png": {
+          "after": {
+            "match": 13,
+            "total": 15,
+            "wrong_violation": 0
+          },
+          "before": {
+            "match": 11,
+            "total": 15,
+            "wrong_violation": 0
+          },
+          "dataset": "holdout_analysed"
+        }
+      },
       "by_dataset": {
         "dev": {
           "deferred": 0,
@@ -1323,19 +1711,19 @@
         "wrong_violation": 0
       },
       "mobile_chanel_membership": {
-        "deferred": 1,
-        "deferred_rate": 0.1429,
+        "deferred": 0,
+        "deferred_rate": 0.0,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 6,
-        "match_rate": 0.8571,
+        "match": 7,
+        "match_rate": 1.0,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 5,
+            "expected": 4,
             "tool": 4
           },
           "deficient": {
@@ -1343,7 +1731,7 @@
             "tool": 1
           },
           "needs_review": {
-            "expected": 1,
+            "expected": 2,
             "tool": 2
           },
           "not_applicable": {
@@ -2693,19 +3081,19 @@
         "wrong_violation": 0
       },
       "none": {
-        "deferred": 7,
-        "deferred_rate": 0.035,
+        "deferred": 6,
+        "deferred_rate": 0.03,
         "false_negative": 3,
         "false_positive": 0,
-        "match": 180,
-        "match_rate": 0.9,
+        "match": 181,
+        "match_rate": 0.905,
         "other": 10,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 93,
+            "expected": 92,
             "tool": 82
           },
           "deficient": {
@@ -2713,7 +3101,7 @@
             "tool": 44
           },
           "needs_review": {
-            "expected": 15,
+            "expected": 16,
             "tool": 22
           },
           "not_applicable": {
@@ -2803,19 +3191,19 @@
         "wrong_violation": 0
       },
       "holdout_analysed": {
-        "deferred": 23,
-        "deferred_rate": 0.0737,
+        "deferred": 22,
+        "deferred_rate": 0.0705,
         "false_negative": 3,
         "false_positive": 0,
-        "match": 266,
-        "match_rate": 0.8526,
+        "match": 267,
+        "match_rate": 0.8558,
         "other": 20,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 155,
+            "expected": 154,
             "tool": 141
           },
           "deficient": {
@@ -2823,7 +3211,7 @@
             "tool": 46
           },
           "needs_review": {
-            "expected": 39,
+            "expected": 40,
             "tool": 52
           },
           "not_applicable": {
@@ -2877,19 +3265,19 @@
     },
     "by_device": {
       "mobile": {
-        "deferred": 17,
-        "deferred_rate": 0.1269,
+        "deferred": 16,
+        "deferred_rate": 0.1194,
         "false_negative": 2,
         "false_positive": 0,
-        "match": 110,
-        "match_rate": 0.8209,
+        "match": 111,
+        "match_rate": 0.8284,
         "other": 5,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 68,
+            "expected": 67,
             "tool": 59
           },
           "deficient": {
@@ -2897,7 +3285,7 @@
             "tool": 17
           },
           "needs_review": {
-            "expected": 18,
+            "expected": 19,
             "tool": 33
           },
           "not_applicable": {
@@ -3023,19 +3411,19 @@
         "wrong_violation": 0
       },
       "modal": {
-        "deferred": 6,
-        "deferred_rate": 0.0395,
+        "deferred": 5,
+        "deferred_rate": 0.0329,
         "false_negative": 2,
         "false_positive": 0,
-        "match": 137,
-        "match_rate": 0.9013,
+        "match": 138,
+        "match_rate": 0.9079,
         "other": 7,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 67,
+            "expected": 66,
             "tool": 59
           },
           "deficient": {
@@ -3043,7 +3431,7 @@
             "tool": 37
           },
           "needs_review": {
-            "expected": 12,
+            "expected": 13,
             "tool": 18
           },
           "not_applicable": {
@@ -3385,19 +3773,19 @@
         "wrong_violation": 0
       },
       "B2-02": {
-        "deferred": 1,
-        "deferred_rate": 1.0,
+        "deferred": 0,
+        "deferred_rate": 0.0,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 0,
-        "match_rate": 0.0,
+        "match": 1,
+        "match_rate": 1.0,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": true,
         "states": {
           "conforming": {
-            "expected": 1,
+            "expected": 0,
             "tool": 0
           },
           "deficient": {
@@ -3405,7 +3793,7 @@
             "tool": 0
           },
           "needs_review": {
-            "expected": 0,
+            "expected": 1,
             "tool": 1
           },
           "not_applicable": {
@@ -3999,19 +4387,19 @@
         "wrong_violation": 0
       },
       "holdout": {
-        "deferred": 23,
-        "deferred_rate": 0.0737,
+        "deferred": 22,
+        "deferred_rate": 0.0705,
         "false_negative": 3,
         "false_positive": 0,
-        "match": 266,
-        "match_rate": 0.8526,
+        "match": 267,
+        "match_rate": 0.8558,
         "other": 20,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
-            "expected": 155,
+            "expected": 154,
             "tool": 141
           },
           "deficient": {
@@ -4019,7 +4407,7 @@
             "tool": 46
           },
           "needs_review": {
-            "expected": 39,
+            "expected": 40,
             "tool": 52
           },
           "not_applicable": {
@@ -4755,19 +5143,19 @@
     ],
     "notice": "",
     "overall": {
-      "deferred": 23,
-      "deferred_rate": 0.0667,
+      "deferred": 22,
+      "deferred_rate": 0.0638,
       "false_negative": 3,
       "false_positive": 0,
-      "match": 299,
-      "match_rate": 0.8667,
+      "match": 300,
+      "match_rate": 0.8696,
       "other": 20,
       "over_severity": 0,
       "review_to_violation": 0,
       "small_sample": false,
       "states": {
         "conforming": {
-          "expected": 159,
+          "expected": 158,
           "tool": 145
         },
         "deficient": {
@@ -4775,7 +5163,7 @@
           "tool": 71
         },
         "needs_review": {
-          "expected": 41,
+          "expected": 42,
           "tool": 54
         },
         "not_applicable": {

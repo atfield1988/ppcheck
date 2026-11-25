@@ -388,11 +388,21 @@ def build_metrics(rows: Sequence[Mapping[str, Any]], unlisted: Sequence[Mapping[
     }
 
 
+def _match_count(rows: Sequence[Mapping[str, Any]]) -> dict[str, int]:
+    """판정 단위별 재검토 전·후 표에 쓰는 일치 수·판정 수(지표와 같은 분류)."""
+    summary = summarise(rows)
+    return {"match": summary["match"], "total": summary["total"], "wrong_violation": summary["wrong_violation"]}
+
+
 def _before_adjudication_metrics(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     """재검토 전·후를 함께 남기기 위한 재검토 전 지표와 재검토한 행 목록."""
     before = before_adjudication(rows)
     dataset = lambda row: row.get("dataset") or ("dev" if row["split"] == "dev" else "holdout_unused")  # noqa: E731
     changed = [{"capture": row["capture"], "dataset": dataset(row), "block": row["block"], "rule": row["rule"], "blind_status": row["blind_expected"],
                 "status": row["expected"], "got": row["got"]} for row in rows if row.get("adjudicated")]
+    captures = sorted({row["capture"] for row in changed})  # 재검토한 판정이 있는 판정 단위만(전·후 일치 수를 단위별로 남긴다)
+    by_capture = {name: {"dataset": next(r["dataset"] for r in changed if r["capture"] == name),
+                         "before": _match_count([row for row in before if row["capture"] == name]),
+                         "after": _match_count([row for row in rows if row["capture"] == name])} for name in captures}
     return {"overall": summarise(before), "by_dataset": {key: summarise([row for row in before if dataset(row) == key]) for key in DATASETS},
-            "adjudicated": sorted(changed, key=lambda row: (row["capture"], row["block"], row["rule"]))}
+            "by_capture": by_capture, "adjudicated": sorted(changed, key=lambda row: (row["capture"], row["block"], row["rule"]))}
