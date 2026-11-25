@@ -12,8 +12,9 @@ from app import config
 def _rules() -> tuple[dict[int, str], list[tuple[re.Pattern[str], str]]]:
     cfg = config.patterns()["normalize"]
     char_map = {ord(src): dst for src, dst in cfg["char_map"].items()}
+    corrections = [(re.compile(entry["from"]), entry["to"]) for entry in cfg.get("ocr_corrections", [])]   # OCR 오독 보정을 먼저(1.0.37)
     synonyms = [(re.compile(src), dst) for src, dst in cfg["synonyms"]]
-    return char_map, synonyms
+    return char_map, corrections + synonyms
 
 
 def normalize(text: str) -> str:
@@ -23,7 +24,7 @@ def normalize(text: str) -> str:
 
 
 def compact(text: str) -> str:
-    """normalize + 동의어 치환 + 공백 제거. 패턴 매칭 전용."""
+    """normalize + OCR 오독 보정·동의어 치환 + 공백 제거. 패턴 매칭 전용."""
     text = re.sub(r"\s+", "", normalize(text))
     for pattern, replacement in _rules()[1]:
         text = pattern.sub(replacement, text)
