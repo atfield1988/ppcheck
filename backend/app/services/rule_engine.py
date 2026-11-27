@@ -1303,9 +1303,16 @@ def evaluate(views: Sequence[BlockView], capture_states: Mapping[int, str] | Non
                 regions = [region for issue in issues for region in issue["regions"]]
                 searched = any(issue.get("missing") for issue in issues)
                 codes = sorted({issue["code"] for issue in [*found, *(issue for issue in issues if issue.get("skipped"))] if issue.get("code")})
+            elif spec.get("list_item_pass") and context_of(view)["list_item"]:
+                # 목록 항목: 점검할 내용이 별도 화면에 있어 적합이 아니라 확인필요(의견 24). 판정표·지표에서 빼는 기본 확인필요(list_item_unseen).
+                unseen = spec["list_item_pass"]
+                status, reason, regions, searched, codes = unseen["status"], unseen["reason"], [view.header] if view.header else [], False, ["list_item_unseen"]
+                issues = [_issue(status, reason, regions, unseen.get("question"))]
             else:
                 status = spec.get("pass", "needs_review")
                 reason = spec.get("pass_reason") or ("화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정)." if status == "conforming" else "화면에서 문제 문구는 발견되지 않았으나, 이 규칙은 운영 사실 확인이 필요합니다.")
+                if spec.get("list_item_note") and context_of(view)["list_item"]:
+                    reason += " " + spec["list_item_note"]  # 목록 항목: 적합 유지 + 상세 확인 덧붙임(의견 24)
                 regions = [view.header] if view.header else []
                 searched = False
                 codes = ["pass_reason" if spec.get("pass_reason") else "pass" if status == "conforming" else "pass_default"]

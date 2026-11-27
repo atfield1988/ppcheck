@@ -185,8 +185,11 @@ GENERIC_CODES = ({"manual"}, {"pass_default"})
 # R2-c 기준 2(2026-11-22): C5-05 는 규칙 단위가 아니라 사유 단위로 뺀다. '방법 없음'(unsubscribe_missing)만 빼고 로그인·본인인증 등 복잡한 절차 사유는 남긴다.
 # 2026-11-24 결정 7: B2-02 는 '제공의 불가피성' 기본 질의(rule_checks.B2-02.pass_reason → 코드 pass_reason)뿐이면 뺀다(사유 단위).
 # 포괄 수령자 미흡, 링크·목록·연락처 확인필요 사유는 남는다. 판정이 기록된 행도 지표에서 빼고 따로 센다(JUDGED_DEFAULT_EXCLUDE).
-DEFAULT_REVIEW_CODES = {"C5-05": {"unsubscribe_missing"}, "B2-02": {"pass_reason"}}
-DEFAULT_REVIEW_RULES = tuple(DEFAULT_REVIEW_CODES)
+# 2026-11-27(의견 24): 목록 항목에서 볼 내용이 없어 생긴 CMN-03-01·C5-03 확인필요(list_item_unseen)도 기본 확인필요로 뺀다.
+DEFAULT_REVIEW_CODES = {"C5-05": {"unsubscribe_missing"}, "B2-02": {"pass_reason"}, "CMN-03-01": {"list_item_unseen"}, "C5-03": {"list_item_unseen"}}
+# 판정표 가져오기에서 빈 판정을 오류 없이 빼는 규칙(규칙 단위). 목록 항목 확인필요(list_item_unseen)는 판정표에 나오지 않으므로 넣지 않는다
+# (넣으면 CMN-03-01·C5-03 전체의 빈 판정 검사가 꺼진다).
+DEFAULT_REVIEW_RULES = ("C5-05", "B2-02")
 JUDGED_DEFAULT_EXCLUDE = ("B2-02",)
 
 

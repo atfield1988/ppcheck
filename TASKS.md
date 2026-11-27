@@ -183,7 +183,8 @@
 - [x] 17 목록 항목 양호 HTML 안내 + 빈 양식(패턴 1.0.42 블록 데이터 list_item, 스냅숏 after32, `tests/test_html_list_item.py`)
 - [x] 14 제3자 제공 양호 HTML 연락처 행(선택형 수령자·연락처 있음은 생략, `tests/test_html_recipient_contact.py`)
 - [x] 7·4 법령 보존 보유기간 행(제21조 분리 보관)·법적 근거 A안(`tests/test_html_retention_law.py`, CLAUDE.md 반영)
-- [ ] 이후: 24 · 5·19 · 10 · 6 · 8 · 22 · 23. 점검용 스크립트(실사용 3화면 재분석·HTML 출력)는 저장소 밖 scratchpad 에 있었으므로 필요하면 `scripts/` 에 다시 만든다(offline.analyse_files → 블록별 render)
+- [x] 24 목록 항목 CMN-03-01·C5-03 확인필요(패턴 1.0.43, 스냅숏 after33, 회귀 세트 9행 정정 — 2026-11-28 결정 (나))
+- [ ] 이후: 5·19 · 10 · 6 · 8 · 22 · 23. 점검용 스크립트(실사용 3화면 재분석·HTML 출력)는 저장소 밖 scratchpad 에 있었으므로 필요하면 `scripts/` 에 다시 만든다(offline.analyse_files → 블록별 render)
 - [ ] (조사 과제, 의견 16) 작은 글씨 확대 재인식으로 OCR 띄어쓰기가 돌아오는지 실측(ocr-vision-engineer). 바뀌면 전체 OCR 결과가 바뀌므로 회귀 전부 재확인
 - [ ] (구조 과제, 의견 6) 근거 위치에 '표 N' 번호 — 블록 안 표 경계 정보 필요
 - [ ] (확인만) privacy-lawyer 의 로컬 law-own 조회 실패 — PATH 에 `%APPDATA%\fnm\aliases\default` 가 빠진 문제인지 확인. 참고: 2026-11-21 기록상 연결된 상태에서도 `get_law_text` 만 NOT_FOUND 였다(아래 6번) — 이번 증상(조문 조회 NOT_FOUND)과 같을 수 있음

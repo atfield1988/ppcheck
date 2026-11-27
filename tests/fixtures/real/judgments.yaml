@@ -585,8 +585,10 @@ captures:
     - block: 5
       title: '[선택]마케팅 정보 수신'
       rule: C5-03
-      status: conforming
-      note: 보고서 무지적
+      status: needs_review
+      note: '캡처만으로 판단 불가(목록 항목, 상세 별도), 보고서 무지적 정정'
+      adjudicated: true
+      blind_status: conforming
     - block: 5
       title: '[선택]마케팅 정보 수신'
       rule: CMN-02-02
@@ -595,8 +597,10 @@ captures:
     - block: 5
       title: '[선택]마케팅 정보 수신'
       rule: CMN-03-01
-      status: conforming
-      note: '[캡처 밖 확인] 보고서 슬라이드 30 ⓒ: 상세 보유기간 ''정보제공 동의일로부터 회원탈퇴 및 동의 철회시''는 사유 종료 시점이라 양호(보고서 ''보유기간 불명확'' 지적은 판단 착오, 2026-11-22)'
+      status: needs_review
+      note: '캡처만으로 판단 불가(목록 항목, 상세 별도), 보고서 무지적 정정. 처음 판정 메모: [캡처 밖 확인] 보고서 슬라이드 30 ⓒ: 상세 보유기간 ''정보제공 동의일로부터 회원탈퇴 및 동의 철회시''는 사유 종료 시점이라 양호(보고서 ''보유기간 불명확'' 지적은 판단 착오, 2026-11-22)'
+      adjudicated: true
+      blind_status: conforming
     - block: 5
       title: '[선택]마케팅 정보 수신'
       rule: CMN-03-02
@@ -630,8 +634,10 @@ captures:
     - block: 6
       title: '[선택] 야간 마케팅 정보 수신'
       rule: C5-03
-      status: conforming
-      note: 보고서 무지적
+      status: needs_review
+      note: '캡처만으로 판단 불가(목록 항목, 상세 별도), 보고서 무지적 정정'
+      adjudicated: true
+      blind_status: conforming
     - block: 6
       title: '[선택] 야간 마케팅 정보 수신'
       rule: CMN-02-02
@@ -640,8 +646,10 @@ captures:
     - block: 6
       title: '[선택] 야간 마케팅 정보 수신'
       rule: CMN-03-01
-      status: conforming
-      note: 보고서 무지적
+      status: needs_review
+      note: '캡처만으로 판단 불가(목록 항목, 상세 별도), 보고서 무지적 정정'
+      adjudicated: true
+      blind_status: conforming
     - block: 6
       title: '[선택] 야간 마케팅 정보 수신'
       rule: CMN-03-02
@@ -2124,8 +2132,10 @@ captures:
     - block: 1
       title: '[안내] 개인정보 수집·이용'
       rule: CMN-03-01
-      status: conforming
-      note: 보고서 무지적
+      status: needs_review
+      note: '캡처만으로 판단 불가(목록 항목, 상세 별도), 보고서 무지적 정정'
+      adjudicated: true
+      blind_status: conforming
     - block: 1
       title: '[안내] 개인정보 수집·이용'
       rule: CMN-03-02
@@ -2144,8 +2154,10 @@ captures:
     - block: 3
       title: '[선택] 마케팅 수신 동의'
       rule: C5-03
-      status: conforming
-      note: 보고서 무지적
+      status: needs_review
+      note: '캡처만으로 판단 불가(목록 항목, 상세 별도), 보고서 무지적 정정'
+      adjudicated: true
+      blind_status: conforming
     - block: 3
       title: '[선택] 마케팅 수신 동의'
       rule: CMN-02-02
@@ -2154,8 +2166,10 @@ captures:
     - block: 3
       title: '[선택] 마케팅 수신 동의'
       rule: CMN-03-01
-      status: conforming
-      note: 보고서 무지적
+      status: needs_review
+      note: '캡처만으로 판단 불가(목록 항목, 상세 별도), 보고서 무지적 정정'
+      adjudicated: true
+      blind_status: conforming
     - block: 3
       title: '[선택] 마케팅 수신 동의'
       rule: CMN-03-02
@@ -2194,8 +2208,10 @@ captures:
     - block: 4
       title: '[선택] 야간 마케팅 수신 동의'
       rule: C5-03
-      status: conforming
-      note: 보고서 무지적
+      status: needs_review
+      note: '캡처만으로 판단 불가(목록 항목, 상세 별도), 보고서 무지적 정정'
+      adjudicated: true
+      blind_status: conforming
     - block: 4
       title: '[선택] 야간 마케팅 수신 동의'
       rule: CMN-02-02
@@ -2204,8 +2220,10 @@ captures:
     - block: 4
       title: '[선택] 야간 마케팅 수신 동의'
       rule: CMN-03-01
-      status: conforming
-      note: 보고서 무지적
+      status: needs_review
+      note: '캡처만으로 판단 불가(목록 항목, 상세 별도), 보고서 무지적 정정'
+      adjudicated: true
+      blind_status: conforming
     - block: 4
       title: '[선택] 야간 마케팅 수신 동의'
       rule: CMN-03-02
