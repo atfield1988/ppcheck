@@ -89,7 +89,9 @@ def _collect(session: Session, analysis: m.Analysis) -> dict[str, Any]:
         expected = row.expected_status or row.tool_status
         return {"expected": expected, "corrected": row.expected_status is not None, "agrees": expected == finding["status"], "note": row.note}
 
-    enriched = [{**finding, "block_label": block_label.get(finding.get("consent_block_id")), "review": review_of(finding)} for finding in findings]
+    slot_of = slot_regions(session, analysis.id)
+    enriched = [{**finding, "block_label": block_label.get(finding.get("consent_block_id")), "review": review_of(finding),
+                 "locations": evidence_locations(finding.get("evidence", []), slot_of)} for finding in findings]
     order = rule_engine.STATUS_PRIORITY
     return {
         "project": project,
@@ -142,6 +144,56 @@ def _location(item: dict[str, Any]) -> str:
     return f"{prefix}{item['page_index'] + 1}장 [{box}]"
 
 
+def evidence_locations(evidence: list[dict[str, Any]], slot_of: dict[str, str]) -> list[dict[str, Any]]:
+    """보고서 '근거 위치'(실사용 점검 의견 6 — 1단계). 같은 슬롯·같은 장의 근거 영역(줄바꿈으로 갈라진 값 줄)을 셀 하나로 합치고 행 라벨을 붙인다.
+    라벨 칸(줄 전체가 라벨)은 값 칸이 있으면 합치지 않는다. 슬롯 밖 영역·탐색 범위는 그대로 둔다. finding(result_hash)은 바꾸지 않는다.
+    slot_of: 영역 id → 슬롯 이름."""
+    from app.services.slot_detector import label_of
+
+    labels = config.patterns()["slot_labels"]
+    out: list[dict[str, Any]] = []
+    groups: dict[tuple[str, int], int] = {}
+    label_only: set[int] = set()
+    for item in evidence:
+        slot = slot_of.get(item.get("region_id") or "")
+        if item.get("kind") == "search_area" or not slot:
+            out.append({**item, "label": ""})
+            continue
+        is_label = bool(label_of(item.get("quote") or ""))
+        key = (slot, item["page_index"])
+        if key not in groups:
+            groups[key] = len(out)
+            out.append({**item, "bbox": list(item["bbox"]), "label": labels.get(slot, slot)})
+            if is_label:
+                label_only.add(groups[key])
+            continue
+        index = groups[key]
+        group = out[index]
+        if is_label:
+            continue  # 값 칸이 이미 있거나 라벨 칸끼리다
+        if index in label_only:
+            out[index] = {**item, "bbox": list(item["bbox"]), "label": group["label"]}  # 라벨 칸 대신 값 칸
+            label_only.discard(index)
+            continue
+        box = group["bbox"]
+        group["bbox"] = [min(box[0], item["bbox"][0]), min(box[1], item["bbox"][1]), max(box[2], item["bbox"][2]), max(box[3], item["bbox"][3])]
+        group["quote"] = " ".join(part for part in (group.get("quote") or "", item.get("quote") or "") if part)
+    return out
+
+
+def location_text(item: dict[str, Any]) -> str:
+    return (f"{item['label']}: " if item.get("label") else "") + _location(item)
+
+
+def slot_regions(session: Session, analysis_id: str) -> dict[str, str]:
+    """영역 id → 슬롯 이름(자동 슬롯 먼저, 같은 영역은 처음 것)."""
+    out: dict[str, str] = {}
+    for row in session.scalars(select(m.Slot).where(m.Slot.analysis_id == analysis_id).order_by(m.Slot.source, m.Slot.order_index)).all():
+        for region_id in row.region_ids or []:
+            out.setdefault(region_id, row.slot_type)
+    return out
+
+
 REVIEW_COLUMNS = ["파일", "블록", "블록 제목", "규칙", "규칙명", "도구 판정", "사유", "검수 판정", "메모"]
 
 
@@ -180,10 +232,10 @@ def render_csv(session: Session, analysis: m.Analysis, include_not_applicable: b
     for finding in data["findings"]:
         if finding["status"] == "not_applicable" and not include_not_applicable and not is_explained_not_applicable(finding):
             continue
-        evidence = finding.get("evidence", [])
+        evidence = finding["locations"]
         writer.writerow([
             LABELS[finding["status"]], finding["rule_id"], finding["title"], finding.get("block_label") or "", finding.get("case_id") or "",
-            finding.get("reason", ""), " / ".join(_location(item) for item in evidence), " / ".join(item.get("quote", "") for item in evidence if item.get("quote")),
+            finding.get("reason", ""), " / ".join(location_text(item) for item in evidence), " / ".join(item.get("quote", "") for item in evidence if item.get("quote")),
             finding.get("recommendation", ""), finding.get("legal_basis", ""), ", ".join(finding.get("isms_p_controls", [])), finding.get("automation_level", ""),
             " / ".join(finding.get("audit_questions", [])), " / ".join(finding.get("evidence_required", [])),
             ", ".join(f"{item['control_id']}({LABELS[item['status']]})" for item in data["summary"] if any(d["rule_id"] == finding["rule_id"] and (f"블록 {d['block_number']}" if d["block_number"] else None) == finding.get("block_label") and d["status"] == finding["status"] for d in item["deciding_findings"])),

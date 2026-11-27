@@ -91,7 +91,7 @@ footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-si
 <h3><span class="s {{ finding.status }}">{{ labels[finding.status] }}</span> {{ finding.rule_id }} {{ finding.title }}{% if finding.block_label %} — {{ finding.block_label }}{% endif %}</h3>
 <table><tbody>
 <tr><th>사유</th><td>{{ finding.reason }}</td></tr>
-<tr><th>근거 위치</th><td>{% for item in finding.evidence %}{% if item.kind == "search_area" %}탐색 범위: {{ item.page_index + 1 }}장 [{{ item.bbox | map("round") | map("int") | join(", ") }}]{% else %}{{ item.page_index + 1 }}장 [{{ item.bbox | map("round") | map("int") | join(", ") }}] <span class="quote">“{{ item.quote or "체크박스" }}”</span>{% endif %}{% if not loop.last %}<br>{% endif %}{% else %}-{% endfor %}</td></tr>
+<tr><th>근거 위치</th><td>{% for item in finding.locations %}{% if item.kind == "search_area" %}탐색 범위: {{ item.page_index + 1 }}장 [{{ item.bbox | map("round") | map("int") | join(", ") }}]{% else %}{% if item.label %}{{ item.label }}: {% endif %}{{ item.page_index + 1 }}장 [{{ item.bbox | map("round") | map("int") | join(", ") }}] <span class="quote">“{{ item.quote or "체크박스" }}”</span>{% endif %}{% if not loop.last %}<br>{% endif %}{% else %}-{% endfor %}</td></tr>
 {% if finding.recommendation %}<tr><th>충족 조건</th><td>{{ finding.recommendation }}</td></tr>{% endif %}
 <tr><th>법적 근거</th><td>{{ finding.legal_basis }}</td></tr>
 <tr><th>ISMS-P</th><td class="mono">{{ finding.isms_p_controls | join(", ") }}</td></tr>
