@@ -112,7 +112,8 @@ def test_sensitive_alternative_means_is_a_recommendation_not_a_duty():
 def test_sensitive_violation_reason_has_no_alternative_means_sentence():
     found = finding(rule_engine.evaluate([case_block("C2-02", "동의하지 않으시면 회원가입이 불가합니다.")]), "C2-02")
     assert found["status"] == "violation"
-    assert "대체수단" not in found["reason"] and found["reason"] == "선택 동의를 거부하면 본래 서비스(회원가입·구매 등)를 이용할 수 없다고 안내합니다."
+    assert "대체수단" not in found["reason"] and found["reason"].startswith("선택 동의를 거부하면 본래 서비스(회원가입·구매 등)를 이용할 수 없다고 안내합니다.")
+    assert "권고" in found["reason"]  # 미흡·위반 사유의 권고 문장(실사용 점검 의견 21, 패턴 1.0.40)
 
 
 # ---- Q5 -----------------------------------------------------------------------------------------------

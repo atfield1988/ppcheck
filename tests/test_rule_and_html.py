@@ -779,11 +779,11 @@ def test_notice_bound_b1_02_keeps_other_required_slots():
     assert status_of(findings, "CMN-01-01") == "deficient"
     b102 = next(f for f in findings if f["rule_id"] == "B1-02")
     assert b102["status"] == "deficient", b102["reason"]
-    assert b102["reason"] == "필수 고지사항을 화면에서 찾지 못했습니다: 보유 및 이용 기간 " + NOTICE_SKIPPED_REFUSAL + " " + NOTICE_IDENTIFIER_EMPHASIS_OK
+    assert b102["reason"] == "필수 고지사항을 화면에서 찾지 못했습니다: 보유 및 이용 기간. 빠진 사항을 함께 적을 것을 권고합니다. " + NOTICE_SKIPPED_REFUSAL + " " + NOTICE_IDENTIFIER_EMPHASIS_OK
     # 안내문 대상이 아닌 필수 동의는 거부권 누락도 미흡이다.
     consent = make_block(["[필수] 고유식별정보 수집·이용 동의", "수집 목적: 해외 배송 통관", "수집 항목: 여권번호", "보유 및 이용 기간: 수집일로부터 1년"], checked=False, features={2: {"is_emphasized": True}, 3: {"is_emphasized": True}})
     consent_b102 = next(f for f in rule_engine.evaluate([consent]) if f["rule_id"] == "B1-02")
-    assert consent_b102["status"] == "deficient" and consent_b102["reason"] == "필수 고지사항을 화면에서 찾지 못했습니다: 동의 거부권"
+    assert consent_b102["status"] == "deficient" and consent_b102["reason"] == "필수 고지사항을 화면에서 찾지 못했습니다: 동의 거부권. 빠진 사항을 함께 적을 것을 권고합니다."
 
 
 # 2026-11-19 사용자 결정: 안내문(A형) 속 거부권·제공 선택·불이익 문구는 CMN-01-02 미흡.
@@ -866,7 +866,7 @@ def test_small_text_applies_to_type_a_notice():
     notice = make_block(NOTICE_A, features={3: {"font_scale_ratio": 0.7}})
     assert notice.type == "A"
     finding = next(f for f in rule_engine.evaluate([notice]) if f["rule_id"] == "CMN-03-02")
-    assert finding["status"] == "deficient" and finding["reason"].endswith("작은 글씨로 표시되어 있습니다: 보유 및 이용 기간"), finding["reason"]
+    assert finding["status"] == "deficient" and "작은 글씨로 표시되어 있습니다: 보유 및 이용 기간." in finding["reason"], finding["reason"]
     assert finding["consent_block_id"] == notice.id
     plain = next(f for f in rule_engine.evaluate([make_block(NOTICE_A)]) if f["rule_id"] == "CMN-03-02")
     assert plain["status"] == "conforming"

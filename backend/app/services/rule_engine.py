@@ -192,7 +192,7 @@ def _check_require_slots(view: BlockView, check: dict[str, Any]) -> list[dict[st
     if not missing:
         return notes
     # reason 을 주면 그 문구({missing})와 질의를 쓴다(법정 필수가 아닌 권고 항목, A1-02·A2-02·A4-02 배치 4).
-    reason = check["reason"].format(missing=", ".join(missing)) if check.get("reason") else "필수 고지사항을 화면에서 찾지 못했습니다: " + ", ".join(missing)
+    reason = check["reason"].format(missing=", ".join(missing)) if check.get("reason") else "필수 고지사항을 화면에서 찾지 못했습니다: " + ", ".join(missing) + ". 빠진 사항을 함께 적을 것을 권고합니다."
     return [_issue(check["status"], reason, [view.header] if view.header else [], check.get("question"), missing=True), *notes]
 
 
@@ -263,7 +263,7 @@ def _check_emphasis(view: BlockView, check: dict[str, Any]) -> list[dict[str, An
     groups = important_regions(view)
     if not groups:
         return [_issue(check.get("none_status", "needs_review"), "강조 대상인 중요한 내용(보유기간, 제공받는 자 등) 영역을 찾지 못했습니다. 슬롯을 수동으로 지정한 뒤 다시 점검하세요.", [view.header] if view.header else [], missing=True)]
-    return _emphasis_issues(view, check, groups, lambda labels: "중요한 내용이 다른 내용과 구분되도록 강조(크기·색·굵기·밑줄)되어 있지 않습니다: " + labels)
+    return _emphasis_issues(view, check, groups, lambda labels: "중요한 내용이 다른 내용과 구분되도록 강조(크기·색·굵기·밑줄)되어 있지 않습니다: " + labels + ". 이 내용을 글씨 크기·색·굵기·밑줄 등으로 다른 내용과 구분해 표시할 것을 권고합니다.")
 
 
 def value_emphasized(regions: Sequence[Region]) -> bool:
@@ -320,7 +320,7 @@ def _check_small_text(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
     small = [(label, regions) for label, regions in important_regions(view) if all(0 < region.get("visual_features", {}).get("font_scale_ratio", 1.0) < limit for region in regions)]
     if not small:
         return []
-    return [_issue(check["status"], "중요한 내용이 본문보다 작은 글씨로 표시되어 있습니다: " + ", ".join(label for label, _ in small), [region for _, regions in small for region in regions])]
+    return [_issue(check["status"], "중요한 내용이 본문보다 작은 글씨로 표시되어 있습니다: " + ", ".join(label for label, _ in small) + ". 중요한 내용을 본문보다 작지 않은 글씨로 표시할 것을 권고합니다.", [region for _, regions in small for region in regions])]
 
 
 def capture_state_of(region: Region) -> str:
@@ -392,7 +392,16 @@ def _check_no_control(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
         # 버튼도 간주 문구도 없고 제목이 '…안내'(동의를 안내로만 처리)가 아니면 동의 수단이 앞 화면이나 캡처 밖에 있을 수 있다(결정 4 보완).
         if unseen and not buttons and not re.search(config.patterns()["markers"]["notice_title_end"], compact(view.header_text)):
             return [_issue(unseen["status"], unseen["reason"], [view.header] if view.header else [], unseen.get("question"), missing=True)]
-    return [_issue(check["status"], check.get("reason", "동의 여부를 표시하는 수단(체크박스 등)을 화면에서 찾지 못했습니다."), [view.header] if view.header else [], check.get("question"))]
+    reason = check.get("reason", "동의 여부를 표시하는 수단(체크박스 등)을 화면에서 찾지 못했습니다.")
+    variants = check.get("reasons") or {}
+    if variants:
+        # 실제로 해당하는 경우 하나만 적는다(실사용 점검 의견 20): 동작 버튼만 있음 / 제목이 '…안내'라 안내로만 처리
+        actions = [region for region, kind in button_kinds(view) if kind == "action"]
+        if actions and "button" in variants:
+            reason = variants["button"].format(quote=", ".join(f"'{normalize(region['text'])}'" for region in actions))
+        elif "notice" in variants and re.search(config.patterns()["markers"]["notice_title_end"], compact(view.header_text)):
+            reason = variants["notice"]
+    return [_issue(check["status"], reason, [view.header] if view.header else [], check.get("question"))]
 
 
 def _check_multi_area(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
@@ -403,14 +412,14 @@ def _check_multi_area(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
     if "marketing" in in_title and "general" in in_title:
         in_title.remove("general")  # '혜택정보 발송을 위한 수집·이용'은 마케팅 목적의 수집·이용 하나다
     if len(in_title) >= 2:
-        return [_issue(check["status"], "별도로 동의받아야 하는 사항이 하나의 동의로 묶여 있습니다: " + ", ".join(names[name] for name in in_title), [view.header])]
+        return [_issue(check["status"], "별도로 동의받아야 하는 사항이 하나의 동의로 묶여 있습니다: " + ", ".join(names[name] for name in in_title) + ". 각 사항을 구분해 따로 동의받을 것을 권고합니다.", [view.header])]
     sensitive_regions = _unmasked_sensitive(view)
     if sensitive_regions and "sensitive" not in view.header_areas and "general" in view.header_areas:
         separate = [other for other in _screen if other is not view and "sensitive" in other.header_areas and not other.is_master]
         if separate:
             # 검수 기준: 별도 동의가 따로 있어도 일반 동의 항목에 같은 고유식별정보가 들어 있으면 취약하다.
             return [_issue(check["status"], f"같은 화면에 민감정보·고유식별정보 별도 동의(블록 {separate[0].index + 1})가 있으나 일반 수집·이용 항목에도 같은 정보가 들어 있습니다. 고유식별정보·민감정보는 일반 항목에서 빼고 별도로 분리해 동의받거나 안내해야 합니다.", sensitive_regions)]
-        return [_issue(check["status"], "민감정보·고유식별정보 항목이 일반 개인정보 수집·이용 동의 안에 포함되어 별도 동의로 구분되지 않습니다.", sensitive_regions)]
+        return [_issue(check["status"], "민감정보·고유식별정보 항목이 일반 개인정보 수집·이용 동의 안에 포함되어 별도 동의로 구분되지 않습니다. 민감정보·고유식별정보는 일반 항목에서 빼고 별도로 동의받거나 안내할 것을 권고합니다.", sensitive_regions)]
     return []
 
 
@@ -825,7 +834,7 @@ def _check_recipient_retention_label(view: BlockView, check: dict[str, Any]) -> 
     label = compact(regions[0]["text"]).split(":")[0]
     if phrase("recipient_scope").search(label):
         return []
-    return [_issue(check["status"], "제3자 제공 동의의 보유기간이 '제공받는 자의 보유·이용 기간'으로 표시되어 있지 않습니다(법 제17조제2항제4호).", [regions[0]])]
+    return [_issue(check["status"], "제3자 제공 동의의 보유기간이 '제공받는 자의 보유·이용 기간'으로 표시되어 있지 않습니다(법 제17조제2항제4호). 라벨을 '제공받는 자의 보유·이용 기간'으로 바꿀 것을 권고합니다.", [regions[0]])]
 
 
 def _statement_lines(view: BlockView) -> list[tuple[Region, str]]:
@@ -930,7 +939,7 @@ def _check_ad_message_labels(view: BlockView, check: dict[str, Any]) -> list[dic
     missing = [label for label, ok in (("전송자 명칭", named), ("수신거부 방법", bool(unsubscribe))) if not ok]
     issues = []
     if missing:
-        issues.append(_issue(check["status"], "광고 메시지에 " + "·".join(missing) + "이(가) 없습니다(정보통신망법 제50조제4항, 시행령 별표6).", header, missing=True))
+        issues.append(_issue(check["status"], "광고 메시지에 " + "·".join(missing) + "이(가) 없습니다(정보통신망법 제50조제4항, 시행령 별표6). 빠진 표기를 광고 메시지에 넣을 것을 권고합니다.", header, missing=True))
     if not view.find(phrase("ad_contact")):
         issues.append(_issue("needs_review", "전송자의 연락처(전화번호 또는 주소)가 보이지 않습니다. 발신번호가 연락처 기능을 하면 따로 적지 않아도 됩니다(불법스팸 방지 안내서 Q&A 06-04).",
                              header, "발신번호(회신번호)로 전송자에게 직접 연락이 닿는지"))
@@ -992,8 +1001,10 @@ def _check_ad_display(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
     else:
         on_screen = any(word.search(compact(text)) for other in _screen if not other.is_master for _, text in other.lines)
         unseen = view.has_detail_link and not view.slots  # 목록 항목: 상세가 다른 화면에 있다
-        if on_screen or unseen:
+        if unseen:  # 목록 항목: 상세가 다른 화면이라 이 캡처로 확인할 수 없다
             issues.append(_issue("deficient", reasons["unseen_detail"].format(quote=quote), regions))
+        elif on_screen:  # 같은 화면의 다른 항목(상세 펼침 등)에 '광고'가 있다
+            issues.append(_issue("deficient", reasons["other_block"].format(quote=quote), regions))
         else:
             issues.append(_issue(check["status"], reasons["violation"].format(quote=quote), regions, missing=True))
     # 기준 4: 제휴사·계열사가 보내는 광고인데 전송자 명칭이 없음(상세가 보일 때만)
