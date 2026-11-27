@@ -93,7 +93,8 @@ footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-si
 <tr><th>사유</th><td>{{ finding.reason }}</td></tr>
 <tr><th>근거 위치</th><td>{% for item in finding.locations %}{% if item.kind == "search_area" %}탐색 범위: {{ item.page_index + 1 }}장 [{{ item.bbox | map("round") | map("int") | join(", ") }}]{% else %}{% if item.label %}{{ item.label }}: {% endif %}{{ item.page_index + 1 }}장 [{{ item.bbox | map("round") | map("int") | join(", ") }}] <span class="quote">“{{ item.quote or "체크박스" }}”</span>{% endif %}{% if not loop.last %}<br>{% endif %}{% else %}-{% endfor %}</td></tr>
 {% if finding.recommendation %}<tr><th>충족 조건</th><td>{{ finding.recommendation }}</td></tr>{% endif %}
-<tr><th>법적 근거</th><td>{{ finding.legal_basis }}</td></tr>
+<tr><th>법적 근거</th><td>{{ finding.judgment_basis }}</td></tr>
+{% if finding.judgment_basis != finding.legal_basis %}<tr><th>법적 근거(카탈로그 전체·내부용)</th><td>{{ finding.legal_basis }}</td></tr>{% endif %}
 <tr><th>ISMS-P</th><td class="mono">{{ finding.isms_p_controls | join(", ") }}</td></tr>
 {% if finding.review %}<tr><th>검수 판정</th><td><span class="s {{ finding.review.expected }}">{{ labels[finding.review.expected] }}</span>{% if not finding.review.agrees %} (도구와 다름){% endif %}{% if finding.review.note %} — {{ finding.review.note }}{% endif %}</td></tr>{% endif %}
 </tbody></table>

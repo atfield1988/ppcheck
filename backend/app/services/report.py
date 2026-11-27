@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import csv
 import io
+import re
 from typing import Any
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
@@ -20,7 +21,22 @@ UNCHECKED_SCOPE_NOTE = "ISMS-P 3장(개인정보 처리단계별 요구사항) �
 UNCHECKED_DEFAULT_REASON = "매핑된 규칙 없음"
 UNMAPPED_TITLE = "ISMS-P 대응 항목 없음(법령 점검만)"
 UNMAPPED_NOTE = "아래 규칙은 법령 준수 여부를 점검하지만 대응하는 ISMS-P 세부점검항목이 없어 위 ISMS-P 상태 표에 반영되지 않습니다. 판정은 지적 사항·판정 목록에 그대로 나옵니다."
-CSV_COLUMNS = ["판정", "규칙ID", "규칙명", "블록", "Case", "사유", "근거 위치", "근거 문구", "충족 조건", "법적 근거", "ISMS-P", "자동화 수준", "현장 질의", "요청 증빙", "ISMS-P 상태 결정", "ISMS-P 매핑 버전", "검수 판정", "검수 메모"]
+CSV_COLUMNS = ["판정", "규칙ID", "규칙명", "블록", "Case", "사유", "근거 위치", "근거 문구", "충족 조건", "법적 근거", "법적 근거(카탈로그 전체·내부용)", "ISMS-P", "자동화 수준", "현장 질의", "요청 증빙",
+               "ISMS-P 상태 결정", "ISMS-P 매핑 버전", "검수 판정", "검수 메모"]
+# 판정 근거 조문(실사용 점검 의견 22): 확정 사유에 이미 인용된 조문을 그대로 뽑는다(새 조문을 배정하지 않는다). '법'·'영'은 개인정보 보호법·시행령의
+# 도구 표기이며 앞 글자가 한글이면(소득세법 등 다른 법률) 뽑지 않는다. 보고서 출력에만 쓰고 finding·result_hash 는 바꾸지 않는다.
+_ARTICLE = r"제\d+조(?:의\d+)?(?:제\d+항)?(?:제\d+호)?"
+LAW_CITATION = re.compile(r"(?:「[^」]+」\s?|정보통신망법\s|표준 개인정보 보호지침\s|(?<![가-힣])시행령\s|(?<![가-힣])영\s|(?<![가-힣])법\s)" + _ARTICLE
+                          + r"(?:\s?[·~,]\s?제\d+(?:조|항|호)(?:의\d+)?(?:제\d+항)?(?:제\d+호)?)*(?:\s단서(?:·제\d+항)?)?|(?<![가-힣])시행령\s별표\d+")
+
+
+def judgment_basis(finding: dict[str, Any]) -> str:
+    """보고서 '법적 근거' 칸: 위반·미흡·확인필요는 사유에 인용된 조문, 인용이 없거나 적합·해당없음이면 카탈로그 근거."""
+    if finding.get("status") in ("violation", "deficient", "needs_review"):
+        cited = list(dict.fromkeys(match.group(0).strip().rstrip(",") for match in LAW_CITATION.finditer(finding.get("reason") or "")))
+        if cited:
+            return " / ".join(cited)
+    return finding.get("legal_basis", "")
 
 _env = Environment(loader=FileSystemLoader(str(config.TEMPLATE_DIR), encoding="utf-8"), autoescape=select_autoescape(["html", "xml"]), undefined=StrictUndefined, trim_blocks=True, lstrip_blocks=True)
 
@@ -91,7 +107,7 @@ def _collect(session: Session, analysis: m.Analysis) -> dict[str, Any]:
 
     slot_of = slot_regions(session, analysis.id)
     enriched = [{**finding, "block_label": block_label.get(finding.get("consent_block_id")), "review": review_of(finding),
-                 "locations": evidence_locations(finding.get("evidence", []), slot_of)} for finding in findings]
+                 "locations": evidence_locations(finding.get("evidence", []), slot_of), "judgment_basis": judgment_basis(finding)} for finding in findings]
     order = rule_engine.STATUS_PRIORITY
     return {
         "project": project,
@@ -236,7 +252,7 @@ def render_csv(session: Session, analysis: m.Analysis, include_not_applicable: b
         writer.writerow([
             LABELS[finding["status"]], finding["rule_id"], finding["title"], finding.get("block_label") or "", finding.get("case_id") or "",
             finding.get("reason", ""), " / ".join(location_text(item) for item in evidence), " / ".join(item.get("quote", "") for item in evidence if item.get("quote")),
-            finding.get("recommendation", ""), finding.get("legal_basis", ""), ", ".join(finding.get("isms_p_controls", [])), finding.get("automation_level", ""),
+            finding.get("recommendation", ""), judgment_basis(finding), finding.get("legal_basis", ""), ", ".join(finding.get("isms_p_controls", [])), finding.get("automation_level", ""),
             " / ".join(finding.get("audit_questions", [])), " / ".join(finding.get("evidence_required", [])),
             ", ".join(f"{item['control_id']}({LABELS[item['status']]})" for item in data["summary"] if any(d["rule_id"] == finding["rule_id"] and (f"블록 {d['block_number']}" if d["block_number"] else None) == finding.get("block_label") and d["status"] == finding["status"] for d in item["deciding_findings"])),
             version,

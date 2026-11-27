@@ -615,12 +615,12 @@ def _check_nonconsent_basis(view: BlockView, check: dict[str, Any]) -> list[dict
         advice += " 동의를 받지 않으므로 동의 거부권 문구는 삭제합니다."
     if areas & {"third_party", "overseas"}:
         if legal:
-            return [_issue(check["status"], f"제공 목적{_quoted(view, 'provision_purpose') or _quoted(view, 'purpose')}이 법령상 의무(자료제출 요구 등)의 이행입니다." + " 법령에 근거한 제공은 동의 대상이 아니므로 동의를 받지 말고 안내문 형태로 제공해야 합니다." + advice, legal, code="notice_conversion")]
+            return [_issue(check["status"], f"제공 목적{_quoted(view, 'provision_purpose') or _quoted(view, 'purpose')}이 법령상 의무(자료제출 요구 등)의 이행입니다(법 제17조제1항제2호)." + " 법령에 근거한 제공은 동의 대상이 아니므로 동의를 받지 말고 안내문 형태로 제공해야 합니다." + advice, legal, code="notice_conversion")]
     elif areas & {"sensitive", "rrn"}:
         # 법령상 의무에 따른 고유식별정보·민감정보 처리는 동의 대상이 아니다. 계약 이행만 적힌 경우는 별도 동의가 필요하므로 지적하지 않는다.
         if legal:
             basis = "계약 이행과 법령상 의무" if contract else "법령상 의무"
-            return [_issue(check["status"], f"처리 목적{_quoted(view, 'purpose')}이 {basis}에 따른 고유식별정보·민감정보 처리인데 수집·이용 동의문 형태로 운영하고 있습니다. 동의가 아니라 안내문 형태로 제공해야 합니다." + advice, [*contract, *legal], code="notice_conversion")]
+            return [_issue(check["status"], f"처리 목적{_quoted(view, 'purpose')}이 {basis}에 따른 고유식별정보·민감정보 처리인데(법 제23조제1항제2호·제24조제1항제2호) 수집·이용 동의문 형태로 운영하고 있습니다. 동의가 아니라 안내문 형태로 제공해야 합니다." + advice, [*contract, *legal], code="notice_conversion")]
         if contract:
             # 계약 이행 예외(법 제15조제1항제4호)는 일반 개인정보에만 적용된다.
             return [_issue("needs_review", "목적이 계약 이행이지만 민감정보·고유식별정보에는 계약 이행 예외가 적용되지 않습니다. 법령에 구체적 근거가 없다면 별도 고지와 별도 동의가 필요하므로 동의 형식은 맞습니다(법 제23조제1항, 제24조제1항). 법령상 근거가 따로 있는지 확인하세요.", contract)]
@@ -628,7 +628,9 @@ def _check_nonconsent_basis(view: BlockView, check: dict[str, Any]) -> list[dict
         request_label = config.patterns()["nonconsent_basis"]["request"]
         named = ("계약 이행(" + request_label + " 포함)" if agreement else request_label) if request else "계약 이행"
         basis = f"{named}과 법령상 의무의 이행" if contract and legal else named if contract else "법령상 의무의 이행"
-        reason = f"처리 목적{_quoted(view, 'purpose')}이 {basis}입니다. 동의가 아닌 적법근거로 처리하는 개인정보는 수집·이용 동의가 아니라 안내문 형태로 제공해야 합니다."
+        # 근거 조항 인용(CLAUDE.md '안내문으로 바꿀 때': 계약의 체결·이행 제15조제1항제4호, 관계 법령상 의무 제2호 — 보고서 판정 근거 조문, 의견 22)
+        cites = ", ".join([*(["법 제15조제1항제4호"] if contract else []), *(["법 제15조제1항제2호"] if legal else [])])
+        reason = f"처리 목적{_quoted(view, 'purpose')}이 {basis}입니다({cites}). 동의가 아닌 적법근거로 처리하는 개인정보는 수집·이용 동의가 아니라 안내문 형태로 제공해야 합니다."
         # 요청 응대·계약 이행과 회사 주도 처리(만족도 조사·설문)가 섞인 목적: 미흡 유지 + 분리 권고(2026-11-19 사용자 결정).
         purpose_text = compact(view.slots.get("purpose", {}).get("value", ""))
         company = phrase("company_driven_purpose").search(purpose_text) if contract else None
