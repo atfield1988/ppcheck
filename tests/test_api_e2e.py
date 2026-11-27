@@ -365,7 +365,8 @@ def test_audit_report_and_csv(client, ocr):
     assert vague[0] == "미흡" and vague[3] == "블록 2" and "제휴사 등" in vague[7]
     # 2026-11-19 사용자 결정: 블록 1('회원 가입 및 본인 확인' 필수 동의)은 안내문 전환 대상이라 강조를 점검하지 않는다.
     # 사유 있는 블록 해당없음은 기본 판정표에도 싣고, 규칙 전체 해당없음(블록 없음)은 include_not_applicable 일 때만 싣는다.
-    skipped_reason = config.patterns()["notice_bound"]["emphasis_skipped"]
+    # 표준 화면의 보유기간은 강조(크게·파란색)돼 있어 건너뛴 사유는 "동의를 유지해도 … 충족"이다(2026-11-27 실사용 점검 의견 3).
+    skipped_reason = config.patterns()["notice_bound"]["emphasis_skipped_met"].format(labels="보유 및 이용 기간")
     not_applicable = [row for row in judged if row[0] == "해당없음"]
     assert not_applicable and all(row[3] and row[5] for row in not_applicable)
     assert ["해당없음", skipped_reason] == [next(row for row in rows if row[1] == "CMN-04-01" and row[3] == "블록 1")[index] for index in (0, 5)]

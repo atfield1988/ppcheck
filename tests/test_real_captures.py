@@ -115,8 +115,9 @@ def test_general_consent_without_checkbox(analysed):
     assert basis["status"] == "deficient" and "계약 이행" in basis["reason"] and "안내문" in basis["reason"]
     assert "물품구매계약" in squeeze(" ".join(item["quote"] for item in basis["evidence"]))
     # 2026-11-19 사용자 결정: 안내문 전환 대상이라 강조를 점검하지 않는다(항목에 민감·고유식별정보 없음) → 해당없음 + 사유.
+    # 보관기간은 파란 굵은 밑줄로 강조돼 있어 사유는 "동의를 유지해도 … 충족"(2026-11-27 실사용 점검 의견 3, 이미지 확인).
     emphasis = next(f for f in result["findings"] if f["rule_id"] == "CMN-04-01")
-    assert statuses(result, "CMN-04-01") == {0: "not_applicable"} and emphasis["reason"] == config.patterns()["notice_bound"]["emphasis_skipped"]
+    assert statuses(result, "CMN-04-01") == {0: "not_applicable"} and emphasis["reason"] == config.patterns()["notice_bound"]["emphasis_skipped_met"].format(labels="보유 및 이용 기간")
     assert statuses(result, "A1-02") == {None: "not_applicable"}
     assert {f["rule_id"] for f in result["findings"] if f["status"] in ("violation", "deficient")} == {"CMN-01-01", "CMN-03-01"}  # 보유기간 '법령에 따른 보존기간'도 불명확
 
@@ -156,8 +157,10 @@ def test_paper_form_with_four_tables(analysed):
     assert fourth["reason"] == notice["identifier_emphasis"].format(labels="민감정보·고유식별정보 항목")
     assert "여권번호,주민등록번호" in squeeze(" ".join(item["quote"] for item in fourth["evidence"]))
     # 첫째·셋째 표(민감·고유식별 항목 없음)는 안내문 전환 대상이라 강조를 점검하지 않는다 → 해당없음 + 사유(종전 적합, 2026-11-19 사용자 결정).
+    # 첫째 표 '2년', 셋째 표 관세청·제공 목적·'2년'은 굵은 밑줄로 강조돼 있어 사유는 "동의를 유지해도 … 충족"(2026-11-27 의견 3, 이미지 확인).
+    met = {0: "보유 및 이용 기간", 2: "보유 및 이용 기간, 제공받는 자, 제공받는 자의 이용 목적"}
     for index in (0, 2):
-        assert by_block[("CMN-04-01", index)]["status"] == "not_applicable" and by_block[("CMN-04-01", index)]["reason"] == notice["emphasis_skipped"]
+        assert by_block[("CMN-04-01", index)]["status"] == "not_applicable" and by_block[("CMN-04-01", index)]["reason"] == notice["emphasis_skipped_met"].format(labels=met[index])
     # 검수 기준: 표의 보유기간 '2년'은 기산점이 없어 미흡. 하단 '수집일로부터 2년간 보유 후 파기' 문구는 표의 기간을 대신하지 않는다.
     assert statuses(result, "CMN-03-01") == {0: "deficient", 1: "deficient", 2: "deficient", 3: "deficient"}
     assert all("기산점이 없어" in f["reason"] for f in result["findings"] if f["rule_id"] == "CMN-03-01")

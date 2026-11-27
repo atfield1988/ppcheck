@@ -277,3 +277,11 @@
 - `rule_checks` 의 `fallback: true`(CMN-01-01 mandatory_type): 같은 규칙의 다른 점검이 더 높은 판정을 내면 그 점검의 사유·코드를 뺀다(`rule_engine.evaluate`). fallback 표지가 없는 낮은 사유(정보가 되는 별개 지적)는 그대로.
 - `tests/test_reason_fallback.py`: 고치기 전 3건 실패(red, 회원·주문·상담 문의 변형), 반례(회사 주도 '고객 만족도 조사'는 미흡이 없어 문장 유지) 통과. 실제 카카오 재분석에서 두 블록 사유가 미흡 문장으로만 끝남을 확인.
 - 스냅숏 after27 → after28(`diff_after27_after28.md`): 판정 행 좋아짐 0·나빠짐 0, 판정 목록 밖 위반 0·새 위반 0, 강조 변경 0, 공통 캡처 finding 상태 변화 0(웨딩은 after27 뒤 가져와 after28 에 처음 포함). pytest 전체 1155 통과(실제 OCR 포함).
+
+### 2026-11-27 패턴 1.0.39 — 안내문 전환 대상의 강조 건너뜀 사유가 계측을 따른다(실사용 점검 의견 3, NOTICE-EMPH-MET)
+
+- 카카오 표 1·2 보유기간은 파란 굵은 글씨·밑줄로 강조돼 있는데 CMN-04-01 해당없음 사유가 "동의를 유지한다면 강조 필요"로 고정.
+- `notice_bound.emphasis_skipped_met`·`identifier_emphasis_ok_met`: 중요한 내용(민감·고유식별 항목은 따로 점검하므로 제외)이 모두 값으로 강조돼 있으면 "동의를 유지해도 중요한 내용({labels})의 강조는 충족함". 판정(해당없음·적합)은 그대로.
+- `tests/test_notice_emphasis_met.py`: 고치기 전 4건 실패(red, 표 칸 굵게·'라벨: 값' 밑줄·글머리 색 강조·고유식별 경로), 반례 2종(강조 없음, 라벨만 굵음) 통과.
+- 예상 사유를 새 기준으로 바꾼 기존 테스트 3곳(이미지로 강조 확인): test_api_e2e 표준 화면(보유기간 크고 파란 글씨), test_real_captures general_consent(파란 굵은 밑줄)·paper_form 표 1·3(굵은 밑줄).
+- 스냅숏 after28 → after29: 판정 행 좋아짐 0·나빠짐 0, 판정 목록 밖 위반 0·새 위반 0, 강조 변경 0, 블록 구조 변화 0. pytest 전체 1161 통과(실제 OCR 포함, 미구현 12·13 테스트 제외).

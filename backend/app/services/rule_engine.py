@@ -252,9 +252,14 @@ def _check_emphasis(view: BlockView, check: dict[str, Any]) -> list[dict[str, An
         issues = _emphasis_issues(view, check, identifiers, lambda labels: notice["identifier_emphasis"].format(labels=labels))
         if issues:
             return issues
+        # 건너뛴 사유는 계측 결과를 따른다: 중요한 내용이 모두 강조돼 있으면 "동의를 유지해도 강조는 충족"(판정은 그대로, 실사용 점검 의견 3, NOTICE-EMPH-MET)
+        # 민감·고유식별 항목은 위에서 따로 점검했으므로 그 밖의 중요한 내용만 본다(없으면 지금 문구 그대로)
+        groups = [(label, regions) for key, label, regions in _important_groups(view) if key != "important_identifiers"]
+        met = bool(groups) and all(value_emphasized(regions) for _, regions in groups)
+        labels = ", ".join(label for label, _ in groups)
         if identifiers:  # 민감·고유식별·주민번호 항목은 점검했고 강조돼 있다 → 점검한 부분은 적합, 나머지는 건너뛴 사유만 남긴다
-            return [{**_skipped(view, notice["identifier_emphasis_ok"]), "status": "conforming"}]
-        return [_skipped(view, notice["emphasis_skipped"])]
+            return [{**_skipped(view, notice["identifier_emphasis_ok_met"].format(labels=labels) if met else notice["identifier_emphasis_ok"]), "status": "conforming"}]
+        return [_skipped(view, notice["emphasis_skipped_met"].format(labels=labels) if met else notice["emphasis_skipped"])]
     groups = important_regions(view)
     if not groups:
         return [_issue(check.get("none_status", "needs_review"), "강조 대상인 중요한 내용(보유기간, 제공받는 자 등) 영역을 찾지 못했습니다. 슬롯을 수동으로 지정한 뒤 다시 점검하세요.", [view.header] if view.header else [], missing=True)]
