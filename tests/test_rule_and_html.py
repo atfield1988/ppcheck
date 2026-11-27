@@ -1003,7 +1003,7 @@ def test_company_driven_purpose_is_not_request_response(purpose):
 
 def test_request_response_with_membership_keeps_both_bases():
     finding = next(f for f in rule_engine.evaluate([_purpose_block("회원 관리, 고객 문의 접수 및 답변")]) if f["rule_id"] == "CMN-01-01")
-    assert finding["status"] == "deficient" and finding["reason"].startswith("처리 목적이 계약 이행(") and "후단" in finding["reason"]
+    assert finding["status"] == "deficient" and finding["reason"].startswith("처리 목적('회원 관리, 고객 문의 접수 및 답변')이 계약 이행(") and "후단" in finding["reason"]
     # 민감·고유식별정보에는 계약 이행 예외가 적용되지 않는다: 요청 응대 목적이어도 기존처럼 확인필요(별도 동의 필요).
     sensitive = make_block(["[필수] 고유식별정보 수집·이용 동의", "수집 목적: A/S 접수 및 처리", "수집 항목: 외국인등록번호"], checked=False)
     assert status_of(rule_engine.evaluate([sensitive]), "CMN-01-01") == "needs_review"
