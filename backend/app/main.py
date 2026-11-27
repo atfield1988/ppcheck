@@ -386,9 +386,7 @@ def _html_target(session: Session, analysis: m.Analysis, consent_block_id: UUID 
         by_id = {region.id: {"id": region.id, "text": region.text, "bbox": list(region.bbox), "kind": region.kind} for region in texts}
         automatic = {name: row for name, row in chosen.items() if row.source == "automatic"}
         checks = html_remediator.line_join_checks({name: [by_id[rid] for rid in row.region_ids if rid in by_id] for name, row in automatic.items()}, list(by_id.values()))
-        # OCR 띄어쓰기 누락 가능성 표시(의견 16) — 값은 고치지 않는다
-        for name, marks in html_remediator.spacing_checks({name: row.value for name, row in automatic.items()}).items():
-            checks[name] = [*checks.get(name, []), *marks]
+        # OCR 띄어쓰기 누락 가능성 표시(의견 16)는 render 가 최종 값으로 계산한다
     try:
         original = detected
         detected = html_remediator.with_aliases(case_id, detected)  # 제3자 제공·국외 이전의 '목적' = 제공받는 자의 이용 목적(의견 15)

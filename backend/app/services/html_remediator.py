@@ -94,7 +94,10 @@ def suggest_legal_basis(case_id: str, detected: dict[str, str]) -> str:
     text = compact(" ".join(detected.get(key, "") for key in ("purpose", "provision_purpose", "retention_period")))
     from app.services.rule_engine import is_subject_negotiation
 
-    contract, legal = bool(phrase("contract_basis").search(text)) or is_subject_negotiation(detected.get("purpose", "")), bool(phrase("legal_duty_basis").search(text))
+    # 법령상 의무(제2호)는 목적 칸에서만 본다 — 보유기간의 법령 보존은 수집 근거가 아니라 파기 예외(법 제21조제1항 단서·제3항)이므로
+    # 보유기간 행에 적는다(의견 4 A안, 2026-11-27 사용자 결정, privacy-lawyer 조문 대조)
+    purposes = compact(" ".join(detected.get(key, "") for key in ("purpose", "provision_purpose")))
+    contract, legal = bool(phrase("contract_basis").search(text)) or is_subject_negotiation(detected.get("purpose", "")), bool(phrase("legal_duty_basis").search(purposes))
     request = bool(phrase("request_basis").search(compact(detected.get("purpose", ""))))  # 정보주체 요청 응대(2026-11-19 사용자 결정)
     if area == "rrn":
         return f"{LAW} 제24조의2제1항제1호(법령에서 구체적으로 주민등록번호 처리를 요구·허용) — {NEED_LAW}"
@@ -159,6 +162,16 @@ def line_join_checks(slot_regions: dict[str, list[dict[str, Any]]], block_texts:
     return out
 
 
+def _mark_applies(mark: str, value: str) -> bool:
+    """표시가 가리키는 글자(따옴표 안, 말줄임 제외)가 최종 값에 모두 남아 있는가. 보유기간 보완(remedy_retention)으로 바뀐 부분의 표시는 뺀다."""
+    import re
+
+    from app.services.textnorm import compact
+
+    packed = compact(value)
+    return all(compact(fragment) in packed for fragment in (part.strip("…").strip() for part in re.findall(r"'([^']*)'", mark)) if fragment)
+
+
 SPACING_MARK = "띄어쓰기 확인"
 
 
@@ -190,6 +203,41 @@ def omitted_fields(value_of: Callable[[str], str]) -> set[str]:
     if recipient and (subject_selected_recipient(recipient) or phrase("recipient_contact").search(recipient)):
         return {"recipient_contact"}
     return set()
+
+
+ART21_STORAGE = "동안 다른 개인정보와 분리하여 보관(「개인정보 보호법」 제21조제1항 단서·제3항)"
+
+
+def remedy_retention(value: str) -> str:
+    """보유기간의 보완 표시(의견 7, 2026-11-27 사용자 결정). '또는'으로 나눈 부분마다 본다(규칙 retention_gaps 와 같은 단위).
+    - 법령을 언급하면서 보존 기간이 없는 부분('법령 언급뿐'): 그 부분을 "[입력 필요: 빠진 요소] 동안 다른 개인정보와 분리하여 보관(제21조…)"으로 바꾼다.
+      구체적 법률명이 있으면 "<법률명>에 따라 "를 앞에 남긴다.
+    - 그 밖에 빠진 요소(기간이 있는 법령 보존의 기산점 등): 지금처럼 뒤에 [입력 필요: …]를 붙인다.
+    단서형('…시까지(단, 관계법령에 … 따라 보관)')·구체적 보유기간은 retention_gaps 가 비어 그대로다."""
+    import re
+
+    from app.services.rule_engine import GAP_LABELS, retention_gaps, without_law_proviso
+    from app.services.textnorm import compact, original_span, phrase
+
+    if not retention_gaps(value):
+        return value
+    parts, replaced = [], False
+    for segment in re.split(r"\s*또는\s*", value):
+        packed = compact(without_law_proviso(segment))
+        law = phrase("law_reference").search(packed) or phrase("specific_law").search(packed)
+        if segment.strip() and law and not phrase("retention_duration").search(packed):
+            named = phrase("specific_law").search(packed)
+            gaps = [name for name in GAP_LABELS if name != "법률명" or not named]
+            prefix = f"{original_span(segment, named.start(), named.end())}에 따라 " if named else ""
+            parts.append(f"{prefix}[입력 필요: " + ", ".join(GAP_LABELS[name] for name in gaps) + f"] {ART21_STORAGE}")
+            replaced = True
+        else:
+            parts.append(segment.strip())
+    result = " 또는 ".join(part for part in parts if part) if replaced else value
+    rest = retention_gaps(" 또는 ".join(part for part in parts if "[입력 필요:" not in part)) if replaced else retention_gaps(value)
+    if rest:
+        result += " [입력 필요: " + ", ".join(GAP_LABELS[name] for name in rest) + "]"
+    return result
 
 
 def field_plan(case_id: str) -> list[dict[str, Any]]:
@@ -228,16 +276,17 @@ def render(case_id: str, fields: dict[str, str], detected: dict[str, str] | None
         return (fields.get(key) or detected.get(key) or "").strip()
 
     rows = [{"key": key, "label": field_label(profile, key), "value": value_of(key), "emphasis": key in profile["emphasized"]} for key in profile["fields"] if key not in omitted_fields(value_of)]
-    from app.services.rule_engine import GAP_LABELS, retention_gaps
-
     for row in rows:
-        # 법률명·기간·기산점이 빠진 보유기간은 그대로 옮기지 않고 빠진 요소를 보완 칸으로 붙인다.
-        gaps = retention_gaps(row["value"]) if row["key"] == "retention_period" and row["value"] and "[입력 필요:" not in row["value"] else []
-        if gaps:
-            row["value"] += " [입력 필요: " + ", ".join(GAP_LABELS[name] for name in gaps) + "]"
+        if row["key"] == "retention_period" and row["value"] and "[입력 필요:" not in row["value"]:
+            row["value"] = remedy_retention(row["value"])
     for row in rows:
-        # 확인 표시는 화면에서 탐지한 값을 그대로 쓴 칸에만 단다(요청으로 받은 값에는 달지 않는다)
-        row["checks"] = list(checks.get(row["key"], [])) if row["value"] and not (fields.get(row["key"]) or "").strip() else []
+        # 확인 표시는 화면에서 탐지한 값을 그대로 쓴 칸에만 단다(요청으로 받은 값에는 달지 않는다). 보완하며 바뀐 글자를 가리키는 표시는 뺀다.
+        # 띄어쓰기 확인은 최종 값으로 계산한다(의견 16).
+        if row["value"] and not (fields.get(row["key"]) or "").strip():
+            marks = [*checks.get(row["key"], []), *spacing_checks({row["key"]: row["value"]}).get(row["key"], [])]
+            row["checks"] = [mark for mark in dict.fromkeys(marks) if _mark_applies(mark, row["value"])]
+        else:
+            row["checks"] = []
     placeholders = [row["key"] for row in rows if not row["value"] or "[입력 필요:" in row["value"]]
     # 거부권과 불이익이 한 문장이면 두 슬롯 값이 같은 문장이다(문장 범위, 1.0.31). 다른 값에 이미 들어 있는 값은 다시 붙이지 않는다.
     parts = [part for part in (value_of("refusal_right"), value_of("disadvantage")) if part]
