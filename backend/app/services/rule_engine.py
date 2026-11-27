@@ -1259,8 +1259,13 @@ def evaluate(views: Sequence[BlockView], capture_states: Mapping[int, str] | Non
                 # 맥락상 이 규칙을 점검하지 않는 블록(안내문 전환 대상의 동의 수단): 해당없음 + 사유만 남긴다(2026-11-24 사용자 결정 2).
                 issues = [_skipped(view, config.patterns()["notice_bound"][skip["reason"]])]
             else:
-                issues = [_defer_unknown_type(view, rule["rule_id"], _downgrade_low_confidence(_defer_to_detail(view, {**issue, "code": issue.get("code") or check.get("code") or check["type"], **({"type_independent": True} if check.get("type_independent") else {})})))
+                issues = [_defer_unknown_type(view, rule["rule_id"], _downgrade_low_confidence(_defer_to_detail(view, {**issue, "code": issue.get("code") or check.get("code") or check["type"], **({"type_independent": True} if check.get("type_independent") else {}), **({"fallback": True} if check.get("fallback") else {})})))
                           for check in checks for issue in CHECKS[check["type"]](view, check)]
+            # 기본 경로 점검(fallback: true)은 같은 규칙의 다른 점검이 더 높은 판정을 내면 뺀다(앞은 단정, 뒤는 확인 필요로 충돌 — 실사용 점검 의견 1, REASON-FALLBACK).
+            decided = [issue["status"] for issue in issues if not issue.get("fallback") and not issue.get("note") and not issue.get("skipped")]
+            if decided:
+                top = STATUS_PRIORITY.index(worst(decided))
+                issues = [issue for issue in issues if not issue.get("fallback") or STATUS_PRIORITY.index(issue["status"]) <= top]
             # 메모(note)는 상태·근거에 넣지 않고 사유 끝에만 붙인다.
             notes = [issue["reason"] for issue in issues if issue.get("note")]
             issues = [issue for issue in issues if not issue.get("note")]

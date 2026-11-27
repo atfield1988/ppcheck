@@ -270,3 +270,10 @@
 - 캐세이 화면: '목적 : 캐세이 회원 대상 마일리지 적립 혜택 제공'이 화면에 있는데 B-2 양호 HTML 의 '제공받는 자의 이용 목적'이 [입력 필요]. 도구는 이 칸을 `purpose` 슬롯으로 읽었고 양식은 `provision_purpose` 만 읽었다.
 - `html_remediator.with_aliases`: 제3자 제공·국외 이전 문서에서 `provision_purpose` 가 없으면 `purpose` 값을 쓴다(규칙 엔진 has_slot·_important_groups 와 같은 원리, 패턴 1.0.27). `render` 와 `main._html_target`(보완 입력 폼 탐지값) 모두 적용. 판정 변화 없음.
 - `tests/test_html_third_party_purpose.py`: 고치기 전 4건 실패(red, 라벨 '목적'·'이용 목적'·'이용목적' × 라벨: 값·표·글머리 기호, 폼 탐지값), 반례 2종(따로 있는 제공 목적이 우선, 일반 블록 목적은 그대로) 통과. 실제 캐세이 캡처 재분석으로 칸이 채워짐을 확인. pytest 전체 1151 통과(실제 OCR 포함).
+
+### 2026-11-27 패턴 1.0.38 — 기본 경로 확인필요 문장 생략(실사용 점검 의견 1, REASON-FALLBACK)
+
+- 카카오 블록 1·2 CMN-01-01 미흡 사유 끝에 기본 경로(mandatory_type)의 "…처리할 항목인지 확인이 필요합니다"가 붙어 앞(단정)과 뒤(확인 필요)가 충돌.
+- `rule_checks` 의 `fallback: true`(CMN-01-01 mandatory_type): 같은 규칙의 다른 점검이 더 높은 판정을 내면 그 점검의 사유·코드를 뺀다(`rule_engine.evaluate`). fallback 표지가 없는 낮은 사유(정보가 되는 별개 지적)는 그대로.
+- `tests/test_reason_fallback.py`: 고치기 전 3건 실패(red, 회원·주문·상담 문의 변형), 반례(회사 주도 '고객 만족도 조사'는 미흡이 없어 문장 유지) 통과. 실제 카카오 재분석에서 두 블록 사유가 미흡 문장으로만 끝남을 확인.
+- 스냅숏 after27 → after28(`diff_after27_after28.md`): 판정 행 좋아짐 0·나빠짐 0, 판정 목록 밖 위반 0·새 위반 0, 강조 변경 0, 공통 캡처 finding 상태 변화 0(웨딩은 after27 뒤 가져와 after28 에 처음 포함). pytest 전체 1155 통과(실제 OCR 포함).
