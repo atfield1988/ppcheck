@@ -13,6 +13,7 @@ th { width: 32%; background: #f4f5f7; font-weight: 600; }
 td { white-space: pre-wrap; }
 .legal-emphasis { font-size: 1.2em; font-weight: 700; color: #0052cc; text-decoration: underline; }
 .placeholder { color: #b42318; }
+.detail-notice { margin: 12px 0; padding: 8px 10px; border: 1px solid #b54708; color: #7a2e0e; background: #fffaeb; }
 .review-check { display: block; margin-top: 4px; color: #b54708; font-size: 0.85em; }
 .notice { margin: 12px 0; }
 .consent-control { display: block; margin: 16px 0; font-weight: 600; }
@@ -22,6 +23,7 @@ footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-si
 </head>
 <body>
 <h1>{% block badge %}{% endblock %}{{ title }}</h1>
+{% if detail_notice %}<p class="detail-notice">{{ detail_notice }}</p>{% endif %}
 {% block intro %}{% endblock %}
 <table>
 <tbody>

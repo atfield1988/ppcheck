@@ -194,10 +194,14 @@ def is_night_consent(case_id: str, header_text: str) -> bool:
     return case_profile(case_id)["area"] == "marketing" and case_profile(case_id)["type"] == "C" and bool(header_text) and bool(phrase(NIGHT_PATTERN).search(compact(header_text)))
 
 
+DETAIL_NOTICE = "상세 화면 캡처 필요 — 이 항목은 상세 내용이 별도 화면('>'·'보기')에 있어 이 캡처로는 고지 내용을 확인할 수 없습니다. 상세 화면을 캡처해 함께 점검한 뒤 아래 빈 양식을 채우세요."
+
+
 def render(case_id: str, fields: dict[str, str], detected: dict[str, str] | None = None, template_version: str = config.TEMPLATE_VERSION, header_text: str = "",
-           checks: dict[str, list[str]] | None = None) -> dict[str, Any]:
+           checks: dict[str, list[str]] | None = None, list_item: bool = False) -> dict[str, Any]:
     """HTML 을 만든다. 요청 필드가 우선이고, 없으면 화면에서 탐지한 슬롯 값을 쓰며, 그래도 없으면 플레이스홀더를 남긴다.
-    header_text 는 원래 블록의 제목이다(야간 전용 동의 양식 선택에만 쓴다). checks 는 탐지 값에 붙일 확인 표시(line_join_checks)다."""
+    header_text 는 원래 블록의 제목이다(야간 전용 동의 양식 선택에만 쓴다). checks 는 탐지 값에 붙일 확인 표시(line_join_checks)다.
+    list_item 이면(목록 항목, 상세가 다른 화면) 맨 위에 상세 화면 캡처가 필요하다는 안내를 넣는다(의견 17)."""
     profile = case_profile(case_id)
     night = is_night_consent(case_id, header_text)
     labels = config.patterns()["slot_labels"]
@@ -241,6 +245,7 @@ def render(case_id: str, fields: dict[str, str], detected: dict[str, str] | None
         rows=rows,
         controls=controls,
         refusal=refusal,
+        detail_notice=DETAIL_NOTICE if list_item else "",
         case_id=case_id,
         template_version=template_version,
         rule_version=config.RULE_VERSION,

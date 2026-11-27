@@ -6,7 +6,7 @@ import io
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 from urllib.parse import quote
 from uuid import UUID, uuid4
 
@@ -347,7 +347,16 @@ def save_correction(analysis_id: UUID, payload: CorrectionCreate, session: Sessi
 
 # ---- 양호 HTML ----------------------------------------------------------------------------------
 
-def _html_target(session: Session, analysis: m.Analysis, consent_block_id: UUID | None, target_case_id: str | None) -> tuple[str, dict[str, str], str | None, str, dict[str, list[str]]]:
+class HtmlTarget(NamedTuple):
+    case_id: str
+    detected: dict[str, str]
+    block_id: str | None
+    header_text: str  # 원래 블록 제목(야간 전용 동의 양식, 의견 13)
+    checks: dict[str, list[str]]  # 탐지 값의 확인 표시(줄바꿈 이음·띄어쓰기, 의견 2·16)
+    list_item: bool  # 목록 항목(상세가 다른 화면, 의견 17)
+
+
+def _html_target(session: Session, analysis: m.Analysis, consent_block_id: UUID | None, target_case_id: str | None) -> HtmlTarget:
     blocks = session.scalars(select(m.ConsentBlock).where(m.ConsentBlock.analysis_id == analysis.id, m.ConsentBlock.is_master.is_(False)).order_by(m.ConsentBlock.order_index)).all()
     block = next((item for item in blocks if item.id == str(consent_block_id)), None) if consent_block_id else next((item for item in blocks if (item.data or {}).get("primary_case")), None)
     if consent_block_id and block is None:
@@ -390,7 +399,8 @@ def _html_target(session: Session, analysis: m.Analysis, consent_block_id: UUID 
                 detected["legal_basis"] = suggestion
     except html_remediator.UnknownCaseError:
         raise HTTPException(400, "unknown_case_id") from None
-    return case_id, detected, block.id if block else None, ((block.data or {}).get("header_text") or "") if block else "", checks
+    data = (block.data or {}) if block else {}
+    return HtmlTarget(case_id, detected, block.id if block else None, data.get("header_text") or "", checks, bool(data.get("list_item")))
 
 
 @app.get("/api/v1/analyses/{analysis_id}/html-fields")
@@ -398,7 +408,8 @@ def html_fields(analysis_id: UUID, consent_block_id: UUID | None = None, target_
     """보완 입력 폼용: 대상 Case 의 필드 목록과 화면에서 탐지한 값."""
     analysis = require_analysis(session, analysis_id)
     require_finished(analysis)
-    case_id, detected, block_id, _, _ = _html_target(session, analysis, consent_block_id, target_case_id)
+    target = _html_target(session, analysis, consent_block_id, target_case_id)
+    case_id, detected, block_id = target.case_id, target.detected, target.block_id
     try:
         fields = html_remediator.field_plan(case_id)
     except html_remediator.UnknownCaseError:
@@ -410,9 +421,10 @@ def html_fields(analysis_id: UUID, consent_block_id: UUID | None = None, target_
 def generate_html(analysis_id: UUID, payload: HtmlCreate, session: Session = Depends(get_db)) -> dict[str, Any]:
     analysis = require_analysis(session, analysis_id)
     require_finished(analysis)
-    case_id, detected, _, header_text, checks = _html_target(session, analysis, payload.consent_block_id, payload.target_case_id)
+    target = _html_target(session, analysis, payload.consent_block_id, payload.target_case_id)
+    case_id = target.case_id
     try:
-        result = html_remediator.render(case_id, payload.fields, detected, payload.template_version, header_text=header_text, checks=checks)
+        result = html_remediator.render(case_id, payload.fields, target.detected, payload.template_version, header_text=target.header_text, checks=target.checks, list_item=target.list_item)
     except html_remediator.UnknownCaseError:
         raise HTTPException(400, "unknown_case_id") from None
     artifact_id = str(uuid4())

@@ -1,6 +1,7 @@
 # 패턴 사전. 모든 정규식은 "압축 텍스트"(NFC, 기호 통일, 공백 제거)에 적용한다.
 # 증거의 quote 는 정규화 전 원문을 보존한다.
-version: "1.0.41"
+version: "1.0.42"
+# 1.0.42(2026-11-28): 패턴 변경 없음 — 블록 데이터(ConsentBlock.data)에 list_item(목록 항목, 규칙 맥락과 같은 판단)을 남겨 결과 JSON 이 바뀌므로 버전을 올림. 양호 HTML 의 "상세 화면 캡처 필요" 안내에 쓴다(실사용 점검 의견 17, tests/test_html_list_item.py)
 # 1.0.41(2026-11-28): html_hints.spacing — 양호 HTML 의 '띄어쓰기 확인' 표시(OCR 이 띄어쓰기를 빠뜨렸을 가능성: 한글 10자 이상 이어짐, 괄호 닫은 뒤 조사가 아닌 낱말이 붙음). 판정에 쓰지 않음(실사용 점검 의견 16, tests/test_html_spacing_check.py)
 # 1.0.40(2026-11-28): 사유 문장 — C5-02 목록 상한·다른 항목 '광고'를 사유로 구분하고 결론을 한 번만(unseen_detail·other_block, 의견 18), 제3자 제공 CMN-05-01 미흡 사유를 동의 간주·동작 버튼·안내 제목 중 해당하는 하나로(no_control reasons, 의견 20), 미흡·위반 사유에 권고 문장(의견 21). 판정 변화 없음(tests/test_reason_wording.py)
 # 1.0.39(2026-11-27): notice_bound.emphasis_skipped_met·identifier_emphasis_ok_met — 안내문 전환 대상의 강조 건너뜀 사유가 계측 결과를 따른다(모두 강조면 "동의를 유지해도 강조는 충족", 판정 그대로, 실사용 점검 의견 3, NOTICE-EMPH-MET, tests/test_notice_emphasis_met.py)

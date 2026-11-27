@@ -372,6 +372,8 @@ def block_payload(view: BlockView) -> dict[str, Any]:
         "areas": view.areas, "case_ids": view.case_ids, "primary_case": view.primary_case, "routing_notes": view.routing_notes,
         "region_ids": [region["id"] for region in sorted([*view.texts, *[c for c in view.controls if c["kind"] == "control"], *view.unlabeled_controls], key=lambda region: (region["vy1"], region["bbox"][0], region["kind"]))],
         "checkbox_region_ids": [region["id"] for region in view.controls],
+        # 목록 항목(상세가 다른 화면): 양호 HTML 이 같은 판단으로 "상세 화면 캡처 필요" 안내를 낸다(의견 17)
+        "list_item": bool(rule_engine.context_of(view)["list_item"]),
     }
 
 
