@@ -6,7 +6,7 @@ r"""실사용 점검 3화면(신세계디에프: 카카오 회원가입 묶음 /
 서버를 띄우지 않고 앱(FastAPI)을 이 프로세스 안에서 TestClient 로 부른다. 임시 저장소(DB·업로드·생성 HTML)는 --storage
 (기본: --out 옆의 storage_<out 폴더 이름>)에 만든다. 둘 다 저장소 밖이어야 한다 — 캡처·결과 파일은 커밋하지 않는다(CLAUDE.md 4장).
 
-산출물(화면마다): analysis.json · report.html · report.csv · review_sheet.csv · good_block<N>_<Case>.html · good_combined_<Case>.html(안내문 전환 대상 블록을 합친 것), 그리고 summary.json.
+산출물(화면마다): analysis.json · report.html · report.csv · report_client.html · report_client.csv(제출용) · review_sheet.csv · good_block<N>_<Case>.html · good_combined_<Case>.html(안내문 전환 대상 블록을 합친 것), 그리고 summary.json.
 """
 from __future__ import annotations
 
@@ -75,6 +75,8 @@ def main() -> int:
             (target / "report.html").write_bytes(call("GET", f"/analyses/{aid}/report", params={"format": "html"}).content)
             (target / "report.csv").write_bytes(call("GET", f"/analyses/{aid}/report", params={"format": "csv"}).content)
             (target / "review_sheet.csv").write_bytes(call("GET", f"/analyses/{aid}/reviews/export").content)
+            (target / "report_client.html").write_bytes(call("GET", f"/analyses/{aid}/report", params={"format": "html", "audience": "client"}).content)  # 고객 제출용(의견 23)
+            (target / "report_client.csv").write_bytes(call("GET", f"/analyses/{aid}/report", params={"format": "csv", "audience": "client"}).content)
             blocks = call("GET", f"/analyses/{aid}/consent-blocks").json()
             blocks = blocks.get("data", blocks) if isinstance(blocks, dict) else blocks
             findings = call("GET", f"/analyses/{aid}/findings", params={"limit": 500}).json()

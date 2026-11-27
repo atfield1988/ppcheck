@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Privacy Consent Audit API
-  version: 0.4.9
+  version: 0.4.10
   license:
     name: Internal Use
     identifier: internal
@@ -13,6 +13,7 @@ info:
     GET /analyses/{analysis_id}/report (0.3.1), reviewer verdicts /analyses/{analysis_id}/reviews (0.4.0);
     extra response fields (block/case links on findings, asset url, result_hash); bearerAuth removed; limit max 500.
     0.4.9: POST /analyses/{analysis_id}/html accepts consent_block_ids (combine notice blocks into one type A document).
+    0.4.10: GET /analyses/{analysis_id}/report accepts audience=internal|client (client: submission wording, internal columns hidden).
 servers:
   - url: /api/v1
 tags:
@@ -424,6 +425,10 @@ paths:
         - name: include_not_applicable
           in: query
           schema: { type: boolean, default: false }
+        - name: audience
+          in: query
+          description: "0.4.10: internal (default, unchanged) or client (submission report — tool instructions and internal wording converted by backend/data/report_client.yaml, internal columns hidden, reason sentence references kept)."
+          schema: { type: string, enum: [internal, client], default: internal }
       responses:
         '200':
           description: Report file

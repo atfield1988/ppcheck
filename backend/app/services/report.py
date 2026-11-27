@@ -30,6 +30,64 @@ LAW_CITATION = re.compile(r"(?:「[^」]+」\s?|정보통신망법\s|표준 개�
                           + r"(?:\s?[·~,]\s?제\d+(?:조|항|호)(?:의\d+)?(?:제\d+항)?(?:제\d+호)?)*(?:\s단서(?:·제\d+항)?)?|(?<![가-힣])시행령\s별표\d+")
 
 
+CLIENT_REF_COLUMN = "참조(내부 사유 문장)"
+
+
+def _client_spec() -> dict[str, Any]:
+    import yaml
+
+    return yaml.safe_load((config.DATA_DIR / "report_client.yaml").read_text(encoding="utf-8"))
+
+
+def split_sentences(text: str) -> list[str]:
+    """괄호 밖의 마침표 + 공백(또는 끝)에서 문장을 나눈다."""
+    out, start, depth = [], 0, 0
+    for index, char in enumerate(text):
+        if char in "(「[":
+            depth += 1
+        elif char in ")」]":
+            depth = max(0, depth - 1)
+        elif char == "." and depth == 0 and (index + 1 == len(text) or text[index + 1].isspace()):
+            out.append(text[start:index + 1].strip())
+            start = index + 1
+    if text[start:].strip():
+        out.append(text[start:].strip())
+    return [sentence for sentence in out if sentence]
+
+
+def client_sentences(text: str) -> list[tuple[str, int]]:
+    """제출용 문장과 그 문장이 온 내부 사유의 문장 번호(1부터). 지운 문장(도구 조작 안내)은 빠진다(실사용 점검 의견 23)."""
+    spec = _client_spec()
+    drops = [re.compile(pattern) for pattern in spec.get("drop", [])]
+    replaces = [(re.compile(pattern), repl) for pattern, repl in spec.get("replace", [])]
+    out = []
+    for number, sentence in enumerate(split_sentences(text or ""), start=1):
+        if any(pattern.search(sentence) for pattern in drops):
+            continue
+        for pattern, repl in replaces:
+            sentence = pattern.sub(repl, sentence)
+        out.append((sentence, number))
+    return out
+
+
+def client_text(text: str) -> str:
+    return " ".join(sentence for sentence, _ in client_sentences(text))
+
+
+def convert_text(text: str, audience: str) -> str:
+    return client_text(text) if audience == "client" else text
+
+
+def csv_columns(audience: str) -> list[str]:
+    """보고서 CSV 열. 제출용은 내부 열을 숨기고 사유 뒤에 내부 사유 문장 번호(거꾸로 찾기)를 둔다."""
+    if audience != "client":
+        return list(CSV_COLUMNS)
+    hidden = set(_client_spec().get("hide_columns", []))
+    columns = [column for column in CSV_COLUMNS if column not in hidden]
+    columns.insert(columns.index("사유") + 1, CLIENT_REF_COLUMN)
+    return columns
+
+
 def judgment_basis(finding: dict[str, Any]) -> str:
     """보고서 '법적 근거' 칸: 위반·미흡·확인필요는 사유에 인용된 조문, 인용이 없거나 적합·해당없음이면 카탈로그 근거."""
     if finding.get("status") in ("violation", "deficient", "needs_review"):
@@ -84,7 +142,7 @@ def summary_items(session: Session, analysis_id: str) -> list[dict[str, Any]]:
     return rule_engine.rollup(findings, block_index(list(blocks)))
 
 
-def _collect(session: Session, analysis: m.Analysis) -> dict[str, Any]:
+def _collect(session: Session, analysis: m.Analysis, audience: str = "internal") -> dict[str, Any]:
     project = session.get(m.Project, analysis.project_id)
     assets = session.scalars(select(m.Asset).where(m.Asset.project_id == analysis.project_id).order_by(m.Asset.sort_order, m.Asset.created_at, m.Asset.id)).all()
     used = {page["asset_id"] for page in analysis.pages}
@@ -108,6 +166,11 @@ def _collect(session: Session, analysis: m.Analysis) -> dict[str, Any]:
     slot_of = slot_regions(session, analysis.id)
     enriched = [{**finding, "block_label": block_label.get(finding.get("consent_block_id")), "review": review_of(finding),
                  "locations": evidence_locations(finding.get("evidence", []), slot_of), "judgment_basis": judgment_basis(finding)} for finding in findings]
+    if audience == "client":
+        # 제출용: 사유·충족 조건·질의·요청 증빙을 문장 단위로 변환한다(분석 결과는 그대로, 의견 23). 내부 사유 문장 번호를 남긴다.
+        enriched = [{**finding, "reason": client_text(finding.get("reason", "")), "reason_sources": [number for _, number in client_sentences(finding.get("reason", ""))],
+                     "recommendation": client_text(finding.get("recommendation", "")), "audit_questions": [client_text(item) for item in finding.get("audit_questions", [])],
+                     "evidence_required": [client_text(item) for item in finding.get("evidence_required", [])]} for finding in enriched]
     order = rule_engine.STATUS_PRIORITY
     return {
         "project": project,
@@ -117,7 +180,8 @@ def _collect(session: Session, analysis: m.Analysis) -> dict[str, Any]:
         "findings": sorted(enriched, key=lambda item: order.index(item["status"])),
         "summary": [item for item in rule_engine.rollup(findings, block_index(list(blocks))) if item["status"] != "not_applicable"],
         "counts": {status: sum(1 for finding in findings if finding["status"] == status) for status in order},
-        "notices": pipeline.analysis_notices(analysis.pages or []),
+        "notices": [{**notice, "message": convert_text(notice["message"], audience)} for notice in pipeline.analysis_notices(analysis.pages or [])],
+        "audience": audience,
         "review_count": len(reviews),
         "correction_count": session.scalar(select(func.count()).select_from(m.Correction).where(m.Correction.analysis_id == analysis.id)) or 0,
         "manual_slot_count": session.scalar(select(func.count()).select_from(m.Slot).where(m.Slot.analysis_id == analysis.id, m.Slot.source == "manual")) or 0,
@@ -129,8 +193,8 @@ def is_explained_not_applicable(finding: dict[str, Any]) -> bool:
     return finding["status"] == "not_applicable" and bool(finding.get("consent_block_id")) and bool(finding.get("reason"))
 
 
-def render_html(session: Session, analysis: m.Analysis) -> str:
-    data = _collect(session, analysis)
+def render_html(session: Session, analysis: m.Analysis, audience: str = "internal") -> str:
+    data = _collect(session, analysis, audience)
     catalog = config.catalog()
     return _env.get_template("audit_report.html").render(
         **data,
@@ -236,41 +300,45 @@ def render_review_csv(session: Session, analysis: m.Analysis) -> bytes:
     return ("\ufeff" + buffer.getvalue()).encode("utf-8")
 
 
-def render_csv(session: Session, analysis: m.Analysis, include_not_applicable: bool = False) -> bytes:
-    """엑셀에서 바로 열리도록 UTF-8 BOM 을 붙인 CSV."""
-    data = _collect(session, analysis)
+def render_csv(session: Session, analysis: m.Analysis, include_not_applicable: bool = False, audience: str = "internal") -> bytes:
+    """엑셀에서 바로 열리도록 UTF-8 BOM 을 붙인 CSV. audience=client 는 제출용(내부 열 숨김, 문장 변환, 의견 23)."""
+    data = _collect(session, analysis, audience)
+    columns = csv_columns(audience)
     buffer = io.StringIO()
     writer = csv.writer(buffer, lineterminator="\r\n")
-    writer.writerow(CSV_COLUMNS)
+    writer.writerow(columns)
+
+    def emit(values: dict[str, str]) -> None:
+        writer.writerow([values.get(column, "") for column in columns])
+
     version = mapping_label()
     for notice in data["notices"]:  # 판정이 아닌 안내 행(라이트 화면에는 없음)
-        writer.writerow(["안내", "", "", "", "", f"{notice['page_index'] + 1}장: {notice['message']}"] + [""] * (len(CSV_COLUMNS) - 6))
+        emit({"판정": "안내", "사유": f"{notice['page_index'] + 1}장: {notice['message']}"})
     for finding in data["findings"]:
         if finding["status"] == "not_applicable" and not include_not_applicable and not is_explained_not_applicable(finding):
             continue
         evidence = finding["locations"]
-        writer.writerow([
-            LABELS[finding["status"]], finding["rule_id"], finding["title"], finding.get("block_label") or "", finding.get("case_id") or "",
-            finding.get("reason", ""), " / ".join(location_text(item) for item in evidence), " / ".join(item.get("quote", "") for item in evidence if item.get("quote")),
-            finding.get("recommendation", ""), judgment_basis(finding), finding.get("legal_basis", ""), ", ".join(finding.get("isms_p_controls", [])), finding.get("automation_level", ""),
-            " / ".join(finding.get("audit_questions", [])), " / ".join(finding.get("evidence_required", [])),
-            ", ".join(f"{item['control_id']}({LABELS[item['status']]})" for item in data["summary"] if any(d["rule_id"] == finding["rule_id"] and (f"블록 {d['block_number']}" if d["block_number"] else None) == finding.get("block_label") and d["status"] == finding["status"] for d in item["deciding_findings"])),
-            version,
-            (LABELS[finding["review"]["expected"]] + ("" if finding["review"]["agrees"] else " (도구와 다름)")) if finding.get("review") else "",
-            finding["review"]["note"] if finding.get("review") else "",
-        ])
+        emit({
+            "판정": LABELS[finding["status"]], "규칙ID": finding["rule_id"], "규칙명": finding["title"], "블록": finding.get("block_label") or "", "Case": finding.get("case_id") or "",
+            "사유": finding.get("reason", ""), CLIENT_REF_COLUMN: ",".join(str(number) for number in finding.get("reason_sources", [])),
+            "근거 위치": " / ".join(location_text(item) for item in evidence), "근거 문구": " / ".join(item.get("quote", "") for item in evidence if item.get("quote")),
+            "충족 조건": finding.get("recommendation", ""), "법적 근거": finding["judgment_basis"], "법적 근거(카탈로그 전체·내부용)": finding.get("legal_basis", ""),
+            "ISMS-P": ", ".join(finding.get("isms_p_controls", [])), "자동화 수준": finding.get("automation_level", ""),
+            "현장 질의": " / ".join(finding.get("audit_questions", [])), "요청 증빙": " / ".join(finding.get("evidence_required", [])),
+            "ISMS-P 상태 결정": ", ".join(f"{item['control_id']}({LABELS[item['status']]})" for item in data["summary"] if any(d["rule_id"] == finding["rule_id"] and (f"블록 {d['block_number']}" if d["block_number"] else None) == finding.get("block_label") and d["status"] == finding["status"] for d in item["deciding_findings"])),
+            "ISMS-P 매핑 버전": version,
+            "검수 판정": (LABELS[finding["review"]["expected"]] + ("" if finding["review"]["agrees"] else " (도구와 다름)")) if finding.get("review") else "",
+            "검수 메모": finding["review"]["note"] if finding.get("review") else "",
+        })
     # 판정 행 뒤에 빈 줄과 구간 제목을 두고 같은 열 폭으로 미점검 목록을 붙인다(기존 열 순서 유지). 열: 규칙ID=코드, 규칙명=확인사항, 사유=사유.
     writer.writerow([])
-    writer.writerow(["구간", UNCHECKED_TITLE, "", "", "", UNCHECKED_SCOPE_NOTE] + [""] * (len(CSV_COLUMNS) - 6))
-    writer.writerow(["미점검", "ISMS-P 코드", "인증기준 / 확인사항", "", "", "사유"] + [""] * (len(CSV_COLUMNS) - 6))
+    emit({"판정": "구간", "규칙ID": UNCHECKED_TITLE, "사유": UNCHECKED_SCOPE_NOTE})
+    emit({"판정": "미점검", "규칙ID": "ISMS-P 코드", "규칙명": "인증기준 / 확인사항", "사유": "사유"})
     for item in unchecked_items():
-        writer.writerow(["미점검", item["code"], f"{item['title']} / {item['check_item']}", "", "", item["reason"]] + [""] * (len(CSV_COLUMNS) - 6))
+        emit({"판정": "미점검", "규칙ID": item["code"], "규칙명": f"{item['title']} / {item['check_item']}", "사유": item["reason"]})
     # 같은 방식으로 ISMS-P 대응 항목이 없는 규칙(빈 매핑) 목록. 열: 규칙ID=규칙, 규칙명=규칙명, 사유=사유, 법적 근거=법적 근거.
     writer.writerow([])
-    writer.writerow(["구간", UNMAPPED_TITLE, "", "", "", UNMAPPED_NOTE] + [""] * (len(CSV_COLUMNS) - 6))
-    basis = CSV_COLUMNS.index("법적 근거")
+    emit({"판정": "구간", "규칙ID": UNMAPPED_TITLE, "사유": UNMAPPED_NOTE})
     for item in unmapped_rules():
-        row = ["대응없음", item["rule_id"], item["title"], "", "", item["reason"]] + [""] * (len(CSV_COLUMNS) - 6)
-        row[basis] = item["legal_basis"]
-        writer.writerow(row)
+        emit({"판정": "대응없음", "규칙ID": item["rule_id"], "규칙명": item["title"], "사유": item["reason"], "법적 근거": item["legal_basis"]})
     return ("﻿" + buffer.getvalue()).encode("utf-8")

@@ -32,7 +32,7 @@ footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-si
 <h1>개인정보 동의문 점검 보고서</h1>
 <div>{{ project.name }}{% if project.service_name %} · {{ project.service_name }}{% endif %}</div>
 
-<div class="note">이 보고서는 화면 캡처를 규칙 기반 도구(OCR·픽셀 계측·정규식)로 분석한 결과입니다. 판정은 검토자의 판단을 돕는 후보이며 최종 판정이 아닙니다. 판정 기준 카탈로그 상태: {{ catalog_status }}{% if mapping_status %} · ISMS-P 매핑: {{ mapping_status }}{% endif %}</div>
+<div class="note">이 보고서는 화면 캡처를 규칙 기반 도구(OCR·픽셀 계측·정규식)로 분석한 결과입니다. 판정은 검토자의 판단을 돕는 후보이며 최종 판정이 아닙니다. {% if audience != "client" %}판정 기준 카탈로그 상태: {{ catalog_status }}{% if mapping_status %} · ISMS-P 매핑: {{ mapping_status }}{% endif %}{% endif %}</div>
 
 {% for notice in notices %}
 <div class="note">{{ notice.page_index + 1 }}장: {{ notice.message }}</div>
@@ -47,8 +47,8 @@ footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-si
 <tr><td>버전</td><td>rule {{ analysis.rule_version }} · pattern {{ analysis.pattern_version }} · threshold {{ analysis.threshold_version }} · mapping {{ analysis.mapping_version or "기록 없음(이전 분석)" }} · ISMS-P 매핑 {{ mapping_label }}</td></tr>
 <tr><td>OCR 모델</td><td class="mono">{{ analysis.ocr_model_version }}</td></tr>
 <tr><td>결과 해시</td><td class="mono">{{ analysis.result_hash }}</td></tr>
-<tr><td>사람의 수정</td><td>{{ correction_count }}건{% if manual_slot_count %} · 수동 슬롯 {{ manual_slot_count }}건{% endif %}</td></tr>
-<tr><td>검수 판정</td><td>{{ review_count }}건{% if disagreements %} · 도구 판정과 다름 {{ disagreements | length }}건(4-1절){% endif %}</td></tr>
+{% if audience != "client" %}<tr><td>사람의 수정</td><td>{{ correction_count }}건{% if manual_slot_count %} · 수동 슬롯 {{ manual_slot_count }}건{% endif %}</td></tr>
+<tr><td>검수 판정</td><td>{{ review_count }}건{% if disagreements %} · 도구 판정과 다름 {{ disagreements | length }}건(4-1절){% endif %}</td></tr>{% endif %}
 </tbody></table>
 
 <h2>2. 판정 요약</h2>
@@ -90,19 +90,19 @@ footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-si
 {% for finding in issues %}
 <h3><span class="s {{ finding.status }}">{{ labels[finding.status] }}</span> {{ finding.rule_id }} {{ finding.title }}{% if finding.block_label %} — {{ finding.block_label }}{% endif %}</h3>
 <table><tbody>
-<tr><th>사유</th><td>{{ finding.reason }}</td></tr>
+<tr><th>사유</th><td{% if audience == "client" %} data-reason-sentences="{{ finding.reason_sources | join(',') }}"{% endif %}>{{ finding.reason }}</td></tr>
 <tr><th>근거 위치</th><td>{% for item in finding.locations %}{% if item.kind == "search_area" %}탐색 범위: {{ item.page_index + 1 }}장 [{{ item.bbox | map("round") | map("int") | join(", ") }}]{% else %}{% if item.label %}{{ item.label }}: {% endif %}{{ item.page_index + 1 }}장 [{{ item.bbox | map("round") | map("int") | join(", ") }}] <span class="quote">“{{ item.quote or "체크박스" }}”</span>{% endif %}{% if not loop.last %}<br>{% endif %}{% else %}-{% endfor %}</td></tr>
 {% if finding.recommendation %}<tr><th>충족 조건</th><td>{{ finding.recommendation }}</td></tr>{% endif %}
 <tr><th>법적 근거</th><td>{{ finding.judgment_basis }}</td></tr>
-{% if finding.judgment_basis != finding.legal_basis %}<tr><th>법적 근거(카탈로그 전체·내부용)</th><td>{{ finding.legal_basis }}</td></tr>{% endif %}
+{% if audience != "client" and finding.judgment_basis != finding.legal_basis %}<tr><th>법적 근거(카탈로그 전체·내부용)</th><td>{{ finding.legal_basis }}</td></tr>{% endif %}
 <tr><th>ISMS-P</th><td class="mono">{{ finding.isms_p_controls | join(", ") }}</td></tr>
-{% if finding.review %}<tr><th>검수 판정</th><td><span class="s {{ finding.review.expected }}">{{ labels[finding.review.expected] }}</span>{% if not finding.review.agrees %} (도구와 다름){% endif %}{% if finding.review.note %} — {{ finding.review.note }}{% endif %}</td></tr>{% endif %}
+{% if finding.review and audience != "client" %}<tr><th>검수 판정</th><td><span class="s {{ finding.review.expected }}">{{ labels[finding.review.expected] }}</span>{% if not finding.review.agrees %} (도구와 다름){% endif %}{% if finding.review.note %} — {{ finding.review.note }}{% endif %}</td></tr>{% endif %}
 </tbody></table>
 {% else %}
 <p>위반·미흡으로 판정된 사항이 없습니다.</p>
 {% endfor %}
 
-{% if disagreements %}
+{% if disagreements and audience != "client" %}
 <h3>4-1. 검수 판정이 도구 판정과 다른 항목</h3>
 <table><thead><tr><th>규칙</th><th>블록</th><th>도구</th><th>검수</th><th>메모</th></tr></thead><tbody>
 {% for finding in disagreements %}

@@ -41,7 +41,7 @@ async def lifespan(_: FastAPI):
 
 
 init_db()
-app = FastAPI(title="Privacy Consent Audit API", version="0.4.9", lifespan=lifespan)
+app = FastAPI(title="Privacy Consent Audit API", version="0.4.10", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
 app.mount("/uploads", StaticFiles(directory=str(config.UPLOAD_DIR)), name="uploads")
 
@@ -530,16 +530,17 @@ def export_reviews(analysis_id: UUID, session: Session = Depends(get_db)) -> Res
 
 
 @app.get("/api/v1/analyses/{analysis_id}/report")
-def download_report(analysis_id: UUID, format: str = Query("html", pattern="^(html|csv)$"), include_not_applicable: bool = False, session: Session = Depends(get_db)) -> Response:
-    """점검 보고서(html) 또는 규칙별 판정표(csv, 엑셀용 UTF-8 BOM)."""
+def download_report(analysis_id: UUID, format: str = Query("html", pattern="^(html|csv)$"), include_not_applicable: bool = False,
+                    audience: str = Query("internal", pattern="^(internal|client)$"), session: Session = Depends(get_db)) -> Response:
+    """점검 보고서(html) 또는 규칙별 판정표(csv, 엑셀용 UTF-8 BOM). audience=client 는 고객 제출용(0.4.10, 의견 23)."""
     analysis = require_analysis(session, analysis_id)
     require_finished(analysis)
     project = session.get(m.Project, analysis.project_id)
-    stem = f"점검보고서_{project.name}_{analysis.id[:8]}"
+    stem = f"{'점검결과' if audience == 'client' else '점검보고서'}_{project.name}_{analysis.id[:8]}"
     if format == "csv":
-        body, media, suffix = report.render_csv(session, analysis, include_not_applicable), "text/csv; charset=utf-8", "csv"
+        body, media, suffix = report.render_csv(session, analysis, include_not_applicable, audience), "text/csv; charset=utf-8", "csv"
     else:
-        body, media, suffix = report.render_html(session, analysis).encode("utf-8"), "text/html; charset=utf-8", "html"
+        body, media, suffix = report.render_html(session, analysis, audience).encode("utf-8"), "text/html; charset=utf-8", "html"
     headers = {"Content-Disposition": f"attachment; filename=\"audit_report_{analysis.id[:8]}.{suffix}\"; filename*=UTF-8''{quote(f'{stem}.{suffix}')}"}
     return Response(content=body, media_type=media, headers=headers)
 
