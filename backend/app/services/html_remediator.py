@@ -16,12 +16,14 @@ AREA_FIELDS = {
     "out_of_purpose": ["purpose", "items", "retention_period"],
     # 법 제28조의8제2항 각 호(5개 호): 제3호 법인 수령자의 연락처, 제5호 이전을 거부하는 방법·절차·효과(2026-11-20 사용자 결정 배치 3 Q2)
     "overseas": ["items", "overseas_country", "overseas_method", "recipient", "overseas_contact", "provision_purpose", "retention_period", "overseas_refusal"],
-    "marketing": ["purpose", "items", "retention_period"],
+    # 광고성 정보 수신 동의: 전송 매체와 수신거부·동의 철회 방법(정보통신망법 제50조제4항제2호, R2-c 기준 2 — 실사용 점검 의견 12)
+    "marketing": ["purpose", "items", "retention_period", "ad_media", "ad_unsubscribe"],
     "child": ["purpose", "items", "retention_period"],
     "special_media": ["purpose", "items", "retention_period"],
 }
 # 슬롯이 아닌 보완 필드의 라벨(화면에서 탐지하지 않으므로 값이 없으면 [입력 필요] 로 남는다).
-EXTRA_LABELS = {"overseas_contact": "이전받는 자의 연락처(법인인 경우)", "overseas_refusal": "이전을 거부하는 방법, 절차 및 거부의 효과"}
+EXTRA_LABELS = {"overseas_contact": "이전받는 자의 연락처(법인인 경우)", "overseas_refusal": "이전을 거부하는 방법, 절차 및 거부의 효과",
+                "ad_media": "전송 매체", "ad_unsubscribe": "수신거부·동의 철회 방법"}
 # 근거 법률이 다른 동의는 컨트롤을 나눈다(C5-01: 마케팅 활용 동의와 광고성 정보 수신 동의를 하나로 묶으면 미흡 — 실사용 점검 의견 11, 2026-11-27).
 SPLIT_CONTROLS = {
     "C-5": [
@@ -29,6 +31,12 @@ SPLIT_CONTROLS = {
         ("ad_receive", "[선택] 광고성 정보 수신 동의(「정보통신망 이용촉진 및 정보보호 등에 관한 법률」 제50조제1항)"),
     ],
 }
+# 야간 광고 전송 동의: 제목이 야간 전용 동의(규칙 C5-04 dedicated_header 와 같은 패턴)인 블록은 시간대와 근거를 밝힌 별도 양식으로 만든다
+# (정보통신망법 제50조제3항 '별도의 사전 동의', 현행·2027-04-01 시행예정본 문언 같음 — 실사용 점검 의견 13, 2026-11-27).
+NIGHT_HOURS = "오후 9시부터 다음 날 오전 8시까지"
+NIGHT_PATTERN = "night"
+NIGHT_TITLE = f"야간({NIGHT_HOURS}) 광고성 정보 수신 동의"
+NIGHT_CONTROL = ("ad_night", f"[선택] {NIGHT_HOURS} 광고성 정보를 수신하는 것에 별도로 동의합니다(「정보통신망 이용촉진 및 정보보호 등에 관한 법률」 제50조제3항).")
 ALWAYS_EMPHASIZED = {"retention_period", "recipient", "provision_purpose"}
 EMPHASIZED_BY_AREA = {"sensitive": {"items"}, "marketing": {"purpose"}}
 
@@ -124,9 +132,18 @@ def field_plan(case_id: str) -> list[dict[str, Any]]:
     return plan
 
 
-def render(case_id: str, fields: dict[str, str], detected: dict[str, str] | None = None, template_version: str = config.TEMPLATE_VERSION) -> dict[str, Any]:
-    """HTML 을 만든다. 요청 필드가 우선이고, 없으면 화면에서 탐지한 슬롯 값을 쓰며, 그래도 없으면 플레이스홀더를 남긴다."""
+def is_night_consent(case_id: str, header_text: str) -> bool:
+    """마케팅 동의 블록의 제목이 야간 전용 동의인가(본문의 운영 시간 '오전 8시' 등은 보지 않는다)."""
+    from app.services.textnorm import compact, phrase
+
+    return case_profile(case_id)["area"] == "marketing" and case_profile(case_id)["type"] == "C" and bool(header_text) and bool(phrase(NIGHT_PATTERN).search(compact(header_text)))
+
+
+def render(case_id: str, fields: dict[str, str], detected: dict[str, str] | None = None, template_version: str = config.TEMPLATE_VERSION, header_text: str = "") -> dict[str, Any]:
+    """HTML 을 만든다. 요청 필드가 우선이고, 없으면 화면에서 탐지한 슬롯 값을 쓰며, 그래도 없으면 플레이스홀더를 남긴다.
+    header_text 는 원래 블록의 제목이다(야간 전용 동의 양식 선택에만 쓴다)."""
     profile = case_profile(case_id)
+    night = is_night_consent(case_id, header_text)
     labels = config.patterns()["slot_labels"]
     detected = with_aliases(case_id, detected or {})
 
@@ -153,10 +170,11 @@ def render(case_id: str, fields: dict[str, str], detected: dict[str, str] | None
     refusal = " ".join(kept)
     if profile["type"] != "A" and not refusal:
         placeholders.append("refusal_right")
-    title = (fields.get("title") or profile["title"]).strip()
+    title = (fields.get("title") or (NIGHT_TITLE if night else profile["title"])).strip()
     slug = case_id.lower().replace("-", "_")
     tag = {"B": "[필수]", "C": "[선택]"}.get(profile["type"], "")
-    controls = [{"name": f"consent_{slug}_{key}", "label": label} for key, label in SPLIT_CONTROLS.get(case_id, [])] or [{"name": f"consent_{slug}", "label": f"{tag} {title}에 동의합니다."}]
+    split = [NIGHT_CONTROL] if night else SPLIT_CONTROLS.get(case_id, [])
+    controls = [{"name": f"consent_{slug}_{key}", "label": label} for key, label in split] or [{"name": f"consent_{slug}", "label": f"{tag} {title}에 동의합니다."}]
     html = _env.get_template(TEMPLATES[profile["type"]]).render(
         title=title,
         rows=rows,
