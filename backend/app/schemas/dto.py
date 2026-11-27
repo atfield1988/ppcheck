@@ -68,4 +68,6 @@ class HtmlCreate(Strict):
     template_version: str
     fields: dict[str, str]
     consent_block_id: UUID | None = None
+    # 같은 동의 문서의 안내문(A형)·안내문 전환 대상 블록들을 양호 HTML 하나로 합친다(0.4.9, 실사용 점검 의견 8). 주면 consent_block_id 보다 우선.
+    consent_block_ids: list[UUID] | None = None
     target_case_id: str | None = None

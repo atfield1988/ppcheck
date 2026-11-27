@@ -240,6 +240,80 @@ def remedy_retention(value: str) -> str:
     return result
 
 
+def table_group_slots(texts: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
+    """블록 글줄을 표 단위로 나눠 표마다 슬롯을 찾는다(실사용 점검 의견 8 — 양호 HTML 을 합칠 때만, 판정·슬롯은 그대로).
+
+    이미 나온 슬롯의 라벨(줄 전체가 라벨 또는 '라벨: 값')이 다시 나오면 새 표다. 경계는 앞 표의 마지막 라벨 줄과 새 라벨 줄 사이 줄 간격 중
+    가장 큰 곳(값 첫 줄이 라벨보다 위에 있는 표 대응, 같으면 앞쪽). 반환: 표마다 slot_detector.detect_slots 결과."""
+    from app.services.slot_detector import _split_inline, detect_slots, label_of, slot_names
+
+    lines = sorted(texts, key=lambda region: (region["vy1"], region["bbox"][0], region["id"]))
+    if not lines:
+        return []
+
+    def label(region: dict[str, Any]) -> list[str]:
+        name = label_of(region["text"]) or ((_split_inline(region["text"]) or (None, ""))[0])
+        return slot_names(name) if name else []
+
+    starts, seen, last = [0], set(), None
+    for index, region in enumerate(lines):
+        names = set(label(region))
+        if not names:
+            continue
+        if names & seen and last is not None:
+            gap = max(range(last, index), key=lambda k: (lines[k + 1]["vy1"] - lines[k]["vy2"], -k))
+            starts.append(gap + 1)
+            seen = {name for line in lines[gap + 1:index] for name in label(line)}
+        seen |= names
+        last = index
+    bounds = [*starts, len(lines)]
+    height = max(region["vy2"] for region in lines)
+    return [detect_slots(lines[start:end], height) for start, end in zip(bounds, bounds[1:]) if end > start]
+
+
+def table_groups(texts: list[dict[str, Any]]) -> list[dict[str, str]]:
+    """table_group_slots 의 표마다 슬롯 이름 → 값. 목적·항목·보유기간이 하나도 없는 조각(거부권 문장 등)은 뺀다."""
+    out = []
+    for slots in table_group_slots(texts):
+        values = {slot["slot_type"]: slot["value"] for slot in slots if slot.get("value")}
+        if any(values.get(key) for key in ("purpose", "items", "retention_period")):
+            out.append(values)
+    return out
+
+
+COMBINED_FIELDS = ["purpose", "items", "retention_period", "legal_basis"]
+
+
+def render_combined(case_id: str, groups: list[dict[str, str]], checks: list[dict[str, list[str]]] | None = None, template_version: str = config.TEMPLATE_VERSION) -> dict[str, Any]:
+    """안내문 전환 대상 블록들(과 블록 안의 표들)을 A형 안내 한 장으로 합친다 — 표의 행마다 목적·항목·보유 및 이용 기간·처리의 법적 근거(의견 8).
+    법적 근거(의견 4 A안)·보유기간 보완(의견 7)·확인 표시(의견 2·16)는 행마다 계산한다."""
+    profile = case_profile(case_id)
+    if profile["type"] != "A":
+        raise UnknownCaseError(case_id)
+    labels = {key: field_label(profile, key) for key in COMBINED_FIELDS}
+    rows, placeholders = [], []
+    for number, group in enumerate(groups, start=1):
+        values = dict(group)
+        if not values.get("legal_basis"):
+            values["legal_basis"] = suggest_legal_basis(case_id, values)
+        if values.get("retention_period") and "[입력 필요:" not in values["retention_period"]:
+            values["retention_period"] = remedy_retention(values["retention_period"])
+        marks = (checks or [{}] * len(groups))[number - 1] if checks else {}
+        cells = []
+        for key in COMBINED_FIELDS:
+            value = (values.get(key) or "").strip()
+            cell_marks = [mark for mark in dict.fromkeys([*marks.get(key, []), *(spacing_checks({key: value}).get(key, []) if value and key != "legal_basis" else [])]) if _mark_applies(mark, value)] if value else []
+            cells.append({"key": key, "label": labels[key], "value": value, "checks": cell_marks})
+            if not value or "[입력 필요:" in value:
+                placeholders.append(f"{key}#{number}")
+        rows.append({"number": number, "cells": cells})
+    html = _env.get_template("type_a_combined.html").render(
+        title=profile["title"], rows=[], groups=rows, columns=[labels[key] for key in COMBINED_FIELDS], controls=[], refusal="", detail_notice="",
+        case_id=case_id, template_version=template_version, rule_version=config.RULE_VERSION, pattern_version=config.PATTERN_VERSION, threshold_version=config.THRESHOLD_VERSION,
+    )
+    return {"html": html, "placeholders": placeholders, "case_id": case_id, "template": "type_a_combined.html", "fields": field_plan(case_id)}
+
+
 def field_plan(case_id: str) -> list[dict[str, Any]]:
     """프론트엔드 보완 입력 폼에 쓰는 필드 목록."""
     profile = case_profile(case_id)

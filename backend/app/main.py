@@ -41,7 +41,7 @@ async def lifespan(_: FastAPI):
 
 
 init_db()
-app = FastAPI(title="Privacy Consent Audit API", version="0.4.8", lifespan=lifespan)
+app = FastAPI(title="Privacy Consent Audit API", version="0.4.9", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
 app.mount("/uploads", StaticFiles(directory=str(config.UPLOAD_DIR)), name="uploads")
 
@@ -415,14 +415,47 @@ def html_fields(analysis_id: UUID, consent_block_id: UUID | None = None, target_
     return {"case_id": case_id, "consent_block_id": block_id, "template_version": config.TEMPLATE_VERSION, "fields": [{**field, "detected_value": detected.get(field["key"], "")} for field in fields]}
 
 
+def _combined_target(session: Session, analysis: m.Analysis, block_ids: list[UUID], target_case_id: str | None) -> tuple[str, list[dict[str, str]], list[dict[str, list[str]]]]:
+    """consent_block_ids: 안내문(A형)·안내문 전환 대상 블록들을 표 단위 행으로(의견 8). 동의가 필요한 블록이 섞이면 409."""
+    wanted = [str(block_id) for block_id in block_ids]
+    blocks = session.scalars(select(m.ConsentBlock).where(m.ConsentBlock.analysis_id == analysis.id, m.ConsentBlock.id.in_(wanted))).all()
+    if len({block.id for block in blocks}) != len(set(wanted)):
+        raise HTTPException(404, "consent_block_not_found")
+    areas: list[str] = []
+    groups: list[dict[str, str]] = []
+    checks: list[dict[str, list[str]]] = []
+    for block in sorted(blocks, key=lambda item: item.order_index):
+        data = block.data or {}
+        basis = session.scalar(select(m.Finding).where(m.Finding.analysis_id == analysis.id, m.Finding.consent_block_id == block.id, m.Finding.rule_id == "CMN-01-01", m.Finding.status == "deficient"))
+        if data.get("block_type") != "A" and not (basis is not None and rule_engine.suggests_notice_document(basis.data)):
+            raise HTTPException(409, "blocks_not_notice")
+        areas += [area for area in data.get("areas", []) if area not in areas]
+        rows = session.scalars(select(m.Region).where(m.Region.analysis_id == analysis.id, m.Region.kind == "text", m.Region.id.in_(data.get("region_ids", [])))).all()
+        texts = [{"id": row.id, "asset_id": row.asset_id, "page_index": row.page_index, "kind": row.kind, "text": row.text, "confidence": row.confidence, "bbox": list(row.bbox),
+                  "vy1": row.virtual_y1, "vy2": row.virtual_y2, "visual_features": row.visual_features or {}} for row in rows]
+        by_id = {text["id"]: text for text in texts}
+        for slots in html_remediator.table_group_slots(texts):
+            values = {slot["slot_type"]: slot["value"] for slot in slots if slot.get("value")}
+            if not any(values.get(key) for key in ("purpose", "items", "retention_period")):
+                continue
+            groups.append(values)
+            checks.append(html_remediator.line_join_checks({slot["slot_type"]: [by_id[rid] for rid in slot.get("region_ids", []) if rid in by_id] for slot in slots}, texts))
+    case_id = target_case_id or html_remediator.notice_case_for(areas)
+    return case_id, groups, checks
+
+
 @app.post("/api/v1/analyses/{analysis_id}/html", status_code=201)
 def generate_html(analysis_id: UUID, payload: HtmlCreate, session: Session = Depends(get_db)) -> dict[str, Any]:
     analysis = require_analysis(session, analysis_id)
     require_finished(analysis)
-    target = _html_target(session, analysis, payload.consent_block_id, payload.target_case_id)
-    case_id = target.case_id
     try:
-        result = html_remediator.render(case_id, payload.fields, target.detected, payload.template_version, header_text=target.header_text, checks=target.checks, list_item=target.list_item)
+        if payload.consent_block_ids:
+            case_id, groups, checks = _combined_target(session, analysis, payload.consent_block_ids, payload.target_case_id)
+            result = html_remediator.render_combined(case_id, groups, checks, payload.template_version)
+        else:
+            target = _html_target(session, analysis, payload.consent_block_id, payload.target_case_id)
+            case_id = target.case_id
+            result = html_remediator.render(case_id, payload.fields, target.detected, payload.template_version, header_text=target.header_text, checks=target.checks, list_item=target.list_item)
     except html_remediator.UnknownCaseError:
         raise HTTPException(400, "unknown_case_id") from None
     artifact_id = str(uuid4())

@@ -25,7 +25,7 @@ footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-si
 <h1>{% block badge %}{% endblock %}{{ title }}</h1>
 {% if detail_notice %}<p class="detail-notice">{{ detail_notice }}</p>{% endif %}
 {% block intro %}{% endblock %}
-<table>
+{% block table %}<table>
 <tbody>
 {% for row in rows %}
 <tr>
@@ -34,7 +34,7 @@ footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-si
 </tr>
 {% endfor %}
 </tbody>
-</table>
+</table>{% endblock %}
 {% block refusal %}{% endblock %}
 {% block control %}{% endblock %}
 <footer>검토 후 사용 · 이 문서는 규칙 기반 도구가 만든 초안이며 법무·개인정보 보호책임자의 검토 전에는 운영 화면에 쓰지 않는다. · Case {{ case_id }} · template {{ template_version }} · rule {{ rule_version }} · pattern {{ pattern_version }} · threshold {{ threshold_version }}</footer>

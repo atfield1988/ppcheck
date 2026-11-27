@@ -367,3 +367,11 @@
 - `report.evidence_locations`: 같은 슬롯·같은 장의 근거 영역(줄바꿈으로 갈라진 값 줄)을 셀 하나(합집합)로 합치고 슬롯 라벨을 붙인다. 라벨 칸은 값 칸이 있으면 합치지 않고, 슬롯 밖 영역·탐색 범위·다른 장은 따로 둔다. 보고서 CSV '근거 위치'·'근거 문구'와 HTML 보고서에 쓰고, finding(result_hash)은 바꾸지 않는다.
 - `tests/test_report_locations.py`: 고치기 전 4건 실패(red, 라벨 열 표 값 두 줄, '라벨: 값' + 이어진 줄, 머리글 행 표의 칸별, 반례 — 슬롯 밖·다른 장·탐색 범위). 실사용 카카오 블록 2 CMN-03-01 '보유 및 이용 기간: 1장 [304, 1320, 957, 1421]'(처리안 예시와 같음). pytest 전체 1272 통과(실제 OCR 포함). finding·판정 변화 없음.
 
+### 2026-11-28 API 0.4.9 · consent-v2 — 안내문 블록들을 양호 HTML 하나로 합치기(실사용 점검 의견 8, HTML-COMBINED)
+
+- 설계(2026-11-27 승인): POST /html 에 선택 항목 `consent_block_ids`. 안내문(A형)·안내문 전환 대상(CMN-01-01 notice_conversion) 블록들과 블록 안의 표마다 한 행씩 넣어 A형 한 장으로 만든다(목적·항목·보유 및 이용 기간·처리의 법적 근거). 동의가 필요한 블록이 섞이면 409 `blocks_not_notice`. 단일 블록 요청은 그대로. openapi 0.4.9(경로·메서드 변화 없음), 앱 버전 0.4.9, CLAUDE.md API 절.
+- `html_remediator.table_group_slots`·`table_groups`: 블록 글줄을 표 단위로 나눈다 — 이미 나온 슬롯의 라벨이 다시 나오면 새 표, 경계는 앞 표 마지막 라벨 줄과 새 라벨 줄 사이 가장 큰 줄 간격(값 첫 줄이 라벨보다 위인 표 대응). 판정·슬롯은 그대로(양호 HTML 만). `render_combined` + `type_a_combined.html`(base.html 에 `{% block table %}`): 행마다 법적 근거(A안)·보유기간 보완(제21조)·확인 표시.
+- `tests/test_html_combined.py`: 고치기 전 6건 실패(red, 표 나누기 3종 — 라벨 열 표(값 첫 줄이 라벨 위)·'라벨: 값' 묶음·표 세 개, 합친 양식, API 422), 반례(표 하나 → 한 행, 동의 블록이 섞이면 409, 단일 블록 요청 그대로).
+- 실사용 카카오: 블록 1·2 를 합친 A-1 한 장에 표 1~4 가 모두 행으로 들어감 — 블록 2 의 표 3(만 14세 아동여부)·표 4(물품구매계약 이행 및 관계법령상 의무 준수) 누락 해결. 표 4 행만 법적 근거에 제2호(목적에 법령상 의무). `scripts/trial_analysis.py` 가 `good_combined_<Case>.html` 을 낸다.
+- pytest 전체 1278 통과(실제 OCR 포함). finding·판정·result_hash 변화 없음.
+

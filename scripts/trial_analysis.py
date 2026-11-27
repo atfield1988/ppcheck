@@ -6,7 +6,7 @@ r"""실사용 점검 3화면(신세계디에프: 카카오 회원가입 묶음 /
 서버를 띄우지 않고 앱(FastAPI)을 이 프로세스 안에서 TestClient 로 부른다. 임시 저장소(DB·업로드·생성 HTML)는 --storage
 (기본: --out 옆의 storage_<out 폴더 이름>)에 만든다. 둘 다 저장소 밖이어야 한다 — 캡처·결과 파일은 커밋하지 않는다(CLAUDE.md 4장).
 
-산출물(화면마다): analysis.json · report.html · report.csv · review_sheet.csv · good_block<N>_<Case>.html, 그리고 summary.json.
+산출물(화면마다): analysis.json · report.html · report.csv · review_sheet.csv · good_block<N>_<Case>.html · good_combined_<Case>.html(안내문 전환 대상 블록을 합친 것), 그리고 summary.json.
 """
 from __future__ import annotations
 
@@ -92,6 +92,16 @@ def main() -> int:
                 name = f"good_block{block.get('order_index', 0) + 1}_{artifact['case_id']}.html"
                 (target / name).write_bytes(client.get(artifact["download_url"]).content)
                 htmls.append(name)
+            # 안내문 전환 대상 블록(CMN-01-01 notice_conversion)이 있으면 합친 안내문 하나도 만든다(POST /html consent_block_ids, 의견 8)
+            notice_ids = [block["id"] for block in sorted(blocks, key=lambda b: b.get("order_index", 0))
+                          if any(f["rule_id"] == "CMN-01-01" and f.get("consent_block_id") == block["id"] and "notice_conversion" in (f.get("reason_codes") or []) for f in findings)]
+            if notice_ids:
+                response = client.post(f"/api/v1/analyses/{aid}/html", json={"template_version": meta.get("template_version", "consent-v2"), "consent_block_ids": notice_ids, "fields": {}})
+                if response.status_code < 400:
+                    artifact = response.json()
+                    name = f"good_combined_{artifact['case_id']}.html"
+                    (target / name).write_bytes(client.get(artifact["download_url"]).content)
+                    htmls.append(name)
             summary.append({"screen": folder, "analysis_id": aid, "status": analysis["status"], "result_hash": analysis.get("result_hash"), "html": htmls})
             print(folder, analysis["status"], htmls, flush=True)
         (out / "summary.json").write_text(json.dumps({"versions": versions, "template_version": meta.get("template_version"), "screens": summary}, ensure_ascii=False, indent=2), encoding="utf-8")

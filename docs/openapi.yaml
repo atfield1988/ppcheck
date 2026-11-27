@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Privacy Consent Audit API
-  version: 0.4.8
+  version: 0.4.9
   license:
     name: Internal Use
     identifier: internal
@@ -12,6 +12,7 @@ info:
     GET /projects/{project_id}/analyses, GET /analyses/{analysis_id}/slots, GET /analyses/{analysis_id}/html-fields,
     GET /analyses/{analysis_id}/report (0.3.1), reviewer verdicts /analyses/{analysis_id}/reviews (0.4.0);
     extra response fields (block/case links on findings, asset url, result_hash); bearerAuth removed; limit max 500.
+    0.4.9: POST /analyses/{analysis_id}/html accepts consent_block_ids (combine notice blocks into one type A document).
 servers:
   - url: /api/v1
 tags:
@@ -334,6 +335,13 @@ paths:
                 consent_block_id:
                   type: [string, 'null']
                   format: uuid
+                consent_block_ids:
+                  type: [array, 'null']
+                  items: { type: string, format: uuid }
+                  description: |
+                    0.4.9: combine notice (type A) blocks and blocks that should become notices (CMN-01-01 notice conversion) into one
+                    type A document with one row per table (purpose, items, retention, legal basis). Takes precedence over consent_block_id.
+                    409 blocks_not_notice if any block needs consent.
                 target_case_id: { type: [string, 'null'] }
                 fields:
                   type: object
