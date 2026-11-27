@@ -122,6 +122,34 @@ def with_aliases(case_id: str, detected: dict[str, str]) -> dict[str, str]:
     return dict(detected)
 
 
+JOIN_MARK = "줄바꿈 이음 확인"
+
+
+def line_join_checks(slot_regions: dict[str, list[dict[str, Any]]], block_texts: list[dict[str, Any]]) -> dict[str, list[str]]:
+    """셀 안 줄바꿈 이음 중 위치로 붙일지 띄울지 정할 수 없는 것(실사용 점검 의견 2, 2026-11-27 사용자 결정).
+
+    슬롯 값은 줄을 공백으로 잇는다. 윗줄이 셀 — 같은 왼쪽 끝(글자 높이 이내)을 가진 블록 글줄 중 가장 긴 줄의 오른쪽 끝 — 까지
+    한 글자(글자 높이) 이내로 차 있으면 글자 단위로 줄이 바뀌었을 수 있어 그 이음에 표시를 단다. 짧게 끝난 줄은 낱말 경계라 달지 않는다.
+    slot_regions: 슬롯 이름 → 슬롯 영역(라벨 칸 포함). block_texts: 같은 블록의 글 영역. 반환: 슬롯 이름 → 표시 문구(이음 순서)."""
+    from app.services.slot_detector import label_of
+
+    out: dict[str, list[str]] = {}
+    for key in sorted(slot_regions):
+        lines = sorted((region for region in slot_regions[key] if region.get("kind", "text") == "text" and region.get("text") and not label_of(region["text"])),
+                       key=lambda region: (region["bbox"][1], region["bbox"][0]))
+        marks = []
+        for upper, lower in zip(lines, lines[1:]):
+            height = upper["bbox"][3] - upper["bbox"][1]
+            if lower["bbox"][1] < upper["bbox"][3] - height / 2:
+                continue  # 같은 줄(옆 칸)이지 줄바꿈이 아니다
+            right = max([region["bbox"][2] for region in block_texts if abs(region["bbox"][0] - upper["bbox"][0]) <= height] + [upper["bbox"][2]])
+            if right - upper["bbox"][2] <= height:
+                marks.append(f"{JOIN_MARK}: '…{upper['text'].strip()[-4:]}' + '{lower['text'].strip()[:4]}…' — 붙여 쓸지 띄어 쓸지 원문 확인")
+        if marks:
+            out[key] = marks
+    return out
+
+
 def field_plan(case_id: str) -> list[dict[str, Any]]:
     """프론트엔드 보완 입력 폼에 쓰는 필드 목록."""
     profile = case_profile(case_id)
@@ -139,13 +167,18 @@ def is_night_consent(case_id: str, header_text: str) -> bool:
     return case_profile(case_id)["area"] == "marketing" and case_profile(case_id)["type"] == "C" and bool(header_text) and bool(phrase(NIGHT_PATTERN).search(compact(header_text)))
 
 
-def render(case_id: str, fields: dict[str, str], detected: dict[str, str] | None = None, template_version: str = config.TEMPLATE_VERSION, header_text: str = "") -> dict[str, Any]:
+def render(case_id: str, fields: dict[str, str], detected: dict[str, str] | None = None, template_version: str = config.TEMPLATE_VERSION, header_text: str = "",
+           checks: dict[str, list[str]] | None = None) -> dict[str, Any]:
     """HTML 을 만든다. 요청 필드가 우선이고, 없으면 화면에서 탐지한 슬롯 값을 쓰며, 그래도 없으면 플레이스홀더를 남긴다.
-    header_text 는 원래 블록의 제목이다(야간 전용 동의 양식 선택에만 쓴다)."""
+    header_text 는 원래 블록의 제목이다(야간 전용 동의 양식 선택에만 쓴다). checks 는 탐지 값에 붙일 확인 표시(line_join_checks)다."""
     profile = case_profile(case_id)
     night = is_night_consent(case_id, header_text)
     labels = config.patterns()["slot_labels"]
-    detected = with_aliases(case_id, detected or {})
+    original = dict(detected or {})
+    detected = with_aliases(case_id, original)
+    checks = dict(checks or {})
+    if "provision_purpose" not in original and detected.get("provision_purpose") and "purpose" in checks:
+        checks["provision_purpose"] = checks["purpose"]  # '목적' 값을 제공받는 자의 이용 목적으로 쓴 경우(의견 15)
 
     def value_of(key: str) -> str:
         return (fields.get(key) or detected.get(key) or "").strip()
@@ -158,6 +191,9 @@ def render(case_id: str, fields: dict[str, str], detected: dict[str, str] | None
         gaps = retention_gaps(row["value"]) if row["key"] == "retention_period" and row["value"] and "[입력 필요:" not in row["value"] else []
         if gaps:
             row["value"] += " [입력 필요: " + ", ".join(GAP_LABELS[name] for name in gaps) + "]"
+    for row in rows:
+        # 확인 표시는 화면에서 탐지한 값을 그대로 쓴 칸에만 단다(요청으로 받은 값에는 달지 않는다)
+        row["checks"] = list(checks.get(row["key"], [])) if row["value"] and not (fields.get(row["key"]) or "").strip() else []
     placeholders = [row["key"] for row in rows if not row["value"] or "[입력 필요:" in row["value"]]
     # 거부권과 불이익이 한 문장이면 두 슬롯 값이 같은 문장이다(문장 범위, 1.0.31). 다른 값에 이미 들어 있는 값은 다시 붙이지 않는다.
     parts = [part for part in (value_of("refusal_right"), value_of("disadvantage")) if part]

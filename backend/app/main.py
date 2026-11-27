@@ -347,7 +347,7 @@ def save_correction(analysis_id: UUID, payload: CorrectionCreate, session: Sessi
 
 # ---- 양호 HTML ----------------------------------------------------------------------------------
 
-def _html_target(session: Session, analysis: m.Analysis, consent_block_id: UUID | None, target_case_id: str | None) -> tuple[str, dict[str, str], str | None, str]:
+def _html_target(session: Session, analysis: m.Analysis, consent_block_id: UUID | None, target_case_id: str | None) -> tuple[str, dict[str, str], str | None, str, dict[str, list[str]]]:
     blocks = session.scalars(select(m.ConsentBlock).where(m.ConsentBlock.analysis_id == analysis.id, m.ConsentBlock.is_master.is_(False)).order_by(m.ConsentBlock.order_index)).all()
     block = next((item for item in blocks if item.id == str(consent_block_id)), None) if consent_block_id else next((item for item in blocks if (item.data or {}).get("primary_case")), None)
     if consent_block_id and block is None:
@@ -361,11 +361,22 @@ def _html_target(session: Session, analysis: m.Analysis, consent_block_id: UUID 
     if not case_id:
         raise HTTPException(409, "target_case_required")
     detected: dict[str, str] = {}
+    checks: dict[str, list[str]] = {}
     if block is not None:
         rows = session.scalars(select(m.Slot).where(m.Slot.analysis_id == analysis.id, m.Slot.consent_block_id == block.id).order_by(m.Slot.source, m.Slot.order_index)).all()
+        chosen: dict[str, m.Slot] = {}
         for row in rows:  # automatic 먼저, manual 이 덮어쓴다
             if row.value:
                 detected[row.slot_type] = row.value
+                chosen[row.slot_type] = row
+        # 셀 안 줄바꿈 이음 중 위치로 정할 수 없는 것에 확인 표시(의견 2). 수동 지정 슬롯은 사람이 정한 값이라 보지 않는다.
+        # 블록 글줄 = 이 블록의 영역 + 이 블록 슬롯이 쓴 영역(판정 단위가 앞뒤 조각을 합친 경우)
+        slot_ids = {rid for row in rows for rid in row.region_ids}
+        texts = session.scalars(select(m.Region).where(m.Region.analysis_id == analysis.id, m.Region.kind == "text",
+                                                      (m.Region.consent_block_id == block.id) | m.Region.id.in_(slot_ids)).order_by(m.Region.order_index)).all()
+        by_id = {region.id: {"id": region.id, "text": region.text, "bbox": list(region.bbox), "kind": region.kind} for region in texts}
+        checks = html_remediator.line_join_checks(
+            {name: [by_id[rid] for rid in row.region_ids if rid in by_id] for name, row in chosen.items() if row.source == "automatic"}, list(by_id.values()))
     try:
         detected = html_remediator.with_aliases(case_id, detected)  # 제3자 제공·국외 이전의 '목적' = 제공받는 자의 이용 목적(의견 15)
         if html_remediator.case_profile(case_id)["type"] == "A" and not detected.get("legal_basis"):
@@ -374,7 +385,7 @@ def _html_target(session: Session, analysis: m.Analysis, consent_block_id: UUID 
                 detected["legal_basis"] = suggestion
     except html_remediator.UnknownCaseError:
         raise HTTPException(400, "unknown_case_id") from None
-    return case_id, detected, block.id if block else None, ((block.data or {}).get("header_text") or "") if block else ""
+    return case_id, detected, block.id if block else None, ((block.data or {}).get("header_text") or "") if block else "", checks
 
 
 @app.get("/api/v1/analyses/{analysis_id}/html-fields")
@@ -382,7 +393,7 @@ def html_fields(analysis_id: UUID, consent_block_id: UUID | None = None, target_
     """보완 입력 폼용: 대상 Case 의 필드 목록과 화면에서 탐지한 값."""
     analysis = require_analysis(session, analysis_id)
     require_finished(analysis)
-    case_id, detected, block_id, _ = _html_target(session, analysis, consent_block_id, target_case_id)
+    case_id, detected, block_id, _, _ = _html_target(session, analysis, consent_block_id, target_case_id)
     try:
         fields = html_remediator.field_plan(case_id)
     except html_remediator.UnknownCaseError:
@@ -394,9 +405,9 @@ def html_fields(analysis_id: UUID, consent_block_id: UUID | None = None, target_
 def generate_html(analysis_id: UUID, payload: HtmlCreate, session: Session = Depends(get_db)) -> dict[str, Any]:
     analysis = require_analysis(session, analysis_id)
     require_finished(analysis)
-    case_id, detected, _, header_text = _html_target(session, analysis, payload.consent_block_id, payload.target_case_id)
+    case_id, detected, _, header_text, checks = _html_target(session, analysis, payload.consent_block_id, payload.target_case_id)
     try:
-        result = html_remediator.render(case_id, payload.fields, detected, payload.template_version, header_text=header_text)
+        result = html_remediator.render(case_id, payload.fields, detected, payload.template_version, header_text=header_text, checks=checks)
     except html_remediator.UnknownCaseError:
         raise HTTPException(400, "unknown_case_id") from None
     artifact_id = str(uuid4())

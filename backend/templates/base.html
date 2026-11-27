@@ -13,6 +13,7 @@ th { width: 32%; background: #f4f5f7; font-weight: 600; }
 td { white-space: pre-wrap; }
 .legal-emphasis { font-size: 1.2em; font-weight: 700; color: #0052cc; text-decoration: underline; }
 .placeholder { color: #b42318; }
+.review-check { display: block; margin-top: 4px; color: #b54708; font-size: 0.85em; }
 .notice { margin: 12px 0; }
 .consent-control { display: block; margin: 16px 0; font-weight: 600; }
 .badge { display: inline-block; padding: 0 6px; border: 1px solid currentColor; border-radius: 3px; font-size: 0.85em; margin-right: 6px; }
@@ -27,7 +28,7 @@ footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-si
 {% for row in rows %}
 <tr>
 <th scope="row">{{ row.label }}</th>
-<td>{% if row.value %}<span{% if row.emphasis %} class="legal-emphasis"{% endif %}>{{ row.value }}</span>{% else %}<span class="placeholder{% if row.emphasis %} legal-emphasis{% endif %}">[입력 필요: {{ row.label }}]</span>{% endif %}</td>
+<td>{% if row.value %}<span{% if row.emphasis %} class="legal-emphasis"{% endif %}>{{ row.value }}</span>{% for mark in row.checks %}<span class="review-check">[{{ mark }}]</span>{% endfor %}{% else %}<span class="placeholder{% if row.emphasis %} legal-emphasis{% endif %}">[입력 필요: {{ row.label }}]</span>{% endif %}</td>
 </tr>
 {% endfor %}
 </tbody>

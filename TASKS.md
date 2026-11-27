@@ -178,7 +178,8 @@
 - [x] 1 기본 경로 확인필요 문장 생략(패턴 1.0.38) — [x] 3 강조 건너뜀 사유가 계측을 따름(패턴 1.0.39, 스냅숏 after29)
 - [x] 12·13 C-5 전송 매체·수신거부 행, 야간 수신 동의 양식(consent-v2, `tests/test_html_marketing_night.py`)
 - [x] 18·20·21 사유 문장(패턴 1.0.40, 스냅숏 after30, `tests/test_reason_wording.py`)
-- [ ] 이후: 2 · 16 · 17 · 14 · 7·4 · 24 · 5·19 · 10 · 6 · 8 · 22 · 23. 점검용 스크립트(실사용 3화면 재분석·HTML 출력)는 저장소 밖 scratchpad 에 있었으므로 필요하면 `scripts/` 에 다시 만든다(offline.analyse_files → 블록별 render)
+- [x] 2 줄바꿈 이음 확인 표시(양호 HTML, `tests/test_html_line_join.py`) · 실사용 재분석 스크립트 `scripts/trial_analysis.py`
+- [ ] 이후: 16 · 17 · 14 · 7·4 · 24 · 5·19 · 10 · 6 · 8 · 22 · 23. 점검용 스크립트(실사용 3화면 재분석·HTML 출력)는 저장소 밖 scratchpad 에 있었으므로 필요하면 `scripts/` 에 다시 만든다(offline.analyse_files → 블록별 render)
 - [ ] (조사 과제, 의견 16) 작은 글씨 확대 재인식으로 OCR 띄어쓰기가 돌아오는지 실측(ocr-vision-engineer). 바뀌면 전체 OCR 결과가 바뀌므로 회귀 전부 재확인
 - [ ] (구조 과제, 의견 6) 근거 위치에 '표 N' 번호 — 블록 안 표 경계 정보 필요
 - [ ] (확인만) privacy-lawyer 의 로컬 law-own 조회 실패 — PATH 에 `%APPDATA%\fnm\aliases\default` 가 빠진 문제인지 확인. 참고: 2026-11-21 기록상 연결된 상태에서도 `get_law_text` 만 NOT_FOUND 였다(아래 6번) — 이번 증상(조문 조회 NOT_FOUND)과 같을 수 있음
