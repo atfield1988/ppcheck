@@ -1295,6 +1295,11 @@ def evaluate(views: Sequence[BlockView], capture_states: Mapping[int, str] | Non
             continue
         if manual or spec is None:
             headers = [view.header for view in selected if view.header]
+            asks = (config.patterns().get("manual_questions") or {}).get(rule["rule_id"])
+            if asks:
+                # 대상 블록마다 화면에서 읽은 슬롯 원문을 인용한 질의(의견 10). 판정은 그대로다.
+                base = {**base, "audit_questions": [*base["audit_questions"], *(asks["question"].format(block=view.index + 1, value=normalize(view.slots[asks["slot"]]["value"]))
+                                                                               for view in selected if (view.slots.get(asks["slot"]) or {}).get("value"))]}
             findings.append({
                 **base, "status": "needs_review", "isms_p_controls": controls_for(rule, selected[0] if len(selected) == 1 else None),
                 "reason": "화면 캡처만으로 판단할 수 없는 규칙입니다. 아래 질의와 증빙으로 확인하세요. (대상 블록 " + ", ".join(f"#{view.index + 1}" for view in selected) + ")", "reason_codes": ["manual"],
