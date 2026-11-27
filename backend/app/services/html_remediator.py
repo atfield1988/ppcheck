@@ -22,6 +22,13 @@ AREA_FIELDS = {
 }
 # 슬롯이 아닌 보완 필드의 라벨(화면에서 탐지하지 않으므로 값이 없으면 [입력 필요] 로 남는다).
 EXTRA_LABELS = {"overseas_contact": "이전받는 자의 연락처(법인인 경우)", "overseas_refusal": "이전을 거부하는 방법, 절차 및 거부의 효과"}
+# 근거 법률이 다른 동의는 컨트롤을 나눈다(C5-01: 마케팅 활용 동의와 광고성 정보 수신 동의를 하나로 묶으면 미흡 — 실사용 점검 의견 11, 2026-11-27).
+SPLIT_CONTROLS = {
+    "C-5": [
+        ("marketing_use", "[선택] 개인정보 마케팅 활용 동의(홍보·판매 권유 목적의 개인정보 이용, 「개인정보 보호법」 제22조제1항제7호)"),
+        ("ad_receive", "[선택] 광고성 정보 수신 동의(「정보통신망 이용촉진 및 정보보호 등에 관한 법률」 제50조제1항)"),
+    ],
+}
 ALWAYS_EMPHASIZED = {"retention_period", "recipient", "provision_purpose"}
 EMPHASIZED_BY_AREA = {"sensitive": {"items"}, "marketing": {"purpose"}}
 
@@ -135,12 +142,16 @@ def render(case_id: str, fields: dict[str, str], detected: dict[str, str] | None
     refusal = " ".join(kept)
     if profile["type"] != "A" and not refusal:
         placeholders.append("refusal_right")
+    title = (fields.get("title") or profile["title"]).strip()
+    slug = case_id.lower().replace("-", "_")
+    tag = {"B": "[필수]", "C": "[선택]"}.get(profile["type"], "")
+    controls = [{"name": f"consent_{slug}_{key}", "label": label} for key, label in SPLIT_CONTROLS.get(case_id, [])] or [{"name": f"consent_{slug}", "label": f"{tag} {title}에 동의합니다."}]
     html = _env.get_template(TEMPLATES[profile["type"]]).render(
-        title=(fields.get("title") or profile["title"]).strip(),
+        title=title,
         rows=rows,
+        controls=controls,
         refusal=refusal,
         case_id=case_id,
-        case_slug=case_id.lower().replace("-", "_"),
         template_version=template_version,
         rule_version=config.RULE_VERSION,
         pattern_version=config.PATTERN_VERSION,

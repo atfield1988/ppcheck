@@ -52,4 +52,4 @@ RULE_VERSION: str = catalog()["catalog_version"]
 MAPPING_VERSION: str = str(catalog().get("isms_p_mapping", {}).get("version", ""))
 PATTERN_VERSION: str = patterns()["version"]
 THRESHOLD_VERSION: str = thresholds()["version"]
-TEMPLATE_VERSION = "consent-v1"
+TEMPLATE_VERSION = "consent-v2"
