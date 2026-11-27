@@ -367,6 +367,7 @@ def _html_target(session: Session, analysis: m.Analysis, consent_block_id: UUID 
             if row.value:
                 detected[row.slot_type] = row.value
     try:
+        detected = html_remediator.with_aliases(case_id, detected)  # 제3자 제공·국외 이전의 '목적' = 제공받는 자의 이용 목적(의견 15)
         if html_remediator.case_profile(case_id)["type"] == "A" and not detected.get("legal_basis"):
             suggestion = html_remediator.suggest_legal_basis(case_id, detected)
             if suggestion:

@@ -264,3 +264,9 @@
 - `html_remediator.SPLIT_CONTROLS`: C-5 는 체크박스 두 개 — ① 개인정보 마케팅 활용 동의(「개인정보 보호법」 제22조제1항제7호) ② 광고성 정보 수신 동의(정보통신망법 제50조제1항). 이름이 다르고 둘 다 미선택. B·C 템플릿은 `controls` 목록을 돈다(다른 Case 는 전과 같은 한 개·같은 문구).
 - 템플릿 버전 consent-v1 → consent-v2(이번 실사용 점검 의견의 HTML 변경 11·12·13·14·7·4·17 과 8 을 이 버전에 모은다. 템플릿 버전은 결정론 5종 버전이 아님).
 - `tests/test_html_marketing_split.py`: 고치기 전 3건 실패(red, 마케팅 블록 변형 3종), 반례(C-1·C-3·B-2 한 개 유지) 통과. pytest 전체 1146 통과(실제 OCR 포함). finding·판정 변화 없음(HTML 만).
+
+### 2026-11-27 consent-v2 — 제3자 제공 양호 HTML 의 '제공받는 자의 이용 목적'(실사용 점검 의견 15, HTML-TP-PURPOSE)
+
+- 캐세이 화면: '목적 : 캐세이 회원 대상 마일리지 적립 혜택 제공'이 화면에 있는데 B-2 양호 HTML 의 '제공받는 자의 이용 목적'이 [입력 필요]. 도구는 이 칸을 `purpose` 슬롯으로 읽었고 양식은 `provision_purpose` 만 읽었다.
+- `html_remediator.with_aliases`: 제3자 제공·국외 이전 문서에서 `provision_purpose` 가 없으면 `purpose` 값을 쓴다(규칙 엔진 has_slot·_important_groups 와 같은 원리, 패턴 1.0.27). `render` 와 `main._html_target`(보완 입력 폼 탐지값) 모두 적용. 판정 변화 없음.
+- `tests/test_html_third_party_purpose.py`: 고치기 전 4건 실패(red, 라벨 '목적'·'이용 목적'·'이용목적' × 라벨: 값·표·글머리 기호, 폼 탐지값), 반례 2종(따로 있는 제공 목적이 우선, 일반 블록 목적은 그대로) 통과. 실제 캐세이 캡처 재분석으로 칸이 채워짐을 확인. pytest 전체 1151 통과(실제 OCR 포함).

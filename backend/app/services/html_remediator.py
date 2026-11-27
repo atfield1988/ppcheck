@@ -103,6 +103,17 @@ def suggest_legal_basis(case_id: str, detected: dict[str, str]) -> str:
     return " / ".join(parts)
 
 
+PURPOSE_ALIAS_AREAS = {"third_party", "overseas"}
+
+
+def with_aliases(case_id: str, detected: dict[str, str]) -> dict[str, str]:
+    """제3자 제공·국외 이전 문서에서 '제공 목적' 칸이 없으면 화면의 '목적' 값을 제공받는 자의 이용 목적으로 쓴다.
+    규칙 엔진과 같은 원리(rule_engine.has_slot·_important_groups, 패턴 1.0.27, 실사용 점검 의견 15)."""
+    if case_profile(case_id)["area"] in PURPOSE_ALIAS_AREAS and not detected.get("provision_purpose") and detected.get("purpose"):
+        return {**detected, "provision_purpose": detected["purpose"]}
+    return dict(detected)
+
+
 def field_plan(case_id: str) -> list[dict[str, Any]]:
     """프론트엔드 보완 입력 폼에 쓰는 필드 목록."""
     profile = case_profile(case_id)
@@ -117,7 +128,7 @@ def render(case_id: str, fields: dict[str, str], detected: dict[str, str] | None
     """HTML 을 만든다. 요청 필드가 우선이고, 없으면 화면에서 탐지한 슬롯 값을 쓰며, 그래도 없으면 플레이스홀더를 남긴다."""
     profile = case_profile(case_id)
     labels = config.patterns()["slot_labels"]
-    detected = detected or {}
+    detected = with_aliases(case_id, detected or {})
 
     def value_of(key: str) -> str:
         return (fields.get(key) or detected.get(key) or "").strip()
