@@ -375,10 +375,15 @@ def _html_target(session: Session, analysis: m.Analysis, consent_block_id: UUID 
         texts = session.scalars(select(m.Region).where(m.Region.analysis_id == analysis.id, m.Region.kind == "text",
                                                       (m.Region.consent_block_id == block.id) | m.Region.id.in_(slot_ids)).order_by(m.Region.order_index)).all()
         by_id = {region.id: {"id": region.id, "text": region.text, "bbox": list(region.bbox), "kind": region.kind} for region in texts}
-        checks = html_remediator.line_join_checks(
-            {name: [by_id[rid] for rid in row.region_ids if rid in by_id] for name, row in chosen.items() if row.source == "automatic"}, list(by_id.values()))
+        automatic = {name: row for name, row in chosen.items() if row.source == "automatic"}
+        checks = html_remediator.line_join_checks({name: [by_id[rid] for rid in row.region_ids if rid in by_id] for name, row in automatic.items()}, list(by_id.values()))
+        # OCR 띄어쓰기 누락 가능성 표시(의견 16) — 값은 고치지 않는다
+        for name, marks in html_remediator.spacing_checks({name: row.value for name, row in automatic.items()}).items():
+            checks[name] = [*checks.get(name, []), *marks]
     try:
+        original = detected
         detected = html_remediator.with_aliases(case_id, detected)  # 제3자 제공·국외 이전의 '목적' = 제공받는 자의 이용 목적(의견 15)
+        checks = html_remediator.alias_checks(original, detected, checks)
         if html_remediator.case_profile(case_id)["type"] == "A" and not detected.get("legal_basis"):
             suggestion = html_remediator.suggest_legal_basis(case_id, detected)
             if suggestion:

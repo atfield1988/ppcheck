@@ -122,6 +122,14 @@ def with_aliases(case_id: str, detected: dict[str, str]) -> dict[str, str]:
     return dict(detected)
 
 
+def alias_checks(original: dict[str, str], aliased: dict[str, str], checks: dict[str, list[str]] | None) -> dict[str, list[str]]:
+    """with_aliases 로 '목적' 값을 제공받는 자의 이용 목적으로 옮겼으면 그 값의 확인 표시도 옮긴다(의견 15·2·16)."""
+    out = {key: list(marks) for key, marks in (checks or {}).items()}
+    if not original.get("provision_purpose") and aliased.get("provision_purpose") and "purpose" in out:
+        out.setdefault("provision_purpose", list(out["purpose"]))
+    return out
+
+
 JOIN_MARK = "줄바꿈 이음 확인"
 
 
@@ -147,6 +155,25 @@ def line_join_checks(slot_regions: dict[str, list[dict[str, Any]]], block_texts:
                 marks.append(f"{JOIN_MARK}: '…{upper['text'].strip()[-4:]}' + '{lower['text'].strip()[:4]}…' — 붙여 쓸지 띄어 쓸지 원문 확인")
         if marks:
             out[key] = marks
+    return out
+
+
+SPACING_MARK = "띄어쓰기 확인"
+
+
+def spacing_checks(detected: dict[str, str]) -> dict[str, list[str]]:
+    """OCR 이 띄어쓰기를 빠뜨렸을 가능성이 큰 곳(patterns html_hints.spacing, 실사용 점검 의견 16). 값은 고치지 않고 표시 문구만 낸다."""
+    import re
+
+    spec = config.patterns()["html_hints"]["spacing"]
+    run, glued, particles = re.compile(spec["run"]), re.compile(spec["glued_paren"]), set(spec["particles"])
+    out: dict[str, list[str]] = {}
+    for key in sorted(detected):
+        value = detected[key] or ""
+        spots = [match.group(0)[:20] for match in run.finditer(value)]
+        spots += [f"{match.group(1)[-6:]}){match.group(2)[:4]}" for match in glued.finditer(value) if match.group(2) not in particles]
+        if spots:
+            out[key] = [f"{SPACING_MARK}: " + ", ".join(f"'{spot}'" for spot in dict.fromkeys(spots)) + " — OCR 이 띄어쓰기를 빠뜨렸을 수 있어 원문과 대조"]
     return out
 
 
@@ -176,9 +203,7 @@ def render(case_id: str, fields: dict[str, str], detected: dict[str, str] | None
     labels = config.patterns()["slot_labels"]
     original = dict(detected or {})
     detected = with_aliases(case_id, original)
-    checks = dict(checks or {})
-    if "provision_purpose" not in original and detected.get("provision_purpose") and "purpose" in checks:
-        checks["provision_purpose"] = checks["purpose"]  # '목적' 값을 제공받는 자의 이용 목적으로 쓴 경우(의견 15)
+    checks = alias_checks(original, detected, checks)
 
     def value_of(key: str) -> str:
         return (fields.get(key) or detected.get(key) or "").strip()
