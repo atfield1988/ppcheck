@@ -89,7 +89,7 @@ def test_generated_html(case_id, template, has_checkbox):
     for key in result["placeholders"]:
         assert "[입력 필요:" in html
     if case_id == "C-3":
-        assert set(result["placeholders"]) == {"recipient", "provision_purpose", "refusal_right"}
+        assert set(result["placeholders"]) == {"recipient", "recipient_contact", "provision_purpose", "refusal_right"}
         assert "[입력 필요: 제공받는 자]" in html
 
 

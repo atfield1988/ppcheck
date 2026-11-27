@@ -225,14 +225,14 @@ def test_html_generation_and_download(client, ocr):
     base = f"/api/v1/analyses/{analysis_id}"
     blocks = client.get(f"{base}/consent-blocks").json()
     plan = client.get(f"{base}/html-fields", params={"consent_block_id": blocks[1]["id"]}).json()
-    assert plan["case_id"] == "C-3" and [f["key"] for f in plan["fields"]] == ["recipient", "provision_purpose", "items", "retention_period", "refusal_right"]
+    assert plan["case_id"] == "C-3" and [f["key"] for f in plan["fields"]] == ["recipient", "recipient_contact", "provision_purpose", "items", "retention_period", "refusal_right"]
     assert {f["key"]: f["detected_value"] for f in plan["fields"]}["recipient"] == "제휴사 등"
 
     payload = {"template_version": config.TEMPLATE_VERSION, "consent_block_id": blocks[1]["id"], "fields": {"recipient": "<b>주식회사 가나다</b>"}}
     artifact = client.post(f"{base}/html", json=payload)
     assert artifact.status_code == 201
     body = artifact.json()
-    assert body["case_id"] == "C-3" and body["template"] == "type_c_optional.html" and body["placeholders"] == ["refusal_right"]
+    assert body["case_id"] == "C-3" and body["template"] == "type_c_optional.html" and body["placeholders"] == ["recipient_contact", "refusal_right"]  # 이름만 있는 수령자 → 연락처 칸(의견 14)
     download = client.get(body["download_url"])
     html = download.text
     assert download.status_code == 200 and "attachment" in download.headers["content-disposition"] and "UTF-8''" in download.headers["content-disposition"]

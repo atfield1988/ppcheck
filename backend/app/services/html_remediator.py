@@ -1,7 +1,7 @@
 """표준 양호 HTML 생성기. Jinja2(autoescape) 템플릿만 사용하며 같은 입력이면 같은 바이트를 낸다."""
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Callable
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
 
@@ -12,7 +12,8 @@ NOTICE_FIELDS = ["items", "purpose", "retention_period", "legal_basis"]
 AREA_FIELDS = {
     "general": ["purpose", "items", "retention_period"],
     "sensitive": ["purpose", "items", "retention_period"],
-    "third_party": ["recipient", "provision_purpose", "items", "retention_period"],
+    # 제공받는 자의 연락처(결정 6, 표준지침 제7조제3항 — 실사용 점검 의견 14). 정보주체가 고르는 수령자는 render 가 뺀다.
+    "third_party": ["recipient", "recipient_contact", "provision_purpose", "items", "retention_period"],
     "out_of_purpose": ["purpose", "items", "retention_period"],
     # 법 제28조의8제2항 각 호(5개 호): 제3호 법인 수령자의 연락처, 제5호 이전을 거부하는 방법·절차·효과(2026-11-20 사용자 결정 배치 3 Q2)
     "overseas": ["items", "overseas_country", "overseas_method", "recipient", "overseas_contact", "provision_purpose", "retention_period", "overseas_refusal"],
@@ -23,7 +24,7 @@ AREA_FIELDS = {
 }
 # 슬롯이 아닌 보완 필드의 라벨(화면에서 탐지하지 않으므로 값이 없으면 [입력 필요] 로 남는다).
 EXTRA_LABELS = {"overseas_contact": "이전받는 자의 연락처(법인인 경우)", "overseas_refusal": "이전을 거부하는 방법, 절차 및 거부의 효과",
-                "ad_media": "전송 매체", "ad_unsubscribe": "수신거부·동의 철회 방법"}
+                "ad_media": "전송 매체", "ad_unsubscribe": "수신거부·동의 철회 방법", "recipient_contact": "제공받는 자의 연락처"}
 # 근거 법률이 다른 동의는 컨트롤을 나눈다(C5-01: 마케팅 활용 동의와 광고성 정보 수신 동의를 하나로 묶으면 미흡 — 실사용 점검 의견 11, 2026-11-27).
 SPLIT_CONTROLS = {
     "C-5": [
@@ -177,6 +178,20 @@ def spacing_checks(detected: dict[str, str]) -> dict[str, list[str]]:
     return out
 
 
+def omitted_fields(value_of: Callable[[str], str]) -> set[str]:
+    """값이 없을 때 행을 내지 않는 보완 필드. 제공받는 자의 연락처: 정보주체가 수령자를 고르는 경우(2026-11-25 결정, 연락처 요건 적용 안 함)와
+    화면의 제공받는 자 값에 이미 연락처가 있는 경우(규칙 C3-02 와 같은 recipient_contact 패턴)."""
+    from app.services.rule_engine import subject_selected_recipient
+    from app.services.textnorm import phrase
+
+    if value_of("recipient_contact"):
+        return set()
+    recipient = value_of("recipient")
+    if recipient and (subject_selected_recipient(recipient) or phrase("recipient_contact").search(recipient)):
+        return {"recipient_contact"}
+    return set()
+
+
 def field_plan(case_id: str) -> list[dict[str, Any]]:
     """프론트엔드 보완 입력 폼에 쓰는 필드 목록."""
     profile = case_profile(case_id)
@@ -212,7 +227,7 @@ def render(case_id: str, fields: dict[str, str], detected: dict[str, str] | None
     def value_of(key: str) -> str:
         return (fields.get(key) or detected.get(key) or "").strip()
 
-    rows = [{"key": key, "label": field_label(profile, key), "value": value_of(key), "emphasis": key in profile["emphasized"]} for key in profile["fields"]]
+    rows = [{"key": key, "label": field_label(profile, key), "value": value_of(key), "emphasis": key in profile["emphasized"]} for key in profile["fields"] if key not in omitted_fields(value_of)]
     from app.services.rule_engine import GAP_LABELS, retention_gaps
 
     for row in rows:

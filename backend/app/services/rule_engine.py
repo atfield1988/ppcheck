@@ -900,14 +900,23 @@ def _recipient_original(view: BlockView) -> str:
     return " ".join(region["text"].split(":", 1)[-1] for region, text in view.lines if region is not view.header and scope.search(text))
 
 
+def _recipient_stripped(value: str) -> str:
+    return phrase("recipient_link").sub("", compact(value)).strip(" .,:;·/()[]")
+
+
+def subject_selected_recipient(value: str) -> bool:
+    """제공받는 자가 정보주체가 고르는 대상인가(문의한 브랜드·신청한 제휴사 등, R2-c 2026-11-22). 양호 HTML 의 연락처 행 생략에도 쓴다(의견 14)."""
+    return bool(phrase("recipient_subject_selected").search(_recipient_stripped(value)))
+
+
 def _check_recipient_specificity(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     value, regions = _recipient_value(view)
     if not value:
         return []  # 제공받는 자가 없으면 C3-01 이 본다
     link = phrase("recipient_link")
-    stripped = link.sub("", value).strip(" .,:;·/()[]")
+    stripped = _recipient_stripped(value)
     has_link = bool(link.search(value))
-    if phrase("recipient_subject_selected").search(stripped):
+    if subject_selected_recipient(value):
         # 정보주체가 고르는 수령자(문의한 브랜드·신청한 제휴사 등)는 유형과 결정 기준만 적어도 양호(R2-c, 2026-11-22). '등'이 붙으면 범위가 넓어져 확인필요.
         if stripped.rstrip(" .").endswith("등"):
             return [_issue("needs_review", f"제공받는 자가 정보주체가 고르는 대상({original_of(_recipient_original(view), stripped)})으로 적혀 있으나 '등'이 붙어 범위가 넓어질 수 있습니다.", regions,

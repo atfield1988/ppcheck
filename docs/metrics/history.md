@@ -322,3 +322,10 @@
 - `tests/test_html_list_item.py`: 고치기 전 5건 실패(red, 목록 항목 3종 — '>'·'보기'·제3자 제공, 반례 2종 — 상세가 같은 화면·일반 동의). 실사용 목록 화면 블록 1·3·4 양호 HTML 에 안내가 들어감을 확인.
 - 스냅숏 after31 → after32(`diff_after31_after32.md`): 판정 행 변화 0, 새 위반 0, 47장 finding 상태 변화 0. pytest 전체 1224 통과(실제 OCR 포함).
 
+### 2026-11-28 consent-v2 — 제3자 제공 양호 HTML 의 '제공받는 자의 연락처' 행(실사용 점검 의견 14, HTML-TP-CONTACT)
+
+- 결정 6(표준 개인정보 보호지침 제7조제3항 "명칭과 연락처를 함께")·2026-11-27: B-2·C-3 양식에 연락처 행([입력 필요])을 두고, 정보주체가 수령자를 고르는 경우(2026-11-25 결정)는 뺀다.
+- `html_remediator`: third_party 영역 B·C형 필드에 `recipient_contact`. `omitted_fields`: 요청으로 연락처를 받지 않았고 ① 수령자가 정보주체 선택형(`rule_engine.subject_selected_recipient` — C3-02 와 같은 판단, 함수로 떼어 냄) ② 화면의 수령자 값에 이미 연락처(`recipient_contact` 패턴)가 있으면 행을 내지 않는다.
+- `tests/test_html_recipient_contact.py`: 고치기 전 6건 실패(red, 이름만 있는 수령자 3종, 선택형 3종의 요청 입력), 반례(연락처가 이미 있음 3종·다른 Case 3종)는 고치기 전에도 통과. 필드 목록을 고정한 기존 테스트 3곳(test_api_e2e 2·test_rule_and_html 1)에 `recipient_contact` 를 넣음. 실사용 캐세이(ASIA MILES LIMITED) 양식에 연락처 행이 생김.
+- 판정 변화 없음(규칙 엔진은 함수 분리만, 47장 finding 상태 변화 0 확인). pytest 전체 1236 통과(실제 OCR 포함).
+
