@@ -189,7 +189,8 @@
 - [x] 6 보고서 근거 위치 1단계(행 라벨 + 셀 합친 좌표, `tests/test_report_locations.py`; '표 N'은 구조 과제)
 - [x] 8 안내문 블록 합치기(API 0.4.9 consent_block_ids, `tests/test_html_combined.py`, 카카오 표 3·4 누락 해결)
 - [x] 22 보고서 판정 근거 조문(사유에 인용된 조문, 카탈로그 전체는 내부용 열, 패턴 1.0.46 CMN-01-01 조항 인용)
-- [ ] 이후: 23. 점검용 스크립트(실사용 3화면 재분석·HTML 출력)는 저장소 밖 scratchpad 에 있었으므로 필요하면 `scripts/` 에 다시 만든다(offline.analyse_files → 블록별 render)
+- [x] 23 고객 제출용 보고서(API 0.4.10 audience=client, `backend/data/report_client.yaml`)
+- [ ] 실사용 3화면 재분석(저장소 밖 ppcheck_trial/results2) 후 이전 결과와 화면별 차이 요약. 점검용 스크립트(실사용 3화면 재분석·HTML 출력)는 저장소 밖 scratchpad 에 있었으므로 필요하면 `scripts/` 에 다시 만든다(offline.analyse_files → 블록별 render)
 - [ ] (조사 과제, 의견 16) 작은 글씨 확대 재인식으로 OCR 띄어쓰기가 돌아오는지 실측(ocr-vision-engineer). 바뀌면 전체 OCR 결과가 바뀌므로 회귀 전부 재확인
 - [ ] (구조 과제, 의견 6) 근거 위치에 '표 N' 번호 — 블록 안 표 경계 정보 필요
 - [ ] (확인만) privacy-lawyer 의 로컬 law-own 조회 실패 — PATH 에 `%APPDATA%\fnm\aliases\default` 가 빠진 문제인지 확인. 참고: 2026-11-21 기록상 연결된 상태에서도 `get_law_text` 만 NOT_FOUND 였다(아래 6번) — 이번 증상(조문 조회 NOT_FOUND)과 같을 수 있음
