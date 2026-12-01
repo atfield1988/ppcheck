@@ -1,6 +1,7 @@
 # 패턴 사전. 모든 정규식은 "압축 텍스트"(NFC, 기호 통일, 공백 제거)에 적용한다.
 # 증거의 quote 는 정규화 전 원문을 보존한다.
-version: "1.0.51"
+version: "1.0.52"
+# 1.0.52(2026-12-01): rule_checks 의 cite — 미흡·위반 사유에 조문 인용이 없으면 확정 조문을 "(근거: …)"로 붙임(A1-02·CMN-02-02 거부권·B1-02·CMN-03-01·CMN-04-01·B1-02 강조·C3-02·B2-02·C5-02·CMN-01-02, 안내문 대상 식별정보 강조, 식별정보 중복), permanent_retention 을 vague_retention 에서 나눔, 보고서 칸이 '취지'까지 뽑음. 판정 그대로(실사용 점검 2차 의견 20, privacy-lawyer 대조, tests/test_reason_citations.py)
 # 1.0.51(2026-12-01): 제3자 제공 블록 질의 — manual_questions.CMN-01-03.third_party(제공 항목 최소성, B2-02 가 보면 그 질의로 합침), B2-02 slot_questions, CMN-02-01 context_questions(필수 제3자 제공은 거부되는 서비스 범위). 판정 그대로(실사용 점검 2차 의견 13, tests/test_third_party_questions.py)
 # 1.0.50(2026-12-01): nonconsent_basis.other_consent_note — 다른 동의 구절 속 정보 유형을 항목에서 뺀 블록(결정 A)의 CMN-01-01 사유에 그 사실을 적음, 판정 그대로(실사용 점검 2차 의견 12, tests/test_other_consent_note.py)
 # 1.0.49(2026-12-01): nonconsent_basis.split_advice — CMN-01-01 안내문 전환 사유 끝에 "불가피하지 않은 항목은 별도 동의(선택)로 분리" 단서, 판정 그대로(실사용 점검 2차 의견 11, tests/test_notice_split_advice.py)
@@ -336,7 +337,9 @@ phrases:
   recipient_contact: '\d{2,4}-\d{3,4}-\d{4}|\d{4}-\d{4}|연락처|전화|Tel|TEL|tel|☎|@|전자우편|메일|주소|소재지'
   vague_purpose: '등(의)?(목적)?$|기타(서비스|목적|업무|부가)|회사가정(한|하는)|필요한경우|제반(서비스|업무)'
   vague_items: '(등|기타)$|기타(개인)?정보|등의정보|일체|서비스이용과정에서(생성|수집)되는정보등'
-  vague_retention: '필요(한|시)(기간|까지)|별도(통지|고지|안내)시까지|회사(가)?정(한|하는)|영구|반영구|무기한|준영구'
+  vague_retention: '필요(한|시)(기간|까지)|별도(통지|고지|안내)시까지|회사(가)?정(한|하는)'
+  # 영구·무기한 보관(파기 시점 없음, 법 제21조 — 2026-11-23 결정 5). vague_retention 에서 나눠 조문을 따로 붙인다(2차 의견 20)
+  permanent_retention: '영구|반영구|무기한|준영구'
   consent_demand: '동의(를)?(해주셔야|하셔야|해야|하여야).{0,20}(이용|가입|제공)|동의하지않(으면|을경우).{0,20}(이용|가입).{0,6}(불가|없)'
   notice_refusal: '(?<!수신)동의(를|을)?거부|동의하지않(을|으실)수|(기재|제공|입력|작성)하지않(을|으실)수|거부할(수있는)?권리|(제공|수집|기재|입력|작성)(를|을)?거부(하실|하시는|하신|하는|할)?(시|경우)|(^|[.,:;)])거부(하실|하시는|하신|하는|할)?(시|경우)|((동의|기재|제공|입력|작성)하지않(으면|으시면|을경우|으실경우|는경우|으신경우)|미(동의|기재|제공|입력)시).{0,30}(어려울|어려우실|제한될|불가능할)수있'   # 안내문(A형) 속 동의 거부권·제공 선택·불이익 문구(2026-11-19 사용자 결정, CMN-01-02). '수신 거부 시'(광고 수신거부 안내)·'요구를 거부할 경우'(권리 행사 거부)·'확인되지 않으면 처리가 어려울 수 있습니다'는 잡지 않는다
   deferred_input: '(가입이후|가입후|추후|나중에|구매시|주문시|주문화면).{0,40}입력(하실수|할수|가능)'
@@ -528,7 +531,7 @@ notice_bound:
   emphasis_skipped_met: "안내문 전환 대상이라 강조를 점검하지 않음. 동의를 유지해도 중요한 내용({labels})의 강조는 충족함."   # 중요한 내용이 모두 강조돼 있을 때(1.0.39, 의견 3)
   skipped_slots:
     refusal_right: "안내문 전환 대상이라 동의 거부권 고지를 점검하지 않음(안내문으로 바꾸면 삭제 대상). 동의를 유지한다면 거부권 고지 필요."
-  identifier_emphasis: "법령상 근거로 안내문으로 전환하면 해당없음. 별도 동의를 유지한다면 이 항목은 강조해야 함: {labels}"
+  identifier_emphasis: "법령상 근거로 안내문으로 전환하면 해당없음. 별도 동의를 유지한다면 이 항목은 강조해야 함: {labels} (근거: 시행령 제17조제3항제2호, 주민등록번호는 검수 기준)"
   # 동의 수단(CMN-05-01·05-02)을 건너뛴 사유(2026-11-23 기준, 2026-11-24 사용자 결정 2, 1.0.25): 동의를 받지 않아야 하는 블록이라 거부권·강조와 같은 원리.
   # 민감정보·고유식별정보·주민등록번호 항목이 있는 블록은 건너뛰지 않는다(별도 동의를 유지해야 할 수 있음, 강조 예외와 같은 이유, 2026-11-24).
   consent_means_skipped: "안내문 전환 대상이라 동의 수단을 점검하지 않음. 동의를 유지한다면 명시적 동의 수단 필요."
@@ -556,7 +559,7 @@ rule_checks:
     when: {types: [A, B, C], unless_context: {third_party: true}}   # 제3자 제공 블록에서는 CMN-01-02 전체가 해당없음(2026-11-23 결정 7)
     pass: needs_review
     checks:
-      - {type: forbid, patterns: [consent_demand], types: [A], status: deficient, reason: "동의 없이 처리한다고 안내하는 문서인데 동의를 요구하는 문구가 있습니다. 동의 대상인지 안내 대상인지 구분이 필요합니다."}
+      - {type: forbid, patterns: [consent_demand], types: [A], status: deficient, reason: "동의 없이 처리한다고 안내하는 문서인데 동의를 요구하는 문구가 있습니다. 동의 대상인지 안내 대상인지 구분이 필요합니다.", cite: "법 제22조제3항 취지, 검수 기준"}
       - type: forbid
         patterns: [notice_refusal]
         types: [A]
@@ -581,7 +584,8 @@ rule_checks:
     when: {types: [B, C]}
     pass: needs_review
     checks:
-      - {type: require_slots, slots: [refusal_right], skip_if_notice: [refusal_right], status: deficient}
+      # 거부권 누락의 조문: 제3자 제공 제17조제2항제5호, 수집·이용 제15조제2항제4호, 국외 이전은 이 규칙의 확정 근거 밖(2차 의견 20)
+      - {type: require_slots, slots: [refusal_right], skip_if_notice: [refusal_right], status: deficient, cite: [{when: {areas: [overseas]}, text: null}, {when: {context: {third_party: true}}, text: "법 제17조제2항제5호"}, {text: "법 제15조제2항제4호"}]}
       - {type: both, patterns: [consent_demand, deferred_input], status: deficient, reason: "동의하지 않으면 서비스를 이용할 수 없다고 하면서, 같은 화면에서 해당 정보를 가입 이후·구매 시에도 입력할 수 있다고 안내해 서로 상충합니다. 거부 시 불이익 안내와 입력 시점 안내가 서로 맞도록 고칠 것을 권고합니다."}
       # 화면 기준 적합(2026-11-24 사용자 결정 8): B형은 거부권 + 대상이 구체적인 불이익, C형은 거부권 + 그 동의 범주(처리 영역 어휘)에 한정된 불이익.
       # 대상 불분명·다른 범주·강제 문구·목록 항목은 확인필요로 둔다. 적합이어도 실제성 질의는 남긴다(rule_engine._check_refusal_disadvantage).
@@ -592,10 +596,11 @@ rule_checks:
     # 목록 항목(상세가 다른 화면)에서 문제 없음 = 볼 내용이 없음 → 확인필요(2026-11-27 사용자 결정, 의견 24 — '찾지 못함은 확인필요' 원칙의 확장)
     list_item_pass: {status: needs_review, reason: "목록 항목이라 처리 목적·항목·보유기간이 별도 화면(상세)에 있어 이 캡처로는 구체성을 판단할 수 없습니다.", question: "상세 화면에서 처리 목적·항목·보유기간이 구체적으로 적혀 있는지"}
     checks:
-      - {type: require_slots, slots: [purpose, items, retention_period], types: [B], areas: [general], status: deficient}
+      - {type: require_slots, slots: [purpose, items, retention_period], types: [B], areas: [general], status: deficient, cite: "법 제15조제2항"}
       - {type: forbid, patterns: [vague_purpose], in_slots: [purpose, provision_purpose], status: deficient, reason: "처리 목적이 포괄적으로 적혀 있습니다. 처리 목적을 구체적으로 적을 것을 권고합니다."}
       - {type: forbid, patterns: [vague_items], in_slots: [items], status: deficient, reason: "개인정보 항목이 '등'·'기타'로 포괄 기재되어 있습니다. 수집 항목을 '등'·'기타' 없이 모두 적을 것을 권고합니다."}
-      - {type: forbid, patterns: [vague_retention], in_slots: [retention_period], status: deficient, reason: "보유·이용 기간이 구체적이지 않습니다. 파기 시점을 알 수 있도록 기산점과 기간(또는 회원 탈퇴 시까지처럼 끝나는 사유)을 적을 것을 권고합니다."}
+      - {type: forbid, patterns: [vague_retention], in_slots: [retention_period], status: deficient, reason: "보유·이용 기간이 구체적이지 않습니다. 파기 시점을 알 수 있도록 기산점과 기간(또는 회원 탈퇴 시까지처럼 끝나는 사유)을 적을 것을 권고합니다.", cite: [{when: {types: [B, C]}, text: "보유·이용 기간은 시행령 제17조제3항의 중요한 내용, 검수 기준"}]}
+      - {type: forbid, patterns: [permanent_retention], in_slots: [retention_period], status: deficient, reason: "보유·이용 기간이 구체적이지 않습니다. 파기 시점을 알 수 있도록 기산점과 기간(또는 회원 탈퇴 시까지처럼 끝나는 사유)을 적을 것을 권고합니다.", cite: "법 제21조"}
       - type: law_retention
         status: deficient
         reasons:
@@ -604,6 +609,10 @@ rule_checks:
           law_missing: "법령에 따른 보존을 적으면서 다음이 빠져 있어 정보주체가 보존 기간을 예측할 수 없습니다: {missing}. 법령에 근거해 보존한다면 정보주체가 보존 기간을 알 수 있도록 법률명·기간·기산점을 적어야 합니다(보유·이용 기간은 시행령 제17조제3항의 중요한 내용, 표준 개인정보 보호지침 제11조제2항 취지, 검수 기준)."
           # 안내문 전환 대상(CMN-01-01 미흡) 블록에서 '법령 언급뿐' 부분이 있으면 덧붙인다 — 양호 HTML 보유기간 보완 문구와 같은 조문(2차 의견 10, CLAUDE.md 2026-11-27 의견 4 A안)
           notice_storage: "안내문으로 바꾸면 법령에 따른 보존은 수집 근거가 아니라 파기의 예외이므로, 그 법령이 정한 보존 기간 동안 다른 개인정보와 분리하여 보관한다고 적을 것을 권고합니다(법 제21조제1항 단서·제3항)."
+          # 근거 조문(2차 의견 20, B·C형만 — A형 안내문은 시행령 제17조제3항 대상이 아님). law_missing 은 이미 인용함
+          cites:
+            period_only: "보유·이용 기간은 시행령 제17조제3항의 중요한 내용, 검수 기준"
+            law_without_start: "보유·이용 기간은 시행령 제17조제3항의 중요한 내용, 표준 개인정보 보호지침 제11조제2항 취지, 검수 기준"
           examples: "예: 수집·이용 동의일로부터 2년, 물품 인도일로부터 2년, 「전자상거래 등에서의 소비자보호에 관한 법률」에 따라 거래 종료일로부터 5년, 회원 탈퇴 시까지."
         purpose_achieved:
           status: needs_review
@@ -621,7 +630,7 @@ rule_checks:
     when: {types: [B, C]}
     pass: conforming
     checks:
-      - {type: emphasis, skip_if_notice: true, status: deficient, none_status: needs_review}
+      - {type: emphasis, skip_if_notice: true, status: deficient, none_status: needs_review, cite: "법 제22조제2항, 시행령 제17조제3항, 「개인정보 처리 방법에 관한 고시」 제4조"}
       - {type: over_emphasis, status: deficient}
   CMN-05-01:
     when: {types: [B, C]}
@@ -690,13 +699,13 @@ rule_checks:
     when: {types: [A]}
     pass: conforming
     checks:
-      - {type: require_slots, slots: [items, legal_basis], status: deficient}
+      - {type: require_slots, slots: [items, legal_basis], status: deficient, cite: "법 제22조제3항"}
       - {type: require_slots, slots: [purpose, retention_period], status: needs_review, reason: "(권고) 화면에서 찾지 못했습니다: {missing}. 법 제22조제3항이 요구하는 것은 항목과 처리의 법적 근거이며, 목적·보유기간은 법정 필수는 아니나 함께 적기를 권고합니다(처리방침(법 제30조)으로 공개 가능).", question: "수집·이용 목적과 보유기간을 개인정보 처리방침 등에 공개하는지"}
       - {type: specific_law, status: needs_review}
   A2-02:
     pass: needs_review
     checks:
-      - {type: require_slots, slots: [items, legal_basis], status: deficient}
+      - {type: require_slots, slots: [items, legal_basis], status: deficient, cite: "법 제22조제3항"}
       - {type: require_slots, slots: [purpose, retention_period], status: needs_review, reason: "(권고) 화면에서 찾지 못했습니다: {missing}. 법 제22조제3항이 요구하는 것은 항목과 처리의 법적 근거이며, 목적·보유기간은 법정 필수는 아니나 함께 적기를 권고합니다(처리방침(법 제30조)으로 공개 가능).", question: "수집·이용 목적과 보유기간을 개인정보 처리방침 등에 공개하는지"}
       - {type: specific_law, status: needs_review}
   A3-02:
@@ -748,8 +757,8 @@ rule_checks:
   B1-02:
     pass: conforming
     checks:
-      - {type: require_slots, slots: [purpose, items, retention_period, refusal_right], skip_if_notice: [refusal_right], status: deficient}
-      - {type: emphasis, skip_if_notice: true, status: deficient, none_status: needs_review}
+      - {type: require_slots, slots: [purpose, items, retention_period, refusal_right], skip_if_notice: [refusal_right], status: deficient, cite: "법 제15조제2항"}
+      - {type: emphasis, skip_if_notice: true, status: deficient, none_status: needs_review, cite: "법 제22조제2항, 시행령 제17조제3항, 「개인정보 처리 방법에 관한 고시」 제4조"}
   B2-01:
     pass: conforming
     checks:
@@ -764,7 +773,7 @@ rule_checks:
       - {slot: items, question: "제공 항목 '{value}' — 각 항목이 제공 목적에 필요한 최소한인지"}
     pass_reason: "제공받는 자는 화면에서 특정되어 있습니다. 제공의 불가피성(이 제공이 서비스 계약 이행에 꼭 필요해 필수로 받는 것이 맞는지)은 화면으로 알 수 없어 확인이 필요합니다."
     checks:
-      - {type: recipient_specificity, status: deficient, reason: "제공받는 자가 '제휴사 등'과 같은 포괄 표현으로 적혀 있어 수령 법인을 식별할 수 없습니다. 제공받는 자의 이름(법인은 명칭)을 각각 적을 것을 권고합니다.", type_only_reason: "제공받는 자가 '{value}'처럼 유형으로만 적혀 있어 수령 법인을 식별할 수 없습니다. 제공받는 자의 이름(법인은 명칭)을 각각 적을 것을 권고합니다."}
+      - {type: recipient_specificity, status: deficient, reason: "제공받는 자가 '제휴사 등'과 같은 포괄 표현으로 적혀 있어 수령 법인을 식별할 수 없습니다. 제공받는 자의 이름(법인은 명칭)을 각각 적을 것을 권고합니다.", type_only_reason: "제공받는 자가 '{value}'처럼 유형으로만 적혀 있어 수령 법인을 식별할 수 없습니다. 제공받는 자의 이름(법인은 명칭)을 각각 적을 것을 권고합니다.", cite: "법 제17조제2항제1호, 표준 개인정보 보호지침 제7조제3항"}
   B3-02:
     pass: conforming
     checks:
@@ -837,7 +846,7 @@ rule_checks:
   C3-02:
     pass: conforming
     checks:
-      - {type: recipient_specificity, status: deficient, reason: "제공받는 자가 '제휴사 등'과 같은 포괄 표현으로 적혀 있어 수령 법인을 식별할 수 없습니다. 제공받는 자의 이름(법인은 명칭)을 각각 적을 것을 권고합니다.", type_only_reason: "제공받는 자가 '{value}'처럼 유형으로만 적혀 있어 수령 법인을 식별할 수 없습니다. 제공받는 자의 이름(법인은 명칭)을 각각 적을 것을 권고합니다."}
+      - {type: recipient_specificity, status: deficient, reason: "제공받는 자가 '제휴사 등'과 같은 포괄 표현으로 적혀 있어 수령 법인을 식별할 수 없습니다. 제공받는 자의 이름(법인은 명칭)을 각각 적을 것을 권고합니다.", type_only_reason: "제공받는 자가 '{value}'처럼 유형으로만 적혀 있어 수령 법인을 식별할 수 없습니다. 제공받는 자의 이름(법인은 명칭)을 각각 적을 것을 권고합니다.", cite: "법 제17조제2항제1호, 표준 개인정보 보호지침 제7조제3항"}
   C3-03:
     pass: needs_review
     checks:
@@ -866,6 +875,7 @@ rule_checks:
     checks:
       - type: ad_display
         status: violation
+        cite: [{when: {reason_has: "'광고'"}, text: "정보통신망법 제50조제1항의 명시적인 사전 동의, 불법스팸 방지 안내서 제7차 해석"}]   # 2차 의견 20(위반 사유는 이미 인용)
         reasons:
           violation: "광고성 정보 수신 동의의 제목·동의 문구와 상세 어디에도 '광고'가 없습니다({quote}). 광고가 아닌 것으로 오인할 수 있는 형태(정보제공 동의, 혜택알림 동의, 마케팅 동의 등)로 받은 수신 동의는 명시적인 사전 동의로 볼 수 없습니다(정보통신망법 제50조제1항, 불법스팸 방지 안내서 제7차 인쇄 12쪽, KISA 참고이미지 (2)). 동의 화면에 적힌 대로 광고가 발송된다고 가정합니다(검수 기준). 제목·동의 문구에 '광고성 정보 수신 동의'임을 표시해야 합니다."
           detail_only: "체크하는 줄·제목({quote})에는 '광고'가 없고 상세에만 '광고성 정보'가 있습니다. 동의하는 줄이나 제목에 '광고성 정보 수신 동의'임을 표시해야 합니다(불법스팸 방지 안내서 제7차 인쇄 12쪽)."

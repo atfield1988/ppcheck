@@ -152,7 +152,7 @@ def test_paper_form_with_four_tables(analysed):
     assert by_block[("B1-02", 1)]["status"] == "conforming" and by_block[("B1-02", 1)]["reason"] == notice["skipped_slots"]["refusal_right"] + " " + notice["identifier_emphasis_ok"]
     # 검수 의견 ④: 넷째 표의 여권번호·주민등록번호 항목이 강조돼 있지 않다(관세청·제공 목적·기간은 강조돼 있다).
     fourth = by_block[("CMN-04-01", 3)]
-    assert fourth["status"] == "deficient" and fourth["reason"].endswith("민감정보·고유식별정보 항목")
+    assert fourth["status"] == "deficient" and fourth["reason"].endswith("민감정보·고유식별정보 항목 (근거: 시행령 제17조제3항제2호, 주민등록번호는 검수 기준)")
     # 2026-11-19 사용자 결정: 안내문 전환 대상 블록이어도 민감·고유식별·주민번호 항목의 강조 누락은 사유를 바꿔 계속 미흡이다.
     assert fourth["reason"] == notice["identifier_emphasis"].format(labels="민감정보·고유식별정보 항목")
     assert "여권번호,주민등록번호" in squeeze(" ".join(item["quote"] for item in fourth["evidence"]))

@@ -704,14 +704,14 @@ def test_notice_type_a_has_no_emphasis_duty():
 
 NOTICE_SKIPPED_EMPHASIS = "안내문 전환 대상이라 강조를 점검하지 않음. 동의를 유지한다면 강조 필요."
 NOTICE_SKIPPED_REFUSAL = "안내문 전환 대상이라 동의 거부권 고지를 점검하지 않음(안내문으로 바꾸면 삭제 대상). 동의를 유지한다면 거부권 고지 필요."
-NOTICE_IDENTIFIER_EMPHASIS = "법령상 근거로 안내문으로 전환하면 해당없음. 별도 동의를 유지한다면 이 항목은 강조해야 함: "
+NOTICE_IDENTIFIER_EMPHASIS = "법령상 근거로 안내문으로 전환하면 해당없음. 별도 동의를 유지한다면 이 항목은 강조해야 함: {labels} (근거: 시행령 제17조제3항제2호, 주민등록번호는 검수 기준)"   # 2차 의견 20: 확정 조문
 NOTICE_IDENTIFIER_EMPHASIS_OK = "민감정보·고유식별정보 항목의 강조는 확인함. 그 밖의 항목은 안내문 전환 대상이라 강조를 점검하지 않음. 동의를 유지한다면 강조 필요."
 
 
 def test_notice_bound_reasons_live_in_patterns():
     notice = config.patterns()["notice_bound"]
     assert notice["emphasis_skipped"] == NOTICE_SKIPPED_EMPHASIS and notice["skipped_slots"]["refusal_right"] == NOTICE_SKIPPED_REFUSAL
-    assert notice["identifier_emphasis"].format(labels="") == NOTICE_IDENTIFIER_EMPHASIS and notice["identifier_emphasis_ok"] == NOTICE_IDENTIFIER_EMPHASIS_OK
+    assert notice["identifier_emphasis"] == NOTICE_IDENTIFIER_EMPHASIS and notice["identifier_emphasis_ok"] == NOTICE_IDENTIFIER_EMPHASIS_OK
 
 
 def test_notice_bound_blocks_do_not_require_emphasis():
@@ -732,7 +732,7 @@ def test_notice_bound_blocks_do_not_require_emphasis():
     assert status_of(legal_findings, "CMN-01-01") == "deficient"
     for rule_id in ("CMN-04-01", "B1-02"):
         finding = next(f for f in legal_findings if f["rule_id"] == rule_id)
-        assert finding["status"] == "deficient" and NOTICE_IDENTIFIER_EMPHASIS + "민감정보·고유식별정보 항목" in finding["reason"], finding["reason"]
+        assert finding["status"] == "deficient" and NOTICE_IDENTIFIER_EMPHASIS.format(labels="민감정보·고유식별정보 항목") in finding["reason"], finding["reason"]
         assert "강조(크기·색·굵기·밑줄)" not in finding["reason"] and NOTICE_SKIPPED_EMPHASIS not in finding["reason"]
         assert "여권번호" in " ".join(item["quote"] for item in finding["evidence"])
     # 여권번호 항목을 강조하면 점검한 부분은 적합이고, 남는 강조 점검(보유기간 등 일반 항목)은 건너뛴 사유만 남긴다.
@@ -766,7 +766,7 @@ def test_notice_bound_identifier_items_still_need_emphasis(lines):
     findings = rule_engine.evaluate([make_block(lines, checked=False)])
     assert status_of(findings, "CMN-01-01") == "deficient"
     finding = next(f for f in findings if f["rule_id"] == "CMN-04-01")
-    assert finding["status"] == "deficient" and finding["reason"].startswith(NOTICE_IDENTIFIER_EMPHASIS), finding["reason"]
+    assert finding["status"] == "deficient" and finding["reason"].startswith(NOTICE_IDENTIFIER_EMPHASIS.split("{labels}")[0]), finding["reason"]
     assert "보유 및 이용 기간" not in finding["reason"]  # 일반 항목(보유기간)의 강조 누락은 지적하지 않는다
     assert [item["quote"] for item in finding["evidence"]] == [lines[2]]
 
@@ -779,11 +779,11 @@ def test_notice_bound_b1_02_keeps_other_required_slots():
     assert status_of(findings, "CMN-01-01") == "deficient"
     b102 = next(f for f in findings if f["rule_id"] == "B1-02")
     assert b102["status"] == "deficient", b102["reason"]
-    assert b102["reason"] == "필수 고지사항을 화면에서 찾지 못했습니다: 보유 및 이용 기간. 빠진 사항을 함께 적을 것을 권고합니다. " + NOTICE_SKIPPED_REFUSAL + " " + NOTICE_IDENTIFIER_EMPHASIS_OK
+    assert b102["reason"] == "필수 고지사항을 화면에서 찾지 못했습니다: 보유 및 이용 기간. 빠진 사항을 함께 적을 것을 권고합니다. (근거: 법 제15조제2항) " + NOTICE_SKIPPED_REFUSAL + " " + NOTICE_IDENTIFIER_EMPHASIS_OK
     # 안내문 대상이 아닌 필수 동의는 거부권 누락도 미흡이다.
     consent = make_block(["[필수] 고유식별정보 수집·이용 동의", "수집 목적: 해외 배송 통관", "수집 항목: 여권번호", "보유 및 이용 기간: 수집일로부터 1년"], checked=False, features={2: {"is_emphasized": True}, 3: {"is_emphasized": True}})
     consent_b102 = next(f for f in rule_engine.evaluate([consent]) if f["rule_id"] == "B1-02")
-    assert consent_b102["status"] == "deficient" and consent_b102["reason"] == "필수 고지사항을 화면에서 찾지 못했습니다: 동의 거부권. 빠진 사항을 함께 적을 것을 권고합니다."
+    assert consent_b102["status"] == "deficient" and consent_b102["reason"] == "필수 고지사항을 화면에서 찾지 못했습니다: 동의 거부권. 빠진 사항을 함께 적을 것을 권고합니다. (근거: 법 제15조제2항)"
 
 
 # 2026-11-19 사용자 결정: 안내문(A형) 속 거부권·제공 선택·불이익 문구는 CMN-01-02 미흡.

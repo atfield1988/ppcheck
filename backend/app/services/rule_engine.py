@@ -14,6 +14,12 @@ from app.services.case_router import AREA_LABELS, BlockView, without_other_conse
 from app.services.textnorm import compact, normalize, original_of, original_span, phrase
 
 Region = dict[str, Any]
+
+# 사유에 인용된 조문(보고서 '법적 근거' 칸, 실사용 점검 의견 22). '법'·'영'은 개인정보 보호법·시행령의 도구 표기이며 앞 글자가 한글이면
+# (소득세법 등 다른 법률) 뽑지 않는다. '취지'로만 확정된 근거는 '취지'까지 뽑는다(2차 의견 20).
+_ARTICLE = r"제\d+조(?:의\d+)?(?:제\d+항)?(?:제\d+호)?"
+LAW_CITATION = re.compile(r"(?:「[^」]+」\s?|정보통신망법\s|표준 개인정보 보호지침\s|(?<![가-힣])시행령\s|(?<![가-힣])영\s|(?<![가-힣])법\s)" + _ARTICLE
+                          + r"(?:\s?[·~,]\s?제\d+(?:조|항|호)(?:의\d+)?(?:제\d+항)?(?:제\d+호)?)*(?:\s단서(?:·제\d+항)?)?(?:\s취지)?|(?<![가-힣])시행령\s별표\d+")
 STATUS_PRIORITY = ["violation", "deficient", "needs_review", "conforming", "not_applicable"]
 ACTIVITY_AREAS = {"general", "third_party", "overseas", "marketing"}  # 따로 동의받아야 하는 처리 행위
 _screen: list[BlockView] = []  # 평가 중인 화면의 전체 블록(화면 단위 점검용)
@@ -435,7 +441,11 @@ def _check_multi_area(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
         separate = [other for other in _screen if other is not view and "sensitive" in other.header_areas and not other.is_master]
         if separate:
             # 검수 기준: 별도 동의가 따로 있어도 일반 동의 항목에 같은 고유식별정보가 들어 있으면 취약하다.
-            return [_issue(check["status"], f"같은 화면에 민감정보·고유식별정보 별도 동의(블록 {separate[0].index + 1})가 있으나 일반 수집·이용 항목에도 같은 정보가 들어 있습니다. 고유식별정보·민감정보는 일반 항목에서 빼고 별도로 분리해 동의받거나 안내해야 합니다.", sensitive_regions)]
+            types = config.patterns()["areas"]["sensitive"]["info_types"]
+            joined = "".join(compact(region["text"]) for region in sensitive_regions)
+            cites = [text for name, text in (("sensitive", "법 제23조제1항제1호"), ("unique_id", "법 제24조제1항제1호")) if re.search(types[name], joined)]
+            cite = f" (근거: {', '.join(cites)})" if cites else ""   # 주민등록번호만이면 확정 근거가 없어 붙이지 않는다(2차 의견 20)
+            return [_issue(check["status"], f"같은 화면에 민감정보·고유식별정보 별도 동의(블록 {separate[0].index + 1})가 있으나 일반 수집·이용 항목에도 같은 정보가 들어 있습니다. 고유식별정보·민감정보는 일반 항목에서 빼고 별도로 분리해 동의받거나 안내해야 합니다.{cite}", sensitive_regions)]
         return [_issue(check["status"], "민감정보·고유식별정보 항목이 일반 개인정보 수집·이용 동의 안에 포함되어 별도 동의로 구분되지 않습니다. 민감정보·고유식별정보는 일반 항목에서 빼고 별도로 동의받거나 안내할 것을 권고합니다.", sensitive_regions)]
     return []
 
@@ -813,6 +823,9 @@ def _check_law_retention(view: BlockView, check: dict[str, Any]) -> list[dict[st
         else:
             why = reasons["law_missing"].format(missing=", ".join(GAP_LABELS[name] for name in gaps))
         reason = f"보유기간이 불명확합니다 — {why} {reasons['examples']}"
+        kind = "period_only" if why == reasons["period_only"] else "law_without_start" if why == reasons["law_without_start"] else None
+        if kind and view.type in ("B", "C") and (reasons.get("cites") or {}).get(kind):
+            reason += f" (근거: {reasons['cites'][kind]})"   # 2차 의견 20(A형 안내문은 시행령 제17조제3항 대상이 아님)
         # 안내문으로 바꿀 블록: 법령 보존은 수집 근거가 아니라 파기 예외(양호 HTML 보완 문구와 같은 조문, 2차 의견 10)
         if reasons.get("notice_storage") and context_of(view)["notice_kind"] == "convert" and any(is_law_only(part) for part in re.split(r"\s*또는\s*", value)):
             reason += " " + reasons["notice_storage"]
@@ -1330,6 +1343,21 @@ def _base(rule: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _cited(view: BlockView, check: Mapping[str, Any], issue: dict[str, Any]) -> dict[str, Any]:
+    """미흡·위반 사유에 조문 인용이 없으면 점검의 cite(CLAUDE.md·decisions.md·카탈로그에 확정된 조문, privacy-lawyer 대조)를 "(근거: …)"로 붙인다
+    (2차 의견 20). cite 는 문자열 또는 [{when: {types, areas, context, reason_has}, text}] — 위에서부터 처음 맞는 것, text 가 null 이면 붙이지 않는다."""
+    cite = check.get("cite")
+    if not cite or issue["status"] not in ("violation", "deficient") or LAW_CITATION.search(issue["reason"] or ""):
+        return issue
+    for option in (cite if isinstance(cite, list) else [{"text": cite}]):
+        when = option.get("when") or {}
+        if (when.get("types") and view.type not in when["types"]) or (when.get("areas") and not set(when["areas"]) & set(view.areas)) \
+                or (when.get("context") and not _context_matches(view, when["context"])) or (when.get("reason_has") and when["reason_has"] not in issue["reason"]):
+            continue
+        return {**issue, "reason": f"{issue['reason']} (근거: {option['text']})"} if option.get("text") else issue
+    return issue
+
+
 def _slot_quote(view: BlockView, name: str) -> str:
     """질의에 넣을 슬롯 원문. 블록 안 표가 여럿이면 '표 N: 값; …'(2차 의견 1)."""
     return "; ".join(f"표 {number}: {normalize(slot['value'])}" if number else normalize(slot["value"]) for number, slot in _table_slots(view, name))
@@ -1425,7 +1453,7 @@ def evaluate(views: Sequence[BlockView], capture_states: Mapping[int, str] | Non
                 issues = [_skipped(view, config.patterns()["notice_bound"][skip["reason"]])]
             else:
                 pairs = _table_issues(view, checks) if view.tables and rule["rule_id"] in config.patterns().get("table_rules", []) else [(check, issue) for check in checks for issue in CHECKS[check["type"]](view, check)]
-                issues = [_defer_unknown_type(view, rule["rule_id"], _downgrade_low_confidence(_defer_to_detail(view, {**issue, "code": issue.get("code") or check.get("code") or check["type"], **({"type_independent": True} if check.get("type_independent") else {}), **({"fallback": True} if check.get("fallback") else {})})))
+                issues = [_cited(view, check, _defer_unknown_type(view, rule["rule_id"], _downgrade_low_confidence(_defer_to_detail(view, {**issue, "code": issue.get("code") or check.get("code") or check["type"], **({"type_independent": True} if check.get("type_independent") else {}), **({"fallback": True} if check.get("fallback") else {})}))))
                           for check, issue in pairs]
             # 기본 경로 점검(fallback: true)은 같은 규칙의 다른 점검이 더 높은 판정을 내면 뺀다(앞은 단정, 뒤는 확인 필요로 충돌 — 실사용 점검 의견 1, REASON-FALLBACK).
             decided = [issue["status"] for issue in issues if not issue.get("fallback") and not issue.get("note") and not issue.get("skipped")]
