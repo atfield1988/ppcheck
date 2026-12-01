@@ -177,7 +177,10 @@ def _analyse(view: BlockView, manual_slots: Sequence[dict[str, Any]], project: d
     keep = {"context_titles": list(view.context_titles), "shared_slots": dict(view.shared_slots), "unlabeled_controls": view.unlabeled_controls,
             "merged_ids": view.merged_ids, "merged_into": view.merged_into}
     fresh = BlockView(id=view.id, index=view.index, texts=view.texts, controls=view.controls, header=view.header, is_master=view.is_master)
-    fresh.slots = slot_detector.merge_manual(detected, [slot for slot in manual_slots if slot.get("consent_block_id") in ids])
+    own_manual = [slot for slot in manual_slots if slot.get("consent_block_id") in ids]
+    fresh.slots = slot_detector.merge_manual(detected, own_manual)
+    # 블록 안 표마다의 슬롯(2차 의견 1). 검수자가 슬롯을 직접 지정한 블록은 그 지정을 따른다(표 나누기를 쓰지 않음).
+    fresh.tables = [] if view.is_master or own_manual else slot_detector.table_units(view.texts)
     route(fresh, project)
     forced = next((region["visual_features"]["manual_case_id"] for region in view.texts if region["visual_features"].get("manual_case_id") in case_types), None)
     if forced:

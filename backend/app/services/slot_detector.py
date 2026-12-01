@@ -425,6 +425,59 @@ def _clause(sentence: str, name: str, clauses: dict[str, Any]) -> tuple[int, int
     return None
 
 
+TABLE_SLOTS = ("purpose", "items", "retention_period")
+
+
+def table_group_slots(texts: Sequence[Region]) -> list[list[dict[str, Any]]]:
+    """블록 글줄을 표 단위로 나눠 표마다 슬롯을 찾는다(실사용 점검 의견 8 양호 HTML 합치기, 2차 의견 1 판정·사유).
+
+    이미 나온 슬롯의 라벨(줄 전체가 라벨 또는 '라벨: 값')이 다시 나오면 새 표다. 경계는 앞 표의 마지막 라벨 줄과 새 라벨 줄 사이 줄 간격 중
+    가장 큰 곳(값 첫 줄이 라벨보다 위에 있는 표 대응, 같으면 앞쪽). 반환: 표마다 detect_slots 결과."""
+    lines = sorted(texts, key=lambda region: (region["vy1"], region["bbox"][0], region["id"]))
+    if not lines:
+        return []
+
+    def label(region: Region) -> list[str]:
+        name = label_of(region["text"]) or ((_split_inline(region["text"]) or (None, ""))[0])
+        return slot_names(name) if name else []
+
+    starts, seen, last = [0], set(), None
+    for index, region in enumerate(lines):
+        names = set(label(region))
+        if not names:
+            continue
+        if names & seen and last is not None:
+            # 머리글 행 표: 새 라벨과 같은 행에 라벨 칸이 둘 이상이면 그 행의 시작이 새 표다(값 행과 머리글 행의 간격이 같아도 값 행을 앞 표에 둔다).
+            row = [k for k in range(last + 1, len(lines)) if _same_row(lines[k], region)]
+            if sum(1 for k in row if label(lines[k])) >= 2:
+                start = min(row)
+            else:
+                start = max(range(last, index), key=lambda k: (lines[k + 1]["vy1"] - lines[k]["vy2"], -k)) + 1
+            starts.append(start)
+            seen = {name for line in lines[start:index] for name in label(line)}
+        seen |= names
+        last = index
+    bounds = [*starts, len(lines)]
+    height = max(region["vy2"] for region in lines)
+    return [detect_slots(lines[start:end], height) for start, end in zip(bounds, bounds[1:]) if end > start]
+
+
+def _same_row(a: Region, b: Region) -> bool:
+    """세로 중심이 서로의 세로 범위 안에 있으면 같은 행."""
+    return a["vy1"] <= _center_y(b) <= a["vy2"] and b["vy1"] <= _center_y(a) <= b["vy2"]
+
+
+def table_units(texts: Sequence[Region]) -> list[dict[str, dict[str, Any]]]:
+    """블록 안 표마다 슬롯(슬롯 이름 → 슬롯). 목적·항목·보유기간 값이 하나도 없는 조각(거부권 문장 등)은 뺀다.
+    값이 있는 표가 둘 이상일 때만 돌려준다(하나면 블록 슬롯과 같으므로 빈 목록, 2차 의견 1)."""
+    units = []
+    for slots in table_group_slots(texts):
+        table = {slot["slot_type"]: slot for slot in slots if slot.get("value")}
+        if any(table.get(name) for name in TABLE_SLOTS):
+            units.append(table)
+    return units if len(units) > 1 else []
+
+
 def merge_manual(automatic: Sequence[dict[str, Any]], manual: Sequence[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     """수동 슬롯이 같은 종류의 자동 슬롯보다 우선한다."""
     merged = {slot["slot_type"]: dict(slot) for slot in automatic}

@@ -5,6 +5,7 @@ regex_patterns.yaml 의 rule_checks 가 정한다. manual 규칙은 적용되면
 """
 from __future__ import annotations
 
+import copy
 import re
 from typing import Any, Callable, Mapping, Sequence
 
@@ -57,6 +58,22 @@ def _slot_regions(view: BlockView, name: str) -> list[Region]:
     slot = view.slots.get(name)
     if not slot:
         return []
+    by_id = {region["id"]: region for region in [*view.texts, *view.controls]}
+    return [by_id[region_id] for region_id in slot.get("region_ids", []) if region_id in by_id]
+
+
+TABLE_SLOT_LABELS = {"purpose": "처리 목적", "items": "개인정보 항목", "retention_period": "보유 기간", "provision_purpose": "제공 목적"}
+
+
+def _table_slots(view: BlockView, name: str) -> list[tuple[int | None, dict[str, Any]]]:
+    """슬롯의 출처 목록 [(표 번호, 슬롯)]. 블록 안 표가 둘 이상이면 표마다(번호 1부터), 아니면 블록 슬롯 하나(번호 None) — 2차 의견 1."""
+    if view.tables:
+        return [(number, table[name]) for number, table in enumerate(view.tables, start=1) if (table.get(name) or {}).get("value")]
+    slot = view.slots.get(name)
+    return [(None, slot)] if slot and slot.get("value") else []
+
+
+def _regions_of(view: BlockView, slot: Mapping[str, Any]) -> list[Region]:
     by_id = {region["id"]: region for region in [*view.texts, *view.controls]}
     return [by_id[region_id] for region_id in slot.get("region_ids", []) if region_id in by_id]
 
@@ -594,20 +611,21 @@ def is_subject_negotiation(text: str) -> bool:
 
 def _check_nonconsent_basis(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     """처리 목적이 동의가 아닌 적법근거(계약 이행, 법령상 의무)를 가리키는데 동의 형식으로 받는 경우."""
-    def hits(name: str, slots: Sequence[str]) -> list[Region]:
+    # 블록 안 표가 여럿이면 모든 표의 목적을 본다(2차 의견 1, 2026-12-01 사용자 승인).
+    def hits(name: str, slots: Sequence[str], when: Callable[[str], bool] | None = None) -> list[Region]:
         pattern, found = phrase(name), []
         for slot_name in slots:
-            slot = view.slots.get(slot_name)
-            if slot and pattern.search(compact(slot.get("value", ""))):
-                found.extend(_slot_regions(view, slot_name) or ([view.header] if view.header else []))
+            for _, slot in _table_slots(view, slot_name):
+                value = slot.get("value", "")
+                if pattern.search(compact(value)) and (when is None or when(value)):
+                    found.extend(region for region in (_regions_of(view, slot) or ([view.header] if view.header else [])) if not any(region is other for other in found))
         return found
 
     areas = set(view.areas)
     legal = hits("legal_duty_basis", ["purpose", "provision_purpose"])
     # 정보주체가 먼저 요청한 문의·건의·민원·상담·A/S 의 접수·처리·회신은 법 제15조제1항제4호 후단의 처리다(2026-11-19 사용자 결정).
     agreement, request = hits("contract_basis", ["purpose"]), hits("request_basis", ["purpose"])
-    agreement += [region for region in (hits("negotiation_basis", ["purpose"]) if is_subject_negotiation(view.slots.get("purpose", {}).get("value", "")) else [])
-                  if not any(region is other for other in agreement)]
+    agreement += [region for region in hits("negotiation_basis", ["purpose"], is_subject_negotiation) if not any(region is other for other in agreement)]
     contract = [*agreement, *(region for region in request if not any(region is other for other in agreement))]
     # 안내문으로 바꿀 때의 권고: 제목, 법적 근거 열(구체적 법률명), 동의 거부권 문구 삭제
     advice = " 문서 제목을 '동의'가 아닌 '안내'로 바꾸고, 법적 근거 열을 추가해 근거 조항과 구체적인 법률명을 함께 적는 것을 권고합니다."
@@ -632,10 +650,11 @@ def _check_nonconsent_basis(view: BlockView, check: dict[str, Any]) -> list[dict
         cites = ", ".join([*(["법 제15조제1항제4호"] if contract else []), *(["법 제15조제1항제2호"] if legal else [])])
         reason = f"처리 목적{_quoted(view, 'purpose')}이 {basis}입니다({cites}). 동의가 아닌 적법근거로 처리하는 개인정보는 수집·이용 동의가 아니라 안내문 형태로 제공해야 합니다."
         # 요청 응대·계약 이행과 회사 주도 처리(만족도 조사·설문)가 섞인 목적: 미흡 유지 + 분리 권고(2026-11-19 사용자 결정).
-        purpose_text = compact(view.slots.get("purpose", {}).get("value", ""))
-        company = phrase("company_driven_purpose").search(purpose_text) if contract else None
-        if company:
-            reason += config.patterns()["nonconsent_basis"]["mixed_company"].format(company=original_span(view.slots.get("purpose", {}).get("value", ""), company.start(), company.end()))
+        for _, slot in (_table_slots(view, "purpose") if contract else []):
+            company = phrase("company_driven_purpose").search(compact(slot.get("value", "")))
+            if company:
+                reason += config.patterns()["nonconsent_basis"]["mixed_company"].format(company=original_span(slot.get("value", ""), company.start(), company.end()))
+                break
         return [_issue(check["status"], reason + advice, [*contract, *legal], code="notice_conversion")]
     return []
 
@@ -645,10 +664,17 @@ QUOTE_MAX = 60
 
 def _quoted(view: BlockView, slot_name: str) -> str:
     """사유에 넣을 슬롯 원문 인용("('…')"). 같은 화면의 블록 사유를 구분한다(실사용 점검 의견 5). 값이 없으면 빈 문자열."""
-    value = normalize(view.slots.get(slot_name, {}).get("value", ""))
+    sources = _table_slots(view, slot_name)
+    if len(sources) > 1:  # 블록 안 표마다 인용(2차 의견 1)
+        return "(" + ", ".join(f"표 {number} '{_clip(normalize(slot['value']))}'" for number, slot in sources) + ")"
+    value = normalize(sources[0][1]["value"]) if sources else ""
     if not value:
         return ""
-    return f"('{value[:QUOTE_MAX]}…')" if len(value) > QUOTE_MAX else f"('{value}')"
+    return f"('{_clip(value)}')"
+
+
+def _clip(value: str) -> str:
+    return f"{value[:QUOTE_MAX]}…" if len(value) > QUOTE_MAX else value
 
 
 def _distinguish_repeated(views: Sequence[BlockView], findings: list[dict[str, Any]]) -> None:
@@ -1273,6 +1299,35 @@ def _base(rule: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _table_issues(view: BlockView, checks: Sequence[dict[str, Any]]) -> list[tuple[dict[str, Any], dict[str, Any]]]:
+    """블록 안 표마다 점검한다(table_rules 의 규칙, 2차 의견 1). 표의 목적·항목·보유기간은 그 표의 값으로, 표에 없는 슬롯은 블록 슬롯으로 본다.
+    모든 표에 같은 결과(상태·사유)는 한 번만 쓰고(근거 영역은 합침), 일부 표에만 나온 결과는 사유 앞에 '표 N 보유 기간('…'): '처럼 표 번호와 값을 붙인다."""
+    per_table = []
+    for number, table in enumerate(view.tables, start=1):
+        sub_view = copy.copy(view)
+        sub_view.slots = {**view.slots, **table}
+        per_table.append((number, sub_view, [(check, issue) for check in checks for issue in CHECKS[check["type"]](sub_view, check)]))
+
+    def signature(check: dict[str, Any], issue: dict[str, Any]) -> tuple[str, str, str]:
+        return (check["type"], issue["status"], issue["reason"])
+
+    common = set.intersection(*({signature(check, issue) for check, issue in pairs} for _, _, pairs in per_table))
+    out: list[tuple[dict[str, Any], dict[str, Any]]] = []
+    for check, issue in per_table[0][2]:
+        if signature(check, issue) in common:
+            regions = [region for _, _, pairs in per_table for other_check, other in pairs if signature(other_check, other) == signature(check, issue) for region in other["regions"]]
+            out.append((check, {**issue, "regions": list({id(region): region for region in regions}.values())}))
+    for number, sub_view, pairs in per_table:
+        for check, issue in pairs:
+            if signature(check, issue) in common:
+                continue
+            slot_name = (check.get("in_slots") or [None])[0] or ("retention_period" if check["type"] == "law_retention" else None)
+            value = normalize((sub_view.slots.get(slot_name) or {}).get("value", "")) if slot_name else ""
+            label = f" {TABLE_SLOT_LABELS.get(slot_name, slot_name)}('{_clip(value)}')" if value else ""
+            out.append((check, {**issue, "reason": f"표 {number}{label}: {issue['reason']}"}))
+    return out
+
+
 def evaluate(views: Sequence[BlockView], capture_states: Mapping[int, str] | None = None) -> list[dict[str, Any]]:
     """모든 규칙을 평가한다. 자동 규칙은 (규칙, 블록)마다, manual 규칙과 미적용 규칙은 규칙마다 finding 하나를 만든다.
 
@@ -1300,8 +1355,11 @@ def evaluate(views: Sequence[BlockView], capture_states: Mapping[int, str] | Non
             asks = (config.patterns().get("manual_questions") or {}).get(rule["rule_id"])
             if asks:
                 # 대상 블록마다 화면에서 읽은 슬롯 원문을 인용한 질의(의견 10). 판정은 그대로다.
-                base = {**base, "audit_questions": [*base["audit_questions"], *(asks["question"].format(block=view.index + 1, value=normalize(view.slots[asks["slot"]]["value"]))
-                                                                               for view in selected if (view.slots.get(asks["slot"]) or {}).get("value"))]}
+                # 블록 안 표가 여럿이면 모든 표의 값을 '표 N: 값; …' 으로 인용한다(2차 의견 1).
+                def quoted(view: BlockView) -> str:
+                    sources = _table_slots(view, asks["slot"])
+                    return "; ".join(f"표 {number}: {normalize(slot['value'])}" if number else normalize(slot["value"]) for number, slot in sources)
+                base = {**base, "audit_questions": [*base["audit_questions"], *(asks["question"].format(block=view.index + 1, value=quoted(view)) for view in selected if quoted(view))]}
             findings.append({
                 **base, "status": "needs_review", "isms_p_controls": controls_for(rule, selected[0] if len(selected) == 1 else None),
                 "reason": "화면 캡처만으로 판단할 수 없는 규칙입니다. 아래 질의와 증빙으로 확인하세요. (대상 블록 " + ", ".join(f"#{view.index + 1}" for view in selected) + ")", "reason_codes": ["manual"],
@@ -1317,8 +1375,9 @@ def evaluate(views: Sequence[BlockView], capture_states: Mapping[int, str] | Non
                 # 맥락상 이 규칙을 점검하지 않는 블록(안내문 전환 대상의 동의 수단): 해당없음 + 사유만 남긴다(2026-11-24 사용자 결정 2).
                 issues = [_skipped(view, config.patterns()["notice_bound"][skip["reason"]])]
             else:
+                pairs = _table_issues(view, checks) if view.tables and rule["rule_id"] in config.patterns().get("table_rules", []) else [(check, issue) for check in checks for issue in CHECKS[check["type"]](view, check)]
                 issues = [_defer_unknown_type(view, rule["rule_id"], _downgrade_low_confidence(_defer_to_detail(view, {**issue, "code": issue.get("code") or check.get("code") or check["type"], **({"type_independent": True} if check.get("type_independent") else {}), **({"fallback": True} if check.get("fallback") else {})})))
-                          for check in checks for issue in CHECKS[check["type"]](view, check)]
+                          for check, issue in pairs]
             # 기본 경로 점검(fallback: true)은 같은 규칙의 다른 점검이 더 높은 판정을 내면 뺀다(앞은 단정, 뒤는 확인 필요로 충돌 — 실사용 점검 의견 1, REASON-FALLBACK).
             decided = [issue["status"] for issue in issues if not issue.get("fallback") and not issue.get("note") and not issue.get("skipped")]
             if decided:

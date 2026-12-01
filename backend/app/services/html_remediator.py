@@ -241,34 +241,10 @@ def remedy_retention(value: str) -> str:
 
 
 def table_group_slots(texts: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
-    """블록 글줄을 표 단위로 나눠 표마다 슬롯을 찾는다(실사용 점검 의견 8 — 양호 HTML 을 합칠 때만, 판정·슬롯은 그대로).
+    """블록 글줄을 표 단위로 나눠 표마다 슬롯을 찾는다(slot_detector.table_group_slots — 판정의 표 단위와 같은 기준, 2차 의견 1)."""
+    from app.services.slot_detector import table_group_slots as split
 
-    이미 나온 슬롯의 라벨(줄 전체가 라벨 또는 '라벨: 값')이 다시 나오면 새 표다. 경계는 앞 표의 마지막 라벨 줄과 새 라벨 줄 사이 줄 간격 중
-    가장 큰 곳(값 첫 줄이 라벨보다 위에 있는 표 대응, 같으면 앞쪽). 반환: 표마다 slot_detector.detect_slots 결과."""
-    from app.services.slot_detector import _split_inline, detect_slots, label_of, slot_names
-
-    lines = sorted(texts, key=lambda region: (region["vy1"], region["bbox"][0], region["id"]))
-    if not lines:
-        return []
-
-    def label(region: dict[str, Any]) -> list[str]:
-        name = label_of(region["text"]) or ((_split_inline(region["text"]) or (None, ""))[0])
-        return slot_names(name) if name else []
-
-    starts, seen, last = [0], set(), None
-    for index, region in enumerate(lines):
-        names = set(label(region))
-        if not names:
-            continue
-        if names & seen and last is not None:
-            gap = max(range(last, index), key=lambda k: (lines[k + 1]["vy1"] - lines[k]["vy2"], -k))
-            starts.append(gap + 1)
-            seen = {name for line in lines[gap + 1:index] for name in label(line)}
-        seen |= names
-        last = index
-    bounds = [*starts, len(lines)]
-    height = max(region["vy2"] for region in lines)
-    return [detect_slots(lines[start:end], height) for start, end in zip(bounds, bounds[1:]) if end > start]
+    return split(texts)
 
 
 def table_groups(texts: list[dict[str, Any]]) -> list[dict[str, str]]:
