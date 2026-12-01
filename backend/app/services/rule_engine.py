@@ -1330,6 +1330,15 @@ def _base(rule: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _slot_quote(view: BlockView, name: str) -> str:
+    """질의에 넣을 슬롯 원문. 블록 안 표가 여럿이면 '표 N: 값; …'(2차 의견 1)."""
+    return "; ".join(f"표 {number}: {normalize(slot['value'])}" if number else normalize(slot["value"]) for number, slot in _table_slots(view, name))
+
+
+def _rule_parent(rule_id: str) -> str | None:
+    return next((rule["parent_id"] for rule in config.catalog_rules() if rule["rule_id"] == rule_id), None)
+
+
 def _table_issues(view: BlockView, checks: Sequence[dict[str, Any]]) -> list[tuple[dict[str, Any], dict[str, Any]]]:
     """블록 안 표마다 점검한다(table_rules 의 규칙, 2차 의견 1). 표의 목적·항목·보유기간은 그 표의 값으로, 표에 없는 슬롯은 블록 슬롯으로 본다.
     모든 표에 같은 결과(상태·사유)는 한 번만 쓰고(근거 영역은 합침), 일부 표에만 나온 결과는 사유 앞에 '표 N 보유 기간('…'): '처럼 표 번호와 값을 붙인다."""
@@ -1388,9 +1397,18 @@ def evaluate(views: Sequence[BlockView], capture_states: Mapping[int, str] | Non
                 # 대상 블록마다 화면에서 읽은 슬롯 원문을 인용한 질의(의견 10). 판정은 그대로다.
                 # 블록 안 표가 여럿이면 모든 표의 값을 '표 N: 값; …' 으로 인용한다(2차 의견 1).
                 def quoted(view: BlockView) -> str:
-                    sources = _table_slots(view, asks["slot"])
-                    return "; ".join(f"표 {number}: {normalize(slot['value'])}" if number else normalize(slot["value"]) for number, slot in sources)
-                base = {**base, "audit_questions": [*base["audit_questions"], *(asks["question"].format(block=view.index + 1, value=quoted(view)) for view in selected if quoted(view))]}
+                    return _slot_quote(view, asks["slot"])
+
+                def ask_for(view: BlockView) -> str | None:
+                    # 제3자 제공 블록: 제공 항목의 최소성. 같은 블록을 합칠 규칙(B2-02)이 보면 그 규칙 질의로 합친다(2차 의견 13)
+                    third = asks.get("third_party")
+                    if third and context_of(view)["third_party"]:
+                        merged = third.get("merged_into")
+                        if merged and _rule_parent(merged) in view.case_ids:
+                            return None
+                        return third["question"]
+                    return asks["question"]
+                base = {**base, "audit_questions": [*base["audit_questions"], *(ask_for(view).format(block=view.index + 1, value=quoted(view)) for view in selected if quoted(view) and ask_for(view))]}
             findings.append({
                 **base, "status": "needs_review", "isms_p_controls": controls_for(rule, selected[0] if len(selected) == 1 else None),
                 "reason": "화면 캡처만으로 판단할 수 없는 규칙입니다. 아래 질의와 증빙으로 확인하세요. (대상 블록 " + ", ".join(f"#{view.index + 1}" for view in selected) + ")", "reason_codes": ["manual"],
@@ -1441,7 +1459,13 @@ def evaluate(views: Sequence[BlockView], capture_states: Mapping[int, str] | Non
                 codes = ["pass_reason" if spec.get("pass_reason") else "pass" if status == "conforming" else "pass_default"]
             if notes:
                 reason = " ".join([reason, *notes])
-            questions = base["audit_questions"] + [question for issue in issues for question in as_list(issue.get("question"))]
+            asked = base["audit_questions"]
+            for ask in spec.get("context_questions", []):
+                # 블록 맥락에 맞는 질의(2차 의견 13: 필수 제3자 제공의 CMN-02-01 은 거부되는 서비스 범위). replace 면 카탈로그 질의를 대신한다
+                if _context_matches(view, ask.get("context")) and (not ask.get("types") or view.type in ask["types"]):
+                    asked = [ask["question"]] if ask.get("replace") else [*asked, ask["question"]]
+            asked = [*asked, *(ask["question"].format(value=_slot_quote(view, ask["slot"])) for ask in spec.get("slot_questions", []) if _slot_quote(view, ask["slot"]))]
+            questions = asked + [question for issue in issues for question in as_list(issue.get("question"))]
             requested = [item for issue in issues for item in issue.get("evidence_required", [])]
             evidence_required = list(dict.fromkeys([*requested, *base["evidence_required"]]))
             findings.append({
