@@ -32,7 +32,8 @@ footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-si
 <h1>개인정보 동의문 점검 보고서</h1>
 <div>{{ project.name }}{% if project.service_name %} · {{ project.service_name }}{% endif %}</div>
 
-<div class="note">이 보고서는 화면 캡처를 규칙 기반 도구(OCR·픽셀 계측·정규식)로 분석한 결과입니다. 판정은 검토자의 판단을 돕는 후보이며 최종 판정이 아닙니다. {% if audience != "client" %}판정 기준 카탈로그 상태: {{ catalog_status }}{% if mapping_status %} · ISMS-P 매핑: {{ mapping_status }}{% endif %}{% endif %}</div>
+{% if audience == "client" %}<div class="note">{{ client_scope }}</div>
+{% else %}<div class="note">이 보고서는 화면 캡처를 규칙 기반 도구(OCR·픽셀 계측·정규식)로 분석한 결과입니다. 판정은 검토자의 판단을 돕는 후보이며 최종 판정이 아닙니다. 판정 기준 카탈로그 상태: {{ catalog_status }}{% if mapping_status %} · ISMS-P 매핑: {{ mapping_status }}{% endif %}</div>{% endif %}
 
 {% for notice in notices %}
 <div class="note">{{ notice.page_index + 1 }}장: {{ notice.message }}</div>
@@ -41,10 +42,10 @@ footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-si
 <h2>1. 분석 정보</h2>
 <table class="meta"><tbody>
 <tr><td>분석 ID</td><td class="mono">{{ analysis.id }}</td></tr>
-<tr><td>분석 상태</td><td>{{ analysis_status }}</td></tr>
+{% if audience != "client" %}<tr><td>분석 상태</td><td>{{ analysis_status }}</td></tr>{% endif %}
 <tr><td>분석 시각(UTC)</td><td>{{ (analysis.finished_at or analysis.created_at).strftime("%Y-%m-%d %H:%M:%S") }}</td></tr>
 <tr><td>대상 캡처</td><td>{% for asset in assets %}{{ loop.index }}. {{ asset.filename }} ({{ asset.width }}×{{ asset.height }}px, SHA-256 <span class="mono">{{ asset.sha256[:16] }}…</span>){% if not loop.last %}<br>{% endif %}{% endfor %}</td></tr>
-<tr><td>버전</td><td>rule {{ analysis.rule_version }} · pattern {{ analysis.pattern_version }} · threshold {{ analysis.threshold_version }} · mapping {{ analysis.mapping_version or "기록 없음(이전 분석)" }} · ISMS-P 매핑 {{ mapping_label }}</td></tr>
+<tr><td>버전</td><td>rule {{ analysis.rule_version }} · pattern {{ analysis.pattern_version }} · threshold {{ analysis.threshold_version }} · mapping {{ analysis.mapping_version or "기록 없음(이전 분석)" }}{% if audience != "client" %} · ISMS-P 매핑 {{ mapping_label }}{% endif %}</td></tr>
 <tr><td>OCR 모델</td><td class="mono">{{ analysis.ocr_model_version }}</td></tr>
 <tr><td>결과 해시</td><td class="mono">{{ analysis.result_hash }}</td></tr>
 {% if audience != "client" %}<tr><td>사람의 수정</td><td>{{ correction_count }}건{% if manual_slot_count %} · 수동 슬롯 {{ manual_slot_count }}건{% endif %}</td></tr>
@@ -68,7 +69,7 @@ footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-si
 <tr><td class="mono">{{ item.control_id }}</td><td>{{ item.title }}</td><td>{{ item.check_item }}</td><td><span class="s {{ item.status }}">{{ labels[item.status] }}</span></td><td class="mono">{% if item.status == "conforming" %}적합 판정만 있음: {% endif %}{% for d in item.deciding_findings %}{{ d.rule_id }} ({% if d.block_number %}블록 {{ d.block_number }}{% if d.block_title %} {{ d.block_title }}{% endif %}{% else %}블록 없음{% endif %}{% if d.pages %}, {{ d.pages | join("·") }}장{% endif %}){% if not loop.last %}<br>{% endif %}{% endfor %}</td><td class="mono">{{ item.other_rule_ids | join(", ") }}</td></tr>
 {% endfor %}
 </tbody></table>
-<p>ISMS-P 항목 상태는 연결된 판정 중 가장 나쁜 상태입니다. 「상태를 결정한 판정」은 그 항목의 상태와 같은 상태인 규칙·블록·페이지입니다. 규칙과 항목의 연결은 매핑 {{ mapping_version }} 기준이며 상태는 {{ mapping_status }}입니다.</p>
+<p>ISMS-P 항목 상태는 연결된 판정 중 가장 나쁜 상태입니다. 「상태를 결정한 판정」은 그 항목의 상태와 같은 상태인 규칙·블록·페이지입니다. 규칙과 항목의 연결은 매핑 {{ mapping_version }} 기준{% if audience != "client" %}이며 상태는 {{ mapping_status }}{% endif %}입니다.</p>
 
 <h3>{{ unchecked_title }} ({{ unchecked | length }}건)</h3>
 <p>{{ unchecked_scope_note }}</p>

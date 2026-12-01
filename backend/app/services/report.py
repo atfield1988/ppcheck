@@ -29,6 +29,8 @@ LAW_CITATION = rule_engine.LAW_CITATION   # '취지'까지 뽑는다(2차 의견
 
 
 CLIENT_REF_COLUMN = "참조(내부 사유 문장)"
+# 제출용 보고서 머리 안내(2차 의견 4): 도구 내부 상태(카탈로그·분석·매핑 검토 상태) 대신 이 문장 하나
+CLIENT_SCOPE = "본 결과는 자동 점검 도구의 결과를 컨설턴트가 검토하여 작성한 것으로, 화면 캡처로 확인할 수 있는 범위에 한정됩니다."
 
 
 def _client_spec() -> dict[str, Any]:
@@ -213,6 +215,7 @@ def render_html(session: Session, analysis: m.Analysis, audience: str = "interna
         unmapped=unmapped_rules(),
         unmapped_title=UNMAPPED_TITLE,
         unmapped_note=UNMAPPED_NOTE,
+        client_scope=CLIENT_SCOPE,
     )
 
 
@@ -310,6 +313,8 @@ def render_csv(session: Session, analysis: m.Analysis, include_not_applicable: b
         writer.writerow([values.get(column, "") for column in columns])
 
     version = mapping_label()
+    if audience == "client":
+        emit({"판정": "안내", "사유": CLIENT_SCOPE})   # 제출용 머리 안내(2차 의견 4)
     for notice in data["notices"]:  # 판정이 아닌 안내 행(라이트 화면에는 없음)
         emit({"판정": "안내", "사유": f"{notice['page_index'] + 1}장: {notice['message']}"})
     for finding in data["findings"]:

@@ -448,3 +448,9 @@
 - 스냅숏 after41 → after42(`diff_after41_after42.md`): 판정 행 변화 0, 새 위반 0. 전체 finding: 상태 변화 0, 사유 변화 42건(조문 추가만).
 - 사유 원문을 그대로 고정한 기존 테스트 3곳의 기대 문구를 새 문구로 갱신(완화 아님 — 같은 정확 비교): `tests/test_rule_and_html.py` NOTICE_IDENTIFIER_EMPHASIS(문구 틀 '{labels}'로)·B1-02 두 곳, `tests/test_real_captures.py` paper_form 블록 4 끝 문구.
 - pytest 전체 1353 통과(실제 OCR 포함).
+
+### 2026-12-01 제출용 보고서 머리 안내를 범위 문장 하나로(2차 의견 4, CLIENT-SCOPE-NOTE)
+
+- 제출용(audience=client)에서 "판정은 검토자의 판단을 돕는 후보…" 안내, 분석 상태('검수 필요') 행, ISMS-P 매핑 검토 상태(버전 행·3절 안내)를 빼고 "본 결과는 자동 점검 도구의 결과를 컨설턴트가 검토하여 작성한 것으로, 화면 캡처로 확인할 수 있는 범위에 한정됩니다."를 싣는다. 제출용 CSV 는 첫 행(안내)에 같은 문장. '개발용 기준 초안…'(카탈로그 상태)은 이미 제출용에 나오지 않았다. 내부용은 그대로. 분석 결과·result_hash 무관(보고서 출력만, API 경로·매개변수 변화 없음).
+- `tests/test_report_client_scope.py`(보고서 합성 화면 하니스 `tests/report_screens.py`): 고치기 전 3건 실패(red, 표준·만족도 조사·목록 화면).
+- pytest 전체 1356 통과(실제 OCR 포함).
