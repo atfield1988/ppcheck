@@ -151,6 +151,8 @@ def _collect(session: Session, analysis: m.Analysis, audience: str = "internal")
     blocks = session.scalars(select(m.ConsentBlock).where(m.ConsentBlock.analysis_id == analysis.id).order_by(m.ConsentBlock.order_index)).all()
     findings = [row.data for row in session.scalars(select(m.Finding).where(m.Finding.analysis_id == analysis.id).order_by(m.Finding.order_index)).all()]
     block_label = {block.id: f"블록 {block.order_index + 1}" for block in blocks}
+    block_number = {block.id: block.order_index + 1 for block in blocks}
+    block_title = {block.id: ((block.data or {}).get("header_text") or "").strip().rstrip(" >").strip() for block in blocks}
     block_rows = []
     for block in blocks:
         statuses = [finding["status"] for finding in findings if finding.get("consent_block_id") == block.id]
@@ -166,7 +168,8 @@ def _collect(session: Session, analysis: m.Analysis, audience: str = "internal")
         return {"expected": expected, "corrected": row.expected_status is not None, "agrees": expected == finding["status"], "note": row.note}
 
     slot_of = slot_regions(session, analysis.id)
-    enriched = [{**finding, "block_label": block_label.get(finding.get("consent_block_id")), "review": review_of(finding),
+    enriched = [{**finding, "block_label": block_label.get(finding.get("consent_block_id")), "block_number": block_number.get(finding.get("consent_block_id")),
+                 "block_title_full": block_title.get(finding.get("consent_block_id"), ""), "review": review_of(finding),
                  "locations": evidence_locations(finding.get("evidence", []), slot_of), "judgment_basis": judgment_basis(finding)} for finding in findings]
     if audience == "client":
         # 제출용: 사유·충족 조건·질의·요청 증빙을 문장 단위로 변환한다(분석 결과는 그대로, 의견 23). 내부 사유 문장 번호를 남긴다.
@@ -184,10 +187,54 @@ def _collect(session: Session, analysis: m.Analysis, audience: str = "internal")
         "counts": {status: sum(1 for finding in findings if finding["status"] == status) for status in order},
         "notices": [{**notice, "message": convert_text(notice["message"], audience)} for notice in pipeline.analysis_notices(analysis.pages or [])],
         "audience": audience,
+        "list_items": {block.id for block in blocks if (block.data or {}).get("list_item")},   # 상세가 다른 화면에 있는 목록 항목(의견 17·24)
         "review_count": len(reviews),
         "correction_count": session.scalar(select(func.count()).select_from(m.Correction).where(m.Correction.analysis_id == analysis.id)) or 0,
         "manual_slot_count": session.scalar(select(func.count()).select_from(m.Slot).where(m.Slot.analysis_id == analysis.id, m.Slot.source == "manual")) or 0,
     }
+
+
+DETAIL_REQUEST_TITLE = "상세 화면 제출 요청"
+
+
+def questionnaire(findings: list[dict[str, Any]], list_items: set[str], audience: str) -> list[dict[str, Any]]:
+    """현장 질의서(5절) 행. 내부용은 확인필요 판정마다 한 행. 제출용은 같은 (규칙, 질의)를 한 행으로 합쳐 대상 블록을 적고, 목록 항목(상세가 다른
+    화면, list_items) 블록의 질의는 '상세 화면 제출 요청' 한 행으로 모아 대상 항목명을 나열한다(2차 의견 6)."""
+    def row(finding: dict[str, Any]) -> dict[str, Any]:
+        return {"rule_id": finding["rule_id"], "title": finding["title"], "blocks": [finding["block_number"]] if finding.get("block_number") else [], "block_label": finding.get("block_label"),
+                "audit_questions": list(finding.get("audit_questions", [])), "evidence_required": list(finding.get("evidence_required", [])), "reasons": [finding.get("reason", "")]}
+
+    reviews = [finding for finding in findings if finding["status"] == "needs_review"]
+    if audience != "client":
+        return [row(finding) for finding in reviews]
+    rows: list[dict[str, Any]] = []
+    merged: dict[tuple[str, tuple[str, ...]], dict[str, Any]] = {}
+    detail = [finding for finding in reviews if finding.get("consent_block_id") in list_items]
+    for finding in reviews:
+        if finding.get("consent_block_id") in list_items:
+            continue
+        key = (finding["rule_id"], tuple(finding.get("audit_questions", [])))
+        if key not in merged:
+            merged[key] = row(finding)
+            merged[key]["_reasons"] = [(finding.get("block_number"), finding.get("reason", ""))]
+            rows.append(merged[key])
+            continue
+        target = merged[key]
+        target["blocks"] = sorted(set(target["blocks"]) | ({finding["block_number"]} if finding.get("block_number") else set()))
+        target["evidence_required"] = list(dict.fromkeys([*target["evidence_required"], *finding.get("evidence_required", [])]))
+        target["_reasons"].append((finding.get("block_number"), finding.get("reason", "")))
+    for target in rows:
+        reasons = target.pop("_reasons")
+        texts = list(dict.fromkeys(text for _, text in reasons))
+        target["reasons"] = texts if len(texts) == 1 else [f"#{number}: {text}" if number else text for number, text in reasons]
+    if detail:
+        names = list(dict.fromkeys(finding.get("block_title_full") or finding.get("block_label") or "" for finding in sorted(detail, key=lambda item: item.get("block_number") or 0)))
+        rows.append({"rule_id": "detail_request", "title": DETAIL_REQUEST_TITLE, "items": [name for name in names if name],
+                     "blocks": sorted({finding["block_number"] for finding in detail if finding.get("block_number")}), "block_label": None,
+                     "audit_questions": list(dict.fromkeys(question for finding in detail for question in finding.get("audit_questions", []))),
+                     "evidence_required": list(dict.fromkeys(item for finding in detail for item in finding.get("evidence_required", []))),
+                     "reasons": ["목록 항목이라 처리 목적·항목·보유기간 등 고지 내용이 별도 화면(상세)에 있어 이 캡처로는 판단할 수 없습니다. 아래 항목의 상세 화면 제출을 요청합니다."]})
+    return rows
 
 
 def is_explained_not_applicable(finding: dict[str, Any]) -> bool:
@@ -202,6 +249,7 @@ def render_html(session: Session, analysis: m.Analysis, audience: str = "interna
         **data,
         issues=[finding for finding in data["findings"] if finding["status"] in ("violation", "deficient")],
         reviews=[finding for finding in data["findings"] if finding["status"] == "needs_review"],
+        questionnaire=questionnaire(data["findings"], data["list_items"], audience),
         skipped=[finding for finding in data["findings"] if is_explained_not_applicable(finding)],
         disagreements=[finding for finding in data["findings"] if finding.get("review") and not finding["review"]["agrees"]],
         labels=LABELS,

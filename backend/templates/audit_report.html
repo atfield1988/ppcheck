@@ -117,11 +117,11 @@ footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-si
 
 <h2>5. 현장 확인 질의서 (확인필요)</h2>
 <table><thead><tr><th>#</th><th>규칙</th><th>질의</th><th>요청 증빙</th><th>사유</th></tr></thead><tbody>
-{% for finding in reviews %}
-<tr><td>{{ loop.index }}</td><td><span class="mono">{{ finding.rule_id }}</span><br>{{ finding.title }}{% if finding.block_label %}<br>({{ finding.block_label }}){% endif %}</td>
-<td><ul>{% for question in finding.audit_questions %}<li>{{ question }}</li>{% endfor %}</ul></td>
-<td><ul>{% for item in finding.evidence_required %}<li>{{ item }}</li>{% endfor %}</ul></td>
-<td>{{ finding.reason }}</td></tr>
+{% for row in questionnaire %}
+<tr data-rule="{{ row.rule_id }}" data-blocks="{{ row.blocks | join(',') }}"><td>{{ loop.index }}</td><td>{% if row.rule_id == "detail_request" %}{{ row.title }}<br>(대상 항목: {{ row["items"] | join(", ") }}){% else %}<span class="mono">{{ row.rule_id }}</span><br>{{ row.title }}{% if audience == "client" and row.blocks %}<br>(대상 블록 {% for number in row.blocks %}#{{ number }}{% if not loop.last %}, {% endif %}{% endfor %}){% elif row.block_label %}<br>({{ row.block_label }}){% endif %}{% endif %}</td>
+<td><ul>{% for question in row.audit_questions %}<li>{{ question }}</li>{% endfor %}</ul></td>
+<td><ul>{% for item in row.evidence_required %}<li>{{ item }}</li>{% endfor %}</ul></td>
+<td>{{ row.reasons | join(" / ") }}</td></tr>
 {% else %}
 <tr><td colspan="5">확인필요 사항이 없습니다.</td></tr>
 {% endfor %}
