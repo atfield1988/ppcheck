@@ -655,7 +655,9 @@ def _check_nonconsent_basis(view: BlockView, check: dict[str, Any]) -> list[dict
             if company:
                 reason += config.patterns()["nonconsent_basis"]["mixed_company"].format(company=original_span(slot.get("value", ""), company.start(), company.end()))
                 break
-        return [_issue(check["status"], reason + advice, [*contract, *legal], code="notice_conversion")]
+        # 항목 중 그 근거에 불가피하지 않은 것은 별도 동의(선택)로 분리(2차 의견 11, 2026-12-01 사용자 승인)
+        split = config.patterns()["nonconsent_basis"]["split_advice"].format(basis="계약 이행·법령상 의무 이행" if contract and legal else "계약 이행" if contract else "법령상 의무 이행")
+        return [_issue(check["status"], reason + advice + split, [*contract, *legal], code="notice_conversion")]
     return []
 
 

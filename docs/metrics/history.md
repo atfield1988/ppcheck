@@ -406,3 +406,10 @@
 - `tests/test_notice_retention_art21.py`: 고치기 전 3건 실패(red, 관계 법령·법률명·법령만 3종), 반례 5건(동의 유지 블록 3종, 법령 언급 없는 보유기간, 단서형) 통과.
 - 스냅숏 after37 → after38(`diff_after37_after38.md`): 판정 행 변화 0, 새 위반 0. 전체 finding: 상태 변화 0, 사유 변화 8건 — 제21조 문장이 붙은 안내문 전환 대상 블록 6곳(general_consent 1, 카카오 2(실사용 포함), unique_id_consent 1, user_signup_form 2·3, web_passport_info 1)과, user_signup_form 블록 5 CMN-03-01 의 블록 제목 인용이 빠진 것(블록 2·3 과 같은 문장이 아니게 되어 의견 19 기준상 인용 불필요).
 - pytest 전체 1324 통과(실제 OCR 포함).
+
+### 2026-12-01 패턴 1.0.49 — CMN-01-01 안내문 전환 사유 끝에 분리 단서(2차 의견 11, NOTICE-SPLIT-ADVICE)
+
+- 일반 개인정보를 동의 아닌 적법근거로 처리해 안내문으로 바꾸라는 사유 끝에 "항목 중 {계약 이행 / 법령상 의무 이행 / 계약 이행·법령상 의무 이행}에 불가피하지 않은 것이 있으면 그 항목은 별도 동의(선택)로 분리할 것을 권고합니다."(`nonconsent_basis.split_advice`). 제3자 제공·민감·고유식별 경로에는 붙이지 않는다.
+- `tests/test_notice_split_advice.py`: 고치기 전 3건 실패(red, 계약 이행·회원 관리·법령상 의무), 반례 1건(일반 목적) 통과.
+- 스냅숏 after38 → after39(`diff_after38_after39.md`): 판정 행 변화 0, 새 위반 0. 전체 finding: 상태 변화 0, 사유 변화 15건(안내문 전환 CMN-01-01 만, 실사용 카카오 2건 포함).
+- pytest 전체 1328 통과(실제 OCR 포함).
