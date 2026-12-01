@@ -649,6 +649,11 @@ def _check_nonconsent_basis(view: BlockView, check: dict[str, Any]) -> list[dict
         # 근거 조항 인용(CLAUDE.md '안내문으로 바꿀 때': 계약의 체결·이행 제15조제1항제4호, 관계 법령상 의무 제2호 — 보고서 판정 근거 조문, 의견 22)
         cites = ", ".join([*(["법 제15조제1항제4호"] if contract else []), *(["법 제15조제1항제2호"] if legal else [])])
         reason = f"처리 목적{_quoted(view, 'purpose')}이 {basis}입니다({cites}). 동의가 아닌 적법근거로 처리하는 개인정보는 수집·이용 동의가 아니라 안내문 형태로 제공해야 합니다."
+        excluded = _other_consent_identifiers(view)
+        if excluded:
+            # 다른 동의 구절 속 정보 유형을 이 블록의 항목에서 뺐다는 사실(결정 A)을 적는다 — "여권번호가 있는데 왜 일반 블록인가" 방지(2차 의견 12)
+            names = ", ".join(f"'{name}'" for name in excluded)
+            reason += config.patterns()["nonconsent_basis"]["other_consent_note"].format(names=names, josa="은" if _has_batchim(excluded[-1]) else "는")
         # 요청 응대·계약 이행과 회사 주도 처리(만족도 조사·설문)가 섞인 목적: 미흡 유지 + 분리 권고(2026-11-19 사용자 결정).
         for _, slot in (_table_slots(view, "purpose") if contract else []):
             company = phrase("company_driven_purpose").search(compact(slot.get("value", "")))
@@ -659,6 +664,18 @@ def _check_nonconsent_basis(view: BlockView, check: dict[str, Any]) -> list[dict
         split = config.patterns()["nonconsent_basis"]["split_advice"].format(basis="계약 이행·법령상 의무 이행" if contract and legal else "계약 이행" if contract else "법령상 의무 이행")
         return [_issue(check["status"], reason + advice + split, [*contract, *legal], code="notice_conversion")]
     return []
+
+
+def _other_consent_identifiers(view: BlockView) -> list[str]:
+    """다른 동의를 가리키는 구절('(…동의 후 여권번호 입력 시)') 안에만 나오는 민감·고유식별 정보 유형 이름(결정 A로 이 블록의 항목에서 뺀 것)."""
+    pattern = phrase("important_identifiers")
+    own = {match.group(0) for _, text in without_other_consent(view.lines) for match in pattern.finditer(text)}
+    return [name for name in dict.fromkeys(match.group(0) for _, text in view.lines for match in pattern.finditer(text)) if name not in own]
+
+
+def _has_batchim(word: str) -> bool:
+    last = word[-1] if word else ""
+    return "가" <= last <= "힣" and (ord(last) - ord("가")) % 28 != 0
 
 
 QUOTE_MAX = 60
