@@ -740,6 +740,14 @@ def without_law_proviso(value: str) -> str:
 law_retention_gaps = retention_gaps  # 이전 이름
 
 
+def is_law_only(segment: str) -> bool:
+    """보유기간의 '또는' 한 부분이 법령을 언급하면서 보존 기간이 없는가('법령 언급뿐'). 양호 HTML 보유기간 보완(의견 7)과 CMN-03-01 의
+    안내문 전환 대상 제21조 안내(2차 의견 10)가 같은 기준을 쓴다."""
+    packed = compact(without_law_proviso(segment))
+    law = phrase("law_reference").search(packed) or phrase("specific_law").search(packed)
+    return bool(segment.strip() and law and not phrase("retention_duration").search(packed))
+
+
 def purpose_achieved_kinds(value: str) -> list[tuple[str, str]]:
     """보유기간 중 목적 달성을 파기 시점으로 삼아 확인이 필요한 부분('또는'으로 나눈 압축 텍스트)과 그 종류.
 
@@ -785,7 +793,11 @@ def _check_law_retention(view: BlockView, check: dict[str, Any]) -> list[dict[st
             why = reasons["law_without_start"]
         else:
             why = reasons["law_missing"].format(missing=", ".join(GAP_LABELS[name] for name in gaps))
-        issues.append(_issue(check["status"], f"보유기간이 불명확합니다 — {why} {reasons['examples']}", regions))
+        reason = f"보유기간이 불명확합니다 — {why} {reasons['examples']}"
+        # 안내문으로 바꿀 블록: 법령 보존은 수집 근거가 아니라 파기 예외(양호 HTML 보완 문구와 같은 조문, 2차 의견 10)
+        if reasons.get("notice_storage") and context_of(view)["notice_kind"] == "convert" and any(is_law_only(part) for part in re.split(r"\s*또는\s*", value)):
+            reason += " " + reasons["notice_storage"]
+        issues.append(_issue(check["status"], reason, regions))
     achieved = check.get("purpose_achieved")
     if achieved:
         found = {kind for _, kind in purpose_achieved_kinds(value)}

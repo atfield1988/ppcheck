@@ -216,16 +216,15 @@ def remedy_retention(value: str) -> str:
     단서형('…시까지(단, 관계법령에 … 따라 보관)')·구체적 보유기간은 retention_gaps 가 비어 그대로다."""
     import re
 
-    from app.services.rule_engine import GAP_LABELS, retention_gaps, without_law_proviso
+    from app.services.rule_engine import GAP_LABELS, is_law_only, retention_gaps, without_law_proviso
     from app.services.textnorm import compact, original_span, phrase
 
     if not retention_gaps(value):
         return value
     parts, replaced = [], False
     for segment in re.split(r"\s*또는\s*", value):
-        packed = compact(without_law_proviso(segment))
-        law = phrase("law_reference").search(packed) or phrase("specific_law").search(packed)
-        if segment.strip() and law and not phrase("retention_duration").search(packed):
+        if is_law_only(segment):
+            packed = compact(without_law_proviso(segment))
             named = phrase("specific_law").search(packed)
             gaps = [name for name in GAP_LABELS if name != "법률명" or not named]
             prefix = f"{original_span(segment, named.start(), named.end())}에 따라 " if named else ""
