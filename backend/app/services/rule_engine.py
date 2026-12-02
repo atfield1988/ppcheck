@@ -1022,6 +1022,21 @@ def subject_selected_recipient(value: str) -> bool:
 
 
 def _check_recipient_specificity(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    """제공받는 자 특정(배치 4 Q6) + 외국 법인 표지면 국외 이전 확인 질의(2차 의견 18, 2026-12-01 결정).
+    표지(check.foreign.pattern)가 제공받는 자 원문에 있으면: 미흡·위반은 그대로, 확인필요에는 질의를 붙이고, 지적이 없으면(적합) 확인필요로 둔다."""
+    issues = _recipient_specificity(view, check)
+    foreign = check.get("foreign")
+    if not foreign or not phrase(foreign["pattern"]).search(_recipient_original(view)):
+        return issues
+    if any(issue["status"] in ("violation", "deficient") for issue in issues):
+        return issues
+    if issues:
+        return [{**issue, "question": [*as_list(issue.get("question")), foreign["question"]]} for issue in issues]
+    _, regions = _recipient_value(view)
+    return [_issue("needs_review", foreign["reason"], regions, foreign["question"], code="foreign_recipient")]
+
+
+def _recipient_specificity(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     value, regions = _recipient_value(view)
     if not value:
         return []  # 제공받는 자가 없으면 C3-01 이 본다

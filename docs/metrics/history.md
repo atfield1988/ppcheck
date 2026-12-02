@@ -530,3 +530,11 @@
 - `tests/test_cmn_01_02_optional.py`: 고치기 전 3건 실패(red — 선택 동의 블록의 법령 보관·계약 이행·동의 없이 수집 문구), 반례 3건(같은 문구의 필수 블록은 미흡) 통과.
 - 스냅숏 after44 → after45(`diff_after44_after45.md`): 판정 행 좋아짐 0·나빠짐 0, 판정 목록 밖 위반 0·새 위반 0, 강조 변경 0, 블록 구조 변화 0. 판정 목록 밖 finding 변화: C형 블록 11개의 CMN-01-02 기본 확인필요(지적 없음)가 빠짐(블록 단위 finding 없음, 그 블록뿐인 화면 4장은 규칙 전체 해당없음 1건) — list_screen 블록 4·5, beauty_trial_marketing 블록 2, kakao_marketing 블록 2, offlineqr 블록 2, posqr 블록 6·7, user_signup_form 블록 6, josun 블록 6, ssgpoint 블록 4·5.
 - pytest 전체 1421 통과(실제 OCR 포함).
+
+### 2026-12-02 패턴 1.0.56 — 제공받는 자 외국 법인 표지 → 국외 이전 확인 질의(2차 의견 18, FOREIGN-RECIPIENT)
+
+- 2026-12-01 결정 18: 제공받는 자 원문에 외국 법인 표지(`foreign_corp`: LIMITED·LTD·INC·CORP·CORPORATION·LLC·GMBH·PTE·PLC, 대소문자 무시, 앞뒤가 영문자가 아닌 낱말)가 있으면 B2-02·C3-02 에 질의 "제공받는 자가 외국 법인으로 보이는데(국외 이전, 법 제28조의8), 국외 이전 동의·고지 사항(이전되는 국가·시기·방법 등)을 함께 받는지". 미흡(포괄 표현·유형만)은 그대로, 확인필요(연락처 없음·링크 등)에는 질의를 덧붙이고, 지적이 없으면(적합) 확인필요(사유 코드 `foreign_recipient`, B2-02 사유에는 제공 불가피성 확인 문장을 함께). `rule_engine._check_recipient_specificity` 가 기존 점검(`_recipient_specificity`)을 감싼다.
+- 결정 F 행(캐세이 missed 3.3.4-1)은 판정을 바꾸지 않고 메모만 덧붙임. 캐세이 블록 1 B2-02 는 확인필요 그대로이고 국외 이전 질의가 붙음(실측).
+- `tests/test_foreign_recipient.py`: 고치기 전 9건 실패(red — 선택 적합→확인필요 3종(Pte. Ltd.·INC.·GmbH), 필수 질의 3종, 연락처 없음 확인필요 + 질의 3종), 반례 4건(포괄 표현 미흡 그대로, 'INCOME'·'CORPS'·'(주)' 는 표지 아님) 통과.
+- 스냅숏 after45 → after46(`diff_after45_after46.md`): 판정 행 좋아짐 0·나빠짐 0, 판정 목록 밖 위반 0·새 위반 0, 강조 변경 0, 블록 구조 변화 0, 전체 finding 3535건 상태 변화 0(질의만 바뀜).
+- pytest 전체 1434 통과(실제 OCR 포함).
