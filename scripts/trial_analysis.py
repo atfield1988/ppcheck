@@ -6,7 +6,8 @@ r"""실사용 점검 3화면(신세계디에프: 카카오 회원가입 묶음 /
 서버를 띄우지 않고 앱(FastAPI)을 이 프로세스 안에서 TestClient 로 부른다. 임시 저장소(DB·업로드·생성 HTML)는 --storage
 (기본: --out 옆의 storage_<out 폴더 이름>)에 만든다. 둘 다 저장소 밖이어야 한다 — 캡처·결과 파일은 커밋하지 않는다(CLAUDE.md 4장).
 
-산출물(화면마다): analysis.json · report.html · report.csv · report_client.html · report_client.csv(제출용) · review_sheet.csv · good_block<N>_<Case>.html · good_combined_<Case>.html(안내문 전환 대상 블록을 합친 것), 그리고 summary.json.
+산출물(화면마다): analysis.json · report.html · report.csv · report_client.html · report_client.csv(제출용) · review_sheet.csv(전체 판정표 — scripts/review_sheet.py --all 과 같은 행·열,
+'검수 판정'·'메모' 칸은 비움, 2차 의견 추가 2026-12-01) · good_block<N>_<Case>.html · good_combined_<Case>.html(안내문 전환 대상 블록을 합친 것), 그리고 summary.json.
 """
 from __future__ import annotations
 
@@ -33,6 +34,21 @@ def outside_repo(path: Path) -> Path:
     return path
 
 
+def write_review_sheet(path: Path, unit: str, images: list[Path]) -> None:
+    """전체 판정표: review_sheet.py --all 과 같은 행(블록이 있는 모든 finding — 위반·미흡·확인필요·적합·해당없음)과 열. 검수 판정·메모 칸은 비운다.
+    여러 장 화면은 판정 단위 이름을 화면 폴더 이름으로 하고 장 순서대로 이어 분석한다(review_sheet --bundle 과 같음)."""
+    import csv
+
+    from review_sheet import COLUMNS, LABELS, rows_for
+
+    unit_ref = images[0] if len(images) == 1 else (unit, images)
+    rows = rows_for(unit_ref, set(LABELS), "/".join(["unknown"] * len(images)) if len(images) > 1 else "unknown")
+    with path.open("w", encoding="utf-8-sig", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(COLUMNS)
+        writer.writerows(rows)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
@@ -42,6 +58,7 @@ def main() -> int:
     storage = outside_repo(args.storage or out.parent / f"storage_{out.name}")
     os.environ["PPCHECK_STORAGE_DIR"] = str(storage)  # app 을 불러오기 전에 정한다
     sys.path.insert(0, str(ROOT / "backend"))
+    sys.path.insert(0, str(ROOT / "scripts"))
     from fastapi.testclient import TestClient
 
     from app.main import app
@@ -74,7 +91,7 @@ def main() -> int:
             (target / "analysis.json").write_text(json.dumps(analysis, ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8")
             (target / "report.html").write_bytes(call("GET", f"/analyses/{aid}/report", params={"format": "html"}).content)
             (target / "report.csv").write_bytes(call("GET", f"/analyses/{aid}/report", params={"format": "csv"}).content)
-            (target / "review_sheet.csv").write_bytes(call("GET", f"/analyses/{aid}/reviews/export").content)
+            write_review_sheet(target / "review_sheet.csv", folder, [REAL / name for name in files])
             (target / "report_client.html").write_bytes(call("GET", f"/analyses/{aid}/report", params={"format": "html", "audience": "client"}).content)  # 고객 제출용(의견 23)
             (target / "report_client.csv").write_bytes(call("GET", f"/analyses/{aid}/report", params={"format": "csv", "audience": "client"}).content)
             blocks = call("GET", f"/analyses/{aid}/consent-blocks").json()

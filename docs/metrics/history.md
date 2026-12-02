@@ -560,3 +560,9 @@
 - `tests/test_rule_index_csv.py`: 규칙 집합 일치 + SYNCED(SPAM-OUT-01) 6개 열 일치. 고치기 전 CSV 로 1건 실패(red — legal_basis), 고친 뒤 통과.
 - 결정 범위 밖 차이 11행은 그대로 두고 사용자 결정을 기다린다: 법적 근거 10행(A3-01·A6-03·A7-03·A7-04·C3-02·C5-05·C8-01·CMN-05-01·CMN-06-01·SPAM-OUT-02), 자동화 수준 1행(B2-02 — 카탈로그 partial, 2026-11-24 결정 6).
 - 판정·코드 상태 변화 0. pytest 전체 1446 통과(실제 OCR 포함, 매핑 1.5.0 커밋 전 실행에 포함).
+
+### 2026-12-02 실사용 점검 산출물 review_sheet.csv 를 전체 판정표로(2차 의견 추가, TRIAL-SHEET-ALL)
+
+- 2026-12-01 결정(추가 항목): `scripts/trial_analysis.py` 의 `review_sheet.csv` 를 `/reviews/export`(검수 판정 기록분) 대신 `review_sheet.py --all` 과 같은 행·열로 — 블록이 있는 모든 finding(위반·미흡·확인필요·적합·해당없음), '검수 판정'·'메모' 칸은 비움. 여러 장 화면은 판정 단위 이름을 화면 폴더 이름으로 하고 장 순서대로 이어 분석(`--bundle` 과 같음).
+- `tests/test_trial_review_sheet.py`: 1장·2장·3장 변형 3종, 고치기 전 3건 실패(red — `write_review_sheet` 없음), 고친 뒤 통과.
+- 판정 변화 0(산출물 서식만). pytest 전체 1446 통과(실제 OCR 포함).
