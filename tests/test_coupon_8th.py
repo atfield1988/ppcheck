@@ -45,3 +45,28 @@ def test_COUPON_EVENT_download_or_requested_coupon_stays_exempt(line):
 def test_COUPON_EVENT_unilateral_event_coupon_is_still_violation():
     finding = _a7("가입 축하 이벤트 참여 쿠폰의 소멸 안내는 서비스 알림으로 발송됩니다.")
     assert finding is not None and finding["status"] == "violation"
+
+
+# 원리(유형 ID COUPON-UNREQUESTED, D2 (b)): 8차 Q&A 01-01(73쪽)은 '고객이 명시적으로 신청한 적이 없는 쿠폰·마일리지'의 발급·소멸 안내를 광고성으로 본다.
+# 일방 제공 명목(회원가입·생일 등) 목록 밖의 쿠폰·마일리지·포인트 안내를 동의 없는 알림으로 설명하면, 명시적 신청인지·유상거래 적립인지 화면으로 알 수 없으므로
+# 위반이 아니라 확인필요 + 질의 "정보주체가 명시적으로 신청한 쿠폰인지"로 둔다(새 위반을 만들지 않음). 예외(구매 적립·다운로드·신청한 쿠폰)와 알림 설명이 없는 줄은 그대로.
+@pytest.mark.parametrize("line", [
+    "보유하신 할인쿠폰의 소멸 예정 안내는 서비스 알림으로 발송됩니다.",
+    "적립된 마일리지의 만료 안내는 수신 동의와 관계없이 전송합니다.",
+    "포인트 소멸 예정 알림은 정보성 메시지로 보내드립니다.",
+])
+def test_COUPON_UNREQUESTED_coupon_outside_list_is_needs_review_with_question(line):
+    finding = _a7(line)
+    assert finding is not None and finding["status"] == "needs_review", finding
+    assert not accuracy.is_default_review(finding), finding.get("reason_codes")
+    assert "정보주체가 명시적으로 신청한 쿠폰인지" in finding["audit_questions"], finding["audit_questions"]
+
+
+@pytest.mark.parametrize("line", [
+    "구매 금액의 1% 적립금 소멸 예정 안내는 거래 정보로 발송됩니다.",   # 구매 적립(유상거래)
+    "보유 쿠폰은 마이페이지 쿠폰함에서 확인할 수 있습니다.",            # 알림 설명 없음
+    "주문하신 상품의 배송 안내는 서비스 알림으로 발송됩니다.",          # 쿠폰 아님
+])
+def test_COUPON_UNREQUESTED_exempt_or_no_claim_stays_default(line):
+    finding = _a7(line)
+    assert finding is None or accuracy.is_default_review(finding) or finding["status"] == "not_applicable", finding

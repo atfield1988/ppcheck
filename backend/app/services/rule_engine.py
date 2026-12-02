@@ -1168,15 +1168,16 @@ def coupon_notice_lines(view: BlockView, kind: str = "violation") -> list[tuple[
 
 
 def _check_coupon_notice(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
-    """일방 제공·이용 촉구 → check.status(위반). 그런 줄이 없고 이벤트 참여 보상 쿠폰만 있으면 check.event(확인필요 + 질의, 결정 D1 (b))."""
+    """일방 제공·이용 촉구 → check.status(위반). 그런 줄이 없으면 이벤트 참여 보상 쿠폰 check.event, 그 밖의 쿠폰 check.unrequested(확인필요 + 질의, 결정 D1·D2 (b))."""
     lines = coupon_notice_lines(view)
     if lines:
         quote = " / ".join(normalize(region["text"]) for region, _ in lines)[:80]
         return [_issue(check["status"], check["reason"].format(quote=quote), [region for region, _ in lines])]
-    event = coupon_notice_lines(view, "event")
-    if event and check.get("event"):
-        quote = " / ".join(normalize(region["text"]) for region, _ in event)[:80]
-        return [_issue("needs_review", check["event"]["reason"].format(quote=quote), [region for region, _ in event], check["event"].get("question"), code="coupon_event")]
+    for kind in ("event", "unrequested"):   # 결정 D1 (b)·D2 (b): 위반 대신 확인필요 + 명시적 신청 질의
+        found = coupon_notice_lines(view, kind)
+        if found and check.get(kind):
+            quote = " / ".join(normalize(region["text"]) for region, _ in found)[:80]
+            return [_issue("needs_review", check[kind]["reason"].format(quote=quote), [region for region, _ in found], check[kind].get("question"), code=f"coupon_{kind}")]
     return []
 
 

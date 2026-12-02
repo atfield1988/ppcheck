@@ -188,6 +188,7 @@ def coupon_notice_kind(line: str) -> str | None:
 
     violation: 일방 제공 명목(회원가입·생일 등)의 쿠폰·마일리지 발급·소멸 안내 또는 이용 촉구 정보.
     event: 이벤트 참여 보상 쿠폰(8차 13쪽에서 예외가 빠짐, 명시적 신청인지 확인필요 — 2026-12-02 결정 D1 (b)).
+    unrequested: 그 밖의 쿠폰·마일리지·포인트(8차 Q&A 01-01 '명시적으로 신청한 적이 없는 쿠폰'인지 확인필요 — 결정 D2 (b)).
     예외(coupon_exempt: 구매 적립·다운로드·신청한 쿠폰·거래 정보 등)이거나 해당 없으면 None.
     """
     phrases = config.patterns()["phrases"]
@@ -198,7 +199,7 @@ def coupon_notice_kind(line: str) -> str | None:
         return "violation"
     if subject and rx(phrases["coupon_event"]).search(line):
         return "event"
-    return None
+    return "unrequested" if subject else None
 
 
 def route(view: BlockView, project: dict[str, Any] | None = None) -> BlockView:
