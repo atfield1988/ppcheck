@@ -259,6 +259,18 @@ def table_groups(texts: list[dict[str, Any]]) -> list[dict[str, str]]:
 COMBINED_FIELDS = ["purpose", "items", "retention_period", "legal_basis"]
 
 
+def number_checks(cells: list[tuple[str, dict[str, Any]]]) -> list[dict[str, Any]]:
+    """확인 표시(줄바꿈 이음·띄어쓰기 확인)에 문서 전체에서 1부터 번호를 매긴다. 칸에는 '[확인 N]'만 남기고(check_refs), 내용은 표 밖 '검토 사항'
+    상자로 모은다 — 긴 확인 문구가 칸 안에 있으면 운영 화면에 그대로 복사될 수 있다(2차 의견 14). cells: (항목명, 칸) 목록, 칸의 checks 를 읽는다."""
+    items: list[dict[str, Any]] = []
+    for label, cell in cells:
+        cell["check_refs"] = []
+        for mark in cell.get("checks") or []:
+            items.append({"number": len(items) + 1, "label": label, "text": mark})
+            cell["check_refs"].append(len(items))
+    return items
+
+
 def render_combined(case_id: str, groups: list[dict[str, str]], checks: list[dict[str, list[str]]] | None = None, template_version: str = config.TEMPLATE_VERSION) -> dict[str, Any]:
     """안내문 전환 대상 블록들(과 블록 안의 표들)을 A형 안내 한 장으로 합친다 — 표의 행마다 목적·항목·보유 및 이용 기간·처리의 법적 근거(의견 8).
     법적 근거(의견 4 A안)·보유기간 보완(의견 7)·확인 표시(의견 2·16)는 행마다 계산한다."""
@@ -282,8 +294,9 @@ def render_combined(case_id: str, groups: list[dict[str, str]], checks: list[dic
             if not value or "[입력 필요:" in value:
                 placeholders.append(f"{key}#{number}")
         rows.append({"number": number, "cells": cells})
+    review_items = number_checks([(f"{group['number']}행 {cell['label']}" if len(rows) > 1 else cell["label"], cell) for group in rows for cell in group["cells"]])
     html = _env.get_template("type_a_combined.html").render(
-        title=profile["title"], rows=[], groups=rows, columns=[labels[key] for key in COMBINED_FIELDS], controls=[], refusal="", detail_notice="",
+        title=profile["title"], rows=[], groups=rows, columns=[labels[key] for key in COMBINED_FIELDS], controls=[], refusal="", detail_notice="", review_items=review_items,
         case_id=case_id, template_version=template_version, rule_version=config.RULE_VERSION, pattern_version=config.PATTERN_VERSION, threshold_version=config.THRESHOLD_VERSION,
     )
     return {"html": html, "placeholders": placeholders, "case_id": case_id, "template": "type_a_combined.html", "fields": field_plan(case_id)}
@@ -353,9 +366,11 @@ def render(case_id: str, fields: dict[str, str], detected: dict[str, str] | None
     tag = {"B": "[필수]", "C": "[선택]"}.get(profile["type"], "")
     split = [NIGHT_CONTROL] if night else SPLIT_CONTROLS.get(case_id, [])
     controls = [{"name": f"consent_{slug}_{key}", "label": label} for key, label in split] or [{"name": f"consent_{slug}", "label": f"{tag} {title}에 동의합니다."}]
+    review_items = number_checks([(row["label"], row) for row in rows])
     html = _env.get_template(TEMPLATES[profile["type"]]).render(
         title=title,
         rows=rows,
+        review_items=review_items,
         controls=controls,
         refusal=refusal,
         detail_notice=DETAIL_NOTICE if list_item else "",

@@ -7,7 +7,7 @@
 </thead>
 <tbody>
 {% for group in groups %}
-<tr class="purpose-row">{% for cell in group.cells %}<td>{% if cell.value %}<span>{{ cell.value }}</span>{% for mark in cell.checks %}<span class="review-check">[{{ mark }}]</span>{% endfor %}{% else %}<span class="placeholder">[입력 필요: {{ cell.label }}]</span>{% endif %}</td>{% endfor %}</tr>
+<tr class="purpose-row">{% for cell in group.cells %}<td>{% if cell.value %}<span>{{ cell.value }}</span>{% for number in cell.check_refs %}<span class="review-check">[확인 {{ number }}]</span>{% endfor %}{% else %}<span class="placeholder">[입력 필요: {{ cell.label }}]</span>{% endif %}</td>{% endfor %}</tr>
 {% endfor %}
 </tbody>
 </table>{% endblock %}

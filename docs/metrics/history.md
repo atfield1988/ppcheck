@@ -498,3 +498,9 @@
 - `tests/test_report_source_names.py`: 고치기 전 4건 실패(red, 약칭 4종), 반례 2건(정식 명칭) 통과. 설정된 모든 사유·질의 문구에 변환을 돌려 결과 문장을 눈으로 확인함.
 - pytest 전체 1393 통과(실제 OCR 포함).
 
+
+### 2026-12-02 consent-v2 — 양호 HTML '검토 사항' 상자(2차 의견 14, HTML-REVIEW-BOX)
+
+- 표 칸 안의 긴 확인 문구('[줄바꿈 이음 확인: …]'·'[띄어쓰기 확인: …]')가 운영 화면에 그대로 복사될 수 있었다. 칸에는 '[확인 N]'만 남기고, 확인할 내용은 문서 맨 위 '검토 사항' 상자에 번호·항목명(합친 안내문은 'N행 항목명')과 함께 모은다(`html_remediator.number_checks`, base.html·type_a_combined.html). 확인 표시가 없으면 상자·CSS 를 넣지 않는다. '검토 후 사용' footer 그대로(2026-12-01 결정). finding·판정·result_hash 무관(양호 HTML 만).
+- `tests/test_html_review_box.py`: 고치기 전 3건 실패(red, 선택 동의 줄바꿈 이음·필수 동의 띄어쓰기·합친 안내문), 반례 1건(확인 표시 없음 → 상자 없음) 통과.
+- pytest 전체 1397 통과(실제 OCR 포함).

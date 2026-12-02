@@ -14,7 +14,10 @@ td { white-space: pre-wrap; }
 .legal-emphasis { font-size: 1.2em; font-weight: 700; color: #0052cc; text-decoration: underline; }
 .placeholder { color: #b42318; }
 .detail-notice { margin: 12px 0; padding: 8px 10px; border: 1px solid #b54708; color: #7a2e0e; background: #fffaeb; }
-.review-check { display: block; margin-top: 4px; color: #b54708; font-size: 0.85em; }
+.review-check { display: inline-block; margin-left: 6px; color: #b54708; font-size: 0.85em; }
+{% if review_items %}.review-box { margin: 12px 0; padding: 8px 10px; border: 1px solid #b54708; color: #7a2e0e; background: #fffaeb; }
+.review-box ul { margin: 6px 0 0; padding-left: 18px; }
+{% endif %}
 .notice { margin: 12px 0; }
 .consent-control { display: block; margin: 16px 0; font-weight: 600; }
 .badge { display: inline-block; padding: 0 6px; border: 1px solid currentColor; border-radius: 3px; font-size: 0.85em; margin-right: 6px; }
@@ -24,13 +27,15 @@ footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-si
 <body>
 <h1>{% block badge %}{% endblock %}{{ title }}</h1>
 {% if detail_notice %}<p class="detail-notice">{{ detail_notice }}</p>{% endif %}
+{% if review_items %}<div class="review-box"><strong>검토 사항</strong> — 운영 화면에 옮기기 전에 원문과 대조해 고치고, 이 상자와 표 안의 [확인 N] 표시를 지우세요.
+<ul>{% for item in review_items %}<li>[확인 {{ item.number }}] {{ item.label }}: {{ item.text }}</li>{% endfor %}</ul></div>{% endif %}
 {% block intro %}{% endblock %}
 {% block table %}<table>
 <tbody>
 {% for row in rows %}
 <tr>
 <th scope="row">{{ row.label }}</th>
-<td>{% if row.value %}<span{% if row.emphasis %} class="legal-emphasis"{% endif %}>{{ row.value }}</span>{% for mark in row.checks %}<span class="review-check">[{{ mark }}]</span>{% endfor %}{% else %}<span class="placeholder{% if row.emphasis %} legal-emphasis{% endif %}">[입력 필요: {{ row.label }}]</span>{% endif %}</td>
+<td>{% if row.value %}<span{% if row.emphasis %} class="legal-emphasis"{% endif %}>{{ row.value }}</span>{% for number in row.check_refs %}<span class="review-check">[확인 {{ number }}]</span>{% endfor %}{% else %}<span class="placeholder{% if row.emphasis %} legal-emphasis{% endif %}">[입력 필요: {{ row.label }}]</span>{% endif %}</td>
 </tr>
 {% endfor %}
 </tbody>
