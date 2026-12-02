@@ -1147,6 +1147,11 @@ def _check_ad_display(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
     body = compact("".join(text for _, text in view.lines))
     if view.slots and phrase("affiliate_sender").search(body) and not _named_sender(body):
         issues.append(_issue("deficient", reasons["sender"], regions))
+    # 8차 안내서 14쪽·Q&A 02-08: 전송매체 유형도 알린 뒤 동의(2026-12-02 결정 D3 (a)). 매체 어휘가 하나도 없으면 확인필요 + 질의.
+    media = check.get("media")
+    if media and not any(view.find(phrase(name)) for name in MEDIA):
+        unseen = view.has_detail_link and not view.slots
+        issues.append(_issue("needs_review", media["unseen_reason" if unseen else "reason"], regions, media["question"], code="media_missing"))
     return issues
 
 
