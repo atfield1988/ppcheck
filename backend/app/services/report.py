@@ -199,6 +199,17 @@ DETAIL_REQUEST_TITLE = "상세 화면 제출 요청"
 
 
 FIELD_CHECK_LABEL = "현장 확인"
+SCOPE_CONFORMING_MARK = "화면으로 확인한 범위에서 적합"
+
+
+def scope_conforming(item: dict[str, Any]) -> bool:
+    """ISMS-P 항목이 적합이지만 연결 규칙 일부가 해당없음(화면에서 점검하지 않음)인가(2차 의견 8, 내부용·제출용 모두). 상태는 그대로 둔다."""
+    return item["status"] == "conforming" and bool(item.get("status_counts", {}).get("not_applicable"))
+
+
+def control_status_label(item: dict[str, Any]) -> str:
+    """CSV 'ISMS-P 상태 결정' 칸의 상태 표기 — 범위 한정 적합은 '적합, 화면으로 확인한 범위'(2차 의견 8)."""
+    return f"{LABELS[item['status']]}, 화면으로 확인한 범위" if scope_conforming(item) else LABELS[item["status"]]
 
 
 def is_field_check(finding: dict[str, Any], audience: str) -> bool:
@@ -260,6 +271,7 @@ def render_html(session: Session, analysis: m.Analysis, audience: str = "interna
         reviews=[finding for finding in data["findings"] if finding["status"] == "needs_review"],
         questionnaire=questionnaire(data["findings"], data["list_items"], audience),
         field_checks=[finding for finding in data["findings"] if is_field_check(finding, audience)],
+        scope_conforming_mark=SCOPE_CONFORMING_MARK,
         skipped=[finding for finding in data["findings"] if is_explained_not_applicable(finding)],
         disagreements=[finding for finding in data["findings"] if finding.get("review") and not finding["review"]["agrees"]],
         labels=LABELS,
@@ -389,7 +401,7 @@ def render_csv(session: Session, analysis: m.Analysis, include_not_applicable: b
             "충족 조건": finding.get("recommendation", ""), "법적 근거": finding["judgment_basis"], "법적 근거(카탈로그 전체·내부용)": finding.get("legal_basis", ""),
             "ISMS-P": ", ".join(finding.get("isms_p_controls", [])), "자동화 수준": finding.get("automation_level", ""),
             "현장 질의": " / ".join(finding.get("audit_questions", [])), "요청 증빙": " / ".join(finding.get("evidence_required", [])),
-            "ISMS-P 상태 결정": ", ".join(f"{item['control_id']}({LABELS[item['status']]})" for item in data["summary"] if any(d["rule_id"] == finding["rule_id"] and (f"블록 {d['block_number']}" if d["block_number"] else None) == finding.get("block_label") and d["status"] == finding["status"] for d in item["deciding_findings"])),
+            "ISMS-P 상태 결정": ", ".join(f"{item['control_id']}({control_status_label(item)})" for item in data["summary"] if any(d["rule_id"] == finding["rule_id"] and (f"블록 {d['block_number']}" if d["block_number"] else None) == finding.get("block_label") and d["status"] == finding["status"] for d in item["deciding_findings"])),
             "ISMS-P 매핑 버전": version,
             "검수 판정": (LABELS[finding["review"]["expected"]] + ("" if finding["review"]["agrees"] else " (도구와 다름)")) if finding.get("review") else "",
             "검수 메모": finding["review"]["note"] if finding.get("review") else "",

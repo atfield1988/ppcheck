@@ -67,10 +67,10 @@ footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-si
 <h2>3. ISMS-P 세부점검항목별 상태</h2>
 <table><thead><tr><th>항목</th><th>인증기준</th><th>주요 확인사항</th><th>상태</th><th>상태를 결정한 판정</th><th>그 밖의 관련 규칙</th></tr></thead><tbody>
 {% for item in summary %}
-<tr><td class="mono">{{ item.control_id }}</td><td>{{ item.title }}</td><td>{{ item.check_item }}</td><td><span class="s {{ item.status }}">{{ labels[item.status] }}</span></td><td class="mono">{% if item.status == "conforming" %}적합 판정만 있음: {% endif %}{% for d in item.deciding_findings %}{{ d.rule_id }} ({% if d.block_number %}블록 {{ d.block_number }}{% if d.block_title %} {{ d.block_title }}{% endif %}{% else %}블록 없음{% endif %}{% if d.pages %}, {{ d.pages | join("·") }}장{% endif %}){% if not loop.last %}<br>{% endif %}{% endfor %}</td><td class="mono">{{ item.other_rule_ids | join(", ") }}</td></tr>
+<tr><td class="mono">{{ item.control_id }}</td><td>{{ item.title }}</td><td>{{ item.check_item }}</td><td><span class="s {{ item.status }}">{{ labels[item.status] }}</span>{% if item.status == "conforming" and item.status_counts.get("not_applicable") %}<br><span class="scope-mark">{{ scope_conforming_mark }}</span>{% endif %}</td><td class="mono">{% if item.status == "conforming" %}적합 판정만 있음: {% endif %}{% for d in item.deciding_findings %}{{ d.rule_id }} ({% if d.block_number %}블록 {{ d.block_number }}{% if d.block_title %} {{ d.block_title }}{% endif %}{% else %}블록 없음{% endif %}{% if d.pages %}, {{ d.pages | join("·") }}장{% endif %}){% if not loop.last %}<br>{% endif %}{% endfor %}</td><td class="mono">{{ item.other_rule_ids | join(", ") }}</td></tr>
 {% endfor %}
 </tbody></table>
-<p>ISMS-P 항목 상태는 연결된 판정 중 가장 나쁜 상태입니다. 「상태를 결정한 판정」은 그 항목의 상태와 같은 상태인 규칙·블록·페이지입니다. 규칙과 항목의 연결은 매핑 {{ mapping_version }} 기준{% if audience != "client" %}이며 상태는 {{ mapping_status }}{% endif %}입니다.</p>
+<p>ISMS-P 항목 상태는 연결된 판정 중 가장 나쁜 상태입니다. 「{{ scope_conforming_mark }}」은 연결된 규칙 중 일부가 이 화면에 해당하지 않아(해당없음) 나머지 판정만으로 적합인 항목입니다. 「상태를 결정한 판정」은 그 항목의 상태와 같은 상태인 규칙·블록·페이지입니다. 규칙과 항목의 연결은 매핑 {{ mapping_version }} 기준{% if audience != "client" %}이며 상태는 {{ mapping_status }}{% endif %}입니다.</p>
 
 {% if audience == "client" %}<p>{{ client_scope_list }}</p>
 {% else %}<h3>{{ unchecked_title }} ({{ unchecked | length }}건)</h3>
