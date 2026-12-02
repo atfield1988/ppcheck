@@ -1,13 +1,13 @@
 {
   "as_of": "2026-11-16",
   "build_info": {
-    "conditional_rule_count": 14,
+    "conditional_rule_count": 15,
     "mapped_code_count": 37,
     "rule_count": 72,
     "sources": {
       "ISMS-P_인증기준_세부점검항목(2023.10.31).xlsx": "ab99cad99473eb8873d0000be42be4f13f098b26515c45a8a141d4625ff4bf2d",
       "privacy_compliance_rule_catalog_v1.0.json": "d56beec835ed354cd515c54889ee70d7cffaf710cec929e7ef84d2ce760eb2ea",
-      "rule_isms_p_mapping.yaml": "a344dfbdc18f0aa3e6f7f6653baf3a8303225446e9a4bb071012c8ff05cab396"
+      "rule_isms_p_mapping.yaml": "8a7f8c80ed15a1761213136d54bba42168ff92a6bf00fabf755a5b5a1f848aee"
     },
     "unchecked_code_count": 54,
     "unmapped_rule_count": 3,
@@ -2349,6 +2349,20 @@
       "implementation_notes": [
         "‘서비스 품질저하’라는 포괄 문구만으로 위반을 확정하지 말고, 본래 서비스에 대한 실질적 제한인지 판단한다."
       ],
+      "isms_p_conditions": [
+        {
+          "codes": [
+            "3.1.2-2",
+            "3.1.2-3",
+            "3.3.1-2"
+          ],
+          "when": {
+            "areas": [
+              "third_party"
+            ]
+          }
+        }
+      ],
       "isms_p_controls": [
         "3.1.2-2",
         "3.1.2-3"
@@ -2991,7 +3005,7 @@
   "isms_p_mapping": {
     "status": "user_reviewed_pending_auditor",
     "status_label": "사용자 검토 완료(인증심사원 검토 전)",
-    "version": "1.4.0"
+    "version": "1.5.0"
   },
   "isms_p_unchecked": [
     {

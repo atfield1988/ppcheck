@@ -69,12 +69,12 @@ def test_conditional_entry_rejects_bad_lines(tmp_path, entry, message):
 
 
 def test_real_mapping_conditional_rules():
-    """조건부 13개 규칙(1.3.0) + B3-01(1.4.0, 배치 6·7 Q6). 버전·상태 값은 tests/test_r2a_batch6_7.py 가 고정한다."""
+    """조건부 13개 규칙(1.3.0) + B3-01(1.4.0, 배치 6·7 Q6) + CMN-02-02(1.5.0, 2차 의견 19 — CMN-02-01 은 제외). 버전·상태 값은 tests/test_r2a_batch6_7.py 가 고정한다."""
     catalog = config.catalog()
     assert catalog["isms_p_mapping"]["version"] == config.MAPPING_VERSION
     assert "인증심사원 검토 전" in catalog["isms_p_mapping"]["status_label"]
     conditional = sorted(rule["rule_id"] for rule in config.catalog_rules() if rule.get("isms_p_conditions"))
-    assert conditional == sorted(["A2-01", "A2-02", "B1-01", "B1-02", "B3-01", "B3-02", "C2-01", "CMN-01-01", "CMN-03-01", "CMN-03-02", "CMN-04-01", "CMN-05-01", "CMN-05-02", "CMN-05-03"])
+    assert conditional == sorted(["A2-01", "A2-02", "B1-01", "B1-02", "B3-01", "B3-02", "C2-01", "CMN-01-01", "CMN-02-02", "CMN-03-01", "CMN-03-02", "CMN-04-01", "CMN-05-01", "CMN-05-02", "CMN-05-03"])
     for rule in config.catalog_rules():
         for condition in rule.get("isms_p_conditions", []):
             assert set(condition["when"]) <= set(importer.CONDITION_KEYS)
