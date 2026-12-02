@@ -958,6 +958,10 @@ def _marketing_in_statements(view: BlockView) -> bool:
 
 def _check_bundled_marketing(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     """개인정보 마케팅 활용 동의(법 제22조제1항제7호)와 광고성 정보 수신 동의(정보통신망법 제50조제1항)를 한 동의로 묶었는가(배치 4 Q1·Q2)."""
+    if check.get("night_header"):
+        night = phrase(check["night_header"])
+        if any(night.search(compact(title)) for title in [view.header_text, *view.context_titles] if title):
+            return [_issue("not_applicable", check["night_reason"], [view.header] if view.header else [])]  # 야간 전용 동의(2차 의견 16)
     lines = _statement_lines(view)
     joined = "".join(text for _, text in lines)
     if not lines or not phrase("ad_reception").search(joined):

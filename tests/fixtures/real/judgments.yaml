@@ -624,8 +624,10 @@ captures:
     - block: 6
       title: '[선택] 야간 마케팅 정보 수신'
       rule: C5-01
-      status: conforming
-      note: 보고서 무지적
+      status: not_applicable
+      note: '야간 전용 동의는 정보통신망법 제50조제3항의 전송 시간대 추가 동의로 C5-01 대상 아님(2026-12-01 결정). 처음 판정 메모: 보고서 무지적'
+      adjudicated: true
+      blind_status: conforming
     - block: 6
       title: '[선택] 야간 마케팅 정보 수신'
       rule: C5-02
@@ -2198,8 +2200,10 @@ captures:
     - block: 4
       title: '[선택] 야간 마케팅 수신 동의'
       rule: C5-01
-      status: needs_review
-      note: '[캡처 밖 확인] 보고서 슬라이드 11 ⓐ-⑵: 개인정보 마케팅 활용 동의와 광고성 정보 수신 동의를 구분하지 않음(3번 블록과 같은 지적)'
+      status: not_applicable
+      note: '야간 전용 동의는 정보통신망법 제50조제3항의 전송 시간대 추가 동의로 C5-01 대상 아님(2026-12-01 결정). 처음 판정 메모: [캡처 밖 확인] 보고서 슬라이드 11 ⓐ-⑵: 개인정보 마케팅 활용 동의와 광고성 정보 수신 동의를 구분하지 않음(3번 블록과 같은 지적)'
+      adjudicated: true
+      blind_status: needs_review
     - block: 4
       title: '[선택] 야간 마케팅 수신 동의'
       rule: C5-02
