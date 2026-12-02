@@ -18,7 +18,8 @@ td { white-space: pre-wrap; }
 {% if review_items %}.review-box { margin: 12px 0; padding: 8px 10px; border: 1px solid #b54708; color: #7a2e0e; background: #fffaeb; }
 .review-box ul { margin: 6px 0 0; padding-left: 18px; }
 {% endif %}
-.notice { margin: 12px 0; }
+{% if night_section is defined and night_section %}.night-consent h2 { font-size: 1.1em; margin: 24px 0 8px; }
+{% endif %}.notice { margin: 12px 0; }
 .consent-control { display: block; margin: 16px 0; font-weight: 600; }
 .badge { display: inline-block; padding: 0 6px; border: 1px solid currentColor; border-radius: 3px; font-size: 0.85em; margin-right: 6px; }
 footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-size: 0.8em; color: #555; }

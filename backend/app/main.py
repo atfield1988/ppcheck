@@ -354,6 +354,7 @@ class HtmlTarget(NamedTuple):
     header_text: str  # 원래 블록 제목(야간 전용 동의 양식, 의견 13)
     checks: dict[str, list[str]]  # 탐지 값의 확인 표시(줄바꿈 이음·띄어쓰기, 의견 2·16)
     list_item: bool  # 목록 항목(상세가 다른 화면, 의견 17)
+    attach_night: bool = False  # 일반 광고 수신 양식 아래에 야간 수신 동의 절을 붙인다(2차 의견 15)
 
 
 def _html_target(session: Session, analysis: m.Analysis, consent_block_id: UUID | None, target_case_id: str | None) -> HtmlTarget:
@@ -361,6 +362,16 @@ def _html_target(session: Session, analysis: m.Analysis, consent_block_id: UUID 
     block = next((item for item in blocks if item.id == str(consent_block_id)), None) if consent_block_id else next((item for item in blocks if (item.data or {}).get("primary_case")), None)
     if consent_block_id and block is None:
         raise HTTPException(404, "consent_block_not_found")
+    attach_night = False
+    if block is not None and not target_case_id:
+        # 야간 수신 동의(2차 의견 15): 같은 화면에 일반 광고 수신 블록이 있으면 그 양식 아래에 이어 붙인다((나)) — 야간 블록에서 만들면 일반 블록의 양식으로 바꾼다.
+        summary = [{"primary_case": (item.data or {}).get("primary_case"), "header_text": (item.data or {}).get("header_text") or ""} for item in blocks]
+        index = blocks.index(block)
+        host = html_remediator.night_host(summary, index)
+        if host is not None:
+            block, attach_night = blocks[host], True
+        elif html_remediator.night_partner(summary, index) is not None:
+            attach_night = True
     case_id = target_case_id or ((block.data or {}).get("primary_case") if block else None)
     if not target_case_id and block is not None:
         # 동의문인데 안내문으로 제공해야 한다고 판정된 블록은 A형(안내) 문서를 기본으로 제안한다.
@@ -398,7 +409,7 @@ def _html_target(session: Session, analysis: m.Analysis, consent_block_id: UUID 
     except html_remediator.UnknownCaseError:
         raise HTTPException(400, "unknown_case_id") from None
     data = (block.data or {}) if block else {}
-    return HtmlTarget(case_id, detected, block.id if block else None, data.get("header_text") or "", checks, bool(data.get("list_item")))
+    return HtmlTarget(case_id, detected, block.id if block else None, data.get("header_text") or "", checks, bool(data.get("list_item")), attach_night)
 
 
 @app.get("/api/v1/analyses/{analysis_id}/html-fields")
@@ -455,7 +466,8 @@ def generate_html(analysis_id: UUID, payload: HtmlCreate, session: Session = Dep
         else:
             target = _html_target(session, analysis, payload.consent_block_id, payload.target_case_id)
             case_id = target.case_id
-            result = html_remediator.render(case_id, payload.fields, target.detected, payload.template_version, header_text=target.header_text, checks=target.checks, list_item=target.list_item)
+            result = html_remediator.render(case_id, payload.fields, target.detected, payload.template_version, header_text=target.header_text, checks=target.checks, list_item=target.list_item,
+                                             attach_night=target.attach_night)
     except html_remediator.UnknownCaseError:
         raise HTTPException(400, "unknown_case_id") from None
     artifact_id = str(uuid4())

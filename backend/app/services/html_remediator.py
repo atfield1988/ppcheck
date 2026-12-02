@@ -38,6 +38,10 @@ NIGHT_HOURS = "오후 9시부터 다음 날 오전 8시까지"
 NIGHT_PATTERN = "night"
 NIGHT_TITLE = f"야간({NIGHT_HOURS}) 광고성 정보 수신 동의"
 NIGHT_CONTROL = ("ad_night", f"[선택] {NIGHT_HOURS} 광고성 정보를 수신하는 것에 별도로 동의합니다(「정보통신망 이용촉진 및 정보보호 등에 관한 법률」 제50조제3항).")
+# 야간 수신 동의 양식 단순화(2차 의견 15): 야간 동의는 광고성 정보 수신 동의를 전제로 한 전송 시간대 추가 동의라 목적·항목·보유기간 표를 다시 두지 않는다.
+NIGHT_FIELDS = ["ad_media", "ad_unsubscribe"]
+NIGHT_REFUSAL = "귀하는 야간 광고성 정보 수신 동의를 거부할 권리가 있으며, 동의하지 않으시면 이 시간대에는 광고성 정보를 보내지 않습니다."
+NIGHT_ATTACHED_NOTE = f"위 광고성 정보 수신에 동의한 경우, {NIGHT_HOURS} 광고성 정보를 보내려면 별도의 동의를 받습니다(「정보통신망 이용촉진 및 정보보호 등에 관한 법률」 제50조제3항)."
 ALWAYS_EMPHASIZED = {"retention_period", "recipient", "provision_purpose"}
 EMPHASIZED_BY_AREA = {"sensitive": {"items"}, "marketing": {"purpose"}}
 
@@ -319,14 +323,49 @@ def is_night_consent(case_id: str, header_text: str) -> bool:
     return case_profile(case_id)["area"] == "marketing" and case_profile(case_id)["type"] == "C" and bool(header_text) and bool(phrase(NIGHT_PATTERN).search(compact(header_text)))
 
 
+def _general_ad(block: dict[str, Any]) -> bool:
+    """일반 광고성 정보 수신 동의 블록인가 — 마케팅 영역 C형이고 제목이 야간 전용 동의가 아니다."""
+    case_id = block.get("primary_case")
+    if not case_id:
+        return False
+    try:
+        profile = case_profile(case_id)
+    except UnknownCaseError:
+        return False
+    return profile["area"] == "marketing" and profile["type"] == "C" and not is_night_consent(case_id, block.get("header_text") or "")
+
+
+def _night(block: dict[str, Any]) -> bool:
+    case_id = block.get("primary_case")
+    try:
+        return bool(case_id) and is_night_consent(case_id, block.get("header_text") or "")
+    except UnknownCaseError:
+        return False
+
+
+def night_host(blocks: list[dict[str, Any]], index: int) -> int | None:
+    """야간 전용 동의 블록(index)을 이어 붙일 같은 화면의 일반 광고 수신 블록 번호((나)). 없으면 None((가) 단독 양식). blocks 는 화면 순서이고
+    각 항목은 primary_case·header_text 를 가진다. 여러 개면 화면에서 가장 앞의 것."""
+    if not _night(blocks[index]):
+        return None
+    return next((i for i, block in enumerate(blocks) if i != index and _general_ad(block)), None)
+
+
+def night_partner(blocks: list[dict[str, Any]], index: int) -> int | None:
+    """일반 광고 수신 블록(index)에 이어 붙일 같은 화면의 야간 전용 동의 블록 번호. 이 블록이 그 야간 블록의 이어 붙일 대상일 때만 돌려준다."""
+    night = next((i for i, block in enumerate(blocks) if _night(block)), None)
+    return night if night is not None and night_host(blocks, night) == index else None
+
+
 DETAIL_NOTICE = "상세 화면 캡처 필요 — 이 항목은 상세 내용이 별도 화면('>'·'보기')에 있어 이 캡처로는 고지 내용을 확인할 수 없습니다. 상세 화면을 캡처해 함께 점검한 뒤 아래 빈 양식을 채우세요."
 
 
 def render(case_id: str, fields: dict[str, str], detected: dict[str, str] | None = None, template_version: str = config.TEMPLATE_VERSION, header_text: str = "",
-           checks: dict[str, list[str]] | None = None, list_item: bool = False) -> dict[str, Any]:
+           checks: dict[str, list[str]] | None = None, list_item: bool = False, attach_night: bool = False) -> dict[str, Any]:
     """HTML 을 만든다. 요청 필드가 우선이고, 없으면 화면에서 탐지한 슬롯 값을 쓰며, 그래도 없으면 플레이스홀더를 남긴다.
     header_text 는 원래 블록의 제목이다(야간 전용 동의 양식 선택에만 쓴다). checks 는 탐지 값에 붙일 확인 표시(line_join_checks)다.
-    list_item 이면(목록 항목, 상세가 다른 화면) 맨 위에 상세 화면 캡처가 필요하다는 안내를 넣는다(의견 17)."""
+    list_item 이면(목록 항목, 상세가 다른 화면) 맨 위에 상세 화면 캡처가 필요하다는 안내를 넣는다(의견 17).
+    야간 전용 동의 블록은 단독 양식(전송 매체·수신거부 방법 행 + 별도 동의 1개), attach_night 이면 일반 광고 수신 양식 아래에 야간 동의 절을 붙인다(2차 의견 15)."""
     profile = case_profile(case_id)
     night = is_night_consent(case_id, header_text)
     labels = config.patterns()["slot_labels"]
@@ -337,7 +376,8 @@ def render(case_id: str, fields: dict[str, str], detected: dict[str, str] | None
     def value_of(key: str) -> str:
         return (fields.get(key) or detected.get(key) or "").strip()
 
-    rows = [{"key": key, "label": field_label(profile, key), "value": value_of(key), "emphasis": key in profile["emphasized"]} for key in profile["fields"] if key not in omitted_fields(value_of)]
+    keys = [key for key in profile["fields"] if key in NIGHT_FIELDS] if night else profile["fields"]
+    rows = [{"key": key, "label": field_label(profile, key), "value": value_of(key), "emphasis": key in profile["emphasized"]} for key in keys if key not in omitted_fields(value_of)]
     for row in rows:
         if row["key"] == "retention_period" and row["value"] and "[입력 필요:" not in row["value"]:
             row["value"] = remedy_retention(row["value"])
@@ -359,6 +399,8 @@ def render(case_id: str, fields: dict[str, str], detected: dict[str, str] | None
             continue  # 앞 값에 이미 들어 있다
         kept = [other for other in kept if "".join(other.split()) not in key] + [part]  # 이 값에 들어 있는 앞 값은 뺀다
     refusal = " ".join(kept)
+    if night and not refusal:
+        refusal = NIGHT_REFUSAL
     if profile["type"] != "A" and not refusal:
         placeholders.append("refusal_right")
     title = (fields.get("title") or (NIGHT_TITLE if night else profile["title"])).strip()
@@ -374,6 +416,8 @@ def render(case_id: str, fields: dict[str, str], detected: dict[str, str] | None
         controls=controls,
         refusal=refusal,
         detail_notice=DETAIL_NOTICE if list_item else "",
+        night_section={"title": NIGHT_TITLE, "note": NIGHT_ATTACHED_NOTE, "refusal": NIGHT_REFUSAL, "name": f"consent_{slug}_{NIGHT_CONTROL[0]}", "label": NIGHT_CONTROL[1]}
+        if attach_night and not night and profile["area"] == "marketing" and profile["type"] == "C" else None,
         case_id=case_id,
         template_version=template_version,
         rule_version=config.RULE_VERSION,
