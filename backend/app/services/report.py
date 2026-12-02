@@ -57,8 +57,17 @@ def split_sentences(text: str) -> list[str]:
     return [sentence for sentence in out if sentence]
 
 
+def source_names(text: str) -> str:
+    """안내서 약칭을 정식 명칭으로(내부용·제출용 모두, report_client.yaml names, 2차 의견 9). 분석 결과는 그대로 두고 보고서를 낼 때만 바꾼다."""
+    for pattern, repl in _client_spec().get("names", []):
+        text = re.sub(pattern, repl, text)
+    return text
+
+
 def client_sentences(text: str) -> list[tuple[str, int]]:
-    """제출용 문장과 그 문장이 온 내부 사유의 문장 번호(1부터). 지운 문장(도구 조작 안내)은 빠진다(실사용 점검 의견 23)."""
+    """제출용 문장과 그 문장이 온 내부 사유의 문장 번호(1부터). 지운 문장(도구 조작 안내)은 빠진다(실사용 점검 의견 23).
+    문장은 정식 명칭으로 바꾼 뒤 나눈다 — 내부용 보고서에 보이는 사유와 문장 번호가 같도록."""
+    text = source_names(text or "")
     spec = _client_spec()
     drops = [re.compile(pattern) for pattern in spec.get("drop", [])]
     replaces = [(re.compile(pattern), repl) for pattern, repl in spec.get("replace", [])]
@@ -77,7 +86,7 @@ def client_text(text: str) -> str:
 
 
 def convert_text(text: str, audience: str) -> str:
-    return client_text(text) if audience == "client" else text
+    return client_text(text) if audience == "client" else source_names(text)
 
 
 def csv_columns(audience: str) -> list[str]:
@@ -171,6 +180,11 @@ def _collect(session: Session, analysis: m.Analysis, audience: str = "internal")
     enriched = [{**finding, "block_label": block_label.get(finding.get("consent_block_id")), "block_number": block_number.get(finding.get("consent_block_id")),
                  "block_title_full": block_title.get(finding.get("consent_block_id"), ""), "review": review_of(finding),
                  "locations": evidence_locations(finding.get("evidence", []), slot_of), "judgment_basis": judgment_basis(finding)} for finding in findings]
+    if audience != "client":
+        # 내부용: 안내서 약칭만 정식 명칭으로(2차 의견 9). 제출용은 아래 문장 변환이 같은 일을 한다
+        enriched = [{**finding, "reason": source_names(finding.get("reason", "")), "recommendation": source_names(finding.get("recommendation", "")),
+                     "audit_questions": [source_names(item) for item in finding.get("audit_questions", [])],
+                     "evidence_required": [source_names(item) for item in finding.get("evidence_required", [])]} for finding in enriched]
     if audience == "client":
         # 제출용: 사유·충족 조건·질의·요청 증빙을 문장 단위로 변환한다(분석 결과는 그대로, 의견 23). 내부 사유 문장 번호를 남긴다.
         enriched = [{**finding, "reason": client_text(finding.get("reason", "")), "reason_sources": [number for _, number in client_sentences(finding.get("reason", ""))],
