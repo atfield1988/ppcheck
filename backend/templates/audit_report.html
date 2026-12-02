@@ -53,8 +53,9 @@ footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-si
 </tbody></table>
 
 <h2>2. 판정 요약</h2>
-<table class="counts"><thead><tr>{% for status in status_order %}<th>{{ labels[status] }}</th>{% endfor %}</tr></thead>
-<tbody><tr>{% for status in status_order %}<td>{{ counts[status] }}</td>{% endfor %}</tr></tbody></table>
+<table class="counts"><thead><tr>{% for status in status_order %}<th>{{ labels[status] }}</th>{% endfor %}{% if audience == "client" %}<th>현장 확인</th>{% endif %}</tr></thead>
+<tbody><tr>{% for status in status_order %}<td>{{ counts[status] }}</td>{% endfor %}{% if audience == "client" %}<td>{{ field_checks | length }}</td>{% endif %}</tr></tbody></table>
+{% if audience == "client" %}<p>확인필요는 화면에서 판정한 항목만 셉니다. 화면 캡처만으로 판단할 수 없는 항목은 「현장 확인 항목」(5-1절)으로 따로 적었습니다.</p>{% endif %}
 
 <h3>동의 블록</h3>
 <table><thead><tr><th>#</th><th>제목</th><th>유형</th><th>심사 Case</th><th>가장 높은 판정</th></tr></thead><tbody>
@@ -126,6 +127,17 @@ footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-si
 <tr><td colspan="5">확인필요 사항이 없습니다.</td></tr>
 {% endfor %}
 </tbody></table>
+
+{% if audience == "client" and field_checks %}
+<h3>5-1. 현장 확인 항목 (화면 캡처만으로 판단할 수 없는 항목)</h3>
+<table><thead><tr><th>#</th><th>규칙</th><th>질의</th><th>요청 증빙</th></tr></thead><tbody>
+{% for finding in field_checks %}
+<tr data-field-rule="{{ finding.rule_id }}"><td>{{ loop.index }}</td><td><span class="mono">{{ finding.rule_id }}</span><br>{{ finding.title }}{% if finding.block_label %}<br>({{ finding.block_label }}){% endif %}</td>
+<td><ul>{% for question in finding.audit_questions %}<li>{{ question }}</li>{% endfor %}</ul></td>
+<td><ul>{% for item in finding.evidence_required %}<li>{{ item }}</li>{% endfor %}</ul></td></tr>
+{% endfor %}
+</tbody></table>
+{% endif %}
 
 {% if skipped %}
 <h2>6. 점검하지 않은 항목 (해당없음, 사유 있음)</h2>

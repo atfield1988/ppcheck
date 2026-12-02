@@ -184,7 +184,8 @@ def _collect(session: Session, analysis: m.Analysis, audience: str = "internal")
         "blocks": block_rows,
         "findings": sorted(enriched, key=lambda item: order.index(item["status"])),
         "summary": [item for item in rule_engine.rollup(findings, block_index(list(blocks))) if item["status"] != "not_applicable"],
-        "counts": {status: sum(1 for finding in findings if finding["status"] == status) for status in order},
+        # 제출용 판정 요약의 확인필요는 수동 확인 규칙(현장 확인 항목)을 뺀 수(2차 의견 7)
+        "counts": {status: sum(1 for finding in findings if finding["status"] == status and not is_field_check(finding, audience)) for status in order},
         "notices": [{**notice, "message": convert_text(notice["message"], audience)} for notice in pipeline.analysis_notices(analysis.pages or [])],
         "audience": audience,
         "list_items": {block.id for block in blocks if (block.data or {}).get("list_item")},   # 상세가 다른 화면에 있는 목록 항목(의견 17·24)
@@ -197,6 +198,14 @@ def _collect(session: Session, analysis: m.Analysis, audience: str = "internal")
 DETAIL_REQUEST_TITLE = "상세 화면 제출 요청"
 
 
+FIELD_CHECK_LABEL = "현장 확인"
+
+
+def is_field_check(finding: dict[str, Any], audience: str) -> bool:
+    """제출용에서 '현장 확인 항목'으로 따로 싣는 판정 — 화면 캡처만으로 판단하지 않는 수동 확인 규칙(2차 의견 7). 내부용은 판정과 함께 둔다."""
+    return audience == "client" and finding.get("automation_level") == "manual" and finding["status"] == "needs_review"
+
+
 def questionnaire(findings: list[dict[str, Any]], list_items: set[str], audience: str) -> list[dict[str, Any]]:
     """현장 질의서(5절) 행. 내부용은 확인필요 판정마다 한 행. 제출용은 같은 (규칙, 질의)를 한 행으로 합쳐 대상 블록을 적고, 목록 항목(상세가 다른
     화면, list_items) 블록의 질의는 '상세 화면 제출 요청' 한 행으로 모아 대상 항목명을 나열한다(2차 의견 6)."""
@@ -204,7 +213,7 @@ def questionnaire(findings: list[dict[str, Any]], list_items: set[str], audience
         return {"rule_id": finding["rule_id"], "title": finding["title"], "blocks": [finding["block_number"]] if finding.get("block_number") else [], "block_label": finding.get("block_label"),
                 "audit_questions": list(finding.get("audit_questions", [])), "evidence_required": list(finding.get("evidence_required", [])), "reasons": [finding.get("reason", "")]}
 
-    reviews = [finding for finding in findings if finding["status"] == "needs_review"]
+    reviews = [finding for finding in findings if finding["status"] == "needs_review" and not is_field_check(finding, audience)]
     if audience != "client":
         return [row(finding) for finding in reviews]
     rows: list[dict[str, Any]] = []
@@ -250,6 +259,7 @@ def render_html(session: Session, analysis: m.Analysis, audience: str = "interna
         issues=[finding for finding in data["findings"] if finding["status"] in ("violation", "deficient")],
         reviews=[finding for finding in data["findings"] if finding["status"] == "needs_review"],
         questionnaire=questionnaire(data["findings"], data["list_items"], audience),
+        field_checks=[finding for finding in data["findings"] if is_field_check(finding, audience)],
         skipped=[finding for finding in data["findings"] if is_explained_not_applicable(finding)],
         disagreements=[finding for finding in data["findings"] if finding.get("review") and not finding["review"]["agrees"]],
         labels=LABELS,
@@ -373,7 +383,7 @@ def render_csv(session: Session, analysis: m.Analysis, include_not_applicable: b
             continue
         evidence = finding["locations"]
         emit({
-            "판정": LABELS[finding["status"]], "규칙ID": finding["rule_id"], "규칙명": finding["title"], "블록": finding.get("block_label") or "", "Case": finding.get("case_id") or "",
+            "판정": FIELD_CHECK_LABEL if is_field_check(finding, audience) else LABELS[finding["status"]], "규칙ID": finding["rule_id"], "규칙명": finding["title"], "블록": finding.get("block_label") or "", "Case": finding.get("case_id") or "",
             "사유": finding.get("reason", ""), CLIENT_REF_COLUMN: ",".join(str(number) for number in finding.get("reason_sources", [])),
             "근거 위치": " / ".join(location_text(item) for item in evidence), "근거 문구": " / ".join(item.get("quote", "") for item in evidence if item.get("quote")),
             "충족 조건": finding.get("recommendation", ""), "법적 근거": finding["judgment_basis"], "법적 근거(카탈로그 전체·내부용)": finding.get("legal_basis", ""),
