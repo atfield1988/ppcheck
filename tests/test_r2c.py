@@ -210,8 +210,6 @@ def test_unilateral_coupon_or_nudge_called_service_notice_is_violation(line):
 
 @pytest.mark.parametrize("line", [
     "구매 적립금 소멸 예정 안내는 거래 정보로 발송됩니다.",                          # G1
-    "이벤트 참여로 받은 쿠폰의 만료 안내는 정보성 알림으로 발송됩니다.",              # G2
-    "다운로드한 쿠폰의 사용 기한 안내는 서비스 알림으로 발송됩니다.",                 # G3
     "생일 쿠폰 발급 안내는 광고성 정보 수신에 동의한 경우에만 발송됩니다.",          # G4
     "주문·결제·배송 등 거래 정보는 수신 동의와 관계없이 발송됩니다.",                # G6
     "재입고 알림을 신청하신 상품의 입고 안내는 서비스 알림으로 발송됩니다.",          # G7
@@ -220,6 +218,23 @@ def test_unilateral_coupon_or_nudge_called_service_notice_is_violation(line):
 def test_coupon_notice_false_positives(line):
     views, findings = _eval(([*NIGHT_BASE, line], CONSENT))
     assert not [f for f in findings if f["rule_id"] == "A7-01" and f["status"] == "violation"]
+
+
+# G2·G3: 7차 안내서 인쇄 11쪽의 '이벤트 참여·쿠폰 다운로드 쿠폰' 예외가 8차 13쪽에서 빠졌다(2026-12-02 결정 D1 (b)).
+# 다운로드(G3)는 명시적 신청이라 예외 그대로(기본 확인필요), 이벤트 참여(G2)는 위반이 아니라 확인필요 + 명시적 신청 질의로 기대값을 바꾼다.
+def test_event_participation_coupon_is_needs_review_with_question():   # G2
+    from app.services import accuracy
+    views, findings = _eval(([*NIGHT_BASE, "이벤트 참여로 받은 쿠폰의 만료 안내는 정보성 알림으로 발송됩니다."], CONSENT))
+    finding = next(f for f in findings if f["rule_id"] == "A7-01" and f["consent_block_id"] == views[0].id)
+    assert finding["status"] == "needs_review" and not accuracy.is_default_review(finding)
+    assert any("명시적으로 신청" in question for question in finding["audit_questions"])
+
+
+def test_downloaded_coupon_stays_exempt():   # G3
+    from app.services import accuracy
+    views, findings = _eval(([*NIGHT_BASE, "다운로드한 쿠폰의 사용 기한 안내는 서비스 알림으로 발송됩니다."], CONSENT))
+    found = [f for f in findings if f["rule_id"] == "A7-01" and f["consent_block_id"] == views[0].id]
+    assert not found or (found[0]["status"] != "violation" and accuracy.is_default_review(found[0]))
 
 
 def test_coupon_word_in_marketing_purpose_is_not_a7_violation():   # G5

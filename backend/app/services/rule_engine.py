@@ -10,7 +10,7 @@ import re
 from typing import Any, Callable, Mapping, Sequence
 
 from app import config
-from app.services.case_router import AREA_LABELS, BlockView, without_other_consent
+from app.services.case_router import AREA_LABELS, BlockView, coupon_notice_kind, without_other_consent
 from app.services.textnorm import compact, normalize, original_of, original_span, phrase
 
 Region = dict[str, Any]
@@ -1162,25 +1162,22 @@ def _check_unsubscribe_ease(view: BlockView, check: dict[str, Any]) -> list[dict
     return []  # 쉽고 무료인 방법 → 적합(pass)
 
 
-def coupon_notice_lines(view: BlockView) -> list[tuple[Region, str]]:
-    """A7-01 기준 3: 일방 제공 쿠폰·마일리지 발급·소멸 안내 또는 이용 촉구 정보를 동의 없는 알림으로 설명하는 줄."""
-    out = []
-    for region, text in view.lines:
-        line = compact(text)
-        if not phrase("notice_claim").search(line) or phrase("coupon_exempt").search(line):
-            continue
-        unilateral = phrase("coupon_subject").search(line) and phrase("coupon_unilateral").search(line)
-        if unilateral or phrase("usage_nudge").search(line):
-            out.append((region, text))
-    return out
+def coupon_notice_lines(view: BlockView, kind: str = "violation") -> list[tuple[Region, str]]:
+    """A7-01 기준 3: 동의 없는 알림으로 설명하는 쿠폰·이용 촉구 줄 중 kind(case_router.coupon_notice_kind)인 것."""
+    return [(region, text) for region, text in view.lines if coupon_notice_kind(compact(text)) == kind]
 
 
 def _check_coupon_notice(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    """일방 제공·이용 촉구 → check.status(위반). 그런 줄이 없고 이벤트 참여 보상 쿠폰만 있으면 check.event(확인필요 + 질의, 결정 D1 (b))."""
     lines = coupon_notice_lines(view)
-    if not lines:
-        return []
-    quote = " / ".join(normalize(region["text"]) for region, _ in lines)[:80]
-    return [_issue(check["status"], check["reason"].format(quote=quote), [region for region, _ in lines])]
+    if lines:
+        quote = " / ".join(normalize(region["text"]) for region, _ in lines)[:80]
+        return [_issue(check["status"], check["reason"].format(quote=quote), [region for region, _ in lines])]
+    event = coupon_notice_lines(view, "event")
+    if event and check.get("event"):
+        quote = " / ".join(normalize(region["text"]) for region, _ in event)[:80]
+        return [_issue("needs_review", check["event"]["reason"].format(quote=quote), [region for region, _ in event], check["event"].get("question"), code="coupon_event")]
+    return []
 
 
 def _check_refusal_disadvantage(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:

@@ -183,6 +183,24 @@ def detect_type(view: BlockView) -> tuple[str, str]:
     return "B", "assumed"
 
 
+def coupon_notice_kind(line: str) -> str | None:
+    """A7-01(R2-c 기준 3·8차 안내서): 동의 없는 서비스·정보성 알림으로 설명하는 줄(compact)의 종류.
+
+    violation: 일방 제공 명목(회원가입·생일 등)의 쿠폰·마일리지 발급·소멸 안내 또는 이용 촉구 정보.
+    event: 이벤트 참여 보상 쿠폰(8차 13쪽에서 예외가 빠짐, 명시적 신청인지 확인필요 — 2026-12-02 결정 D1 (b)).
+    예외(coupon_exempt: 구매 적립·다운로드·신청한 쿠폰·거래 정보 등)이거나 해당 없으면 None.
+    """
+    phrases = config.patterns()["phrases"]
+    if not rx(phrases["notice_claim"]).search(line) or rx(phrases["coupon_exempt"]).search(line):
+        return None
+    subject = rx(phrases["coupon_subject"]).search(line)
+    if (subject and rx(phrases["coupon_unilateral"]).search(line)) or rx(phrases["usage_nudge"]).search(line):
+        return "violation"
+    if subject and rx(phrases["coupon_event"]).search(line):
+        return "event"
+    return None
+
+
 def route(view: BlockView, project: dict[str, Any] | None = None) -> BlockView:
     cfg = config.patterns()
     project = project or {}
@@ -264,11 +282,8 @@ def route(view: BlockView, project: dict[str, Any] | None = None) -> BlockView:
             if case_id not in cases:
                 cases.append(case_id)
     # R2-c 기준 3: 쿠폰·마일리지 발급·소멸 안내나 이용 촉구 정보를 동의 없는 알림으로 설명하는 줄이 있으면 A-7(광고성/안내성 구분)을 함께 심사한다.
-    phrases = cfg["phrases"]
     for _, text in view.lines:
-        line = compact(text)
-        if re.search(phrases["notice_claim"], line) and not re.search(phrases["coupon_exempt"], line) and (
-                (re.search(phrases["coupon_subject"], line) and re.search(phrases["coupon_unilateral"], line)) or re.search(phrases["usage_nudge"], line)):
+        if coupon_notice_kind(compact(text)):
             if "A-7" not in cases:
                 cases.append("A-7")
                 view.routing_notes.append("쿠폰·마일리지 발급·소멸 안내 또는 이용 촉구 정보를 동의 없는 알림으로 설명하는 문구가 있어 A-7(광고성 정보 해당 여부)을 함께 심사합니다.")
