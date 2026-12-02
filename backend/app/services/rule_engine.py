@@ -817,17 +817,27 @@ def _check_law_retention(view: BlockView, check: dict[str, Any]) -> list[dict[st
     if gaps:
         reasons = check["reasons"]
         if gaps == ["기산점"] and not phrase("law_reference").search(compact(value)) and not phrase("specific_law").search(compact(value)):
-            why = reasons["period_only"]
+            kind = "period_only"
         elif gaps == ["기산점"]:
-            why = reasons["law_without_start"]
+            kind = "law_without_start"
         else:
-            why = reasons["law_missing"].format(missing=", ".join(GAP_LABELS[name] for name in gaps))
+            kind = "law_missing"
+        # A형 안내문·안내문 전환 대상은 시행령 제17조제3항(동의 서면의 중요한 내용)이 아니라 점검 기준으로 인용하고 권고 문체로 쓴다(2026-12-02 사용자 결정)
+        convert = context_of(view)["notice_kind"] == "convert"
+        audience = "notice" if view.type == "A" or convert else "consent"
+        why = reasons.get(f"{kind}_{audience}") or reasons[kind]
+        if kind == "law_missing":
+            why = why.format(missing=", ".join(GAP_LABELS[name] for name in gaps))
         reason = f"보유기간이 불명확합니다 — {why} {reasons['examples']}"
-        kind = "period_only" if why == reasons["period_only"] else "law_without_start" if why == reasons["law_without_start"] else None
-        if kind and view.type in ("B", "C") and (reasons.get("cites") or {}).get(kind):
-            reason += f" (근거: {reasons['cites'][kind]})"   # 2차 의견 20(A형 안내문은 시행령 제17조제3항 대상이 아님)
         # 안내문으로 바꿀 블록: 법령 보존은 수집 근거가 아니라 파기 예외(양호 HTML 보완 문구와 같은 조문, 2차 의견 10)
-        if reasons.get("notice_storage") and context_of(view)["notice_kind"] == "convert" and any(is_law_only(part) for part in re.split(r"\s*또는\s*", value)):
+        storage = bool(reasons.get("notice_storage")) and convert and any(is_law_only(part) for part in re.split(r"\s*또는\s*", value))
+        cites = reasons.get("cites") or {}
+        cite = (cites.get(audience) or {}).get(kind)
+        if cite and convert and kind != "period_only" and not storage and cites.get("convert_storage"):
+            cite = f"{cite}, {cites['convert_storage']}"
+        if cite:
+            reason += f" (근거: {cite})"   # 2차 의견 20
+        if storage:
             reason += " " + reasons["notice_storage"]
         issues.append(_issue(check["status"], reason, regions))
     achieved = check.get("purpose_achieved")

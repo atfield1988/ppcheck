@@ -67,9 +67,11 @@ def test_REASON_CITE_identifier_duplicate_by_info_type():
     assert all("(근거:" not in f["reason"] for f in rows)
 
 
-def test_REASON_CITE_not_for_notice_retention_or_review():
-    """A형 안내문의 보유기간 구체성은 확정 근거가 없어 붙이지 않는다. 확인필요에도 붙이지 않는다."""
+def test_REASON_CITE_notice_retention_basis_and_not_for_review():
+    """A형 안내문의 보유기간 구체성은 시행령 제17조제3항(동의 서면의 중요한 내용)이 아니라 점검 기준(권고)으로 인용한다(2026-12-02 사용자 결정 —
+    이전에는 확정 근거가 없어 붙이지 않았음, tests/test_reason_citations_scope.py). 확인필요에는 붙이지 않는다."""
     views, findings = run([["[안내] 강좌 운영 정보 처리 안내", "처리 항목: 이름, 연락처", "처리 근거: 수강 계약 이행(개인정보 보호법 제15조제1항제4호)", "보유 기간: 3년"]])
     row = _row(findings, views, "CMN-03-01", 1)
-    assert "(근거:" not in row["reason"], row["reason"]
+    assert row["reason"].endswith("(근거: 점검 기준(권고) — 법 제22조제3항은 항목과 처리의 법적 근거만 요구하며, 보유 기간은 개인정보 처리방침 기재 사항(법 제30조제1항제2호))"), row["reason"]
+    assert "시행령 제17조제3항" not in row["reason"]
     assert all("(근거:" not in f["reason"] for f in findings if f["status"] == "needs_review")

@@ -1,6 +1,7 @@
 # 패턴 사전. 모든 정규식은 "압축 텍스트"(NFC, 기호 통일, 공백 제거)에 적용한다.
 # 증거의 quote 는 정규화 전 원문을 보존한다.
-version: "1.0.52"
+version: "1.0.53"
+# 1.0.53(2026-12-02): 사유 조문 인용을 문서 유형에 맞춤 — A형 안내문·안내문 전환 대상의 보유기간 사유는 시행령 제17조제3항 대신 점검 기준(법 제22조제3항·법 제30조제1항제2호, 법령 보존은 표준지침 제11조제2항 취지, 전환 대상은 법 제21조제1항 단서·제3항)·권고 문체, CMN-02-02 상충(법 제15조제2항제4호·제17조제2항제5호 + 시행령 제17조제1항제2호 취지), CMN-04-01 과잉 강조(고시 제4조·시행령 제17조제3항 취지), 국외 이전 거부권 누락(법 제28조의8제2항제5호). 판정 그대로(2차 의견 20 후속, 2026-12-02 사용자 결정, privacy-lawyer 대조, tests/test_reason_citations_scope.py)
 # 1.0.52(2026-12-01): rule_checks 의 cite — 미흡·위반 사유에 조문 인용이 없으면 확정 조문을 "(근거: …)"로 붙임(A1-02·CMN-02-02 거부권·B1-02·CMN-03-01·CMN-04-01·B1-02 강조·C3-02·B2-02·C5-02·CMN-01-02, 안내문 대상 식별정보 강조, 식별정보 중복), permanent_retention 을 vague_retention 에서 나눔, 보고서 칸이 '취지'까지 뽑음. 판정 그대로(실사용 점검 2차 의견 20, privacy-lawyer 대조, tests/test_reason_citations.py)
 # 1.0.51(2026-12-01): 제3자 제공 블록 질의 — manual_questions.CMN-01-03.third_party(제공 항목 최소성, B2-02 가 보면 그 질의로 합침), B2-02 slot_questions, CMN-02-01 context_questions(필수 제3자 제공은 거부되는 서비스 범위). 판정 그대로(실사용 점검 2차 의견 13, tests/test_third_party_questions.py)
 # 1.0.50(2026-12-01): nonconsent_basis.other_consent_note — 다른 동의 구절 속 정보 유형을 항목에서 뺀 블록(결정 A)의 CMN-01-01 사유에 그 사실을 적음, 판정 그대로(실사용 점검 2차 의견 12, tests/test_other_consent_note.py)
@@ -584,9 +585,10 @@ rule_checks:
     when: {types: [B, C]}
     pass: needs_review
     checks:
-      # 거부권 누락의 조문: 제3자 제공 제17조제2항제5호, 수집·이용 제15조제2항제4호, 국외 이전은 이 규칙의 확정 근거 밖(2차 의견 20)
-      - {type: require_slots, slots: [refusal_right], skip_if_notice: [refusal_right], status: deficient, cite: [{when: {areas: [overseas]}, text: null}, {when: {context: {third_party: true}}, text: "법 제17조제2항제5호"}, {text: "법 제15조제2항제4호"}]}
-      - {type: both, patterns: [consent_demand, deferred_input], status: deficient, reason: "동의하지 않으면 서비스를 이용할 수 없다고 하면서, 같은 화면에서 해당 정보를 가입 이후·구매 시에도 입력할 수 있다고 안내해 서로 상충합니다. 거부 시 불이익 안내와 입력 시점 안내가 서로 맞도록 고칠 것을 권고합니다."}
+      # 거부권 누락의 조문: 국외 이전 제28조의8제2항제5호(2026-12-02 사용자 결정), 제3자 제공 제17조제2항제5호, 수집·이용 제15조제2항제4호(2차 의견 20)
+      - {type: require_slots, slots: [refusal_right], skip_if_notice: [refusal_right], status: deficient, cite: [{when: {areas: [overseas]}, text: "법 제28조의8제2항제5호"}, {when: {context: {third_party: true}}, text: "법 제17조제2항제5호"}, {text: "법 제15조제2항제4호"}]}
+      # 상충: 불이익 내용을 구체적·명확하게 알려야 함(2026-12-02 사용자 결정, privacy-lawyer 대조 — '구체적·명확'은 시행령 제17조제1항제2호). 국외 이전 블록의 상충은 결정 범위 밖이라 붙이지 않는다
+      - {type: both, patterns: [consent_demand, deferred_input], status: deficient, reason: "동의하지 않으면 서비스를 이용할 수 없다고 하면서, 같은 화면에서 해당 정보를 가입 이후·구매 시에도 입력할 수 있다고 안내해 서로 상충합니다. 거부 시 불이익 안내와 입력 시점 안내가 서로 맞도록 고칠 것을 권고합니다.", cite: [{when: {areas: [overseas]}, text: null}, {when: {context: {third_party: true}}, text: "법 제17조제2항제5호·시행령 제17조제1항제2호 취지"}, {text: "법 제15조제2항제4호·시행령 제17조제1항제2호 취지"}]}
       # 화면 기준 적합(2026-11-24 사용자 결정 8): B형은 거부권 + 대상이 구체적인 불이익, C형은 거부권 + 그 동의 범주(처리 영역 어휘)에 한정된 불이익.
       # 대상 불분명·다른 범주·강제 문구·목록 항목은 확인필요로 둔다. 적합이어도 실제성 질의는 남긴다(rule_engine._check_refusal_disadvantage).
       - {type: refusal_disadvantage}
@@ -599,7 +601,7 @@ rule_checks:
       - {type: require_slots, slots: [purpose, items, retention_period], types: [B], areas: [general], status: deficient, cite: "법 제15조제2항"}
       - {type: forbid, patterns: [vague_purpose], in_slots: [purpose, provision_purpose], status: deficient, reason: "처리 목적이 포괄적으로 적혀 있습니다. 처리 목적을 구체적으로 적을 것을 권고합니다."}
       - {type: forbid, patterns: [vague_items], in_slots: [items], status: deficient, reason: "개인정보 항목이 '등'·'기타'로 포괄 기재되어 있습니다. 수집 항목을 '등'·'기타' 없이 모두 적을 것을 권고합니다."}
-      - {type: forbid, patterns: [vague_retention], in_slots: [retention_period], status: deficient, reason: "보유·이용 기간이 구체적이지 않습니다. 파기 시점을 알 수 있도록 기산점과 기간(또는 회원 탈퇴 시까지처럼 끝나는 사유)을 적을 것을 권고합니다.", cite: [{when: {types: [B, C]}, text: "보유·이용 기간은 시행령 제17조제3항의 중요한 내용, 검수 기준"}]}
+      - {type: forbid, patterns: [vague_retention], in_slots: [retention_period], status: deficient, reason: "보유·이용 기간이 구체적이지 않습니다. 파기 시점을 알 수 있도록 기산점과 기간(또는 회원 탈퇴 시까지처럼 끝나는 사유)을 적을 것을 권고합니다.", cite: [{when: {types: [A]}, text: &notice_retention_basis "점검 기준(권고) — 법 제22조제3항은 항목과 처리의 법적 근거만 요구하며, 보유 기간은 개인정보 처리방침 기재 사항(법 제30조제1항제2호)"}, {when: {context: {notice_kind: convert}}, text: *notice_retention_basis}, {when: {types: [B, C]}, text: "보유·이용 기간은 시행령 제17조제3항의 중요한 내용, 검수 기준"}]}
       - {type: forbid, patterns: [permanent_retention], in_slots: [retention_period], status: deficient, reason: "보유·이용 기간이 구체적이지 않습니다. 파기 시점을 알 수 있도록 기산점과 기간(또는 회원 탈퇴 시까지처럼 끝나는 사유)을 적을 것을 권고합니다.", cite: "법 제21조"}
       - type: law_retention
         status: deficient
@@ -607,12 +609,22 @@ rule_checks:
           period_only: "기간만 적혀 있고 기산점이 없어 파기 시점을 특정할 수 없습니다. 기산점(언제부터인지)을 함께 적을 것을 권고합니다."
           law_without_start: "법령명과 기간은 있으나 기산점(신고일·인도일 등)이 없어, 법령을 찾아보지 않으면 파기 시점을 알 수 없습니다(보완 필요). 기산점(언제부터인지)을 함께 적을 것을 권고합니다."
           law_missing: "법령에 따른 보존을 적으면서 다음이 빠져 있어 정보주체가 보존 기간을 예측할 수 없습니다: {missing}. 법령에 근거해 보존한다면 정보주체가 보존 기간을 알 수 있도록 법률명·기간·기산점을 적어야 합니다(보유·이용 기간은 시행령 제17조제3항의 중요한 내용, 표준 개인정보 보호지침 제11조제2항 취지, 검수 기준)."
+          # A형 안내문·안내문 전환 대상: 점검 기준(권고) — 법적 의무처럼 쓰지 않고 시행령 제17조제3항을 인용하지 않는다(2026-12-02 사용자 결정). 근거는 cites.notice
+          law_missing_notice: "법령에 따른 보존을 적으면서 다음이 빠져 있어 정보주체가 보존 기간을 예측할 수 없습니다: {missing}. 법령에 근거해 보존한다면 정보주체가 보존 기간을 알 수 있도록 법률명·기간·기산점을 적을 것을 권고합니다."
           # 안내문 전환 대상(CMN-01-01 미흡) 블록에서 '법령 언급뿐' 부분이 있으면 덧붙인다 — 양호 HTML 보유기간 보완 문구와 같은 조문(2차 의견 10, CLAUDE.md 2026-11-27 의견 4 A안)
           notice_storage: "안내문으로 바꾸면 법령에 따른 보존은 수집 근거가 아니라 파기의 예외이므로, 그 법령이 정한 보존 기간 동안 다른 개인정보와 분리하여 보관한다고 적을 것을 권고합니다(법 제21조제1항 단서·제3항)."
-          # 근거 조문(2차 의견 20, B·C형만 — A형 안내문은 시행령 제17조제3항 대상이 아님). law_missing 은 이미 인용함
+          # 근거 조문(2차 의견 20). consent: B·C형 동의 블록(law_missing 은 사유 문구에서 이미 인용). notice: A형 안내문·안내문 전환 대상 —
+          # 시행령 제17조제3항은 법 제22조제2항(동의를 서면으로 받을 때)에 딸린 조항이라 인용하지 않는다. 표준지침 제11조제2항은 법령 보존 사유에만.
+          # 전환 대상의 법령 보존 사유에는 convert_storage 를 덧붙인다(notice_storage 문장이 붙으면 그 문장이 인용하므로 생략, 2026-12-02 사용자 결정)
           cites:
-            period_only: "보유·이용 기간은 시행령 제17조제3항의 중요한 내용, 검수 기준"
-            law_without_start: "보유·이용 기간은 시행령 제17조제3항의 중요한 내용, 표준 개인정보 보호지침 제11조제2항 취지, 검수 기준"
+            consent:
+              period_only: "보유·이용 기간은 시행령 제17조제3항의 중요한 내용, 검수 기준"
+              law_without_start: "보유·이용 기간은 시행령 제17조제3항의 중요한 내용, 표준 개인정보 보호지침 제11조제2항 취지, 검수 기준"
+            notice:
+              period_only: *notice_retention_basis
+              law_without_start: &notice_law_basis "점검 기준(표준 개인정보 보호지침 제11조제2항 취지)"
+              law_missing: *notice_law_basis
+            convert_storage: "법 제21조제1항 단서·제3항"
           examples: "예: 수집·이용 동의일로부터 2년, 물품 인도일로부터 2년, 「전자상거래 등에서의 소비자보호에 관한 법률」에 따라 거래 종료일로부터 5년, 회원 탈퇴 시까지."
         purpose_achieved:
           status: needs_review
@@ -631,7 +643,7 @@ rule_checks:
     pass: conforming
     checks:
       - {type: emphasis, skip_if_notice: true, status: deficient, none_status: needs_review, cite: "법 제22조제2항, 시행령 제17조제3항, 「개인정보 처리 방법에 관한 고시」 제4조"}
-      - {type: over_emphasis, status: deficient}
+      - {type: over_emphasis, status: deficient, cite: "「개인정보 처리 방법에 관한 고시」 제4조·시행령 제17조제3항 취지"}   # 강조는 중요한 내용에 한정(2026-12-02 사용자 결정)
   CMN-05-01:
     when: {types: [B, C]}
     pass: conforming
