@@ -39,7 +39,7 @@ RETENTION = {
     "A_period_only": ([*NOTICE_HEAD, "보유 기간: 2년"], [NOTICE_BASIS, "점검 기준(권고)"], [CONSENT_BASIS]),
     "A_law_without_start": ([*NOTICE_HEAD, "보유 기간: 전자상거래법에 따라 5년 보관"], [GUIDE_BASIS], [CONSENT_BASIS]),
     "A_law_missing": ([*NOTICE_HEAD, "보유 기간: 관계 법령에 따른 보존기간"], [GUIDE_BASIS], [CONSENT_BASIS, "적어야 합니다"]),
-    "A_vague": ([*NOTICE_HEAD, "보유 기간: 회사가 정한 기간"], [NOTICE_BASIS], [CONSENT_BASIS]),
+    # A_vague(포괄 보유기간)는 2026-12-06 결정(외부 감사 S2-10)으로 미흡 → 확인필요가 되어 아래 별도 테스트로 옮김
     "convert_period_only": ([*CONVERT_HEAD, "보유 기간: 3년", CHECK], [NOTICE_BASIS], [CONSENT_BASIS, STORAGE_BASIS]),
     "convert_law_without_start": ([*CONVERT_HEAD, "보유 기간: 전자상거래법에 따라 5년 보관", CHECK], [GUIDE_BASIS, STORAGE_BASIS], [CONSENT_BASIS]),
     "convert_law_missing": ([*CONVERT_HEAD, "보유 기간: 관계 법령에 따른 보존기간", CHECK], [GUIDE_BASIS, STORAGE_BASIS], [CONSENT_BASIS, "적어야 합니다"]),
@@ -69,6 +69,13 @@ def test_REASON_CITE_SCOPE_retention_by_document_type(case):
         assert text not in reason, reason
     basis = " ".join(report.judgment_basis(f) for f in rows)
     assert CONSENT_BASIS not in basis if CONSENT_BASIS in absent else CONSENT_BASIS in basis, basis
+
+
+def test_REASON_CITE_SCOPE_A_vague_is_needs_review_without_consent_basis():
+    """기대값 변경(2026-12-06 결정, 외부 감사 S2-10): A형 포괄 보유기간은 확인필요(권고), 근거 '검수 기준(파기 시점 특정)'. 시행령 제17조제3항은 그대로 인용하지 않는다."""
+    views, findings = run([[*NOTICE_HEAD, "보유 기간: 회사가 정한 기간"]])
+    rows = _rows(findings, views[0], "CMN-03-01", status=("needs_review",))
+    assert rows and "검수 기준(파기 시점 특정)" in rows[0]["reason"] and CONSENT_BASIS not in rows[0]["reason"], [(f["rule_id"], f["status"], f["reason"]) for f in findings if f["consent_block_id"] == views[0].id]
 
 
 CONFLICT = {

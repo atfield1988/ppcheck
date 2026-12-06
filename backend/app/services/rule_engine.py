@@ -257,6 +257,24 @@ def _check_require_slots(view: BlockView, check: dict[str, Any]) -> list[dict[st
     return [_issue(check["status"], reason, [view.header] if view.header else [], question, missing=True), *notes]
 
 
+def _check_refusal_dup_note(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    """CMN-02-02 거부권 누락을 같은 블록의 Case 규칙도 고지사항 누락으로 지적하면 그 사실을 메모로 남긴다(외부 감사 S2-11 좁힌 대안, 2026-12-06 결정).
+    판정은 그대로 두며, 두 규칙은 ISMS-P 코드가 달라 코드 집계에서는 중복이 아니다."""
+    if has_slot(view, "refusal_right") or context_of(view)["notice_kind"] == "convert":
+        return []
+    specs = config.patterns()["rule_checks"]
+    named = []
+    for rule in config.catalog_rules():
+        spec = specs.get(rule["rule_id"]) or {}
+        if rule["parent_id"] not in view.case_ids or (spec.get("when", {}).get("types") and view.type not in spec["when"]["types"]):
+            continue
+        if any(item["type"] == "require_slots" and "refusal_right" in item["slots"] and (not item.get("types") or view.type in item["types"]) for item in spec.get("checks", [])):
+            named.append(rule["rule_id"])
+    if not named:
+        return []
+    return [_note(check["reason"].format(rules="·".join(sorted(named))))]
+
+
 def _check_forbid(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     if check.get("types") and view.type not in check["types"]:
         return []
@@ -659,6 +677,7 @@ def _check_overseas_notice(view: BlockView, check: dict[str, Any]) -> list[dict[
     """
     missing: list[str] = []
     contact_cfg, refusal_cfg = check["contact"], check["refusal"]
+    unknown_corp = False
 
     def has_contact() -> bool:
         if not has_slot(view, "recipient"):
@@ -688,6 +707,10 @@ def _check_overseas_notice(view: BlockView, check: dict[str, Any]) -> list[dict[
     for item in check["items"]:
         if item.get("contact"):
             ok = has_contact()
+            if not ok and has_slot(view, "recipient") and not phrase(contact_cfg["corp"]).search(view.slots["recipient"].get("value", "")):
+                # 제3호 연락처는 법인일 때만 요구한다(법 제28조의8제2항제3호 괄호). 법인인지 화면에서 알 수 없으면 확인필요(외부 감사 S3-21·S4-13, 2026-12-06 결정)
+                unknown_corp = True
+                ok = True
         elif item.get("refusal"):
             refusal = refusal_state()
             ok = refusal == "ok"
@@ -698,9 +721,10 @@ def _check_overseas_notice(view: BlockView, check: dict[str, Any]) -> list[dict[
             if item.get("refusal") and refusal == "detail":
                 label += "(" + check["refusal_detail"] + ")"
             missing.append(label)
-    if not missing:
-        return []
-    return [_issue(check["status"], check["reason"].format(missing=", ".join(missing)), [view.header] if view.header else [], missing=True)]
+    issues = [_issue(check["status"], check["reason"].format(missing=", ".join(missing)), [view.header] if view.header else [], missing=True)] if missing else []
+    if unknown_corp:
+        issues.append(_issue("needs_review", contact_cfg["unknown_corp_reason"], _slot_regions(view, "recipient"), contact_cfg["unknown_corp_question"], code="overseas_contact_corp_unknown"))
+    return issues
 
 
 def _slot_value_regions(view: BlockView, name: str) -> list[Region]:
@@ -969,6 +993,15 @@ def _check_promotion_use(view: BlockView, check: dict[str, Any]) -> list[dict[st
     return []
 
 
+def _purpose_marketing(view: BlockView) -> bool:
+    """필수 동의 목적(purpose·provision_purpose 슬롯)에 마케팅(홍보·판매 권유) 표현이 있는가 — 맞춤형 추천은 지운 뒤 본다(CMN-05-03 mandatory_marketing 과 같은 패턴)."""
+    purpose = compact(" ".join(view.slots.get(name, {}).get("value", "") for name in ("purpose", "provision_purpose")))
+    if not purpose:
+        return False
+    rest = phrase("personalized_recommendation").sub(" ", purpose)
+    return any(phrase(name).search(rest) for name in ("marketing_use", "important_marketing", "promotion_marketing"))
+
+
 def _check_mandatory_marketing(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     """필수 동의 목적에 마케팅(광고 발송·타깃팅 등 홍보·판매 권유)이 섞였는가(2026-11-20 사용자 결정 Q1).
 
@@ -988,6 +1021,9 @@ def _check_mandatory_marketing(view: BlockView, check: dict[str, Any]) -> list[d
     original = " ".join(view.slots.get(name, {}).get("value", "") for name in ("purpose", "provision_purpose"))
     found = [original_of(original, item) for item in found]  # 인용은 원문(R4-1)
     if found:
+        if "C-5" in view.case_ids and check.get("c5_note"):
+            # 같은 블록을 C-5 Case 가 보면 C5-08 이 판정한다(같은 사실을 두 번 세지 않음, 외부 감사 S2-12, 2026-12-06 결정)
+            return [_note(check["c5_note"].format(found=", ".join(dict.fromkeys(found))))]
         return [_issue(check["status"], check["reason"].format(found=", ".join(dict.fromkeys(found))), regions)]
     personal_hits = [original_span(original, match.start(), match.end()) for match in personal.finditer(purpose)] if personal else []
     if personal_hits:
@@ -1041,7 +1077,9 @@ def _check_recipient_retention_label(view: BlockView, check: dict[str, Any]) -> 
     label = compact(regions[0]["text"]).split(":")[0]
     if phrase("recipient_scope").search(label):
         return []
-    return [_issue(check["status"], "제3자 제공 동의의 보유기간이 '제공받는 자의 보유·이용 기간'으로 표시되어 있지 않습니다(법 제17조제2항제4호). 라벨을 '제공받는 자의 보유·이용 기간'으로 바꿀 것을 권고합니다.", [regions[0]])]
+    # 외부 감사 S3-18(2026-12-06 결정): 미흡은 유지하되 의무 표현 대신 명확성 권고로 — 법 제17조제2항제4호는 알릴 내용을 정할 뿐 라벨 문구를 정하지 않는다
+    return [_issue(check["status"], "제3자 제공 동의의 보유기간 라벨이 '제공받는 자의 보유·이용 기간'이 아니어서, 제공하는 회사의 보유기간인지 제공받는 자의 보유기간인지 분명하지 않습니다. "
+                   "법 제17조제2항제4호가 알리게 하는 것은 제공받는 자의 보유·이용 기간이므로 라벨을 '제공받는 자의 보유·이용 기간'으로 바꿀 것을 권고합니다(명확성 권고(검수 기준)).", [regions[0]])]
 
 
 def _statement_lines(view: BlockView) -> list[tuple[Region, str]]:
@@ -1347,6 +1385,9 @@ def _check_refusal_disadvantage(view: BlockView, check: dict[str, Any]) -> list[
     if vague.fullmatch(target):
         return [_issue("needs_review", reasons["vague"].format(target=shown), regions, reasons["vague_question"], code="refusal_vague")]
     if view.type == "B":
+        if "marketing" in view.areas or _purpose_marketing(view):
+            # 필수 동의에 마케팅이 섞이면 '거부 시 이용 불가 = 정당한 고지'로 보지 않는다(외부 감사 S2-06, 2026-12-06 결정): 메모 + 기본 확인필요
+            return [_note(reasons["b_marketing"])]
         return [_issue("conforming", reasons["b_ok"].format(target=shown), regions, cfg["question"], code="refusal_concrete")]
     areas = config.patterns()["areas"]
     own = [name for name in view.areas if name != "general"]
@@ -1398,6 +1439,7 @@ CHECKS: dict[str, Callable[[BlockView, dict[str, Any]], list[dict[str, Any]]]] =
     "unsubscribe_ease": _check_unsubscribe_ease,
     "coupon_notice": _check_coupon_notice,
     "refusal_disadvantage": _check_refusal_disadvantage,
+    "refusal_dup_note": _check_refusal_dup_note,
 }
 
 
@@ -1643,7 +1685,8 @@ def _evaluate(views: Sequence[BlockView]) -> list[dict[str, Any]]:
                 issues = [_issue(status, reason, regions, unseen.get("question"))]
             else:
                 status = spec.get("pass", "needs_review")
-                reason = spec.get("pass_reason") or ("화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정)." if status == "conforming" else "화면에서 문제 문구는 발견되지 않았으나, 이 규칙은 운영 사실 확인이 필요합니다.")
+                custom = PASS_REASONS[rule["rule_id"]](view) if status == "conforming" and rule["rule_id"] in PASS_REASONS else None
+                reason = spec.get("pass_reason") or custom or ("화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정)." if status == "conforming" else "화면에서 문제 문구는 발견되지 않았으나, 이 규칙은 운영 사실 확인이 필요합니다.")
                 if spec.get("list_item_note") and context_of(view)["list_item"]:
                     reason += " " + spec["list_item_note"]  # 목록 항목: 적합 유지 + 상세 확인 덧붙임(의견 24)
                 regions = [view.header] if view.header else []
@@ -1668,6 +1711,27 @@ def _evaluate(views: Sequence[BlockView]) -> list[dict[str, Any]]:
             })
     _distinguish_repeated(views, findings)
     return findings
+
+
+def _pass_single_unit(view: BlockView) -> str | None:
+    """CMN-05-03 적합 사유(외부 감사 S2-05 좁힌 대안, 2026-12-06 결정): 구분할 처리 행위가 하나이고 민감·고유식별·주민등록번호 항목이 없으면
+    '묶음 문제 없음'이라고 사실대로 쓴다(판정은 적합 그대로)."""
+    acts = set(view.areas) & ACTIVITY_AREAS
+    if "marketing" in acts:
+        acts.discard("general")   # 마케팅 목적의 수집·이용은 하나다(multi_area 와 같은 처리)
+    if len(acts) > 1 or {"sensitive", "rrn"} & set(view.areas) or view.info_types:
+        return None
+    return "구분해 받아야 할 동의 사항이 하나라 묶음 문제가 없습니다(화면 기준 판정)."
+
+
+def _pass_size_only(view: BlockView) -> str | None:
+    """CMN-03-02 적합 사유(외부 감사 S2-04 좁힌 대안, 2026-12-06 결정): 비교한 것만 말한다. 대비·배치는 점검하지 않는다."""
+    if not important_regions(view):
+        return "비교할 중요 내용(보유기간·제공받는 자·민감정보 항목 등)이 화면에 없어 글자 크기 비교를 하지 않았습니다. 글자 대비·배치는 점검하지 않습니다(화면 기준 판정)."
+    return "중요 내용의 글자 크기만 확인했습니다(본문보다 작지 않음). 글자 대비·배치는 점검하지 않습니다(화면 기준 판정)."
+
+
+PASS_REASONS: dict[str, Callable[[BlockView], str | None]] = {"CMN-05-03": _pass_single_unit, "CMN-03-02": _pass_size_only}
 
 
 def _deciding(finding: dict[str, Any], blocks: Mapping[str, Mapping[str, Any]]) -> dict[str, Any]:

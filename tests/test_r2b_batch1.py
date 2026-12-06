@@ -170,16 +170,24 @@ def mandatory(purpose, retention="회원 탈퇴 시까지"):
     "서비스 제공 및 홍보 목적",
 ])
 def test_marketing_mixed_into_mandatory_consent_is_deficient(purpose):
-    found = finding(rule_engine.evaluate([mandatory(purpose)]), "CMN-05-03")
-    assert found["status"] == "deficient", found["reason"]
-    assert "선택 동의로 분리" in found["reason"]
+    # 기대값 변경(2026-12-06 결정, 외부 감사 S2-12): 같은 블록을 C-5 Case 가 보면 CMN-05-03 은 메모 'C5-08에서 판정'(같은 사실을 두 번 세지 않음).
+    # C-5 가 없는 블록('광고 발송'·'맞춤형 광고' — 마케팅 영역 표지 없음)은 미흡 + 선택 동의 분리 그대로.
+    block = mandatory(purpose)
+    found = finding(rule_engine.evaluate([block]), "CMN-05-03")
+    if "C-5" in block.case_ids:
+        assert found["status"] != "deficient" and "C5-08에서 판정" in found["reason"], found["reason"]
+    else:
+        assert found["status"] == "deficient", found["reason"]
+        assert "선택 동의로 분리" in found["reason"] and "법 제22조제1항제7호" in found["reason"]
 
 
 def test_marketing_in_mandatory_consent_keeps_c5_08_violation():
+    # 기대값 변경(2026-12-06 결정, 외부 감사 S2-12): C5-08 위반은 유지, CMN-05-03 미흡 → 메모(C5-08에서 판정)
     block = mandatory("회원 관리, 신규 서비스 및 이벤트 안내 등 마케팅 활용")
     findings = rule_engine.evaluate([block])
     assert "C-5" in block.case_ids
-    assert status_of(findings, "C5-08") == "violation" and status_of(findings, "CMN-05-03") == "deficient"
+    assert status_of(findings, "C5-08") == "violation" and status_of(findings, "CMN-05-03") != "deficient"
+    assert "C5-08에서 판정" in finding(findings, "CMN-05-03")["reason"]
 
 
 @pytest.mark.parametrize("purpose", ["회원 관리, 맞춤 추천", "서비스 제공 및 맞춤형 콘텐츠 추천", "개인화 추천 서비스 제공"])
