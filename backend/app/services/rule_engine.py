@@ -7,6 +7,9 @@ from __future__ import annotations
 
 import copy
 import re
+from contextvars import ContextVar
+from dataclasses import dataclass
+from types import MappingProxyType
 from typing import Any, Callable, Mapping, Sequence
 
 from app import config
@@ -22,9 +25,41 @@ LAW_CITATION = re.compile(r"(?:「[^」]+」\s?|정보통신망법\s|표준 개�
                           + r"(?:\s?[·~,]\s?제\d+(?:조|항|호)(?:의\d+)?(?:제\d+항)?(?:제\d+호)?)*(?:\s단서(?:·제\d+항)?)?(?:\s취지)?|(?<![가-힣])시행령\s별표\d+")
 STATUS_PRIORITY = ["violation", "deficient", "needs_review", "conforming", "not_applicable"]
 ACTIVITY_AREAS = {"general", "third_party", "overseas", "marketing"}  # 따로 동의받아야 하는 처리 행위
-_screen: list[BlockView] = []  # 평가 중인 화면의 전체 블록(화면 단위 점검용)
 CAPTURE_STATES = ("unknown", "initial", "after_interaction")  # 업로드 시 검수자가 표시한 캡처 상태(기본 unknown)
-_capture_states: dict[int, str] = {}  # 평가 중인 화면의 page_index → capture_state
+
+
+@dataclass(frozen=True)
+class EvalContext:
+    """평가 중인 화면 하나의 맥락(외부 감사 S6-01, 2026-12-06). evaluate 가 요청(분석)마다 만들고 끝나면 되돌린다.
+
+    - screen: 그 화면의 전체 블록(같은 화면의 다른 블록을 보는 점검용 — C5-01·C5-02·C5-04·CMN-05-03 등)
+    - capture_states: page_index → capture_state(CMN-05-02)
+    모듈 전역 변수에 두면 같은 프로세스에서 동시에 도는 두 분석(BackgroundTasks, 수정 뒤 재평가)이 서로의 화면을 덮어쓴다.
+    ContextVar 는 스레드·작업마다 따로라 평가끼리 섞이지 않는다(tests/test_eval_isolation.py, 유형 ID EVAL-ISOLATION).
+    """
+    screen: tuple[BlockView, ...]
+    capture_states: Mapping[int, str]
+
+
+_EVAL: ContextVar[EvalContext] = ContextVar("rule_engine_eval")   # 기본값 없음: evaluate 밖에서 읽으면 오류(조용히 빈 화면으로 판정하지 않는다)
+
+
+def _eval_context() -> EvalContext:
+    try:
+        return _EVAL.get()
+    except LookupError:
+        raise RuntimeError("rule_engine: 화면·캡처 상태는 evaluate() 안에서만 읽을 수 있습니다(요청별 평가 컨텍스트 없음)") from None
+
+
+def _screen_views() -> tuple[BlockView, ...]:
+    """평가 중인 화면의 전체 블록. evaluate 밖에서 부르면 RuntimeError."""
+    return _eval_context().screen
+
+
+def _capture_state(page_index: int) -> str:
+    return _eval_context().capture_states.get(page_index, "unknown")
+
+
 PURPOSE_ALIAS_AREAS = {"third_party", "overseas"}
 MEDIA = ["media_sms", "media_email", "media_push", "media_phone", "media_messenger"]
 
@@ -348,7 +383,7 @@ def _check_small_text(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
 
 def capture_state_of(region: Region) -> str:
     """컨트롤이 있는 캡처(page_index)의 capture_state. 표시가 없거나 알 수 없는 값이면 unknown."""
-    state = _capture_states.get(region["page_index"], "unknown")
+    state = _capture_state(region["page_index"])
     return state if state in CAPTURE_STATES else "unknown"
 
 
@@ -438,7 +473,7 @@ def _check_multi_area(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
         return [_issue(check["status"], "별도로 동의받아야 하는 사항이 하나의 동의로 묶여 있습니다: " + ", ".join(names[name] for name in in_title) + ". 각 사항을 구분해 따로 동의받을 것을 권고합니다.", [view.header])]
     sensitive_regions = _unmasked_sensitive(view)
     if sensitive_regions and "sensitive" not in view.header_areas and "general" in view.header_areas:
-        separate = [other for other in _screen if other is not view and "sensitive" in other.header_areas and not other.is_master]
+        separate = [other for other in _screen_views() if other is not view and "sensitive" in other.header_areas and not other.is_master]
         if separate:
             # 검수 기준: 별도 동의가 따로 있어도 일반 동의 항목에 같은 고유식별정보가 들어 있으면 취약하다.
             types = config.patterns()["areas"]["sensitive"]["info_types"]
@@ -511,7 +546,7 @@ def _check_if_present(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
     if check.get("dedicated_header"):
         # 이 블록 자체가 전용 동의(예: 야간 수신 동의)이거나, 화면에 전용 동의 블록이 따로 있으면 충족이다.
         dedicated = phrase(check["dedicated_header"])
-        if any(dedicated.search(compact(other.header_text)) and (other.controls or other is view) for other in _screen):
+        if any(dedicated.search(compact(other.header_text)) and (other.controls or other is view) for other in _screen_views()):
             return []
     return [_issue(check["status"], check["reason"], hits, check.get("question"))]
 
@@ -521,7 +556,7 @@ def _dedicated_night(view: BlockView, pattern_name: str) -> bool:
     dedicated = phrase(pattern_name)
     if any(dedicated.search(compact(title)) for title in view.context_titles):
         return True  # 팝업 제목(앞 제목 조각)이 전용 동의를 가리킨다
-    return any(dedicated.search(compact(other.header_text)) and (other.controls or other is view) for other in _screen)
+    return any(dedicated.search(compact(other.header_text)) and (other.controls or other is view) for other in _screen_views())
 
 
 def _check_night_ad(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
@@ -975,7 +1010,7 @@ def _check_bundled_marketing(view: BlockView, check: dict[str, Any]) -> list[dic
             return []
         return [_issue("needs_review", "'맞춤형 서비스' 안내와 광고성 정보 수신 동의가 하나의 동의로 묶여 있습니다. 맞춤형 서비스 안내가 홍보·판매 권유(마케팅)라면 개인정보 마케팅 활용 동의와 광고 수신 동의를 각각 받아야 합니다.",
                        regions, "맞춤형 서비스 안내가 재화·서비스의 홍보·판매 권유인지(그렇다면 마케팅 활용 동의와 광고 수신 동의를 구분하는지)")]
-    if any(_marketing_in_statements(other) for other in _screen if other is not view and not other.is_master):
+    if any(_marketing_in_statements(other) for other in _screen_views() if other is not view and not other.is_master):
         return []
     return [_issue("needs_review", "광고성 정보 수신 동의만 있고, 화면에서 홍보·판매 권유 목적의 개인정보 이용 동의(법 제22조제1항제7호)를 찾지 못했습니다. 두 동의는 근거 법률이 다른 별개의 동의입니다.",
                    regions, "홍보 목적의 개인정보 이용 동의(법 제22조제1항제7호)를 다른 곳에서 받는지")]
@@ -1122,7 +1157,7 @@ def _check_ad_display(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
     regions = [region for region, _ in statements] or ([view.header] if view.header else [])
     if not is_ad_reception(view):
         # 처리(마케팅 활용) 동의만 있고 수신 동의 블록이 화면에 없으면 미흡 + 질의(위반은 단정하지 않음)
-        if _marketing_in_statements(view) and not any(is_ad_reception(other) for other in _screen):
+        if _marketing_in_statements(view) and not any(is_ad_reception(other) for other in _screen_views()):
             return [_issue("deficient", reasons["processing_only"], regions, check["processing_question"])]
         return []
     word = phrase("ad_word")
@@ -1135,7 +1170,7 @@ def _check_ad_display(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
     elif any(word.search(compact(text)) for _, text in view.lines):
         issues.append(_issue("deficient", reasons["detail_only"].format(quote=quote), regions))
     else:
-        on_screen = any(word.search(compact(text)) for other in _screen if not other.is_master for _, text in other.lines)
+        on_screen = any(word.search(compact(text)) for other in _screen_views() if not other.is_master for _, text in other.lines)
         unseen = view.has_detail_link and not view.slots  # 목록 항목: 상세가 다른 화면에 있다
         if unseen:  # 목록 항목: 상세가 다른 화면이라 이 캡처로 확인할 수 없다
             issues.append(_issue("deficient", reasons["unseen_detail"].format(quote=quote), regions))
@@ -1433,11 +1468,18 @@ def evaluate(views: Sequence[BlockView], capture_states: Mapping[int, str] | Non
 
     capture_states: page_index → 캡처 상태(unknown|initial|after_interaction). 없는 페이지는 unknown.
     """
-    global _screen, _capture_states
-    _screen = list(views)
+    states = MappingProxyType({int(page): str(state) for page, state in (capture_states or {}).items()})
+    token = _EVAL.set(EvalContext(tuple(views), states))   # 이 평가의 화면만 보게 한다(S6-01)
+    try:
+        return _evaluate(views)
+    finally:
+        _EVAL.reset(token)
+
+
+def _evaluate(views: Sequence[BlockView]) -> list[dict[str, Any]]:
+    """evaluate 의 본체. 화면·캡처 상태는 _EVAL 컨텍스트에서 읽는다."""
     for view in views:
         view.context = block_context(view)  # 라우팅이 끝난 블록마다 한 번(예외는 이 값으로만 판단)
-    _capture_states = {int(page): str(state) for page, state in (capture_states or {}).items()}
     specs = config.patterns()["rule_checks"]
     case_ids = {case["case_id"] for case in config.catalog()["cases"]}
     findings: list[dict[str, Any]] = []
