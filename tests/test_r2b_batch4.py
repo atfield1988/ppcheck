@@ -2,8 +2,8 @@
 
 - Q1 C5-01: 제목·동의 문구 줄에 마케팅 활용과 광고 수신이 함께 있을 때만 묶음 미흡. 안내 문장·수신 목적 설명은 근거로 쓰지 않음. '맞춤형 서비스'만이면 확인필요.
 - Q2 C5-01: 광고 수신 동의만 있고 화면에 마케팅 처리 동의(법 제22조제1항제7호)가 없으면 확인필요.
-- Q3 A1-02·A2-02: 항목·법적 근거 누락은 미흡, 목적·보유기간 누락은 확인필요(권고).
-- Q4 A4-02: 항목·법적 근거 누락은 미흡, 받는 자·목적 누락은 확인필요. 근거가 계약 이행이면 확인필요 질의.
+- Q3 A1-02·A2-02: 항목·법적 근거 누락은 미흡(2026-12-06 S3-08로 확인필요 + 처리방침 공개 질의로 변경), 목적·보유기간 누락은 확인필요(권고).
+- Q4 A4-02: 항목·법적 근거 누락은 미흡(2026-12-06 S3-08로 확인필요로 변경), 받는 자·목적 누락은 확인필요. 근거가 계약 이행이면 확인필요 질의.
 - Q5 A6-02: 일반 위탁은 해당없음 + 처리방침 공개 질의(법 제26조제2항), 홍보·판매 권유 위탁은 확인필요(같은 조 제3항).
 - Q6 C3-02: 제공받는 자 칸에서만 봄. 포괄 표현·유형만 적음 = 미흡, 링크·목록 안내 = 확인필요, 연락처 없음 = 확인필요(표준지침 제7조제3항).
 - Q7 SPAM-OUT-02: '(광고)' 뒤 상호·서비스명을 전송자 명칭으로 인정. 연락처 없음·설정 메뉴 수신거부·무료 명시 없음은 확인필요.
@@ -88,16 +88,19 @@ def test_notice_without_purpose_and_retention_is_advice(rule_id, lines):
     ("A2-02", ["[안내] 민감정보 처리 안내", "처리 목적: 진료", "처리 항목: 건강정보(진료 기록)", "보유 기간: 진료 종료일로부터 10년"], "법적 근거"),
     ("A1-02", ["[안내] 개인정보 처리 안내", "처리 목적: 상품 배송", "보유 기간: 배송 완료 후 3개월", "법적 근거: 개인정보 보호법 제15조제1항제4호"], "개인정보 항목"),
 ])
-def test_notice_without_items_or_legal_basis_is_deficient(rule_id, lines, missing):
+def test_notice_without_items_or_legal_basis_is_needs_review(rule_id, lines, missing):
+    # 2026-12-06 사용자 결정(외부 감사 S3-08): Q3 의 '항목·법적 근거 누락은 미흡'을 확인필요 + 처리방침 공개 질의로 바꿈 —
+    # 법 제22조제3항은 '제30조제2항에 따라 공개하거나 … 알려야'라 처리방침 공개로도 이행 가능(tests/test_notice_policy_disclosure.py).
     f = finding([(lines, ...)], rule_id)
-    assert f["status"] == "deficient" and missing in f["reason"]
+    assert f["status"] == "needs_review" and missing in f["reason"] and "제30조제2항" in f["reason"]
 
 
 # ---- Q4 A4-02 ----
 
-def test_statutory_provision_missing_legal_basis_is_deficient():
+def test_statutory_provision_missing_legal_basis_is_needs_review():
+    # 2026-12-06 사용자 결정(외부 감사 S3-08): Q4 의 '법적 근거 누락은 미흡' → 확인필요 + 질의(처리방침 제30조제2항 공개로도 이행 가능)
     f = finding([(["[안내] 개인정보 제3자 제공 안내", "제공받는 자: 관세청", "제공 항목: 이름, 개인통관고유부호"], ...)], "A4-02")
-    assert f["status"] == "deficient" and "법적 근거" in f["reason"]
+    assert f["status"] == "needs_review" and "법적 근거" in f["reason"] and "처리방침(제30조제2항)에 처리 근거를 공개했는지" in f["audit_questions"]
 
 
 def test_statutory_provision_missing_purpose_is_advice():

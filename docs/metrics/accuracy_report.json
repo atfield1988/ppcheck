@@ -14,7 +14,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "b5b4d9bcce90f4480ac54ed51ce42b1338a3e3132aa3fa30cd99b6d529b4dc3f",
+        "result_hash": "d76fe71c5d6852e269e359fc23a0e00f0bf5ee7573b4e24e70ecae811446c484",
         "sha256": "0a5e3c99a8835a4b42a1147a0e99ae0428f021bc3f69361056ce803a7399cc4d",
         "split": "dev"
       },
@@ -26,7 +26,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "list",
-        "result_hash": "fcf3e4b9d964b476ec18b3b84f937db96bb8923b2c6bac35a103ecd40f79e7e9",
+        "result_hash": "202e5dc4ba0e1f4ff4abec682e5541fda0dc95b9d0a02f671189e1f83589e7db",
         "sha256": "f73ad00dd5cb252870eb2e9919e4d5abcd33417d9788fd65159cffa38e3d1e41",
         "split": "dev"
       },
@@ -38,7 +38,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "db45d08f9e07061dc01ed53b16c4da2ecfd7cb98290f5f9ea259d896794da2ae",
+        "result_hash": "6c2a346689ba74a65eee171106d5ec686dec4e73644e1c5c49f0819f459f2aa4",
         "sha256": "47a824244b19397b03e836382b6be24245726bb7c58297e4a209562ad9931c39",
         "split": "holdout"
       },
@@ -50,7 +50,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "52f4789cd04a3c316e2f8f74ebc082e1cc894d214b013a9ce93876f876a97528",
+        "result_hash": "1706ef4ea939c637e5e017cd1c6203bb16adeff4640962fe4360d10772486310",
         "sha256": "58b8643dd57efeb68e396a912a6778ac1d8c899a7a7bdc5951070b7d5a0c5ad9",
         "split": "holdout"
       },
@@ -62,7 +62,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "3b3d4f606d715d0a32d7c07141d06029820329ba63489296840e101bd73d7c3a",
+        "result_hash": "8a12e50c9deb83d3c9faf94f914548dfc9fa2f5178135ca51d4ce84224355824",
         "sha256": "bd30b0560092bbefbe2add23d343b0a798339d4d0dcb6e42aa9a6611384c0c6f",
         "split": "holdout"
       },
@@ -81,7 +81,7 @@
           "mobile_chanel_membership_01.png",
           "mobile_chanel_membership_02.png"
         ],
-        "result_hash": "63a3d16d3db4456bb0f47ab408483bebb5b48e3759442e05d9a1a8a4a0914d4f",
+        "result_hash": "71a9de2ec539882e8bd4c2e9c202d3e21b790785577bc98577f08fe152b5d2eb",
         "sha256": "4e5521fb0d722e7aa86f084b6c39a30845358db475c25a6e4a3e17142a317fc6/5cfed5c23cb419e3c7eab28e3e971ba8ca800f8eb2d175c36c2275fdf5b2cbf7",
         "split": "holdout"
       },
@@ -93,7 +93,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "1727cff71f4b949fa8e7e7c9337179a736869c290ed76d5ccdb8e320128a9547",
+        "result_hash": "9eb82180d7b15c068ec97b5137c243ffb69887559832c1a997055d77c823ec18",
         "sha256": "42398f959620dcd3926f527cc8d3ba491fb60b4a5d687d6163f249f5fa641a8a",
         "split": "dev"
       },
@@ -105,7 +105,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "page",
-        "result_hash": "ca54e30d4dd59e050dc6bdc249a99a1fcd64a9dadb272872a0c1c26b5ee0d64d",
+        "result_hash": "66fe52c23378b8c14fb0ed76fa79fc4f46abf0299993866e66ec03d10b38bfb9",
         "sha256": "7c150faecf1c16ef95bf00bf81874bc4aa2eadb76390bd248b0589a4d9f8bb7f",
         "split": "holdout"
       },
@@ -124,7 +124,7 @@
           "mobile_kakao_signup_01.png",
           "mobile_kakao_signup_02.png"
         ],
-        "result_hash": "e3734cb29a57d17651f87b042c23b399aec0f8385bc562128ca64167f4987eb3",
+        "result_hash": "98425cab0fc65add195a6b727cc6a97ebc2244e8657e11a9cd4b16f13e622dbb",
         "sha256": "4ebd2f2cc148e06619dd117c7cc04b73de680e8fb9325162d17b1c0ac8b1280d/f7761e0b9315ac4645380985393852a062f5806cd4bc1fba1f316dc9a9c9ab95",
         "split": "dev"
       },
@@ -136,7 +136,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "0df4ecaaf92c118cadddb107ab10c03709c0a1972bac48d9e079559617c912b4",
+        "result_hash": "a54da692df90e060c12e29b07d3f561c3006cd83ff07485c1fdd3cf99bde0055",
         "sha256": "a7823508192398a66c2f8f73a3f2830b291a4f0eda531222a2ee71e38b1a8b2f",
         "split": "holdout"
       },
@@ -148,7 +148,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "list",
-        "result_hash": "9f2160989e456c91d7380f43a133f1da5e469a74ec1bf49af9c0d22a0b5abf14",
+        "result_hash": "68afb1c25b747f5c34a94866e4fc666776eda157ff2478c0f89066b18cf365a9",
         "sha256": "fe44d87ec8a4351fecc1d62ae85332512f9eafc2fb2002bba07ff2f6d39d0abc",
         "split": "holdout"
       },
@@ -160,7 +160,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "1db167ca284243483c4d3449aab163d3d4b0343d659b04c3f4bcffbdeb1ce47b",
+        "result_hash": "e1b12973e62b7b4dc92bd7b9f4bcdc0d08adba772fccf69bdfc1999ee8c95a39",
         "sha256": "78366fc31862ea8458e6325cdd95c4b785a2c817d8580fd4855ed0b87b6b3e69",
         "split": "holdout"
       },
@@ -172,7 +172,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "0684683bd2a1bc39ea52cd3c2087d81fdd87a0beb186d33cd970acddbef944a0",
+        "result_hash": "63148c45d97330e364d2cb007897a4051c8f60604c3c01a87941e11092349fce",
         "sha256": "d805266634ce1e5aa2c14fc7952771c342657600332de8dc06f7b821657ec276",
         "split": "holdout"
       },
@@ -184,7 +184,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "106cd65c8574610dba6d5049f8453ab6458651ee671257ddb9a6664c0da3ca7e",
+        "result_hash": "3c1df60f50d23c040038d9221dc93ad02c22ac7fe2cc4ea29a43a7b6373158ab",
         "sha256": "5945c1bbe592fa6ff177e5257cb3a3a88f66eeac9dbb967909c9414179c719ce",
         "split": "holdout"
       },
@@ -196,7 +196,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "1cbadc63af277c516d2cdbbfe3a4dcf6f98c75ca145491402f361e42397a4bc0",
+        "result_hash": "765d1b0a347b7faf6521c9aded66e7a1d9193e5c36c06c4a21104eeffb3f9d41",
         "sha256": "a14e963b0169e97a7da02bb0f6332d3cecd5b5b89973beb4fa20760a91dbc351",
         "split": "holdout"
       },
@@ -208,7 +208,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "fc4d521a7f61e586702975a3052f8ccfe254df29e73162ad1e4b804d50909a9c",
+        "result_hash": "6a4223647123dece84ce28566d45cb097e5c7a26dabc419468f21ff460a7719a",
         "sha256": "505a68e6ded29b720b7063c92c171b7f5c737fa3a52ef0b8ffbc1b34017974a8",
         "split": "holdout"
       },
@@ -220,7 +220,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "74ca2751ac3a063e2eda1a5b07e09398ca44aa1d8dcb78bd1427e2370a71dc1e",
+        "result_hash": "0e24c02cc47a1a7a6fbdeec772005922531dbb571e9c5c2881c95589740f0214",
         "sha256": "6dba52410db3cca345d4c2da3bcc7c228609ba949321a2862c065293be613938",
         "split": "holdout"
       },
@@ -232,7 +232,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "7e5b25928b5f95aeadd4d6fe69d972fff4e52be67873b92524e4d6bfc7533457",
+        "result_hash": "c53637779b7669c93f94b9de63cb045719a7c38cf03c0c38e43ea68c5d52c608",
         "sha256": "1201213faa37eaf13f7b819a3fb8ae9ac6bb3e656d274222359465fd357bab36",
         "split": "holdout"
       },
@@ -244,7 +244,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "d6bb30369a8d5fcb9f5a2870bcc7313cf804cc1deb370d3c83d4c0236d61919b",
+        "result_hash": "c4ac4dbed18266440371b01de92b68b4b392936d94b65266a8d12630bdf28d32",
         "sha256": "78c7955709ccc6a84f621e0ae10dc252ea5dead4a9b3569aea1ed9f4156f5c29",
         "split": "holdout"
       },
@@ -256,7 +256,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "c09f1ddffa46ebe09a829922caa006aeb4411ae483c3f8a0b1c6d870e6061a5c",
+        "result_hash": "4c609e12e363cf33abd5b39b5eb4a826415f2f9df7d6d1bb778e8f06ef0d2719",
         "sha256": "65326834f7a300b4de5b7a8a4ada4b0ec9935ca887a3e11f3adeb657a0a28850",
         "split": "dev"
       },
@@ -268,7 +268,7 @@
         "deterministic": true,
         "device": "paper",
         "layout": "page",
-        "result_hash": "b072493bc1349f9f82abf3ed8c437303db8e81a51ec1b50ff07c7171f145e97c",
+        "result_hash": "00af3737e88e207d30cae26d3c49769a704a764f56b8f18db8d3f1cccbaa841e",
         "sha256": "06b9dbf6bcc2ae310b351da833a21fa4ae3eca5a9468eceb8e7e852a064b0263",
         "split": "dev"
       },
@@ -280,7 +280,7 @@
         "deterministic": true,
         "device": "paper",
         "layout": "page",
-        "result_hash": "46c46fb08d67b91969301089bd3827149d67ca268574f939b38709d68af1872e",
+        "result_hash": "7209ece0f47b3675f7fad7db3b066e0f16e6e1d0a86a9c4716f658a105c75fc0",
         "sha256": "cb4e4aa4d8b3f619e212836c8942ac4a207a16cc174fcb1c1a613d9e5379e530",
         "split": "holdout"
       },
@@ -292,7 +292,7 @@
         "deterministic": true,
         "device": "paper",
         "layout": "page",
-        "result_hash": "943f735f35c3b692761b2d3d1a6b0e23927f808bed0fe5b42096ec7bf5bc577d",
+        "result_hash": "c30059dd1f9bc1bf088f35ac35c8c39f597bc2023944262a1e9740d3e89f5465",
         "sha256": "4eb5d08e9e7a8efffc510041d6f7e4ac69c0d35d62d36dc881e6d6224030e15e",
         "split": "holdout"
       },
@@ -304,7 +304,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "926dac2f53f8ec3c7758d12d7eb045f2360baa33a38ec32e59169803dacb6c6e",
+        "result_hash": "e5b27a98c588004d86709a6eecd636285d2356abe4847bbb30f69fff818f8ac4",
         "sha256": "982cdc25d97fac4262c1cacd3955807854e0587cc6cf8a645c9a00166294b374",
         "split": "dev"
       },
@@ -316,7 +316,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "f43cbb1bb8ca847f1d53a2e6d2e2fe784644aa3a0b2054220b6d216dc602f877",
+        "result_hash": "9c61c10f189a6644d45f66c69720da645948f006fa92835a389ab97de33ea72a",
         "sha256": "3cfa4fbbb012fc152e7566799cfa61f93c29f86b985b0b66272a3404379bf6dc",
         "split": "dev"
       },
@@ -328,7 +328,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "9d68576f59ab6d42578f98482118f58c2b469f3e300a34ff0016b0084f44e1cc",
+        "result_hash": "017f7627e6b5fc1dd4e50503b26f3c4074d69377f746d8117b136141b82ca46a",
         "sha256": "16421d825f392c3a978cb8f55744112600c3050ad17041ab9fc8fe4953db286c",
         "split": "dev"
       },
@@ -340,7 +340,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "d9333ba990fc9a9eab70cff9f74a742adaaf98a44cfeeba9409a863580bfb87a",
+        "result_hash": "966c171876d03de761ad39915265a6c476c9b002c6b5edf04380746cdd8bb4b6",
         "sha256": "f1dc404a56f4192975c4211f12c037076a8781fef721d9291b62d39bac29f1bd",
         "split": "holdout"
       },
@@ -352,7 +352,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "5c9d7ef1b78a56886fd3e4bafe8e3233d126a3ea13c08b039815063df6080f64",
+        "result_hash": "29a7399314b313f1a73eb9c6f7c9caa38b6d89bcd54e3052fb77f0cf1d1959c0",
         "sha256": "110d589c080fa152ed6eb5473712687eb22fda21a76efb46560ed46e65b55ab8",
         "split": "dev"
       },
@@ -364,7 +364,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "19e4a236bec8894f76d7e7df9de1b9a8b730806e41653da1f1425c24e4a72982",
+        "result_hash": "668c49874a932bc68718941a6857d8d2d505b4855413e65870b60ed2731e8ed4",
         "sha256": "c199b37382e284ee9f55b97dde78883a418bf031d7275af5dfbeb691cf9e027e",
         "split": "holdout"
       },
@@ -376,7 +376,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "7591b8fc95e5bca45b2ca7d894d3c04ce0a26608d141e60c484ed0b42252a5e1",
+        "result_hash": "2e01995f0af0acce7b4eede6a5bdd0d0939fe79db8e22d81b82c8e4f2f474bff",
         "sha256": "65060e414a6a91b860ab1968cbf6f7099812640b6139f36e6c24c25e5cff094b",
         "split": "holdout"
       },
@@ -388,7 +388,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "37c90f241d079b1873e14f17852be053458b00d3c09455912809d75d3e2d857a",
+        "result_hash": "6d931b80256a77c1494e3efa1711053672e05cde869e7ffd823c8a2b08aa2020",
         "sha256": "d9f0d5b3719fbdaa2582895466c7bcc2dfcb5dbaaa4fc69cf4eaaf55cf909348",
         "split": "holdout"
       },
@@ -400,7 +400,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "c1ebfd601b94edffbb139b4ffc58ba730126fdef084310c213f5c1d2ebed052b",
+        "result_hash": "367f44fed3fd90120f600a2ea6ea04dbe74ab0e7dd2fff511745b73614a590cf",
         "sha256": "6d4aa82c08da3e81fa8894d528c4a8d1c0dcffd9c2b155b52c526656c8bee124",
         "split": "holdout"
       },
@@ -412,7 +412,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "b930aae47d36b0be08f8c964f0a55b06ea3257910bd1ac2014f522001de1f908",
+        "result_hash": "c97fe46f362b6742b2475783a694b1ba930d1ee6c7d64bac5b88cdd9e1e9491c",
         "sha256": "6a9f784102bb6011a5c30faeb847eaf6db88b81218efc4e62c2acec75e7264a7",
         "split": "holdout"
       },
@@ -424,7 +424,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "ee17934a619b378a7f1815311039090fcc0320792d3466973c4e8479df1a25f6",
+        "result_hash": "6edb7007f7d73b5e37a83d8c8e96f767d5c88e191d9e46052c95bc6879b8bcf6",
         "sha256": "0b0650023040eee833263ef23d4784fe91eea19d23e354a79e1f6493a030a250",
         "split": "holdout"
       },
@@ -436,7 +436,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "cc5f1852e6e8fc3ebe77fe721f833e5c5057e929d48153db8f6944e5ab4ddd93",
+        "result_hash": "07a647e459e8a9cbef23f41a1a3db76656c50d2d7598fb222d9908a37ba5c328",
         "sha256": "d746d2353533d964654179b104bd7824eaae87d9bc533222ab43bd9192d4a28c",
         "split": "dev"
       },
@@ -448,7 +448,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "ac98de8fc99498181338e4816e693e1a3dbe9a85e10956899eab909650b3d061",
+        "result_hash": "3f93b53a974e35a195f84e10a8fabcca4db73798ee5478435b44b4db645295c3",
         "sha256": "37913713254f028ba24b8804321b50cf1e57ad047cc3cea801858c70084094e7",
         "split": "holdout"
       },
@@ -460,7 +460,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "8461b903226ec2e741c12f2a53b636f585884e8c37c3049ff8340f38cb65e59e",
+        "result_hash": "8b07c340f32b258e410de1b9b8808e60edbc3f028834b061d858519d74eef6ae",
         "sha256": "d8e2c846f97cc3bd657871869c254849f26e92311b8d722fd55be434e1ef4890",
         "split": "holdout"
       },
@@ -472,7 +472,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "cd199daba57d9ac55e315bb2ce7db80df261c5394f7ad5f31e1a87e803bfe8f0",
+        "result_hash": "233e71c81141a2add4ff319b8f3e83fca7459dc7d40ec8892be09cc7c0270297",
         "sha256": "ece729a3d35d0ffc572e5e06ae12eb9e770266320af4f3bb3f93167a61ee8588",
         "split": "holdout"
       },
@@ -484,7 +484,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "05016f56a0511dd548c3cf6bee060c6dbd92a26dc54c53db670d8bac1381b835",
+        "result_hash": "3d77c784ba7ffe1a06a3ab78e1d6b55fb866e699b9153995a4f525eb50fa0c50",
         "sha256": "776d2dbb98d417e6ed8d9b741acd2acfe377298cc6ee7c092b05b978f8293881",
         "split": "holdout"
       },
@@ -496,7 +496,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "0a7d673cc8fd7445011216e7955e4f296017f33a89cf77a7b294d61ba2281fe6",
+        "result_hash": "d5ec7f53f06c96f2d87e0de67f35ca42a9d6a98a90e4eedf4e4fa8cc8db77e18",
         "sha256": "60e431c6605e58e13eaf583cbbaa53058e966fb6e3ac2f1bffd3eb6d3ea91d7f",
         "split": "holdout"
       },
@@ -508,7 +508,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "2343b8fff1260c984ee6ba222075eb611eec70cca957ac2d17fff8dde343a502",
+        "result_hash": "1dc446deeae3a439732e43d42f4b3e55644922a8f15efebc1ebb769d52170176",
         "sha256": "995d953b1482a9357fdc663c5d8976e677607be82997d1e54f8f7c5ce7a82056",
         "split": "holdout"
       },
@@ -520,7 +520,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "665de746ae39d2ff728d73b6bed3642914dbf95ec25307a6cc8583fe237dcf4c",
+        "result_hash": "2baaed7141b32a15eff2a4390484a9b486209c9fc4bee34db6448e25b3148c1c",
         "sha256": "7a96b9b917cbeafba84eaa5709bff8ae0866d5212f2aa735f62c3c30cf00e25f",
         "split": "holdout"
       },
@@ -532,7 +532,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "76101c79664874a4b14bed025e053e5e13ffce11fe9aec738cc59639146cc2a8",
+        "result_hash": "9da91cc5849281a0d94a4e44b934f4f334efdb0a06a7cb83ae27235719359095",
         "sha256": "07a6f114212d40e698364cffffaf058ac312ddd02775ce87dd4075390a09e87d",
         "split": "holdout"
       },
@@ -544,7 +544,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "72ee4559d50ad8e9d46861b8d603d71e46a6a37d0ec1bf5ba8fa41603e6ef19e",
+        "result_hash": "e646bdd1dbd82d2453db862054f0c21c36c698b33d54a8339ab91b8abe10a3b6",
         "sha256": "d1fcc6eaad749e26cd5f73379bb12a07cabb62e59a251a8b0ba6073f14f1c743",
         "split": "holdout"
       },
@@ -556,7 +556,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "af01effb97dae5e919398e675be5b82193c11d973dd1dbfa5f779833d9acd835",
+        "result_hash": "5c44c47d474d7273a527f5b29ffbaf502f20e7c31c539a6aed20b02457a7ecf4",
         "sha256": "7f7da05bb5bf142019d0758d4a7b0494d3b723c456c802f0e8336690acc3d1dc",
         "split": "holdout"
       },
@@ -568,7 +568,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "73971fa6e30f418ab15af9d233340d8e703c83883faaf6d7d508add59cd0f921",
+        "result_hash": "41362f4c0a6eff1196ff158a5a98a5381fdb76c868427d4d0247b13eb3fb63a1",
         "sha256": "68582e68db4eee8494556f4a62a3268e6c8e8e6bddf929788a201d2424849011",
         "split": "holdout"
       },
@@ -580,12 +580,12 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "72991f11b43c0325c1494df4add829900e8d5e10022962ebb6ec3a5481c59058",
+        "result_hash": "9f8b3111da426bbd31f3a1adb85f85fc4a0142b437959d9e5aabb86595f3d5b2",
         "sha256": "ff42bf425a21ce3105107c197cbcf638696678842f23131b7d6c8471bc47b445",
         "split": "dev"
       }
     ],
-    "judgments_yaml_sha256": "630e19f3b913ea39e237750fcfe65c3e88ef1ffafb6e11133dee1d430557c44b"
+    "judgments_yaml_sha256": "4c7a042d35e23c98ef02515ebdf2fa813ba5613f6ba4910301a8b621edb20059"
   },
   "low_confidence_threshold": 0.55,
   "metrics": {
@@ -934,6 +934,15 @@
           "status": "not_applicable"
         },
         {
+          "blind_status": "deficient",
+          "block": 1,
+          "capture": "notice_modal_table.png",
+          "dataset": "dev",
+          "got": "needs_review",
+          "rule": "A1-02",
+          "status": "needs_review"
+        },
+        {
           "blind_status": "conforming",
           "block": 1,
           "capture": "paper_guide2025_consent_01.png",
@@ -968,6 +977,15 @@
           "got": "not_applicable",
           "rule": "CMN-05-01",
           "status": "not_applicable"
+        },
+        {
+          "blind_status": "deficient",
+          "block": 1,
+          "capture": "web_inquiry_notice_01.png",
+          "dataset": "holdout_analysed",
+          "got": "needs_review",
+          "rule": "A1-02",
+          "status": "needs_review"
         },
         {
           "blind_status": "conforming",
@@ -1373,6 +1391,19 @@
           },
           "dataset": "holdout_analysed"
         },
+        "notice_modal_table.png": {
+          "after": {
+            "match": 3,
+            "total": 3,
+            "wrong_violation": 0
+          },
+          "before": {
+            "match": 2,
+            "total": 3,
+            "wrong_violation": 0
+          },
+          "dataset": "dev"
+        },
         "paper_guide2025_consent_01.png": {
           "after": {
             "match": 6,
@@ -1408,6 +1439,19 @@
           "before": {
             "match": 3,
             "total": 5,
+            "wrong_violation": 0
+          },
+          "dataset": "holdout_analysed"
+        },
+        "web_inquiry_notice_01.png": {
+          "after": {
+            "match": 3,
+            "total": 3,
+            "wrong_violation": 0
+          },
+          "before": {
+            "match": 2,
+            "total": 3,
             "wrong_violation": 0
           },
           "dataset": "holdout_analysed"
@@ -1558,12 +1602,12 @@
       },
       "by_dataset": {
         "dev": {
-          "deferred": 0,
-          "deferred_rate": 0.0,
+          "deferred": 1,
+          "deferred_rate": 0.0112,
           "false_negative": 0,
           "false_positive": 0,
-          "match": 89,
-          "match_rate": 1.0,
+          "match": 88,
+          "match_rate": 0.9888,
           "other": 0,
           "over_severity": 0,
           "review_to_violation": 0,
@@ -1575,11 +1619,11 @@
             },
             "deficient": {
               "expected": 35,
-              "tool": 35
+              "tool": 34
             },
             "needs_review": {
               "expected": 7,
-              "tool": 7
+              "tool": 8
             },
             "not_applicable": {
               "expected": 20,
@@ -1594,12 +1638,12 @@
           "wrong_violation": 0
         },
         "holdout_analysed": {
-          "deferred": 45,
-          "deferred_rate": 0.1442,
+          "deferred": 46,
+          "deferred_rate": 0.1474,
           "false_negative": 2,
           "false_positive": 6,
-          "match": 213,
-          "match_rate": 0.6827,
+          "match": 212,
+          "match_rate": 0.6795,
           "other": 46,
           "over_severity": 0,
           "review_to_violation": 0,
@@ -1611,11 +1655,11 @@
             },
             "deficient": {
               "expected": 46,
-              "tool": 47
+              "tool": 46
             },
             "needs_review": {
               "expected": 27,
-              "tool": 66
+              "tool": 67
             },
             "not_applicable": {
               "expected": 30,
@@ -1667,12 +1711,12 @@
         }
       },
       "overall": {
-        "deferred": 45,
-        "deferred_rate": 0.1122,
+        "deferred": 47,
+        "deferred_rate": 0.1172,
         "false_negative": 2,
         "false_positive": 6,
-        "match": 302,
-        "match_rate": 0.7531,
+        "match": 300,
+        "match_rate": 0.7481,
         "other": 46,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -1684,11 +1728,11 @@
           },
           "deficient": {
             "expected": 81,
-            "tool": 82
+            "tool": 80
           },
           "needs_review": {
             "expected": 34,
-            "tool": 73
+            "tool": 75
           },
           "not_applicable": {
             "expected": 50,
@@ -2406,12 +2450,12 @@
             "tool": 0
           },
           "deficient": {
-            "expected": 3,
-            "tool": 3
+            "expected": 2,
+            "tool": 2
           },
           "needs_review": {
-            "expected": 0,
-            "tool": 0
+            "expected": 1,
+            "tool": 1
           },
           "not_applicable": {
             "expected": 0,
@@ -2802,12 +2846,12 @@
             "tool": 1
           },
           "deficient": {
-            "expected": 2,
-            "tool": 2
+            "expected": 1,
+            "tool": 1
           },
           "needs_review": {
-            "expected": 0,
-            "tool": 0
+            "expected": 1,
+            "tool": 1
           },
           "not_applicable": {
             "expected": 0,
@@ -3452,12 +3496,12 @@
             "tool": 100
           },
           "deficient": {
-            "expected": 60,
-            "tool": 54
+            "expected": 58,
+            "tool": 52
           },
           "needs_review": {
-            "expected": 22,
-            "tool": 28
+            "expected": 24,
+            "tool": 30
           },
           "not_applicable": {
             "expected": 47,
@@ -3526,12 +3570,12 @@
             "tool": 25
           },
           "deficient": {
-            "expected": 35,
-            "tool": 35
+            "expected": 34,
+            "tool": 34
           },
           "needs_review": {
-            "expected": 7,
-            "tool": 7
+            "expected": 8,
+            "tool": 8
           },
           "not_applicable": {
             "expected": 20,
@@ -3562,12 +3606,12 @@
             "tool": 126
           },
           "deficient": {
-            "expected": 53,
-            "tool": 47
+            "expected": 52,
+            "tool": 46
           },
           "needs_review": {
-            "expected": 49,
-            "tool": 66
+            "expected": 50,
+            "tool": 67
           },
           "not_applicable": {
             "expected": 65,
@@ -3708,12 +3752,12 @@
             "tool": 83
           },
           "deficient": {
-            "expected": 47,
-            "tool": 47
+            "expected": 45,
+            "tool": 45
           },
           "needs_review": {
-            "expected": 30,
-            "tool": 32
+            "expected": 32,
+            "tool": 34
           },
           "not_applicable": {
             "expected": 51,
@@ -3782,12 +3826,12 @@
             "tool": 72
           },
           "deficient": {
-            "expected": 48,
-            "tool": 43
+            "expected": 46,
+            "tool": 41
           },
           "needs_review": {
-            "expected": 18,
-            "tool": 23
+            "expected": 20,
+            "tool": 25
           },
           "not_applicable": {
             "expected": 31,
@@ -3856,12 +3900,12 @@
             "tool": 1
           },
           "deficient": {
-            "expected": 3,
-            "tool": 2
+            "expected": 1,
+            "tool": 0
           },
           "needs_review": {
-            "expected": 1,
-            "tool": 2
+            "expected": 3,
+            "tool": 4
           },
           "not_applicable": {
             "expected": 2,
@@ -4722,12 +4766,12 @@
             "tool": 25
           },
           "deficient": {
-            "expected": 35,
-            "tool": 35
+            "expected": 34,
+            "tool": 34
           },
           "needs_review": {
-            "expected": 7,
-            "tool": 7
+            "expected": 8,
+            "tool": 8
           },
           "not_applicable": {
             "expected": 20,
@@ -4758,12 +4802,12 @@
             "tool": 126
           },
           "deficient": {
-            "expected": 53,
-            "tool": 47
+            "expected": 52,
+            "tool": 46
           },
           "needs_review": {
-            "expected": 49,
-            "tool": 66
+            "expected": 50,
+            "tool": 67
           },
           "not_applicable": {
             "expected": 65,
@@ -5359,12 +5403,12 @@
           "tool": 151
         },
         "deficient": {
-          "expected": 88,
-          "tool": 82
+          "expected": 86,
+          "tool": 80
         },
         "needs_review": {
-          "expected": 56,
-          "tool": 73
+          "expected": 58,
+          "tool": 75
         },
         "not_applicable": {
           "expected": 85,
@@ -5412,8 +5456,8 @@
     "unlisted": {
       "counts": {
         "conforming": 57,
-        "deficient": 22,
-        "needs_review": 26,
+        "deficient": 19,
+        "needs_review": 29,
         "not_applicable": 28,
         "violation": 0
       },
@@ -5461,7 +5505,7 @@
         {
           "block": 1,
           "capture": "list_screen.png",
-          "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 개인정보 항목, 법적 근거. 빠진 사항을 함께 적을 것을 권고합니다. 상세 내용이 별도 화면('>'·'보기')에 있는 것으로 보입니다. 상세 화면 캡처를 함께 올려 점검하세요. (권고) 화면에서 찾지 못했습니다: 수집·이용 목적, 보유 및 이용 기간. 법 제22조제3항이 요구하는 것은 항목과 처리의 법적 근거이며, 목적·보유기간은 법정 필수는 아니나 함께 적기를 권고합니다(처리방침(법 제30조)으로 공개 가능).",
+          "reason": "화면에서 찾지 못했습니다: 법적 근거, 개인정보 항목. 법 제22조제3항은 동의 없이 처리하는 개인정보의 항목과 처리의 법적 근거를 개인정보 처리방침(법 제30조제2항)으로 공개하거나 정보주체에게 알리도록 하므로, 안내 화면에 없다는 것만으로는 의무 위반을 알 수 없습니다. 처리방침에 공개했는지 확인이 필요합니다. (권고) 화면에서 찾지 못했습니다: 수집·이용 목적, 보유 및 이용 기간. 법 제22조제3항이 요구하는 것은 항목과 처리의 법적 근거이며, 목적·보유기간은 법정 필수는 아니나 함께 적기를 권고합니다(처리방침(법 제30조)으로 공개 가능).",
           "rule": "A1-02",
           "status": "needs_review",
           "title": "비동의 처리 안내의 항목·목적·기간·법적근거 표시"
@@ -6349,9 +6393,9 @@
         {
           "block": 1,
           "capture": "web_kt_partner_collect_01.png",
-          "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 법적 근거. 빠진 사항을 함께 적을 것을 권고합니다. (근거: 법 제22조제3항)",
+          "reason": "화면에서 찾지 못했습니다: 법적 근거. 법 제22조제3항은 동의 없이 처리하는 개인정보의 항목과 처리의 법적 근거를 개인정보 처리방침(법 제30조제2항)으로 공개하거나 정보주체에게 알리도록 하므로, 안내 화면에 없다는 것만으로는 의무 위반을 알 수 없습니다. 처리방침에 공개했는지 확인이 필요합니다.",
           "rule": "A1-02",
-          "status": "deficient",
+          "status": "needs_review",
           "title": "비동의 처리 안내의 항목·목적·기간·법적근거 표시"
         },
         {
@@ -6373,9 +6417,9 @@
         {
           "block": 1,
           "capture": "web_refund_account_collect_01.png",
-          "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 법적 근거. 빠진 사항을 함께 적을 것을 권고합니다. (근거: 법 제22조제3항)",
+          "reason": "화면에서 찾지 못했습니다: 법적 근거. 법 제22조제3항은 동의 없이 처리하는 개인정보의 항목과 처리의 법적 근거를 개인정보 처리방침(법 제30조제2항)으로 공개하거나 정보주체에게 알리도록 하므로, 안내 화면에 없다는 것만으로는 의무 위반을 알 수 없습니다. 처리방침에 공개했는지 확인이 필요합니다.",
           "rule": "A1-02",
-          "status": "deficient",
+          "status": "needs_review",
           "title": "비동의 처리 안내의 항목·목적·기간·법적근거 표시"
         },
         {
@@ -6421,9 +6465,9 @@
         {
           "block": 1,
           "capture": "web_singapore_partner_collect_01.png",
-          "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 법적 근거. 빠진 사항을 함께 적을 것을 권고합니다. (근거: 법 제22조제3항)",
+          "reason": "화면에서 찾지 못했습니다: 법적 근거. 법 제22조제3항은 동의 없이 처리하는 개인정보의 항목과 처리의 법적 근거를 개인정보 처리방침(법 제30조제2항)으로 공개하거나 정보주체에게 알리도록 하므로, 안내 화면에 없다는 것만으로는 의무 위반을 알 수 없습니다. 처리방침에 공개했는지 확인이 필요합니다.",
           "rule": "A1-02",
-          "status": "deficient",
+          "status": "needs_review",
           "title": "비동의 처리 안내의 항목·목적·기간·법적근거 표시"
         },
         {
@@ -6491,8 +6535,8 @@
     "mapping_version": "1.5.0",
     "ocr_model_version": "rapidocr-3.10.0/onnxruntime-1.32.0/PP-OCRv5-korean-mobile/9d6cb6329b34",
     "onnxruntime": "1.32.0",
-    "pattern_version": "1.0.59",
-    "rule_version": "1.3.0",
+    "pattern_version": "1.0.63",
+    "rule_version": "1.3.1",
     "threshold_version": "1.0.13"
   }
 }

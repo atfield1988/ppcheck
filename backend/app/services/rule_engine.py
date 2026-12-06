@@ -246,12 +246,15 @@ def _check_require_slots(view: BlockView, check: dict[str, Any]) -> list[dict[st
         notes = [_skipped(view, reasons[name]) for name in slots if name in skip]
         slots = [name for name in slots if name not in skip]
     labels = config.patterns()["slot_labels"]
-    missing = [labels[name] for name in slots if not has_slot(view, name)]
+    absent = [name for name in slots if not has_slot(view, name)]
+    missing = [labels[name] for name in absent]
     if not missing:
         return notes
     # reason 을 주면 그 문구({missing})와 질의를 쓴다(법정 필수가 아닌 권고 항목, A1-02·A2-02·A4-02 배치 4).
     reason = check["reason"].format(missing=", ".join(missing)) if check.get("reason") else "필수 고지사항을 화면에서 찾지 못했습니다: " + ", ".join(missing) + ". 빠진 사항을 함께 적을 것을 권고합니다."
-    return [_issue(check["status"], reason, [view.header] if view.header else [], check.get("question"), missing=True), *notes]
+    # slot_questions: 빠진 슬롯마다 다른 질의(S3-08, 2026-12-06 — 설명 문장은 한 번, 질의는 빠진 것만)
+    question = [check["slot_questions"][name] for name in absent if name in check["slot_questions"]] if check.get("slot_questions") else check.get("question")
+    return [_issue(check["status"], reason, [view.header] if view.header else [], question, missing=True), *notes]
 
 
 def _check_forbid(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:

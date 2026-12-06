@@ -1111,8 +1111,10 @@ captures:
     - block: 1
       title: '[안내] 개인정보 수집·이용'
       rule: A1-02
-      status: deficient
-      note: 법적 근거 미표시
+      status: needs_review
+      note: '기준 변경에 따른 재검토(2026-12-06, S3-08 — 법 제22조제3항은 제30조제2항 공개로도 이행 가능). 처음 판정 메모: 법적 근거 미표시'
+      adjudicated: true
+      blind_status: deficient
     - block: 1
       title: '[안내] 개인정보 수집·이용'
       rule: CMN-01-02
@@ -1554,8 +1556,10 @@ captures:
     - block: 1
       title: 개인정보 수집 및 이용 안내
       rule: A1-02
-      status: deficient
-      note: '기준 적용(보고서 무지적 정정): 안내문에 처리의 법적 근거가 없음(보존 법령명만 있음). 법 제22조제3항상 항목과 처리의 법적 근거 필요, 배치 4 ''법적 근거 누락은 미흡'''
+      status: needs_review
+      note: '기준 변경에 따른 재검토(2026-12-06, S3-08 — 법 제22조제3항은 제30조제2항 공개로도 이행 가능). 처음 판정 메모: 기준 적용(보고서 무지적 정정): 안내문에 처리의 법적 근거가 없음(보존 법령명만 있음). 법 제22조제3항상 항목과 처리의 법적 근거 필요, 배치 4 ''법적 근거 누락은 미흡'''
+      adjudicated: true
+      blind_status: deficient
     - block: 1
       title: 개인정보 수집 및 이용 안내
       rule: CMN-03-01

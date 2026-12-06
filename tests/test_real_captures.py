@@ -82,7 +82,8 @@ def test_notice_modal_with_wrapped_header_table(analysed):
     underlined = [r for r in result["regions"].values() if r["visual_features"].get("has_underline")]
     assert len(underlined) >= 8 and all(r["bbox"][0] > 400 for r in underlined)  # 밑줄은 보유기간 열에만 있다
     assert statuses(result, "CMN-01-02") == {0: "deficient"}  # 안내 문서인데 "동의를 해주셔야 서비스를 이용"
-    assert statuses(result, "A1-02") == {0: "deficient"}  # 법적 근거 미표시
+    # 법적 근거 미표시: 2026-12-06 외부 감사 S3-08(사용자 결정) — 법 제22조제3항은 처리방침(제30조제2항) 공개로도 이행 가능해 미흡 → 확인필요 + 질의
+    assert statuses(result, "A1-02") == {0: "needs_review"}
     assert statuses(result, "CMN-04-01") == {None: "not_applicable"}
 
 
