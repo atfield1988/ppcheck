@@ -14,7 +14,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "d76fe71c5d6852e269e359fc23a0e00f0bf5ee7573b4e24e70ecae811446c484",
+        "result_hash": "3a4ae74249e85c423ae34d014269083122f12f9f6a19467b8cbafb4588defc55",
         "sha256": "0a5e3c99a8835a4b42a1147a0e99ae0428f021bc3f69361056ce803a7399cc4d",
         "split": "dev"
       },
@@ -26,7 +26,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "list",
-        "result_hash": "202e5dc4ba0e1f4ff4abec682e5541fda0dc95b9d0a02f671189e1f83589e7db",
+        "result_hash": "665aefbaacf686de903263c2fc4493587f337271135699ae8981f51c0a354c58",
         "sha256": "f73ad00dd5cb252870eb2e9919e4d5abcd33417d9788fd65159cffa38e3d1e41",
         "split": "dev"
       },
@@ -38,7 +38,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "6c2a346689ba74a65eee171106d5ec686dec4e73644e1c5c49f0819f459f2aa4",
+        "result_hash": "e74bd596e35b2070403bbb95882546ac66cf80c0489a9c782ef3e7e7119fda08",
         "sha256": "47a824244b19397b03e836382b6be24245726bb7c58297e4a209562ad9931c39",
         "split": "holdout"
       },
@@ -50,7 +50,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "1706ef4ea939c637e5e017cd1c6203bb16adeff4640962fe4360d10772486310",
+        "result_hash": "941dcb660f30a356b066677f514d931a5dcb4ca2e270a7d05b0651f9f445be14",
         "sha256": "58b8643dd57efeb68e396a912a6778ac1d8c899a7a7bdc5951070b7d5a0c5ad9",
         "split": "holdout"
       },
@@ -62,7 +62,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "8a12e50c9deb83d3c9faf94f914548dfc9fa2f5178135ca51d4ce84224355824",
+        "result_hash": "a8e4d2850cb1f73727223c2afd04e32c3c6f759574f11039f92cc6afb40f97a1",
         "sha256": "bd30b0560092bbefbe2add23d343b0a798339d4d0dcb6e42aa9a6611384c0c6f",
         "split": "holdout"
       },
@@ -81,7 +81,7 @@
           "mobile_chanel_membership_01.png",
           "mobile_chanel_membership_02.png"
         ],
-        "result_hash": "71a9de2ec539882e8bd4c2e9c202d3e21b790785577bc98577f08fe152b5d2eb",
+        "result_hash": "31e0f3df3699aca6f5ddb92651d497274ddad92a7340df974605f15033be46a1",
         "sha256": "4e5521fb0d722e7aa86f084b6c39a30845358db475c25a6e4a3e17142a317fc6/5cfed5c23cb419e3c7eab28e3e971ba8ca800f8eb2d175c36c2275fdf5b2cbf7",
         "split": "holdout"
       },
@@ -93,7 +93,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "9eb82180d7b15c068ec97b5137c243ffb69887559832c1a997055d77c823ec18",
+        "result_hash": "a2ac5c0945e217d518e347bfa72c9620cc5446b8379f5a8242c80733f3b39a4a",
         "sha256": "42398f959620dcd3926f527cc8d3ba491fb60b4a5d687d6163f249f5fa641a8a",
         "split": "dev"
       },
@@ -105,7 +105,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "page",
-        "result_hash": "66fe52c23378b8c14fb0ed76fa79fc4f46abf0299993866e66ec03d10b38bfb9",
+        "result_hash": "e9a845e0ad11e806c8b61fb4eeb3642f7a9d766f608dc0c2b22332c71dda86fa",
         "sha256": "7c150faecf1c16ef95bf00bf81874bc4aa2eadb76390bd248b0589a4d9f8bb7f",
         "split": "holdout"
       },
@@ -124,7 +124,7 @@
           "mobile_kakao_signup_01.png",
           "mobile_kakao_signup_02.png"
         ],
-        "result_hash": "98425cab0fc65add195a6b727cc6a97ebc2244e8657e11a9cd4b16f13e622dbb",
+        "result_hash": "7c1a3b765359ec95e214f69906c842b30cefc695411c4444f47cc7d0afba1ff0",
         "sha256": "4ebd2f2cc148e06619dd117c7cc04b73de680e8fb9325162d17b1c0ac8b1280d/f7761e0b9315ac4645380985393852a062f5806cd4bc1fba1f316dc9a9c9ab95",
         "split": "dev"
       },
@@ -136,7 +136,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "a54da692df90e060c12e29b07d3f561c3006cd83ff07485c1fdd3cf99bde0055",
+        "result_hash": "92482dc560e6ee38e1234bf7faa05c942ebd09e56b640cd455db66ae6092317c",
         "sha256": "a7823508192398a66c2f8f73a3f2830b291a4f0eda531222a2ee71e38b1a8b2f",
         "split": "holdout"
       },
@@ -148,7 +148,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "list",
-        "result_hash": "68afb1c25b747f5c34a94866e4fc666776eda157ff2478c0f89066b18cf365a9",
+        "result_hash": "1326efda2560768e30b1a59b0e526f6af53b6a18c7b34f1efdd367ebef99a6ee",
         "sha256": "fe44d87ec8a4351fecc1d62ae85332512f9eafc2fb2002bba07ff2f6d39d0abc",
         "split": "holdout"
       },
@@ -160,7 +160,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "e1b12973e62b7b4dc92bd7b9f4bcdc0d08adba772fccf69bdfc1999ee8c95a39",
+        "result_hash": "fdb3c141e1f3fc7fe108e65e78c3ae713681d82f3c123b947e7603d15e6a9d1c",
         "sha256": "78366fc31862ea8458e6325cdd95c4b785a2c817d8580fd4855ed0b87b6b3e69",
         "split": "holdout"
       },
@@ -172,7 +172,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "63148c45d97330e364d2cb007897a4051c8f60604c3c01a87941e11092349fce",
+        "result_hash": "ad0f4a2eaa9ffc05b6adfb2606f08888b34a6fdcfe0ebe73eb1574916d7f0919",
         "sha256": "d805266634ce1e5aa2c14fc7952771c342657600332de8dc06f7b821657ec276",
         "split": "holdout"
       },
@@ -184,7 +184,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "3c1df60f50d23c040038d9221dc93ad02c22ac7fe2cc4ea29a43a7b6373158ab",
+        "result_hash": "30b1c26a06c56807020bb3f4c901df5e7c70648c6a0ec5ae04a57f7831a7891d",
         "sha256": "5945c1bbe592fa6ff177e5257cb3a3a88f66eeac9dbb967909c9414179c719ce",
         "split": "holdout"
       },
@@ -196,7 +196,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "765d1b0a347b7faf6521c9aded66e7a1d9193e5c36c06c4a21104eeffb3f9d41",
+        "result_hash": "bd2f4346fc786bcd6beb685c4f93cbf36c199973c37294a8d83ad8a406a34324",
         "sha256": "a14e963b0169e97a7da02bb0f6332d3cecd5b5b89973beb4fa20760a91dbc351",
         "split": "holdout"
       },
@@ -208,7 +208,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "6a4223647123dece84ce28566d45cb097e5c7a26dabc419468f21ff460a7719a",
+        "result_hash": "ed1e9abc1c86dbfd0dabdb13ea7ddf103ee6928b4f3a0cde81ec669137284a1c",
         "sha256": "505a68e6ded29b720b7063c92c171b7f5c737fa3a52ef0b8ffbc1b34017974a8",
         "split": "holdout"
       },
@@ -220,7 +220,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "0e24c02cc47a1a7a6fbdeec772005922531dbb571e9c5c2881c95589740f0214",
+        "result_hash": "d287440e499e3c5be8312bea88fda53c0d46ccf4e25683aee12f516b3d2371eb",
         "sha256": "6dba52410db3cca345d4c2da3bcc7c228609ba949321a2862c065293be613938",
         "split": "holdout"
       },
@@ -232,7 +232,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "c53637779b7669c93f94b9de63cb045719a7c38cf03c0c38e43ea68c5d52c608",
+        "result_hash": "3ba49955d17cfcb9be79ba76ce0ff9a88d36ca4cc1a7c93f891c7c4592e9fbf4",
         "sha256": "1201213faa37eaf13f7b819a3fb8ae9ac6bb3e656d274222359465fd357bab36",
         "split": "holdout"
       },
@@ -244,7 +244,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "c4ac4dbed18266440371b01de92b68b4b392936d94b65266a8d12630bdf28d32",
+        "result_hash": "52e84ca67a9a8bd349d4e30bcf6f0a3a19b11d450fcab6ba2f8a0403574ba49e",
         "sha256": "78c7955709ccc6a84f621e0ae10dc252ea5dead4a9b3569aea1ed9f4156f5c29",
         "split": "holdout"
       },
@@ -256,7 +256,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "4c609e12e363cf33abd5b39b5eb4a826415f2f9df7d6d1bb778e8f06ef0d2719",
+        "result_hash": "abb330a7db7382b8f9f7ad05632da4711972e20e3be119c565a98410f19bae6b",
         "sha256": "65326834f7a300b4de5b7a8a4ada4b0ec9935ca887a3e11f3adeb657a0a28850",
         "split": "dev"
       },
@@ -268,7 +268,7 @@
         "deterministic": true,
         "device": "paper",
         "layout": "page",
-        "result_hash": "00af3737e88e207d30cae26d3c49769a704a764f56b8f18db8d3f1cccbaa841e",
+        "result_hash": "9e120156b52f188e987880ad348954182b9a108c0366e3e671d13bef6720d464",
         "sha256": "06b9dbf6bcc2ae310b351da833a21fa4ae3eca5a9468eceb8e7e852a064b0263",
         "split": "dev"
       },
@@ -280,7 +280,7 @@
         "deterministic": true,
         "device": "paper",
         "layout": "page",
-        "result_hash": "7209ece0f47b3675f7fad7db3b066e0f16e6e1d0a86a9c4716f658a105c75fc0",
+        "result_hash": "723e3e3903ff194ed25412463fd0886040eb6500c6f0fbc7734af0eed0cc2415",
         "sha256": "cb4e4aa4d8b3f619e212836c8942ac4a207a16cc174fcb1c1a613d9e5379e530",
         "split": "holdout"
       },
@@ -292,7 +292,7 @@
         "deterministic": true,
         "device": "paper",
         "layout": "page",
-        "result_hash": "c30059dd1f9bc1bf088f35ac35c8c39f597bc2023944262a1e9740d3e89f5465",
+        "result_hash": "fd4f1a2cf874e06b0f0bd059659dd95c10ab386f813308fc8a00c93d3886a88c",
         "sha256": "4eb5d08e9e7a8efffc510041d6f7e4ac69c0d35d62d36dc881e6d6224030e15e",
         "split": "holdout"
       },
@@ -304,7 +304,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "e5b27a98c588004d86709a6eecd636285d2356abe4847bbb30f69fff818f8ac4",
+        "result_hash": "55afce7eeeba0b8c380ea7527b35151231df0979593032405a9037c8f8b42a17",
         "sha256": "982cdc25d97fac4262c1cacd3955807854e0587cc6cf8a645c9a00166294b374",
         "split": "dev"
       },
@@ -316,7 +316,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "9c61c10f189a6644d45f66c69720da645948f006fa92835a389ab97de33ea72a",
+        "result_hash": "24ec8c73fa00dee3b8eb953dc453e072373658518e1d70ff5a8b66628f9d6c6e",
         "sha256": "3cfa4fbbb012fc152e7566799cfa61f93c29f86b985b0b66272a3404379bf6dc",
         "split": "dev"
       },
@@ -328,7 +328,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "017f7627e6b5fc1dd4e50503b26f3c4074d69377f746d8117b136141b82ca46a",
+        "result_hash": "886f7f006427c4f415c7e3d5be129fff3eb808fe19353dffddea931c2a10ffd7",
         "sha256": "16421d825f392c3a978cb8f55744112600c3050ad17041ab9fc8fe4953db286c",
         "split": "dev"
       },
@@ -340,7 +340,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "966c171876d03de761ad39915265a6c476c9b002c6b5edf04380746cdd8bb4b6",
+        "result_hash": "158070c7918d71e09434d5c17cfb788dae0467d16ed7316cd5ea93ab82dfee23",
         "sha256": "f1dc404a56f4192975c4211f12c037076a8781fef721d9291b62d39bac29f1bd",
         "split": "holdout"
       },
@@ -352,7 +352,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "29a7399314b313f1a73eb9c6f7c9caa38b6d89bcd54e3052fb77f0cf1d1959c0",
+        "result_hash": "0a67bca9f043363de8936f451cabba4fba05916537a85cf33aef683c29f1723b",
         "sha256": "110d589c080fa152ed6eb5473712687eb22fda21a76efb46560ed46e65b55ab8",
         "split": "dev"
       },
@@ -364,7 +364,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "668c49874a932bc68718941a6857d8d2d505b4855413e65870b60ed2731e8ed4",
+        "result_hash": "1a12cb192ba816fcf2f6d1f87446660c6327527ff008b0f06fdcdd2df339fbc7",
         "sha256": "c199b37382e284ee9f55b97dde78883a418bf031d7275af5dfbeb691cf9e027e",
         "split": "holdout"
       },
@@ -376,7 +376,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "2e01995f0af0acce7b4eede6a5bdd0d0939fe79db8e22d81b82c8e4f2f474bff",
+        "result_hash": "f8c8b2cf5137a9914a37e6344299b2c8f730fdc505aeeb3bc17f0a2058ad9159",
         "sha256": "65060e414a6a91b860ab1968cbf6f7099812640b6139f36e6c24c25e5cff094b",
         "split": "holdout"
       },
@@ -388,7 +388,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "6d931b80256a77c1494e3efa1711053672e05cde869e7ffd823c8a2b08aa2020",
+        "result_hash": "0a5153af87c9b8165bb629cbca76e698fe0fb27c9854c2cb19879a45e3411fbc",
         "sha256": "d9f0d5b3719fbdaa2582895466c7bcc2dfcb5dbaaa4fc69cf4eaaf55cf909348",
         "split": "holdout"
       },
@@ -400,7 +400,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "367f44fed3fd90120f600a2ea6ea04dbe74ab0e7dd2fff511745b73614a590cf",
+        "result_hash": "dfa1d4a92d2d5e5d7c5203c567669ba89e1af7baf106b5c76ea6ff945a8489de",
         "sha256": "6d4aa82c08da3e81fa8894d528c4a8d1c0dcffd9c2b155b52c526656c8bee124",
         "split": "holdout"
       },
@@ -412,7 +412,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "c97fe46f362b6742b2475783a694b1ba930d1ee6c7d64bac5b88cdd9e1e9491c",
+        "result_hash": "9cb89bb88f5e5ec428ebdcde651ff255e894ed52c3b3c76cbd064a07dd1efb47",
         "sha256": "6a9f784102bb6011a5c30faeb847eaf6db88b81218efc4e62c2acec75e7264a7",
         "split": "holdout"
       },
@@ -424,7 +424,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "6edb7007f7d73b5e37a83d8c8e96f767d5c88e191d9e46052c95bc6879b8bcf6",
+        "result_hash": "1d1065b580a0f44a22b11462e2cf18b1f19c02acad02ca4104b3d3fc16eab035",
         "sha256": "0b0650023040eee833263ef23d4784fe91eea19d23e354a79e1f6493a030a250",
         "split": "holdout"
       },
@@ -436,7 +436,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "07a647e459e8a9cbef23f41a1a3db76656c50d2d7598fb222d9908a37ba5c328",
+        "result_hash": "6f038b760bf21b3b101891ce4cb22b392aaba8a67b6935fd22e68caddb9e80b5",
         "sha256": "d746d2353533d964654179b104bd7824eaae87d9bc533222ab43bd9192d4a28c",
         "split": "dev"
       },
@@ -448,7 +448,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "3f93b53a974e35a195f84e10a8fabcca4db73798ee5478435b44b4db645295c3",
+        "result_hash": "5b149f131a67ece17ae8994f9389dacf71806a5caeda1543f5c67a7ec2521f53",
         "sha256": "37913713254f028ba24b8804321b50cf1e57ad047cc3cea801858c70084094e7",
         "split": "holdout"
       },
@@ -460,7 +460,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "8b07c340f32b258e410de1b9b8808e60edbc3f028834b061d858519d74eef6ae",
+        "result_hash": "778c61274fdbc8299f17e04c05de49ce149380ecd27babf163f7e90d3de87e23",
         "sha256": "d8e2c846f97cc3bd657871869c254849f26e92311b8d722fd55be434e1ef4890",
         "split": "holdout"
       },
@@ -472,7 +472,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "233e71c81141a2add4ff319b8f3e83fca7459dc7d40ec8892be09cc7c0270297",
+        "result_hash": "4168c6c54a922c067c2a2e473a20b4f5de7fa671493d6d2b3d00bf0e260bbbdf",
         "sha256": "ece729a3d35d0ffc572e5e06ae12eb9e770266320af4f3bb3f93167a61ee8588",
         "split": "holdout"
       },
@@ -484,7 +484,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "3d77c784ba7ffe1a06a3ab78e1d6b55fb866e699b9153995a4f525eb50fa0c50",
+        "result_hash": "125b68ab374293eac3701f1e8f7d9895b5c524de698e7adacafd0de1a34b3be4",
         "sha256": "776d2dbb98d417e6ed8d9b741acd2acfe377298cc6ee7c092b05b978f8293881",
         "split": "holdout"
       },
@@ -496,7 +496,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "d5ec7f53f06c96f2d87e0de67f35ca42a9d6a98a90e4eedf4e4fa8cc8db77e18",
+        "result_hash": "82ccdf111be7c193051f1b599486ef0ccadd2c11a2dda73332c3a8158f5b48ce",
         "sha256": "60e431c6605e58e13eaf583cbbaa53058e966fb6e3ac2f1bffd3eb6d3ea91d7f",
         "split": "holdout"
       },
@@ -508,7 +508,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "1dc446deeae3a439732e43d42f4b3e55644922a8f15efebc1ebb769d52170176",
+        "result_hash": "f36ffb429da4f1107c5e6ba43641156280044192e39b35ae9d0e37ee1d78ba6d",
         "sha256": "995d953b1482a9357fdc663c5d8976e677607be82997d1e54f8f7c5ce7a82056",
         "split": "holdout"
       },
@@ -520,7 +520,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "2baaed7141b32a15eff2a4390484a9b486209c9fc4bee34db6448e25b3148c1c",
+        "result_hash": "2a3a1a904b8d5ac39e3a833f5eaa8b22af70101f5bdf3adc71a5fb5c10f3eec4",
         "sha256": "7a96b9b917cbeafba84eaa5709bff8ae0866d5212f2aa735f62c3c30cf00e25f",
         "split": "holdout"
       },
@@ -532,7 +532,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "9da91cc5849281a0d94a4e44b934f4f334efdb0a06a7cb83ae27235719359095",
+        "result_hash": "1dba15f809ea2a6481b2b0eea727edf4e4fc79bd26be91a571ea496aa6b3ce2f",
         "sha256": "07a6f114212d40e698364cffffaf058ac312ddd02775ce87dd4075390a09e87d",
         "split": "holdout"
       },
@@ -544,7 +544,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "e646bdd1dbd82d2453db862054f0c21c36c698b33d54a8339ab91b8abe10a3b6",
+        "result_hash": "634f9be1d88bd4b1966d373192333030e5705e6595695f307f0c104ca3ed9a1c",
         "sha256": "d1fcc6eaad749e26cd5f73379bb12a07cabb62e59a251a8b0ba6073f14f1c743",
         "split": "holdout"
       },
@@ -556,7 +556,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "5c44c47d474d7273a527f5b29ffbaf502f20e7c31c539a6aed20b02457a7ecf4",
+        "result_hash": "6b1cb7fe0ac2594cb19ff4b80ca72bb8d263a53306d92513ba4de94d2e01dd3a",
         "sha256": "7f7da05bb5bf142019d0758d4a7b0494d3b723c456c802f0e8336690acc3d1dc",
         "split": "holdout"
       },
@@ -568,7 +568,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "41362f4c0a6eff1196ff158a5a98a5381fdb76c868427d4d0247b13eb3fb63a1",
+        "result_hash": "d7db8e11cbbddd701e8a728bb1df43133a875658c24acf11405ea3a51435a9eb",
         "sha256": "68582e68db4eee8494556f4a62a3268e6c8e8e6bddf929788a201d2424849011",
         "split": "holdout"
       },
@@ -580,12 +580,12 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "9f8b3111da426bbd31f3a1adb85f85fc4a0142b437959d9e5aabb86595f3d5b2",
+        "result_hash": "ad18faf6754d9ae0d22cb6c906a8257d9df7bf9d480b4315d359c08a6d1085ec",
         "sha256": "ff42bf425a21ce3105107c197cbcf638696678842f23131b7d6c8471bc47b445",
         "split": "dev"
       }
     ],
-    "judgments_yaml_sha256": "4c7a042d35e23c98ef02515ebdf2fa813ba5613f6ba4910301a8b621edb20059"
+    "judgments_yaml_sha256": "4da657ff354a8dc88d685d38cf5fabf6a6ca13c08d83600a7862b0048ea706e8"
   },
   "low_confidence_threshold": 0.55,
   "metrics": {
@@ -598,7 +598,7 @@
           "dataset": "holdout_analysed",
           "got": "needs_review",
           "rule": "A1-02",
-          "status": "deficient"
+          "status": "needs_review"
         },
         {
           "blind_status": "conforming",
@@ -1198,7 +1198,7 @@
       "by_capture": {
         "mobile_beauty_trial_apply_01.png": {
           "after": {
-            "match": 2,
+            "match": 3,
             "total": 3,
             "wrong_violation": 0
           },
@@ -1471,12 +1471,12 @@
         },
         "web_josun_member_01.png": {
           "after": {
-            "match": 18,
+            "match": 19,
             "total": 24,
             "wrong_violation": 0
           },
           "before": {
-            "match": 17,
+            "match": 18,
             "total": 24,
             "wrong_violation": 0
           },
@@ -1642,16 +1642,16 @@
           "deferred_rate": 0.1474,
           "false_negative": 2,
           "false_positive": 6,
-          "match": 212,
-          "match_rate": 0.6795,
-          "other": 46,
+          "match": 213,
+          "match_rate": 0.6827,
+          "other": 45,
           "over_severity": 0,
           "review_to_violation": 0,
           "small_sample": false,
           "states": {
             "conforming": {
               "expected": 207,
-              "tool": 126
+              "tool": 125
             },
             "deficient": {
               "expected": 46,
@@ -1659,7 +1659,7 @@
             },
             "needs_review": {
               "expected": 27,
-              "tool": 67
+              "tool": 68
             },
             "not_applicable": {
               "expected": 30,
@@ -1715,16 +1715,16 @@
         "deferred_rate": 0.1172,
         "false_negative": 2,
         "false_positive": 6,
-        "match": 300,
-        "match_rate": 0.7481,
-        "other": 46,
+        "match": 301,
+        "match_rate": 0.7506,
+        "other": 45,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
             "expected": 232,
-            "tool": 151
+            "tool": 150
           },
           "deficient": {
             "expected": 81,
@@ -1732,7 +1732,7 @@
           },
           "needs_review": {
             "expected": 34,
-            "tool": 75
+            "tool": 76
           },
           "not_applicable": {
             "expected": 50,
@@ -1822,12 +1822,12 @@
         "wrong_violation": 0
       },
       "mobile_beauty_trial_apply_01.png": {
-        "deferred": 1,
-        "deferred_rate": 0.3333,
+        "deferred": 0,
+        "deferred_rate": 0.0,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 2,
-        "match_rate": 0.6667,
+        "match": 3,
+        "match_rate": 1.0,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -1838,11 +1838,11 @@
             "tool": 2
           },
           "deficient": {
-            "expected": 1,
+            "expected": 0,
             "tool": 0
           },
           "needs_review": {
-            "expected": 0,
+            "expected": 1,
             "tool": 1
           },
           "not_applicable": {
@@ -2906,16 +2906,16 @@
         "deferred_rate": 0.0833,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 18,
-        "match_rate": 0.75,
-        "other": 4,
+        "match": 19,
+        "match_rate": 0.7917,
+        "other": 3,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
             "expected": 3,
-            "tool": 5
+            "tool": 4
           },
           "deficient": {
             "expected": 1,
@@ -2923,7 +2923,7 @@
           },
           "needs_review": {
             "expected": 13,
-            "tool": 11
+            "tool": 12
           },
           "not_applicable": {
             "expected": 7,
@@ -3448,16 +3448,16 @@
         "deferred_rate": 0.087,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 121,
-        "match_rate": 0.8768,
-        "other": 5,
+        "match": 122,
+        "match_rate": 0.8841,
+        "other": 4,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
             "expected": 46,
-            "tool": 42
+            "tool": 41
           },
           "deficient": {
             "expected": 26,
@@ -3465,7 +3465,7 @@
           },
           "needs_review": {
             "expected": 27,
-            "tool": 34
+            "tool": 35
           },
           "not_applicable": {
             "expected": 37,
@@ -3480,12 +3480,12 @@
         "wrong_violation": 0
       },
       "none": {
-        "deferred": 6,
-        "deferred_rate": 0.025,
+        "deferred": 5,
+        "deferred_rate": 0.0208,
         "false_negative": 2,
         "false_positive": 0,
-        "match": 223,
-        "match_rate": 0.9292,
+        "match": 224,
+        "match_rate": 0.9333,
         "other": 9,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -3496,11 +3496,11 @@
             "tool": 100
           },
           "deficient": {
-            "expected": 58,
+            "expected": 57,
             "tool": 52
           },
           "needs_review": {
-            "expected": 24,
+            "expected": 25,
             "tool": 30
           },
           "not_applicable": {
@@ -3590,28 +3590,28 @@
         "wrong_violation": 0
       },
       "holdout_analysed": {
-        "deferred": 22,
-        "deferred_rate": 0.0705,
+        "deferred": 21,
+        "deferred_rate": 0.0673,
         "false_negative": 2,
         "false_positive": 0,
-        "match": 274,
-        "match_rate": 0.8782,
-        "other": 14,
+        "match": 276,
+        "match_rate": 0.8846,
+        "other": 13,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
             "expected": 143,
-            "tool": 126
+            "tool": 125
           },
           "deficient": {
-            "expected": 52,
+            "expected": 51,
             "tool": 46
           },
           "needs_review": {
-            "expected": 50,
-            "tool": 67
+            "expected": 51,
+            "tool": 68
           },
           "not_applicable": {
             "expected": 65,
@@ -3664,12 +3664,12 @@
     },
     "by_device": {
       "mobile": {
-        "deferred": 16,
-        "deferred_rate": 0.1013,
+        "deferred": 15,
+        "deferred_rate": 0.0949,
         "false_negative": 2,
         "false_positive": 0,
-        "match": 136,
-        "match_rate": 0.8608,
+        "match": 137,
+        "match_rate": 0.8671,
         "other": 4,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -3680,11 +3680,11 @@
             "tool": 62
           },
           "deficient": {
-            "expected": 27,
+            "expected": 26,
             "tool": 21
           },
           "needs_review": {
-            "expected": 26,
+            "expected": 27,
             "tool": 41
           },
           "not_applicable": {
@@ -3740,16 +3740,16 @@
         "deferred_rate": 0.0274,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 203,
-        "match_rate": 0.9269,
-        "other": 10,
+        "match": 204,
+        "match_rate": 0.9315,
+        "other": 9,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
             "expected": 91,
-            "tool": 83
+            "tool": 82
           },
           "deficient": {
             "expected": 45,
@@ -3757,7 +3757,7 @@
           },
           "needs_review": {
             "expected": 32,
-            "tool": 34
+            "tool": 35
           },
           "not_applicable": {
             "expected": 51,
@@ -3810,12 +3810,12 @@
         "wrong_violation": 0
       },
       "modal": {
-        "deferred": 5,
-        "deferred_rate": 0.0282,
+        "deferred": 4,
+        "deferred_rate": 0.0226,
         "false_negative": 2,
         "false_positive": 0,
-        "match": 163,
-        "match_rate": 0.9209,
+        "match": 164,
+        "match_rate": 0.9266,
         "other": 7,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -3826,11 +3826,11 @@
             "tool": 72
           },
           "deficient": {
-            "expected": 46,
+            "expected": 45,
             "tool": 41
           },
           "needs_review": {
-            "expected": 20,
+            "expected": 21,
             "tool": 25
           },
           "not_applicable": {
@@ -3850,16 +3850,16 @@
         "deferred_rate": 0.0387,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 168,
-        "match_rate": 0.9282,
-        "other": 6,
+        "match": 169,
+        "match_rate": 0.9337,
+        "other": 5,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
             "expected": 72,
-            "tool": 68
+            "tool": 67
           },
           "deficient": {
             "expected": 36,
@@ -3867,7 +3867,7 @@
           },
           "needs_review": {
             "expected": 27,
-            "tool": 30
+            "tool": 31
           },
           "not_applicable": {
             "expected": 43,
@@ -3884,12 +3884,12 @@
     },
     "by_rule": {
       "A1-02": {
-        "deferred": 1,
-        "deferred_rate": 0.1429,
+        "deferred": 0,
+        "deferred_rate": 0.0,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 6,
-        "match_rate": 0.8571,
+        "match": 7,
+        "match_rate": 1.0,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -3900,11 +3900,11 @@
             "tool": 1
           },
           "deficient": {
-            "expected": 1,
+            "expected": 0,
             "tool": 0
           },
           "needs_review": {
-            "expected": 3,
+            "expected": 4,
             "tool": 4
           },
           "not_applicable": {
@@ -4284,16 +4284,16 @@
         "deferred_rate": 0.0,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 1,
-        "match_rate": 0.5,
-        "other": 1,
+        "match": 2,
+        "match_rate": 1.0,
+        "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": true,
         "states": {
           "conforming": {
             "expected": 0,
-            "tool": 1
+            "tool": 0
           },
           "deficient": {
             "expected": 0,
@@ -4301,7 +4301,7 @@
           },
           "needs_review": {
             "expected": 2,
-            "tool": 1
+            "tool": 2
           },
           "not_applicable": {
             "expected": 0,
@@ -4786,28 +4786,28 @@
         "wrong_violation": 0
       },
       "holdout": {
-        "deferred": 22,
-        "deferred_rate": 0.0705,
+        "deferred": 21,
+        "deferred_rate": 0.0673,
         "false_negative": 2,
         "false_positive": 0,
-        "match": 274,
-        "match_rate": 0.8782,
-        "other": 14,
+        "match": 276,
+        "match_rate": 0.8846,
+        "other": 13,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
             "expected": 143,
-            "tool": 126
+            "tool": 125
           },
           "deficient": {
-            "expected": 52,
+            "expected": 51,
             "tool": 46
           },
           "needs_review": {
-            "expected": 50,
-            "tool": 67
+            "expected": 51,
+            "tool": 68
           },
           "not_applicable": {
             "expected": 65,
@@ -4973,31 +4973,6 @@
         "rule": "CMN-03-01",
         "split": "holdout",
         "title": "서울보증보험 신청 동의내역",
-        "wrong_violation": false
-      },
-      {
-        "adjudicated": false,
-        "block": 3,
-        "capture": "web_josun_member_01.png",
-        "category": "other",
-        "control": "checkbox",
-        "dataset": "holdout_analysed",
-        "device": "web",
-        "expected": "needs_review",
-        "got": "conforming",
-        "layout": "page",
-        "ocr_suspect": {
-          "has_evidence": true,
-          "min_confidence": 0.9233,
-          "quotes": [
-            "[선택] 개인정보 제3자 제공 동의"
-          ],
-          "suspect": false
-        },
-        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
-        "rule": "C3-02",
-        "split": "holdout",
-        "title": "[선택] 개인정보 제3자 제공 동의",
         "wrong_violation": false
       },
       {
@@ -5387,28 +5362,28 @@
     ],
     "notice": "",
     "overall": {
-      "deferred": 22,
-      "deferred_rate": 0.0549,
+      "deferred": 21,
+      "deferred_rate": 0.0524,
       "false_negative": 2,
       "false_positive": 0,
-      "match": 363,
-      "match_rate": 0.9052,
-      "other": 14,
+      "match": 365,
+      "match_rate": 0.9102,
+      "other": 13,
       "over_severity": 0,
       "review_to_violation": 0,
       "small_sample": false,
       "states": {
         "conforming": {
           "expected": 168,
-          "tool": 151
+          "tool": 150
         },
         "deficient": {
-          "expected": 86,
+          "expected": 85,
           "tool": 80
         },
         "needs_review": {
-          "expected": 58,
-          "tool": 75
+          "expected": 59,
+          "tool": 76
         },
         "not_applicable": {
           "expected": 85,
@@ -5455,9 +5430,9 @@
     ],
     "unlisted": {
       "counts": {
-        "conforming": 57,
+        "conforming": 56,
         "deficient": 19,
-        "needs_review": 29,
+        "needs_review": 30,
         "not_applicable": 28,
         "violation": 0
       },
@@ -6233,9 +6208,9 @@
         {
           "block": 6,
           "capture": "user_signup_form.png",
-          "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+          "reason": "제공받는 자가 화면에 없어 특정 여부를 볼 수 없습니다(제공받는 자 누락은 C3-01이 지적합니다). 상세 내용이 별도 화면('>'·'보기')에 있는 것으로 보입니다. 상세 화면 캡처를 함께 올려 점검하세요.",
           "rule": "C3-02",
-          "status": "conforming",
+          "status": "needs_review",
           "title": "제3자 제공 수령자 개별 특정 및 계열사 제공"
         },
         {
@@ -6457,7 +6432,7 @@
         {
           "block": 1,
           "capture": "web_shinhan_exchange_01.png",
-          "reason": "제공받는 자의 연락처가 표시되지 않았습니다(표준 개인정보 보호지침 제7조제3항: \"그 성명(법인 또는 단체인 경우에는 그 명칭)과 연락처를 함께 알려야 한다\". 통합 안내서는 '바람직'으로 안내).",
+          "reason": "제공받는 자가 화면에 없어 특정 여부를 볼 수 없습니다(제공받는 자 누락은 B2-01이 지적합니다). 제공의 불가피성(이 제공이 서비스 계약 이행에 꼭 필요해 필수로 받는 것이 맞는지)은 화면으로 알 수 없어 확인이 필요합니다.",
           "rule": "B2-02",
           "status": "needs_review",
           "title": "제공의 불가피성 및 수령자 특정"
@@ -6535,7 +6510,7 @@
     "mapping_version": "1.5.0",
     "ocr_model_version": "rapidocr-3.10.0/onnxruntime-1.32.0/PP-OCRv5-korean-mobile/9d6cb6329b34",
     "onnxruntime": "1.32.0",
-    "pattern_version": "1.0.63",
+    "pattern_version": "1.0.65",
     "rule_version": "1.3.1",
     "threshold_version": "1.0.13"
   }
