@@ -1194,9 +1194,11 @@ def _check_ad_message_labels(view: BlockView, check: dict[str, Any]) -> list[dic
     if unsubscribe:
         lines = [region for region, _ in unsubscribe]
         joined = "".join(text for _, text in unsubscribe)
-        if phrase("ad_unsubscribe_settings").search(joined) and not phrase("ad_unsubscribe_phone").search(joined):
-            issues.append(_issue("needs_review", "수신거부 방법이 앱·서비스 설정 메뉴 안내입니다. 시행령 별표6의 '전화를 갈음하여 쉽게 수신의 거부 또는 수신동의의 철회를 할 수 있는 방식'인지 확인이 필요합니다.",
-                                 lines, "설정 메뉴에서 로그인 등 복잡한 절차 없이 바로 수신거부할 수 있는지"))
+        # 설정 메뉴 경로 안내뿐(전화번호·수신거부 버튼·링크 없음)이면 미흡(외부 감사 S4-06, 2026-12-07 — 배치 4 Q7 '확인필요'를 바꿈).
+        if phrase("ad_unsubscribe_settings").search(joined) and not phrase("ad_unsubscribe_phone").search(joined) and not phrase("ad_unsubscribe_easy").search(joined):
+            issues.append(_issue("deficient", "수신거부 방법이 앱·서비스 설정 메뉴 경로 안내뿐입니다. 광고에 수신거부 경로(설정 → 수신거부)만 안내하는 것은 수신거부를 어렵게 하는 행위에 해당합니다"
+                                 "(불법스팸 방지 안내서 제8차 인쇄 54쪽). 문자 광고는 수신거부용 전화번호 또는 이를 갈음하는 쉬운 방식(53쪽), 전자우편은 본문의 [수신거부] 링크(50쪽), "
+                                 "앱 푸시는 수신거부 버튼(54쪽)을 광고에 넣을 것을 권고합니다(정보통신망법 제50조제4항제2호, 시행령 별표6).", lines))
         email_only = view.find(phrase("media_email")) and not any(view.find(phrase(name)) for name in MEDIA if name != "media_email")
         if not view.find(phrase("ad_free")) and not email_only:
             issues.append(_issue("needs_review", "수신거부·수신동의 철회 시 수신자가 비용을 부담하지 않는다는 사실(무료)이 표시되지 않았습니다(시행령 별표6).",

@@ -199,9 +199,10 @@ def test_ad_without_name_is_deficient():
 
 
 def test_app_push_settings_unsubscribe_and_free_notice_need_review():
+    # 기대값 변경(2026-12-07, 외부 감사 S4-06): 설정 메뉴 경로 안내뿐이면 확인필요(배치 4 Q7) → 미흡(8차 안내서 54쪽). 무료 미표시는 확인필요 그대로.
     lines = ["(광고) 가나다몰 주말 특가", "주말 한정 최대 50% 할인", "기간: 11월 22일 ~ 11월 23일", "고객센터 1588-1234", "수신 거부: 설정 > 알림 설정에서 변경"]
     f = finding([(lines, ...)], "SPAM-OUT-02")
-    assert f["status"] == "needs_review" and "설정 메뉴" in f["reason"] and "무료" in f["reason"]
+    assert f["status"] == "deficient" and "설정 메뉴" in f["reason"] and "무료" in f["reason"]
 
 
 @pytest.mark.parametrize("rule_id", ["A1-02", "CMN-01-02", "CMN-03-01", "CMN-03-02"])
