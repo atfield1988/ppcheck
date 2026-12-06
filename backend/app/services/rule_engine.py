@@ -14,7 +14,7 @@ from typing import Any, Callable, Mapping, Sequence
 
 from app import config
 from app.services.case_router import AREA_LABELS, BlockView, coupon_notice_kind, without_other_consent
-from app.services.textnorm import compact, normalize, original_of, original_span, phrase
+from app.services.textnorm import compact, marker, normalize, original_of, original_span, phrase
 
 Region = dict[str, Any]
 
@@ -462,10 +462,54 @@ def _check_no_control(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
     return [_issue(check["status"], reason, [view.header] if view.header else [], check.get("question"))]
 
 
+def _consent_units(view: BlockView) -> list[str]:
+    """동의 단위와 그 라벨(외부 감사 S2-01·CMN-F09·ENG-F02·ENG-F03, 2026-12-06 사용자 승인, tests/test_consent_units.py 유형 ID CONSENT-UNITS).
+
+    원리: 같은 줄의 반대 선택지 쌍(동의함/동의하지 않음, 예/아니오, 동의/미동의 — markers.choice_pair)은 동의 수단 1개다. 그 밖의 컨트롤은 하나씩
+    센다. 컨트롤마다 대응하는 동의 사항(영역·매체·야간)은 그 컨트롤 줄의 라벨(세로로 겹치는 글자 행, 압축 텍스트)로 확인한다.
+    컨트롤 개수만으로 '따로 동의받는다'고 보지 않는다.
+    """
+    rows: list[list[Region]] = []
+    for control in sorted(view.controls, key=lambda item: (item["vy1"], item["bbox"][0])):
+        middle = (control["vy1"] + control["vy2"]) / 2
+        for row in rows:
+            if row[0]["vy1"] - 2 <= middle <= row[0]["vy2"] + 2:
+                row.append(control)
+                break
+        else:
+            rows.append([control])
+    pair = marker("choice_pair")
+    units: list[str] = []
+    for row in rows:
+        top, bottom = min(item["vy1"] for item in row), max(item["vy2"] for item in row)
+        same = sorted((text for text in view.texts if text["vy1"] < bottom and text["vy2"] > top), key=lambda text: text["bbox"][0])
+        label = compact("".join(text["text"] for text in same))
+        units.extend([label] if len(row) >= 2 and pair.search(label) else [label] * len(row))
+    return units
+
+
+def _separately_labelled(view: BlockView, names: Sequence[str], match: Callable[[str, str], bool]) -> bool:
+    """동의 단위가 2개 이상이고, 라벨이 names 중 서로 다른 동의 사항을 2개 이상 가리키는가(컨트롤마다 따로 동의받음)."""
+    units = _consent_units(view)
+    if len(units) < 2:
+        return False
+    found = [{name for name in names if match(name, label)} for label in units]
+    labelled = [names_of for names_of in found if names_of]
+    return len(labelled) >= 2 and len(set().union(*labelled)) >= 2
+
+
+def _area_label(name: str, label: str) -> bool:
+    return any(re.search(pattern, label) for pattern in config.patterns()["areas"][name]["patterns"])
+
+
+def _phrase_label(name: str, label: str) -> bool:
+    return bool(phrase(name).search(label))
+
+
 def _check_multi_area(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     names = {"general": "수집·이용", "third_party": "제3자 제공", "overseas": "국외 이전", "marketing": "마케팅·광고"}
-    if len(view.controls) > 1:
-        return []
+    if _separately_labelled(view, sorted(ACTIVITY_AREAS | {"sensitive"}), _area_label):
+        return []   # 컨트롤마다 다른 영역 라벨 — 따로 동의받는다(CONSENT-UNITS)
     in_title = [name for name in view.header_areas if name in ACTIVITY_AREAS]
     if "marketing" in in_title and "general" in in_title:
         in_title.remove("general")  # '혜택정보 발송을 위한 수집·이용'은 마케팅 목적의 수집·이용 하나다
@@ -521,14 +565,14 @@ def _check_mandatory_type(view: BlockView, check: dict[str, Any]) -> list[dict[s
 
 def _check_both(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     hits = [view.find(phrase(name)) for name in check["patterns"]]
-    if all(hits) and len(view.controls) <= 1:
+    if all(hits) and len(_consent_units(view)) <= 1:   # 같은 줄 반대 선택지 쌍은 동의 하나(CONSENT-UNITS)
         return [_issue(check["status"], check["reason"], [region for group in hits for region in group])]
     return []
 
 
 def _check_multi_media(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     hits = [regions for regions in (view.find(phrase(name)) for name in MEDIA) if regions]
-    if len(hits) >= 2 and len(view.controls) <= 1:
+    if len(hits) >= 2 and not _separately_labelled(view, MEDIA, _phrase_label):   # 매체별 라벨 컨트롤이 있어야 매체별 선택(CONSENT-UNITS)
         return [_issue(check["status"], check["reason"], [region for group in hits for region in group])]
     return []
 
@@ -565,7 +609,8 @@ def _check_night_ad(view: BlockView, check: dict[str, Any]) -> list[dict[str, An
     - 고객센터·상담 운영 시간 줄('운영: 평일 오전 8시~오후 6시')의 시각은 야간 전송 문구가 아니다(광고·발송 문구가 함께 있는 줄은 그대로 본다).
     - 남은 야간 문구 줄이 모두 '야간에는 발송하지 않습니다' 같은 부정문이면 해당없음 + 질의.
     - 전송 매체가 전자우편뿐이면 해당없음(정보통신망법 제50조제3항 단서, 시행령 제61조제2항).
-    - 그 밖에 별도 동의 수단(컨트롤 2개 이상, 야간 전용 동의 블록)이 없으면 미흡(전송 사실은 화면으로 알 수 없어 위반은 내지 않음).
+    - 그 밖에 야간 별도 동의 수단(야간 라벨이 붙은 컨트롤, 야간 전용 동의 블록)이 없으면 위반(R2-c Q6, 2026-11-22 — 화면에 적힌 대로 전송한다고 가정).
+      컨트롤 개수는 보지 않는다 — '예/아니오' 같은 반대 선택지 쌍은 야간 별도 동의가 아니다(CONSENT-UNITS, 2026-12-06).
     """
     operating, ad_words = phrase(check["operating"]), phrase(check["ad_words"])
     hits = [region for name in check["patterns"] for region in view.find(phrase(name))]
@@ -579,7 +624,8 @@ def _check_night_ad(view: BlockView, check: dict[str, Any]) -> list[dict[str, An
     others = [name for name in check.get("other_media", []) if view.find(phrase(name))]
     if view.find(phrase(check["email"])) and not others:
         return [_issue("not_applicable", check["email_only"]["reason"], hits, check["email_only"].get("question"))]
-    if len(view.controls) > 1 or (check.get("dedicated_header") and _dedicated_night(view, check["dedicated_header"])):
+    night_unit = any(phrase(check["dedicated_header"]).search(label) for label in _consent_units(view)) if check.get("dedicated_header") else False
+    if night_unit or (check.get("dedicated_header") and _dedicated_night(view, check["dedicated_header"])):   # 야간 라벨 컨트롤(CONSENT-UNITS)
         return [_issue("conforming", check["dedicated_reason"], hits)]  # R2-c Q6: 야간 별도 동의 있음 → 적합
     if view.has_detail_link and not view.slots:
         return [_issue("needs_review", check["unseen_reason"], hits)]  # 목록 항목: 상세 화면의 별도 동의를 볼 수 없어 위반을 내지 않는다(R2-c 게이트)
@@ -1002,7 +1048,7 @@ def _check_bundled_marketing(view: BlockView, check: dict[str, Any]) -> list[dic
     if not lines or not phrase("ad_reception").search(joined):
         return []
     regions = [region for region, _ in lines]
-    single = len(view.controls) <= 1
+    single = not _separately_labelled(view, ["marketing_use", "ad_reception"], _phrase_label)   # 마케팅 활용·광고 수신 라벨이 따로(CONSENT-UNITS)
     if _marketing_in_statements(view):
         return [_issue(check["status"], check["reason"], regions)] if single else []
     if phrase("personalized_recommendation").search(joined):

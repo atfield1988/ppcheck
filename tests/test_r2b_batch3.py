@@ -362,10 +362,15 @@ def test_example_night():
     assert judge(["[선택] 광고성 정보 수신 동의(전자우편)", "광고성 정보를 전자우편으로 발송합니다.", NIGHT], "C5-04")[1]["status"] == "not_applicable"  # (나)
     assert judge([*sms, "회사는 야간(21시~익일 08시)에는 광고성 정보를 발송하지 않습니다."], "C5-04")[1]["status"] == "not_applicable"  # (다)
     assert judge([*sms, "고객센터 운영: 평일 오전 8시~오후 6시"], "C5-04")[1]["status"] == "not_applicable"  # (라) R2-c Q6
-    # (마) 체크박스 2개(SMS·전자우편) + 야간 문구 → 통과(Q9 (a): 통과 조건은 바꾸지 않음)
-    block = make_block(["[선택] 광고성 정보 수신 동의", "광고성 정보를 문자, 전자우편으로 발송합니다.", NIGHT], checked=False)
-    block.controls.append({**block.controls[0], "id": "b0-c1", "bbox": [40.0, 90.0, 70.0, 120.0], "vy1": 90.0, "vy2": 120.0})
-    assert finding(rule_engine.evaluate([block]), "C5-04")["status"] == "conforming"  # R2-c Q6: 별도 동의 수단 있음 → 적합
+    # (마) 체크박스 2개(야간 라벨 없음) + 야간 문구 → 위반. 2026-12-06 사용자 결정: 배치 3 Q9 통과 조건 (a) → (c) — 컨트롤 개수가 아니라
+    # 야간 라벨이 붙은 컨트롤 또는 야간 전용 동의 블록이 있어야 별도 동의다. 근거: R2-c Q6(2026-11-22) 등급 상향(미흡 → 위반)으로 잘못된 통과의 대가가
+    # 커짐, 정보통신망법 제50조제3항(야간 전송 별도의 사전 동의), 외부 감사 ENG-F03. 적합 유지 반례는 tests/test_consent_units.py(CONSENT-UNITS 야간).
+    # 위반은 R2-c 게이트를 따른다: 제목과 한두 줄뿐인 목록 항목은 확인필요 상한, 상세가 보이는 동의는 위반.
+    for lines, expected in (([*sms[:1], "광고성 정보를 문자, 전자우편으로 발송합니다.", NIGHT], "needs_review"),
+                            ([*sms[:1], "광고성 정보를 문자, 전자우편으로 발송합니다.", *FULL, NIGHT], "violation")):
+        block = make_block(lines, checked=False)
+        block.controls.append({**block.controls[0], "id": "b0-c1", "bbox": [40.0, 90.0, 70.0, 120.0], "vy1": 90.0, "vy2": 120.0})
+        assert finding(rule_engine.evaluate([block]), "C5-04")["status"] == expected  # 야간 라벨 컨트롤·전용 블록 없음(2개 컨트롤이어도)
 
 
 # ---- 양호 HTML ------------------------------------------------------------------------------------------
