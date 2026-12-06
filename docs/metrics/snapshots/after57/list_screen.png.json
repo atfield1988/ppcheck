@@ -1,0 +1,723 @@
+{
+  "block_count": 4,
+  "blocks": [
+    {
+      "area_count": 1,
+      "areas": [
+        "general"
+      ],
+      "control_count": 0,
+      "header_text": "[안내] 개인정보 수집·이용",
+      "index": 1,
+      "is_fragment": false,
+      "is_master": false,
+      "primary_case": "A-1",
+      "skip_reason": "",
+      "text_count": 2,
+      "type": "A",
+      "unlabeled_control_count": 0,
+      "vy_range": [
+        167.0,
+        201.0
+      ]
+    },
+    {
+      "area_count": 0,
+      "areas": [],
+      "control_count": 1,
+      "header_text": "[필수] 신세계면세점 이용약관",
+      "index": 2,
+      "is_fragment": true,
+      "is_master": false,
+      "primary_case": null,
+      "skip_reason": "이용약관 동의로 보이며 개인정보 처리 동의가 아닙니다. 규칙 평가에서 제외했습니다.",
+      "text_count": 2,
+      "type": "B",
+      "unlabeled_control_count": 0,
+      "vy_range": [
+        228.0,
+        268.0
+      ]
+    },
+    {
+      "area_count": 1,
+      "areas": [
+        "marketing"
+      ],
+      "control_count": 1,
+      "header_text": "[선택] 마케팅 수신 동의",
+      "index": 3,
+      "is_fragment": false,
+      "is_master": false,
+      "primary_case": "C-5",
+      "skip_reason": "",
+      "text_count": 4,
+      "type": "C",
+      "unlabeled_control_count": 0,
+      "vy_range": [
+        294.0,
+        397.0
+      ]
+    },
+    {
+      "area_count": 1,
+      "areas": [
+        "marketing"
+      ],
+      "control_count": 1,
+      "header_text": "[선택] 야간 마케팅 수신 동의",
+      "index": 4,
+      "is_fragment": false,
+      "is_master": false,
+      "primary_case": "C-5",
+      "skip_reason": "",
+      "text_count": 4,
+      "type": "C",
+      "unlabeled_control_count": 0,
+      "vy_range": [
+        427.0,
+        535.0
+      ]
+    }
+  ],
+  "capture": "list_screen.png",
+  "capture_state": "unknown",
+  "dataset": "dev",
+  "emphasis": [],
+  "findings": [
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A2-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A2-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A3-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A3-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A4-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A4-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A5-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A5-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A6-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A6-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A6-03",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A6-04",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A7-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A7-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A7-03",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A7-04",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A8-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A8-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A9-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "B1-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "B1-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "B2-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "B2-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "B3-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "B3-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "B3-03",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "B4-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "B4-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "B4-03",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C1-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C1-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C2-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C2-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C3-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C3-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C3-03",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C4-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C4-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C4-03",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C4-04",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": true,
+      "header_text": "",
+      "rule_id": "C5-06",
+      "status": "needs_review"
+    },
+    {
+      "block_index": null,
+      "default_review": true,
+      "header_text": "",
+      "rule_id": "C5-07",
+      "status": "needs_review"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C6-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C6-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C7-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C7-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C8-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C8-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": true,
+      "header_text": "",
+      "rule_id": "CMN-01-03",
+      "status": "needs_review"
+    },
+    {
+      "block_index": null,
+      "default_review": true,
+      "header_text": "",
+      "rule_id": "CMN-06-01",
+      "status": "needs_review"
+    },
+    {
+      "block_index": null,
+      "default_review": true,
+      "header_text": "",
+      "rule_id": "SPAM-OUT-01",
+      "status": "needs_review"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "SPAM-OUT-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": true,
+      "header_text": "",
+      "rule_id": "SPAM-OUT-03",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "default_review": true,
+      "header_text": "[안내] 개인정보 수집·이용",
+      "rule_id": "A1-01",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "default_review": false,
+      "header_text": "[안내] 개인정보 수집·이용",
+      "rule_id": "A1-02",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "default_review": true,
+      "header_text": "[안내] 개인정보 수집·이용",
+      "rule_id": "A1-03",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "default_review": true,
+      "header_text": "[안내] 개인정보 수집·이용",
+      "rule_id": "CMN-01-02",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "default_review": true,
+      "header_text": "[안내] 개인정보 수집·이용",
+      "rule_id": "CMN-03-01",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "default_review": false,
+      "header_text": "[안내] 개인정보 수집·이용",
+      "rule_id": "CMN-03-02",
+      "status": "conforming"
+    },
+    {
+      "block_index": 3,
+      "default_review": false,
+      "header_text": "[선택] 마케팅 수신 동의",
+      "rule_id": "C5-01",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 3,
+      "default_review": false,
+      "header_text": "[선택] 마케팅 수신 동의",
+      "rule_id": "C5-02",
+      "status": "deficient"
+    },
+    {
+      "block_index": 3,
+      "default_review": true,
+      "header_text": "[선택] 마케팅 수신 동의",
+      "rule_id": "C5-03",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 3,
+      "default_review": false,
+      "header_text": "[선택] 마케팅 수신 동의",
+      "rule_id": "C5-04",
+      "status": "conforming"
+    },
+    {
+      "block_index": 3,
+      "default_review": true,
+      "header_text": "[선택] 마케팅 수신 동의",
+      "rule_id": "C5-05",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 3,
+      "default_review": true,
+      "header_text": "[선택] 마케팅 수신 동의",
+      "rule_id": "C5-08",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 3,
+      "default_review": true,
+      "header_text": "[선택] 마케팅 수신 동의",
+      "rule_id": "CMN-01-01",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 3,
+      "default_review": true,
+      "header_text": "[선택] 마케팅 수신 동의",
+      "rule_id": "CMN-02-01",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 3,
+      "default_review": false,
+      "header_text": "[선택] 마케팅 수신 동의",
+      "rule_id": "CMN-02-02",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 3,
+      "default_review": true,
+      "header_text": "[선택] 마케팅 수신 동의",
+      "rule_id": "CMN-03-01",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 3,
+      "default_review": false,
+      "header_text": "[선택] 마케팅 수신 동의",
+      "rule_id": "CMN-03-02",
+      "status": "conforming"
+    },
+    {
+      "block_index": 3,
+      "default_review": false,
+      "header_text": "[선택] 마케팅 수신 동의",
+      "rule_id": "CMN-04-01",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 3,
+      "default_review": false,
+      "header_text": "[선택] 마케팅 수신 동의",
+      "rule_id": "CMN-05-01",
+      "status": "conforming"
+    },
+    {
+      "block_index": 3,
+      "default_review": false,
+      "header_text": "[선택] 마케팅 수신 동의",
+      "rule_id": "CMN-05-02",
+      "status": "conforming"
+    },
+    {
+      "block_index": 3,
+      "default_review": false,
+      "header_text": "[선택] 마케팅 수신 동의",
+      "rule_id": "CMN-05-03",
+      "status": "conforming"
+    },
+    {
+      "block_index": 4,
+      "default_review": false,
+      "header_text": "[선택] 야간 마케팅 수신 동의",
+      "rule_id": "C5-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": 4,
+      "default_review": false,
+      "header_text": "[선택] 야간 마케팅 수신 동의",
+      "rule_id": "C5-02",
+      "status": "deficient"
+    },
+    {
+      "block_index": 4,
+      "default_review": true,
+      "header_text": "[선택] 야간 마케팅 수신 동의",
+      "rule_id": "C5-03",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 4,
+      "default_review": false,
+      "header_text": "[선택] 야간 마케팅 수신 동의",
+      "rule_id": "C5-04",
+      "status": "conforming"
+    },
+    {
+      "block_index": 4,
+      "default_review": true,
+      "header_text": "[선택] 야간 마케팅 수신 동의",
+      "rule_id": "C5-05",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 4,
+      "default_review": true,
+      "header_text": "[선택] 야간 마케팅 수신 동의",
+      "rule_id": "C5-08",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 4,
+      "default_review": true,
+      "header_text": "[선택] 야간 마케팅 수신 동의",
+      "rule_id": "CMN-01-01",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 4,
+      "default_review": true,
+      "header_text": "[선택] 야간 마케팅 수신 동의",
+      "rule_id": "CMN-02-01",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 4,
+      "default_review": false,
+      "header_text": "[선택] 야간 마케팅 수신 동의",
+      "rule_id": "CMN-02-02",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 4,
+      "default_review": true,
+      "header_text": "[선택] 야간 마케팅 수신 동의",
+      "rule_id": "CMN-03-01",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 4,
+      "default_review": false,
+      "header_text": "[선택] 야간 마케팅 수신 동의",
+      "rule_id": "CMN-03-02",
+      "status": "conforming"
+    },
+    {
+      "block_index": 4,
+      "default_review": false,
+      "header_text": "[선택] 야간 마케팅 수신 동의",
+      "rule_id": "CMN-04-01",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 4,
+      "default_review": false,
+      "header_text": "[선택] 야간 마케팅 수신 동의",
+      "rule_id": "CMN-05-01",
+      "status": "conforming"
+    },
+    {
+      "block_index": 4,
+      "default_review": false,
+      "header_text": "[선택] 야간 마케팅 수신 동의",
+      "rule_id": "CMN-05-02",
+      "status": "conforming"
+    },
+    {
+      "block_index": 4,
+      "default_review": false,
+      "header_text": "[선택] 야간 마케팅 수신 동의",
+      "rule_id": "CMN-05-03",
+      "status": "conforming"
+    }
+  ],
+  "schema_version": 1,
+  "thresholds": {
+    "color_distance_min": 50,
+    "font_scale_ratio_min": 1.2,
+    "stroke_density_ratio_min": 1.12
+  },
+  "versions": {
+    "pattern_version": "1.0.66",
+    "rule_version": "1.3.1",
+    "threshold_version": "1.0.13"
+  }
+}

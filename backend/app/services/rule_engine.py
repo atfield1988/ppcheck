@@ -1431,7 +1431,18 @@ def _applicable(rule: dict[str, Any], spec: dict[str, Any] | None, views: Sequen
     if when.get("requires_control"):
         selected = [view for view in selected if view.controls]
         reason = "체크박스 등 동의 컨트롤이 화면에서 탐지되지 않았습니다."
+    if when.get("a8_kind"):
+        # A-8 통지의 종류(S3-04): 처리결과 통지(제50조제7항)와 수신동의 여부 확인 안내(제50조제8항)를 가린다.
+        kind = re.compile(config.patterns()["fragments"][f"a8_{when['a8_kind']}"])
+        selected = [view for view in selected if any(kind.search(compact(text)) for _, text in view.lines)]
+        reason = A8_KIND_REASONS[when["a8_kind"]]
     return selected, reason
+
+
+A8_KIND_REASONS = {
+    "result": "수신동의·수신거부·수신동의 철회 처리결과 통지(처리결과·처리 완료 표지)가 화면에 없습니다(정보통신망법 제50조제7항).",
+    "reconfirm": "수신동의 여부 확인 안내(수신동의 여부 확인 표지)가 화면에 없습니다(정보통신망법 제50조제8항).",
+}
 
 
 def _downgrade_low_confidence(issue: dict[str, Any]) -> dict[str, Any]:

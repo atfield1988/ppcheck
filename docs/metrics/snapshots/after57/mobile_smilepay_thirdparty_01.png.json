@@ -1,0 +1,708 @@
+{
+  "block_count": 1,
+  "blocks": [
+    {
+      "area_count": 1,
+      "areas": [
+        "third_party"
+      ],
+      "control_count": 0,
+      "header_text": "스마일페이 개인정보 제3자 이용",
+      "index": 1,
+      "is_fragment": false,
+      "is_master": false,
+      "primary_case": "C-3",
+      "skip_reason": "",
+      "text_count": 14,
+      "type": "C",
+      "unlabeled_control_count": 0,
+      "vy_range": [
+        0.0,
+        648.0
+      ]
+    }
+  ],
+  "capture": "mobile_smilepay_thirdparty_01.png",
+  "capture_state": "unknown",
+  "dataset": "holdout_analysed",
+  "emphasis": [
+    {
+      "block_index": 1,
+      "block_title": "스마일페이 개인정보 제3자 이용",
+      "color_distance": 4.8865,
+      "color_highlight": false,
+      "combined_emphasis": false,
+      "font_height_px": 11.0,
+      "font_scale_ratio": 1.0312,
+      "group": "recipient",
+      "has_underline": false,
+      "is_bold": false,
+      "is_emphasized": false,
+      "is_larger": false,
+      "label": "제공받는 자",
+      "margin": {
+        "color": -45.1135,
+        "font_scale": -0.1688,
+        "stroke": -0.12
+      },
+      "stroke_density": 1.0,
+      "text": "제공 업체(제휴사)",
+      "vy1": 74.0
+    },
+    {
+      "block_index": 1,
+      "block_title": "스마일페이 개인정보 제3자 이용",
+      "color_distance": 1.5964,
+      "color_highlight": false,
+      "combined_emphasis": false,
+      "font_height_px": 11.0,
+      "font_scale_ratio": 1.0312,
+      "group": "provision_purpose",
+      "has_underline": false,
+      "is_bold": false,
+      "is_emphasized": false,
+      "is_larger": false,
+      "label": "제공받는 자의 이용 목적",
+      "margin": {
+        "color": -48.4036,
+        "font_scale": -0.1688,
+        "stroke": -0.1455
+      },
+      "stroke_density": 0.9745,
+      "text": "스마일페이 서비스이용을위",
+      "vy1": 119.0
+    },
+    {
+      "block_index": 1,
+      "block_title": "스마일페이 개인정보 제3자 이용",
+      "color_distance": 3.486,
+      "color_highlight": false,
+      "combined_emphasis": false,
+      "font_height_px": 10.6667,
+      "font_scale_ratio": 1.0,
+      "group": "provision_purpose",
+      "has_underline": false,
+      "is_bold": false,
+      "is_emphasized": false,
+      "is_larger": false,
+      "label": "제공받는 자의 이용 목적",
+      "margin": {
+        "color": -46.514,
+        "font_scale": -0.2,
+        "stroke": -0.0938
+      },
+      "stroke_density": 1.0262,
+      "text": "제공 이용 목적",
+      "vy1": 126.0
+    },
+    {
+      "block_index": 1,
+      "block_title": "스마일페이 개인정보 제3자 이용",
+      "color_distance": 3.7388,
+      "color_highlight": false,
+      "combined_emphasis": false,
+      "font_height_px": 10.6667,
+      "font_scale_ratio": 1.0,
+      "group": "provision_purpose",
+      "has_underline": false,
+      "is_bold": false,
+      "is_emphasized": false,
+      "is_larger": false,
+      "label": "제공받는 자의 이용 목적",
+      "margin": {
+        "color": -46.2612,
+        "font_scale": -0.2,
+        "stroke": -0.2553
+      },
+      "stroke_density": 0.8647,
+      "text": "한회원연동",
+      "vy1": 133.0
+    },
+    {
+      "block_index": 1,
+      "block_title": "스마일페이 개인정보 제3자 이용",
+      "color_distance": 3.5225,
+      "color_highlight": false,
+      "combined_emphasis": false,
+      "font_height_px": 10.6667,
+      "font_scale_ratio": 1.0,
+      "group": "retention_period",
+      "has_underline": false,
+      "is_bold": false,
+      "is_emphasized": false,
+      "is_larger": false,
+      "label": "보유 및 이용 기간",
+      "margin": {
+        "color": -46.4775,
+        "font_scale": -0.2,
+        "stroke": -0.067
+      },
+      "stroke_density": 1.053,
+      "text": "스마일페이 서비스 해지 시",
+      "vy1": 237.0
+    },
+    {
+      "block_index": 1,
+      "block_title": "스마일페이 개인정보 제3자 이용",
+      "color_distance": 2.1533,
+      "color_highlight": false,
+      "combined_emphasis": false,
+      "font_height_px": 10.6667,
+      "font_scale_ratio": 1.0,
+      "group": "retention_period",
+      "has_underline": false,
+      "is_bold": false,
+      "is_emphasized": false,
+      "is_larger": false,
+      "label": "보유 및 이용 기간",
+      "margin": {
+        "color": -47.8467,
+        "font_scale": -0.2,
+        "stroke": -0.1098
+      },
+      "stroke_density": 1.0102,
+      "text": "제공 기간",
+      "vy1": 244.0
+    },
+    {
+      "block_index": 1,
+      "block_title": "스마일페이 개인정보 제3자 이용",
+      "color_distance": 13.8727,
+      "color_highlight": false,
+      "combined_emphasis": false,
+      "font_height_px": 10.3333,
+      "font_scale_ratio": 0.9687,
+      "group": "retention_period",
+      "has_underline": false,
+      "is_bold": false,
+      "is_emphasized": false,
+      "is_larger": false,
+      "label": "보유 및 이용 기간",
+      "margin": {
+        "color": -36.1273,
+        "font_scale": -0.2313,
+        "stroke": -0.0626
+      },
+      "stroke_density": 1.0574,
+      "text": "까지",
+      "vy1": 249.0
+    }
+  ],
+  "findings": [
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A1-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A1-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A1-03",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A2-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A2-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A3-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A3-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A4-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A4-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A5-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A5-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A6-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A6-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A6-03",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A6-04",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A7-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A7-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A7-03",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A7-04",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A8-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A8-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A9-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "B1-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "B1-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "B2-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "B2-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "B3-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "B3-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "B3-03",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "B4-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "B4-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "B4-03",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C1-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C1-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C2-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C2-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C4-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C4-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C4-03",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C4-04",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C5-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C5-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C5-03",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C5-04",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C5-05",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C5-06",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C5-07",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C5-08",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C6-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C6-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C7-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C7-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C8-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C8-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "CMN-01-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "CMN-05-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "SPAM-OUT-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "SPAM-OUT-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "SPAM-OUT-03",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": 1,
+      "default_review": false,
+      "header_text": "스마일페이 개인정보 제3자 이용",
+      "rule_id": "C3-01",
+      "status": "deficient"
+    },
+    {
+      "block_index": 1,
+      "default_review": false,
+      "header_text": "스마일페이 개인정보 제3자 이용",
+      "rule_id": "C3-02",
+      "status": "deficient"
+    },
+    {
+      "block_index": 1,
+      "default_review": true,
+      "header_text": "스마일페이 개인정보 제3자 이용",
+      "rule_id": "C3-03",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "default_review": true,
+      "header_text": "스마일페이 개인정보 제3자 이용",
+      "rule_id": "CMN-01-01",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "default_review": true,
+      "header_text": "스마일페이 개인정보 제3자 이용",
+      "rule_id": "CMN-01-03",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "default_review": true,
+      "header_text": "스마일페이 개인정보 제3자 이용",
+      "rule_id": "CMN-02-01",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "default_review": false,
+      "header_text": "스마일페이 개인정보 제3자 이용",
+      "rule_id": "CMN-02-02",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "default_review": false,
+      "header_text": "스마일페이 개인정보 제3자 이용",
+      "rule_id": "CMN-03-01",
+      "status": "conforming"
+    },
+    {
+      "block_index": 1,
+      "default_review": false,
+      "header_text": "스마일페이 개인정보 제3자 이용",
+      "rule_id": "CMN-03-02",
+      "status": "conforming"
+    },
+    {
+      "block_index": 1,
+      "default_review": false,
+      "header_text": "스마일페이 개인정보 제3자 이용",
+      "rule_id": "CMN-04-01",
+      "status": "deficient"
+    },
+    {
+      "block_index": 1,
+      "default_review": false,
+      "header_text": "스마일페이 개인정보 제3자 이용",
+      "rule_id": "CMN-05-01",
+      "status": "deficient"
+    },
+    {
+      "block_index": 1,
+      "default_review": false,
+      "header_text": "스마일페이 개인정보 제3자 이용",
+      "rule_id": "CMN-05-03",
+      "status": "conforming"
+    },
+    {
+      "block_index": 1,
+      "default_review": true,
+      "header_text": "스마일페이 개인정보 제3자 이용",
+      "rule_id": "CMN-06-01",
+      "status": "needs_review"
+    }
+  ],
+  "schema_version": 1,
+  "thresholds": {
+    "color_distance_min": 50,
+    "font_scale_ratio_min": 1.2,
+    "stroke_density_ratio_min": 1.12
+  },
+  "versions": {
+    "pattern_version": "1.0.66",
+    "rule_version": "1.3.1",
+    "threshold_version": "1.0.13"
+  }
+}

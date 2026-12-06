@@ -164,6 +164,9 @@ def detect_type(view: BlockView) -> tuple[str, str]:
             marker("notice_title_end").search(header)
             or not any(marker("mandatory").search(text) or marker("optional").search(text) for _, text in view.lines)):
         return "A", "notice_title"
+    # 수신동의 여부 확인 안내(정보통신망법 제50조제8항): 제목의 '수신동의 (여부) 확인'은 동의를 받는 문서가 아니다. 동의 수단이 없으면 A형(S3-06, 1.0.66).
+    if marker("a8_reconfirm_title").search(header) and not view.controls and not has_agree and not in_body:
+        return "A", "reconfirm_notice"
     if marker("optional").search(header):
         return "C", "header"
     if marker("mandatory").search(header):
