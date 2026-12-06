@@ -1092,13 +1092,20 @@ def _check_consignment_disclosure(view: BlockView, check: dict[str, Any]) -> lis
                    header, "홈페이지(개인정보 처리방침)에 위탁하는 업무의 내용과 수탁자(재수탁자 포함)를 지속적으로 게재하는지")]
 
 
+def _recipient_fallback_lines(view: BlockView) -> list[tuple[Region, str]]:
+    """제공받는 자 칸이 없을 때 대신 보는 '제공받는' 줄. 다른 슬롯 칸으로 잡힌 줄('제공받는 자의 보유 및 이용 기간: …' 같은 라벨)은 수령자가 아니다
+    (RECIPIENT-ABSENT, 외부 감사 S6-03·S6-04, 2026-12-06)."""
+    scope = phrase("recipient_scope")
+    other = {region_id for name, slot in view.slots.items() if name != "recipient" for region_id in slot.get("region_ids", [])}
+    return [(region, text) for region, text in view.lines if region is not view.header and region["id"] not in other and scope.search(text)]
+
+
 def _recipient_value(view: BlockView) -> tuple[str, list[Region]]:
     """제공받는 자 칸의 값(없으면 '제공받는' 줄). C3-02 는 이 값에서만 본다(배치 4 Q6: 목적 줄의 '가맹점 등' 오탐 방지)."""
     slot = view.slots.get("recipient")
     if slot:
         return compact(slot.get("value", "")), _slot_regions(view, "recipient") or ([view.header] if view.header else [])
-    scope = phrase("recipient_scope")
-    lines = [(region, text) for region, text in view.lines if region is not view.header and scope.search(text)]
+    lines = _recipient_fallback_lines(view)
     return "".join(text.split(":", 1)[-1] for _, text in lines), [region for region, _ in lines]
 
 
@@ -1107,8 +1114,7 @@ def _recipient_original(view: BlockView) -> str:
     slot = view.slots.get("recipient")
     if slot:
         return slot.get("value", "")
-    scope = phrase("recipient_scope")
-    return " ".join(region["text"].split(":", 1)[-1] for region, text in view.lines if region is not view.header and scope.search(text))
+    return " ".join(region["text"].split(":", 1)[-1] for region, _ in _recipient_fallback_lines(view))
 
 
 def _recipient_stripped(value: str) -> str:
@@ -1138,7 +1144,14 @@ def _check_recipient_specificity(view: BlockView, check: dict[str, Any]) -> list
 def _recipient_specificity(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     value, regions = _recipient_value(view)
     if not value:
-        return []  # 제공받는 자가 없으면 C3-01 이 본다
+        # 제공받는 자가 화면에 없으면 특정 여부를 볼 수 없다 — 빈 결과로 기본(적합·'특정되어 있습니다') 경로를 타지 않게 한다(RECIPIENT-ABSENT, S6-03·S6-04).
+        absent = check.get("absent")
+        if not absent:
+            return []
+        if view.has_detail_link:   # 목록 항목: 상세 화면에 있을 수 있다 — '찾지 못함'은 확인필요(목록 항목 원칙)
+            return [_issue("needs_review", absent["reason"] + " 상세 내용이 별도 화면('>'·'보기')에 있는 것으로 보입니다. 상세 화면 캡처를 함께 올려 점검하세요.",
+                           [view.header] if view.header else [], absent.get("question"), code="recipient_absent")]
+        return [_issue(absent["status"], absent["reason"], [view.header] if view.header else [], absent.get("question"), code="recipient_absent")]
     link = phrase("recipient_link")
     stripped = _recipient_stripped(value)
     has_link = bool(link.search(value))
