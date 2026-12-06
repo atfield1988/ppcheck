@@ -598,12 +598,19 @@ def _check_if_present(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
     return [_issue(check["status"], check["reason"], hits, check.get("question"))]
 
 
-def _dedicated_night(view: BlockView, pattern_name: str) -> bool:
-    """이 블록 자체가 전용 동의(예: 야간 수신 동의)이거나, 화면에 전용 동의 블록이 따로 있는가."""
+def _dedicated_night(view: BlockView, pattern_name: str, bundled: str | None = None) -> bool:
+    """이 블록 자체가 전용 동의(예: 야간 수신 동의)이거나, 화면에 전용 동의 블록이 따로 있는가.
+    bundled: 이 패턴에 걸리는 제목('광고 수신(야간 포함)')은 일반 수신과 함께 받는 것이라 전용 동의로 보지 않는다(NIGHT-BUNDLED)."""
     dedicated = phrase(pattern_name)
-    if any(dedicated.search(compact(title)) for title in view.context_titles):
+    excluded = phrase(bundled) if bundled else None
+
+    def is_dedicated(title: str) -> bool:
+        text = compact(title)
+        return bool(dedicated.search(text)) and not (excluded and excluded.search(text))
+
+    if any(is_dedicated(title) for title in view.context_titles):
         return True  # 팝업 제목(앞 제목 조각)이 전용 동의를 가리킨다
-    return any(dedicated.search(compact(other.header_text)) and (other.controls or other is view) for other in _screen_views())
+    return any(is_dedicated(other.header_text) and (other.controls or other is view) for other in _screen_views())
 
 
 def _check_night_ad(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
@@ -627,11 +634,19 @@ def _check_night_ad(view: BlockView, check: dict[str, Any]) -> list[dict[str, An
     others = [name for name in check.get("other_media", []) if view.find(phrase(name))]
     if view.find(phrase(check["email"])) and not others:
         return [_issue("not_applicable", check["email_only"]["reason"], hits, check["email_only"].get("question"))]
-    night_unit = any(phrase(check["dedicated_header"]).search(label) for label in _consent_units(view)) if check.get("dedicated_header") else False
-    if night_unit or (check.get("dedicated_header") and _dedicated_night(view, check["dedicated_header"])):   # 야간 라벨 컨트롤(CONSENT-UNITS)
+    bundled_cfg = check.get("bundled") or {}
+    bundled_pattern = phrase(bundled_cfg["pattern"]) if bundled_cfg else None
+    night_labels = [label for label in _consent_units(view) if phrase(check["dedicated_header"]).search(label)] if check.get("dedicated_header") else []
+    bundled_labels = [label for label in night_labels if bundled_pattern and bundled_pattern.search(label)]
+    night_unit = len(night_labels) > len(bundled_labels)   # 야간 전용 라벨 컨트롤(CONSENT-UNITS). '야간 포함' 같은 묶음 라벨은 빼고 센다(NIGHT-BUNDLED)
+    if night_unit or (check.get("dedicated_header") and _dedicated_night(view, check["dedicated_header"], bundled_cfg.get("pattern"))):
         return [_issue("conforming", check["dedicated_reason"], hits)]  # R2-c Q6: 야간 별도 동의 있음 → 적합
     if view.has_detail_link and not view.slots:
         return [_issue("needs_review", check["unseen_reason"], hits)]  # 목록 항목: 상세 화면의 별도 동의를 볼 수 없어 위반을 내지 않는다(R2-c 게이트)
+    titles = [title for title in [view.header_text, *view.context_titles] if title]
+    if bundled_labels or (bundled_pattern and any(bundled_pattern.search(compact(title)) for title in titles)):
+        quote = (bundled_labels[0] if bundled_labels else next(compact(t) for t in titles if bundled_pattern.search(compact(t))))[:60]
+        return [_issue("deficient", bundled_cfg["reason"].format(quote=quote), hits, bundled_cfg.get("question"))]   # 한 수단으로 함께 받음 → 미흡(NIGHT-BUNDLED)
     return [_issue(check["status"], check["reason"], hits)]
 
 
