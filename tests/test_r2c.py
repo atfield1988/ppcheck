@@ -69,7 +69,7 @@ def test_no_ad_anywhere_full_consent_is_violation():
                               "고객님은 동의를 거부할 권리가 있으며, 거부 시 마케팅/홍보 안내를 받을 수 없습니다."], {}))
     finding = [f for f in findings if f["rule_id"] == "C5-02"][0]
     assert finding["status"] == "violation"
-    assert "인쇄 12쪽" in finding["reason"] and "발송된다고 가정" in finding["reason"]
+    assert "제8차 인쇄 15쪽" in finding["reason"] and "발송된다고 가정" in finding["reason"]   # 8차 안내서 반영(2026-12-02, 7차 인쇄 12쪽)
 
 
 @pytest.mark.parametrize("title", ["[선택] 혜택 알림 수신 동의", "[선택] 쇼핑정보 수신 동의", "[선택] 혜택·소식 받기"])

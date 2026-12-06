@@ -1077,7 +1077,7 @@ def _check_ad_message_labels(view: BlockView, check: dict[str, Any]) -> list[dic
     if missing:
         issues.append(_issue(check["status"], "광고 메시지에 " + "·".join(missing) + "이(가) 없습니다(정보통신망법 제50조제4항, 시행령 별표6). 빠진 표기를 광고 메시지에 넣을 것을 권고합니다.", header, missing=True))
     if not view.find(phrase("ad_contact")):
-        issues.append(_issue("needs_review", "전송자의 연락처(전화번호 또는 주소)가 보이지 않습니다. 발신번호가 연락처 기능을 하면 따로 적지 않아도 됩니다(불법스팸 방지 안내서 Q&A 06-04).",
+        issues.append(_issue("needs_review", "전송자의 연락처(전화번호 또는 주소)가 보이지 않습니다. 발신번호가 연락처 기능을 하면 따로 적지 않아도 됩니다(불법스팸 방지 안내서 제8차 Q&A 06-04).",
                              header, "발신번호(회신번호)로 전송자에게 직접 연락이 닿는지"))
     if unsubscribe:
         lines = [region for region, _ in unsubscribe]
