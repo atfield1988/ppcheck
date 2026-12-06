@@ -231,6 +231,13 @@ def route(view: BlockView, project: dict[str, Any] | None = None) -> BlockView:
         ids = {region_id for name in slot_names for region_id in view.slots[name].get("region_ids", [])}
         matched["third_party"] = [region for region in view.texts if region["id"] in ids] or ([view.header] if view.header else [])
         view.routing_notes.append("제공받는 자·제공 목적 칸이 있어 제3자 제공 영역으로 심사합니다(글자로 다른 영역을 찾지 못함).")
+    # 제목이 '광고 … 수신'('[선택] 광고 수신 동의')이고 본문에 광고 발송 문장이 있으면 마케팅 영역이다. '광고' 단독은 영역 표지가 아니어서
+    # 일반 수집·이용(C-1)으로 라우팅되던 결함(2026-12-06 발견, 2026-12-07 사용자 지시, 유형 ROUTE-AD-RECEIVE). 구조 신호 두 가지가 함께 있을 때만.
+    if "marketing" not in matched and view.header is not None and marker("ad_receive_title").search(compact(view.header_text)):
+        sending = [region for region, text in view.lines if region is not view.header and rx(cfg["phrases"]["ad_send_sentence"]).search(text)]
+        if sending:
+            matched["marketing"] = [view.header, *sending]
+            view.routing_notes.append("제목이 광고 수신이고 본문에 광고 발송 문장이 있어 마케팅(광고성 정보) 영역으로 심사합니다.")
     view.header_text_areas = [name for name, hits in matched.items() if view.header is not None and any(region is view.header for region in hits)]
     if marker("age_check").search(compact(view.header_text)):
         view.skip_reason, view.skip_code = "만 14세 이상 여부를 확인하는 항목으로 개인정보 처리 동의가 아닙니다. 규칙 평가에서 제외했습니다.", "age_check"
