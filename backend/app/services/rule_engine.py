@@ -716,6 +716,29 @@ def _check_night_ad(view: BlockView, check: dict[str, Any]) -> list[dict[str, An
     return [_issue(check["status"], check["reason"], hits)]
 
 
+OVERSEAS_VAGUE = {
+    "recipient": "이전받는 자가 포괄적으로 적혀 있습니다('{value}'). 이전받는 자를 성명(법인은 명칭)으로 특정해 적어야 합니다(법 제28조의8제2항제3호).",
+    "country": "이전되는 국가가 포괄적으로 적혀 있습니다('{value}'). 개인정보가 이전되는 국가를 모두 특정해 적어야 합니다(법 제28조의8제2항제2호).",
+    "link": "이전받는 자를 링크·목록으로 안내합니다('{value}'). 목록에 이전받는 자가 성명(법인은 명칭)과 연락처로 모두 특정되는지 확인이 필요합니다.",
+    "link_question": "링크·목록에 이전받는 자가 성명(법인은 명칭)과 연락처로 모두 특정되는지",
+}
+
+
+def _overseas_vague(view: BlockView) -> list[dict[str, Any]]:
+    """국외 이전의 이전받는 자·국가가 포괄적이면 미흡, 링크·목록이면 확인필요(외부 감사 CS-F06·AB-F06, 2026-12-07 사용자 결정 ⑤ — C3-02 배치 4 Q6 과 같은 표지)."""
+    issues = []
+    recipient = view.slots.get("recipient", {}).get("value", "")
+    if recipient:
+        value = compact(recipient)
+        if phrase("recipient_link").search(value):
+            issues.append(_issue("needs_review", OVERSEAS_VAGUE["link"].format(value=normalize(recipient)[:40]), _slot_regions(view, "recipient"), OVERSEAS_VAGUE["link_question"], code="overseas_recipient_link"))
+        elif phrase("vague_recipient").search(value) or phrase("recipient_type_only").search(re.sub(r"\(.*?\)", "", value)):
+            issues.append(_issue("deficient", OVERSEAS_VAGUE["recipient"].format(value=normalize(recipient)[:40]), _slot_regions(view, "recipient"), code="overseas_recipient_vague"))
+    country = view.slots.get("overseas_country", {}).get("value", "")
+    if country and phrase("overseas_country_vague").search(compact(country)):
+        issues.append(_issue("deficient", OVERSEAS_VAGUE["country"].format(value=normalize(country)[:40]), _slot_regions(view, "overseas_country"), code="overseas_country_vague"))
+    return issues
+
 def _check_overseas_notice(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     """국외 이전 고지(법 제28조의8제2항 각 호(5개 호), 2026-11-20 사용자 결정 배치 3 Q2). 실제로 빠진 것만 지적한다.
 
@@ -771,9 +794,10 @@ def _check_overseas_notice(view: BlockView, check: dict[str, Any]) -> list[dict[
                 label += "(" + check["refusal_detail"].format(parts=", ".join(names[name] for name in refusal.split(":")[1].split(","))) + ")"
             missing.append(label)
     issues = [_issue(check["status"], check["reason"].format(missing=", ".join(missing)), [view.header] if view.header else [], missing=True)] if missing else []
-    if unknown_corp:
+    vague = _overseas_vague(view)
+    if unknown_corp and not vague:
         issues.append(_issue("needs_review", contact_cfg["unknown_corp_reason"], _slot_regions(view, "recipient"), contact_cfg["unknown_corp_question"], code="overseas_contact_corp_unknown"))
-    return issues
+    return [*issues, *vague]
 
 
 def _slot_value_regions(view: BlockView, name: str) -> list[Region]:
@@ -1326,6 +1350,11 @@ def _check_ad_message_labels(view: BlockView, check: dict[str, Any]) -> list[dic
         if not view.find(phrase("ad_free")) and not email_only:
             issues.append(_issue("needs_review", "수신거부·수신동의 철회 시 수신자가 비용을 부담하지 않는다는 사실(무료)이 표시되지 않았습니다(시행령 별표6).",
                                  lines, "수신거부 방법이 무료이며 그 사실을 광고에 명시하는지"))
+    # 매체별 명시사항(시행령 별표6)은 캡처 한 장으로 제목·본문·끝부분을 모두 볼 수 없어 질의로만 남긴다(외부 감사 C-4-003 — 새 미흡 없음)
+    asks = config.patterns().get("ad_media_questions") or {}
+    if asks:
+        email = view.find(phrase("ad_email_marker"))
+        issues.append({**_note(asks["reason"]), "question": asks["email" if email else "other"]})   # 메모 + 질의: 판정·근거에 영향 없음
     return issues
 
 
@@ -1397,11 +1426,16 @@ def _check_unsubscribe_ease(view: BlockView, check: dict[str, Any]) -> list[dict
     lines = [(region, text) for region, text in view.lines if phrase("unsubscribe").search(compact(text))]
     if not lines:
         return [_issue("needs_review", check["missing_reason"], [view.header] if view.header else [], missing=True, code="unsubscribe_missing")]
+    issues = []
+    cost_lines = [(region, text) for region, text in lines if phrase("unsubscribe_cost").search(compact(text))]
+    if cost_lines and check.get("cost_reason"):   # 수신자 비용 부담(외부 감사 CS-F03, 정보통신망법 제50조제6항)
+        quote = " / ".join(normalize(region["text"]) for region, _ in cost_lines)[:60]
+        issues.append(_issue("deficient", check["cost_reason"].format(quote=quote), [region for region, _ in cost_lines], code="unsubscribe_cost"))
     complex_lines = [(region, text) for region, text in lines if phrase("unsubscribe_complex").search(compact(text))]
     if complex_lines:
         quote = " / ".join(normalize(region["text"]) for region, _ in complex_lines)[:60]
-        return [_issue("needs_review", check["complex_reason"].format(quote=quote), [region for region, _ in complex_lines], check["complex_question"])]
-    return []  # 쉽고 무료인 방법 → 적합(pass)
+        issues.append(_issue("needs_review", check["complex_reason"].format(quote=quote) + check.get("complex_cite", ""), [region for region, _ in complex_lines], check["complex_question"]))
+    return issues  # 없으면 쉽고 무료인 방법 → 적합(pass)
 
 
 def coupon_notice_lines(view: BlockView, kind: str = "violation") -> list[tuple[Region, str]]:
@@ -1765,6 +1799,7 @@ def _evaluate(views: Sequence[BlockView]) -> list[dict[str, Any]]:
                 issues = [issue for issue in issues if not issue.get("fallback") or STATUS_PRIORITY.index(issue["status"]) <= top]
             # 메모(note)는 상태·근거에 넣지 않고 사유 끝에만 붙인다.
             notes = [issue["reason"] for issue in issues if issue.get("note")]
+            note_asks = [question for issue in issues if issue.get("note") for question in as_list(issue.get("question"))]   # 메모에 실린 질의(C-4-003)
             issues = [issue for issue in issues if not issue.get("note")]
             # 안내문 전환 대상이라 건너뛴 점검(skipped)은 사유만 남긴다. 다른 문제가 없으면 해당없음이다(2026-11-19 사용자 결정).
             # 일부만 점검해 문제가 없던 기록(민감·고유식별 항목 강조 확인)은 적합으로 둔다.
@@ -1802,7 +1837,7 @@ def _evaluate(views: Sequence[BlockView]) -> list[dict[str, Any]]:
                 if _context_matches(view, ask.get("context")) and (not ask.get("types") or view.type in ask["types"]):
                     asked = [ask["question"]] if ask.get("replace") else [*asked, ask["question"]]
             asked = [*asked, *(ask["question"].format(value=_slot_quote(view, ask["slot"])) for ask in spec.get("slot_questions", []) if _slot_quote(view, ask["slot"]))]
-            questions = asked + [question for issue in issues for question in as_list(issue.get("question"))]
+            questions = asked + [question for issue in issues for question in as_list(issue.get("question"))] + note_asks
             requested = [item for issue in issues for item in issue.get("evidence_required", [])]
             evidence_required = list(dict.fromkeys([*requested, *base["evidence_required"]]))
             findings.append({

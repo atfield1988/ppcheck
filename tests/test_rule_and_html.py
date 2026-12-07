@@ -97,7 +97,8 @@ def test_every_rule_is_evaluated_and_manual_rules_never_conform():
     rules = config.catalog_rules()
     specs = config.patterns()["rule_checks"]
     manual = {rule["rule_id"] for rule in rules if rule["automation_level"] == "manual"}
-    assert len(rules) == 72 and len(manual) == 21  # B2-02 manual → partial(2026-11-24 결정 6)
+    # 기대값 변경(2026-12-07 사용자 결정 ⑦, 외부 감사 S3-15·S4-14·MD-F03): 점검이 없던 partial 규칙 A9-01·C8-02 를 manual 로 → 21 → 23
+    assert len(rules) == 72 and len(manual) == 23  # B2-02 manual → partial(2026-11-24 결정 6)
     assert set(specs) == {rule["rule_id"] for rule in rules} - manual
     assert {check["type"] for spec in specs.values() for check in spec["checks"]} <= set(rule_engine.CHECKS)
     used_phrases = {name for spec in specs.values() for check in spec["checks"] for key in ("patterns", "require", "unless") for name in check.get(key, [])}

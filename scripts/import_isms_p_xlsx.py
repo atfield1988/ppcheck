@@ -32,7 +32,7 @@ CHECK_HEADERS = ("세부점검항목", "주요확인사항", "확인사항", "�
 HEADER_SCAN_ROWS = 20
 # 매핑 파일 status 허용 값. 인증심사원 검토 완료 값은 두지 않는다(심사원이 검토하기 전에는 만들 수 없는 상태).
 MAPPING_STATUSES = ("draft_needs_auditor_review", "user_review_in_progress", "user_reviewed_pending_auditor")
-CATALOG_VERSION = "1.3.3"  # seed 카탈로그 내용이 바뀌면 올리고 seed_data/catalog_version_ledger.yaml 에 해시를 적는다(2026-11-22)
+CATALOG_VERSION = "1.3.4"  # seed 카탈로그 내용이 바뀌면 올리고 seed_data/catalog_version_ledger.yaml 에 해시를 적는다(2026-11-22)
 LEDGER = ROOT / "seed_data" / "catalog_version_ledger.yaml"
 PATTERNS = ROOT / "backend" / "data" / "regex_patterns.yaml"  # 조건부 매핑의 조건 값(영역·정보 유형 이름) 검사용
 CONDITION_KEYS = ("areas", "type", "info_types")  # 조건부 매핑 조건은 이 세 가지만(2026-11-21 사용자 결정)
