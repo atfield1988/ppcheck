@@ -91,4 +91,4 @@ def test_r2a_complete_every_rule_has_mapping_or_reason():
     all_rules = rules()
     assert len(all_rules) == 72
     assert all(rule["isms_p_controls"] or rule_id in unmapped for rule_id, rule in all_rules.items())
-    assert catalog["isms_p_mapping"] == {"version": "1.5.0", "status": "user_reviewed_pending_auditor", "status_label": "사용자 검토 완료(인증심사원 검토 전)"}
+    assert catalog["isms_p_mapping"] == {"version": "1.6.0", "status": "user_reviewed_pending_auditor", "status_label": "사용자 검토 완료(인증심사원 검토 전)"}

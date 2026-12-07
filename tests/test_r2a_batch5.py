@@ -62,7 +62,9 @@ def test_real_mapping_batch5_default_codes():
     assert rules["A6-02"]["isms_p_controls"] == ["3.3.2-1", "3.3.2-2"]
     assert rules["C6-02"]["isms_p_controls"] == ["3.1.2-3"]
     unmapped = {item["rule_id"]: item for item in catalog["isms_p_unmapped_rules"]}
-    assert list(unmapped) == ["C8-01", "C8-02", "SPAM-OUT-01"]
+    # 기대값 변경(매핑 1.6.0, 2026-12-07 사용자 확인 — 외부 감사 S5-03): A8-01(제50조제7항 처리결과 통지)도 대응 확인사항이 없어 빈 매핑
+    assert list(unmapped) == ["A8-01", "C8-01", "C8-02", "SPAM-OUT-01"]
+    assert "제50조제7항" in unmapped["A8-01"]["note"]
     assert all(not rules[rule_id]["isms_p_controls"] for rule_id in unmapped)
     assert "제50조의5" in unmapped["C8-01"]["note"] and "제50조의7" in unmapped["C8-02"]["note"] and "제50조의3제1항" in unmapped["SPAM-OUT-01"]["note"]
     assert "표준 개인정보 보호지침 제7조제3항" in rules["C3-02"]["legal_basis"] and "명칭)과 연락처를 함께 알려야 한다" in rules["C3-02"]["legal_basis"]

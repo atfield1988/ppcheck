@@ -330,12 +330,13 @@ def test_audit_report_and_csv(client, ocr):
     assert "도구가 점검하지 않는 확인사항" in body and f"({len(unchecked)}건)" in body and first["code"] in body and "매핑된 규칙 없음" in body
     # 2026-11-21 사용자 결정(배치 5 Q0, 0.4.5): ISMS-P 대응 항목이 없는 규칙(빈 매핑)은 사유와 함께 API·보고서 HTML·CSV 에 목록으로 보인다.
     unmapped = summary["isms_p_unmapped_rules"]
-    assert [entry["rule_id"] for entry in unmapped] == ["C8-01", "C8-02", "SPAM-OUT-01"] and summary["isms_p_unmapped_note"]
+    # 기대값 변경(매핑 1.6.0, 2026-12-07 사용자 확인 — 외부 감사 S5-03): A8-01 빈 매핑 추가
+    assert [entry["rule_id"] for entry in unmapped] == ["A8-01", "C8-01", "C8-02", "SPAM-OUT-01"] and summary["isms_p_unmapped_note"]
     assert all(set(entry) == {"rule_id", "title", "legal_basis", "reason"} and entry["reason"] for entry in unmapped)
-    assert "ISMS-P 대응 항목 없음(법령 점검만) (3건)" in body and "제50조의5" in body
+    assert "ISMS-P 대응 항목 없음(법령 점검만) (4건)" in body and "제50조의5" in body
     import csv as csv_module
     csv_rows = list(csv_module.reader(client.get(f"{base}/report", params={"format": "csv"}).content.decode("utf-8-sig").splitlines()))
-    assert [row[1] for row in csv_rows if row and row[0] == "대응없음"] == ["C8-01", "C8-02", "SPAM-OUT-01"]
+    assert [row[1] for row in csv_rows if row and row[0] == "대응없음"] == ["A8-01", "C8-01", "C8-02", "SPAM-OUT-01"]
     item = next(entry for entry in summary["items"] if entry["control_id"] == "3.3.1-2")
     assert item["status"] != "not_applicable" and item["deciding_findings"] and all(d["status"] == item["status"] for d in item["deciding_findings"])
     decided = next(d for d in item["deciding_findings"] if d["rule_id"] == "C3-02")
