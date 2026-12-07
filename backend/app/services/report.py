@@ -104,6 +104,10 @@ def csv_columns(audience: str) -> list[str]:
 def judgment_basis(finding: dict[str, Any]) -> str:
     """보고서 '법적 근거' 칸: 위반·미흡·확인필요는 사유에 인용된 조문, 인용이 없거나 적합·해당없음이면 카탈로그 근거."""
     if finding.get("status") in ("violation", "deficient", "needs_review"):
+        # 사유 끝 '(근거: …)'가 점검 기준·검수 기준이면 그 원문 전체를 쓴다(조문만 뽑으면 법정 근거처럼 읽힘 — 외부 감사 S2-18)
+        tail = re.search(r"\(근거: ((?:[^()]|\([^()]*\))*)\)\s*$", finding.get("reason") or "")
+        if tail and re.search(r"점검 기준|검수 기준", tail.group(1)):
+            return tail.group(1)
         cited = list(dict.fromkeys(match.group(0).strip().rstrip(",") for match in LAW_CITATION.finditer(finding.get("reason") or "")))
         if cited:
             return " / ".join(cited)

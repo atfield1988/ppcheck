@@ -839,7 +839,13 @@ def _nonconsent_basis_issues(view: BlockView, check: dict[str, Any]) -> list[dic
         # 법령상 의무에 따른 고유식별정보·민감정보 처리는 동의 대상이 아니다. 계약 이행만 적힌 경우는 별도 동의가 필요하므로 지적하지 않는다.
         if legal:
             basis = "계약 이행과 법령상 의무" if contract else "법령상 의무"
-            return [_issue(check["status"], f"처리 목적{_quoted(view, 'purpose')}이 {basis}에 따른 고유식별정보·민감정보 처리인데(법 제23조제1항제2호·제24조제1항제2호) 수집·이용 동의문 형태로 운영하고 있습니다. 동의가 아니라 안내문 형태로 제공해야 합니다." + advice, [*contract, *legal], code="notice_conversion")]
+            # 있는 정보 유형의 조문만(외부 감사 CMN-F02, privacy-lawyer 대조): 민감 제23조제1항제2호, 고유식별 제24조제1항제2호, 주민등록번호 제24조의2제1항제1호
+            kinds = [(name, cite) for name, cite in (("sensitive", "제23조제1항제2호"), ("unique_id", "제24조제1항제2호")) if name in (view.info_types or [])]
+            if "rrn" in areas:
+                kinds.append(("rrn", "제24조의2제1항제1호"))
+            cite = "법 " + "·".join(cite for _, cite in kinds) if kinds else "법 제23조제1항제2호·제24조제1항제2호"
+            subject = "주민등록번호" if [name for name, _ in kinds] == ["rrn"] else "고유식별정보·민감정보"
+            return [_issue(check["status"], f"처리 목적{_quoted(view, 'purpose')}이 {basis}에 따른 {subject} 처리인데({cite}) 수집·이용 동의문 형태로 운영하고 있습니다. 동의가 아니라 안내문 형태로 제공해야 합니다." + advice, [*contract, *legal], code="notice_conversion")]
         if contract:
             # 계약 이행 예외(법 제15조제1항제4호)는 일반 개인정보에만 적용된다.
             return [_issue("needs_review", "목적이 계약 이행이지만 민감정보·고유식별정보에는 계약 이행 예외가 적용되지 않습니다. 법령에 구체적 근거가 없다면 별도 고지와 별도 동의가 필요하므로 동의 형식은 맞습니다(법 제23조제1항, 제24조제1항). 법령상 근거가 따로 있는지 확인하세요.", contract)]
@@ -861,8 +867,9 @@ def _nonconsent_basis_issues(view: BlockView, check: dict[str, Any]) -> list[dic
             if company:
                 reason += config.patterns()["nonconsent_basis"]["mixed_company"].format(company=original_span(slot.get("value", ""), company.start(), company.end()))
                 break
-        # 항목 중 그 근거에 불가피하지 않은 것은 별도 동의(선택)로 분리(2차 의견 11, 2026-12-01 사용자 승인)
-        split = config.patterns()["nonconsent_basis"]["split_advice"].format(basis="계약 이행·법령상 의무 이행" if contract and legal else "계약 이행" if contract else "법령상 의무 이행")
+        # 항목 중 그 근거에 필요하지 않은(법령상 의무는 불가피하지 않은) 것은 별도 동의(선택)로 분리(2차 의견 11, 2026-12-01 사용자 승인)
+        need = "계약 이행에 필요하지 않거나 법령상 의무 이행에 불가피하지 않은" if contract and legal else "계약 이행에 필요하지 않은" if contract else "법령상 의무 이행에 불가피하지 않은"
+        split = config.patterns()["nonconsent_basis"]["split_advice"].format(need=need)   # 외부 감사 S2-15
         return [_issue(check["status"], reason + advice + split, [*contract, *legal], code="notice_conversion")]
     return []
 
@@ -1139,7 +1146,7 @@ def _check_over_emphasis(view: BlockView, check: dict[str, Any]) -> list[dict[st
             flagged.append((label, regions))
     if not flagged:
         return []
-    return [_issue(check["status"], "강조 대상이 아닌 내용이 강조 표시되어 있습니다: " + ", ".join(label for label, _ in flagged) + ". 법정 중요 내용(보유기간, 제공받는 자와 그 이용 목적, 민감·고유식별정보 항목, 홍보·판매 권유 연락)만 강조해야 합니다.", [region for _, regions in flagged for region in regions])]
+    return [_issue(check["status"], "강조 대상이 아닌 내용이 강조 표시되어 있습니다: " + ", ".join(label for label, _ in flagged) + ". 일반 내용까지 강조하면 중요한 내용이 구분되지 않을 수 있어, 법정 중요 내용(보유기간, 제공받는 자와 그 이용 목적, 민감·고유식별정보 항목, 홍보·판매 권유 연락) 위주로 강조할 것을 권고합니다.", [region for _, regions in flagged for region in regions])]
 
 
 def _check_recipient_retention_label(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
@@ -1194,6 +1201,10 @@ def _check_bundled_marketing(view: BlockView, check: dict[str, Any]) -> list[dic
 
 def _check_consignment_disclosure(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     """위탁 업무 내용·수탁자의 공개(법 제26조제2항)와 홍보·판매 권유 위탁의 고지(같은 조 제3항)(배치 4 Q5)."""
+    transfer = re.compile(config.patterns()["fragments"]["business_transfer"])
+    if any(transfer.search(compact(text)) for _, text in view.lines) and not view.find(phrase("consign_task")):
+        # 영업양도·합병 통지는 처리위탁이 아니다(법 제27조, 영 제29조 서면등) — A6-04 가 본다(외부 감사 S3-03)
+        return [_issue("not_applicable", "영업양도·합병 등에 따른 개인정보 이전 통지 블록이라 처리위탁 공개 기준(법 제26조)을 적용하지 않습니다(이전 통지 사항은 A6-04가 점검).", [view.header] if view.header else [])]
     if view.find(phrase("consignee")) and view.find(phrase("consign_task")):
         return []
     header = [view.header] if view.header else []
@@ -1469,6 +1480,8 @@ def _check_refusal_disadvantage(view: BlockView, check: dict[str, Any]) -> list[
     label = ", ".join(AREA_LABELS.get(name, name) for name in (limited or own)) or AREA_LABELS["general"]
     if limited:
         return [_issue("conforming", reasons["c_ok"].format(area=label, target=shown), regions, cfg["question"], code="refusal_limited")]
+    if not own:   # 일반 수집·이용(C-1): 판별하지 않는다는 사실을 적는다(외부 감사 S2-26·CMN-F04)
+        return [_issue("needs_review", reasons["general_only"].format(target=shown), regions, reasons["other_question"], code="refusal_other_category")]
     return [_issue("needs_review", reasons["other_category"].format(area=label, target=shown), regions, reasons["other_question"], code="refusal_other_category")]
 
 
@@ -1539,17 +1552,20 @@ def _applicable(rule: dict[str, Any], spec: dict[str, Any] | None, views: Sequen
     if not parent.startswith("SPAM"):
         # 광고 메시지 블록은 개인정보 처리 안내가 아니므로 SPAM 규칙만 평가한다(배치 4 Q8).
         selected = [view for view in selected if not view.is_ad_only]
+    # 해당없음 사유는 대상 블록을 마지막으로 비운 단계의 것(외부 감사 S2-25 — 앞 단계에서 이미 비었으면 뒤 단계 사유로 덮지 않음)
+    def narrow(kept: list[BlockView], why: str) -> None:
+        nonlocal selected, reason
+        if selected and not kept:
+            reason = why
+        selected = kept
     if when.get("types"):
-        selected = [view for view in selected if view.type in when["types"]]
-        reason = f"{'/'.join(when['types'])}형 블록이 화면에 없습니다."
+        narrow([view for view in selected if view.type in when["types"]], f"{'/'.join(when['types'])}형 블록이 화면에 없습니다.")
     if when.get("only_areas"):
-        selected = [view for view in selected if view.areas and set(view.areas) <= set(when["only_areas"])]
+        narrow([view for view in selected if view.areas and set(view.areas) <= set(when["only_areas"])], reason)
     if when.get("unless_context"):
-        selected = [view for view in selected if not _context_matches(view, when["unless_context"])]
-        reason = "적용 조건에 해당하는 블록이 화면에 없습니다(제3자 제공 블록에는 적용하지 않음)."
+        narrow([view for view in selected if not _context_matches(view, when["unless_context"])], "적용 조건에 해당하는 블록이 화면에 없습니다(제3자 제공 블록에는 적용하지 않음).")
     if when.get("requires_control"):
-        selected = [view for view in selected if view.controls]
-        reason = "체크박스 등 동의 컨트롤이 화면에서 탐지되지 않았습니다."
+        narrow([view for view in selected if view.controls], "체크박스 등 동의 컨트롤이 화면에서 탐지되지 않았습니다.")
     if when.get("fragment"):
         # 블록 줄에 표지가 있어야 적용(A6-04 영업양도·합병 — 외부 감사 S3-01, A6-BIZ-TRANSFER)
         mark = re.compile(config.patterns()["fragments"][when["fragment"]])

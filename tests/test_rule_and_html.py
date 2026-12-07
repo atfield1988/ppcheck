@@ -446,7 +446,8 @@ def test_retention_needs_start_point_and_statute(retention, expected, gaps):
         assert "보완 필요" in finding["reason"]
     if "법률명" in gaps:
         # 근거 표기(2026-11-19 사용자 결정): 시행령 제17조제3항 + 표준지침 제11조제2항 '취지' + 검수 기준. 지침이 기간·기산점을 직접 요구하는 것처럼 쓰지 않는다.
-        assert "법률명·기간·기산점을 적어야 합니다" in finding["reason"]
+        # 기대 문구 변경(2026-12-07, 외부 감사 S2-17): 동의 블록의 법률명·기간·기산점 요구는 검수 기준이라 권고 문체
+        assert "법률명·기간·기산점을 함께 적을 것을 권고합니다" in finding["reason"]
         assert "보유·이용 기간은 시행령 제17조제3항의 중요한 내용, 표준 개인정보 보호지침 제11조제2항 취지, 검수 기준" in finding["reason"]
         assert "(표준 개인정보 보호지침 제11조제2항)" not in finding["reason"]
     if expected != "needs_review":

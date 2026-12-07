@@ -1,0 +1,662 @@
+{
+  "block_count": 1,
+  "blocks": [
+    {
+      "area_count": 1,
+      "areas": [
+        "third_party"
+      ],
+      "control_count": 0,
+      "header_text": "서울보증보험 신청 동의내역",
+      "index": 1,
+      "is_fragment": false,
+      "is_master": false,
+      "primary_case": "B-2",
+      "skip_reason": "",
+      "text_count": 7,
+      "type": "B",
+      "unlabeled_control_count": 0,
+      "vy_range": [
+        9.0,
+        281.0
+      ]
+    }
+  ],
+  "capture": "mobile_sgi_insurance_01.png",
+  "capture_state": "unknown",
+  "dataset": "holdout_analysed",
+  "emphasis": [
+    {
+      "block_index": 1,
+      "block_title": "서울보증보험 신청 동의내역",
+      "color_distance": 0.6993,
+      "color_highlight": false,
+      "combined_emphasis": false,
+      "font_height_px": 12.3333,
+      "font_scale_ratio": 1.0137,
+      "group": "recipient",
+      "has_underline": false,
+      "is_bold": false,
+      "is_emphasized": false,
+      "is_larger": false,
+      "label": "제공받는 자",
+      "margin": {
+        "color": -49.3007,
+        "font_scale": -0.1863,
+        "stroke": -0.1341
+      },
+      "stroke_density": 0.9859,
+      "text": "제공받는자:(주서울보증보험,(주유세이프",
+      "vy1": 98.0
+    },
+    {
+      "block_index": 1,
+      "block_title": "서울보증보험 신청 동의내역",
+      "color_distance": 39.7269,
+      "color_highlight": false,
+      "combined_emphasis": false,
+      "font_height_px": 11.6667,
+      "font_scale_ratio": 0.9589,
+      "group": "recipient",
+      "has_underline": false,
+      "is_bold": false,
+      "is_emphasized": false,
+      "is_larger": false,
+      "label": "제공받는 자",
+      "margin": {
+        "color": -10.2731,
+        "font_scale": -0.2411,
+        "stroke": -0.2283
+      },
+      "stroke_density": 0.8917,
+      "text": "·제공하는항목: 구매자명,구매자생년월일,성별,연락처",
+      "vy1": 132.0
+    },
+    {
+      "block_index": 1,
+      "block_title": "서울보증보험 신청 동의내역",
+      "color_distance": 39.99,
+      "color_highlight": false,
+      "combined_emphasis": false,
+      "font_height_px": 11.6667,
+      "font_scale_ratio": 0.9589,
+      "group": "recipient",
+      "has_underline": false,
+      "is_bold": false,
+      "is_emphasized": false,
+      "is_larger": false,
+      "label": "제공받는 자",
+      "margin": {
+        "color": -10.01,
+        "font_scale": -0.2411,
+        "stroke": -0.2399
+      },
+      "stroke_density": 0.8801,
+      "text": "(일반전화 및 핸드폰),이메일,주문번호,주문금액",
+      "vy1": 152.0
+    },
+    {
+      "block_index": 1,
+      "block_title": "서울보증보험 신청 동의내역",
+      "color_distance": 1.8137,
+      "color_highlight": false,
+      "combined_emphasis": false,
+      "font_height_px": 12.0,
+      "font_scale_ratio": 0.9863,
+      "group": "recipient",
+      "has_underline": true,
+      "is_bold": false,
+      "is_emphasized": true,
+      "is_larger": false,
+      "label": "제공받는 자",
+      "margin": {
+        "color": -48.1863,
+        "font_scale": -0.2137,
+        "stroke": -0.1059
+      },
+      "stroke_density": 1.0141,
+      "text": "제공 목적:쇼핑몰 보증보험 가입 및 보험가입",
+      "vy1": 197.0
+    },
+    {
+      "block_index": 1,
+      "block_title": "서울보증보험 신청 동의내역",
+      "color_distance": 3.9115,
+      "color_highlight": false,
+      "combined_emphasis": false,
+      "font_height_px": 12.3333,
+      "font_scale_ratio": 1.0137,
+      "group": "retention_period",
+      "has_underline": true,
+      "is_bold": false,
+      "is_emphasized": true,
+      "is_larger": false,
+      "label": "보유 및 이용 기간",
+      "margin": {
+        "color": -46.0885,
+        "font_scale": -0.1863,
+        "stroke": -0.0892
+      },
+      "stroke_density": 1.0308,
+      "text": "보유 및 이용기간:개별 서비스 제공기간",
+      "vy1": 263.0
+    }
+  ],
+  "findings": [
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A1-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A1-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A1-03",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A2-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A2-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A3-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A3-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A4-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A4-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A5-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A5-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A6-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A6-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A6-03",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A6-04",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A7-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A7-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A7-03",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A7-04",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A8-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A8-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A9-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "B1-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "B1-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "B3-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "B3-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "B3-03",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "B4-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "B4-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "B4-03",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C1-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C1-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C2-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C2-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C3-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C3-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C3-03",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C4-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C4-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C4-03",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C4-04",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C5-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C5-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C5-03",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C5-04",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C5-05",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C5-06",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C5-07",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C5-08",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C6-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C6-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C7-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C7-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C8-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C8-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "CMN-01-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "CMN-05-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "SPAM-OUT-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "SPAM-OUT-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "SPAM-OUT-03",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": 1,
+      "default_review": false,
+      "header_text": "서울보증보험 신청 동의내역",
+      "rule_id": "B2-01",
+      "status": "deficient"
+    },
+    {
+      "block_index": 1,
+      "default_review": true,
+      "header_text": "서울보증보험 신청 동의내역",
+      "rule_id": "B2-02",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "default_review": true,
+      "header_text": "서울보증보험 신청 동의내역",
+      "rule_id": "CMN-01-01",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "default_review": true,
+      "header_text": "서울보증보험 신청 동의내역",
+      "rule_id": "CMN-01-03",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "default_review": true,
+      "header_text": "서울보증보험 신청 동의내역",
+      "rule_id": "CMN-02-01",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "default_review": false,
+      "header_text": "서울보증보험 신청 동의내역",
+      "rule_id": "CMN-02-02",
+      "status": "deficient"
+    },
+    {
+      "block_index": 1,
+      "default_review": false,
+      "header_text": "서울보증보험 신청 동의내역",
+      "rule_id": "CMN-03-01",
+      "status": "conforming"
+    },
+    {
+      "block_index": 1,
+      "default_review": false,
+      "header_text": "서울보증보험 신청 동의내역",
+      "rule_id": "CMN-03-02",
+      "status": "conforming"
+    },
+    {
+      "block_index": 1,
+      "default_review": false,
+      "header_text": "서울보증보험 신청 동의내역",
+      "rule_id": "CMN-04-01",
+      "status": "conforming"
+    },
+    {
+      "block_index": 1,
+      "default_review": false,
+      "header_text": "서울보증보험 신청 동의내역",
+      "rule_id": "CMN-05-01",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "default_review": false,
+      "header_text": "서울보증보험 신청 동의내역",
+      "rule_id": "CMN-05-03",
+      "status": "conforming"
+    },
+    {
+      "block_index": 1,
+      "default_review": true,
+      "header_text": "서울보증보험 신청 동의내역",
+      "rule_id": "CMN-06-01",
+      "status": "needs_review"
+    }
+  ],
+  "schema_version": 1,
+  "thresholds": {
+    "color_distance_min": 50,
+    "font_scale_ratio_min": 1.2,
+    "stroke_density_ratio_min": 1.12
+  },
+  "versions": {
+    "pattern_version": "1.0.73",
+    "rule_version": "1.3.3",
+    "threshold_version": "1.0.13"
+  }
+}
