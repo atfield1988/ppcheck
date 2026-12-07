@@ -473,6 +473,13 @@ def button_kinds(view: BlockView) -> list[tuple[Region, str]]:
 def _check_consent_control(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     if not _has_consent_means(view):
         return []
+    basis = check.get("legal_basis")
+    if basis:
+        # 개인정보 보호법 외 법률명 + 조항이 화면에 있으면 위반 대신 확인필요 + 질의(외부 감사 S3-07 절충안). '관계 법령에 따라'·보호법 조항만이면 위반 그대로
+        pattern = phrase("other_law_article")
+        laws = [(region, match.group(0)) for region, text in view.lines for match in pattern.finditer(text) if not match.group(1).endswith("개인정보보호법")]
+        if laws:
+            return [_issue(basis["status"], basis["reason"].format(law=", ".join(dict.fromkeys(law for _, law in laws))), [region for region, _ in laws], basis.get("question"))]
     return [_issue(check["status"], check["reason"], [*view.area_regions.get("rrn", []), *view.controls])]
 
 
@@ -714,7 +721,7 @@ def _check_overseas_notice(view: BlockView, check: dict[str, Any]) -> list[dict[
 
     - 제1·2·4호와 제3호 성명은 슬롯(결합 라벨 '이전되는 국가, 시기 및 방법' 등 포함)
     - 제3호 연락처: 수령자 칸(라벨·값)에 연락처 표시(연락처·전화·전자우편·주소·@·전화번호)가 있거나 '연락처: …' 줄이 있으면 충족
-    - 제5호: 이전 거부 문장(거부권 슬롯 또는 overseas_refusal) + 방법(요청 경로 등) 또는 효과(거부 시 …). 방법·효과는 거부 문장 줄·거부권/불이익 슬롯 줄과 그 바로 다음 줄에서만 찾는다
+    - 제5호: 이전 거부 문장(거부권 슬롯 또는 overseas_refusal) + 방법(요청 경로 등)과 효과(거부 시 …) 모두(S3-20). 방법·효과는 거부 문장 줄·거부권/불이익 슬롯 줄과 그 바로 다음 줄에서만 찾는다
     """
     missing: list[str] = []
     contact_cfg, refusal_cfg = check["contact"], check["refusal"]
@@ -740,9 +747,9 @@ def _check_overseas_notice(view: BlockView, check: dict[str, Any]) -> list[dict[
         scope_ids |= {order[order.index(region_id) + 1] for region_id in list(scope_ids) if region_id in order and order.index(region_id) + 1 < len(order)}
         text = compact(" ".join(region["text"] for region in view.texts if region["id"] in scope_ids))
         text += compact(" ".join(view.shared_slots.get(name, {}).get("value", "") for name in ("refusal_right", "disadvantage")))
-        if phrase(refusal_cfg["method"]).search(text) or phrase(refusal_cfg["effect"]).search(text):
-            return "ok"
-        return "detail"
+        # 방법·절차와 효과를 모두 알려야 한다(법 제28조의8제2항제5호, 외부 감사 S3-20 — 2026-12-06 사용자 결정)
+        lacking = [name for name in ("method", "effect") if not phrase(refusal_cfg[name]).search(text)]
+        return "ok" if not lacking else "detail:" + ",".join(lacking)
 
     refusal = None
     for item in check["items"]:
@@ -759,8 +766,9 @@ def _check_overseas_notice(view: BlockView, check: dict[str, Any]) -> list[dict[
             ok = all(has_slot(view, name) for name in item["slots"])
         if not ok:
             label = f"제{item['ho']}호 {item['label']}"
-            if item.get("refusal") and refusal == "detail":
-                label += "(" + check["refusal_detail"] + ")"
+            if item.get("refusal") and refusal and refusal.startswith("detail:"):
+                names = {"method": "거부 방법·절차(요청 경로 등)", "effect": "거부의 효과(거부 시 …)"}
+                label += "(" + check["refusal_detail"].format(parts=", ".join(names[name] for name in refusal.split(":")[1].split(","))) + ")"
             missing.append(label)
     issues = [_issue(check["status"], check["reason"].format(missing=", ".join(missing)), [view.header] if view.header else [], missing=True)] if missing else []
     if unknown_corp:
@@ -784,6 +792,25 @@ def is_subject_negotiation(text: str) -> bool:
 
 
 def _check_nonconsent_basis(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    """처리 목적이 동의가 아닌 적법근거를 가리키는데 동의 형식으로 받는 경우. 필수(B형)는 check.status(미흡), 선택(C형)은 확인필요·권고 문체
+    (외부 감사 S2-07·08 절충안, 2026-12-06 사용자 결정). should_be_notice 는 미흡만 보므로 C형은 안내문 전환 대상(convert)이 되지 않아
+    거부권·강조·동의 수단 점검이 그대로 적용된다."""
+    issues = _nonconsent_basis_issues(view, check)
+    if view.type != "C":
+        return issues
+    cfg = config.patterns()["nonconsent_basis"]
+    softened = []
+    for issue in issues:
+        if issue["status"] != check["status"]:
+            softened.append(issue)
+            continue
+        reason = issue["reason"].replace("제공해야 합니다.", "제공할 것을 권고합니다.").replace("분리해야 합니다", "분리할 것을 권고합니다").replace(
+            "동의를 받지 않으므로 동의 거부권 문구는 삭제합니다.", "안내문으로 바꾼다면 동의 거부권 문구는 삭제합니다.")
+        softened.append({**issue, "status": "needs_review", "reason": reason + cfg["optional_note"], "question": cfg["optional_question"]})
+    return softened
+
+
+def _nonconsent_basis_issues(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     """처리 목적이 동의가 아닌 적법근거(계약 이행, 법령상 의무)를 가리키는데 동의 형식으로 받는 경우."""
     # 블록 안 표가 여럿이면 모든 표의 목적을 본다(2차 의견 1, 2026-12-01 사용자 승인).
     def hits(name: str, slots: Sequence[str], when: Callable[[str], bool] | None = None) -> list[Region]:
@@ -990,13 +1017,17 @@ def _check_law_retention(view: BlockView, check: dict[str, Any]) -> list[dict[st
         convert = context_of(view)["notice_kind"] == "convert"
         audience = "notice" if view.type == "A" or convert else "consent"
         why = reasons.get(f"{kind}_{audience}") or reasons[kind]
+        cites = reasons.get("cites") or {}
+        # B·C형 동의 블록 근거(외부 감사 S2-16·CMN-F05): 제3자 제공이면 법 제17조제2항제4호, 아니면 제15조제2항제3호
+        basis = (cites.get("consent_basis") or {}).get("third_party" if context_of(view)["third_party"] else "default", "")
         if kind == "law_missing":
-            why = why.format(missing=", ".join(GAP_LABELS[name] for name in gaps))
+            why = why.format(missing=", ".join(GAP_LABELS[name] for name in gaps), basis=basis)
         reason = f"보유기간이 불명확합니다 — {why} {reasons['examples']}"
         # 안내문으로 바꿀 블록: 법령 보존은 수집 근거가 아니라 파기 예외(양호 HTML 보완 문구와 같은 조문, 2차 의견 10)
         storage = bool(reasons.get("notice_storage")) and convert and any(is_law_only(part) for part in re.split(r"\s*또는\s*", value))
-        cites = reasons.get("cites") or {}
         cite = (cites.get(audience) or {}).get(kind)
+        if cite and audience == "consent":
+            cite = cite.format(basis=basis)
         if cite and convert and kind != "period_only" and not storage and cites.get("convert_storage"):
             cite = f"{cite}, {cites['convert_storage']}"
         if cite:

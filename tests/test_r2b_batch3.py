@@ -52,7 +52,9 @@ SPLIT = [  # 항목별 라벨(엔진 실행 예시 (나))
     "이전 항목: 이름, 주소", "이전되는 국가: 미국", "이전 일시 및 방법: 주문 시 네트워크 전송", "이전받는 자: Example Inc.",
     "이용 목적: 해외 배송", "보유 및 이용 기간: 배송 완료 후 1개월",
 ]
-REFUSAL_SENTENCE = "국외 이전을 거부하실 수 있으며, 거부 시 해외 배송 서비스를 이용할 수 없습니다."
+# 입력 변경(2026-12-07, 외부 감사 S3-20 — 2026-12-06 사용자 결정 '제5호 거부 방법·절차와 효과를 모두 요구'): 원래 문장은 효과만 있어 제5호를 충족하지 않게 됐다.
+# 이 상수를 쓰는 테스트의 원리(거부 항목은 충족, 다른 항목을 본다)를 지키려고 방법(고객센터 요청)을 더했다.
+REFUSAL_SENTENCE = "국외 이전을 거부하실 수 있으며(고객센터로 요청), 거부 시 해외 배송 서비스를 이용할 수 없습니다."
 
 
 @pytest.mark.parametrize("text, expected", [
@@ -105,16 +107,27 @@ def test_missing_contact_is_deficient_with_five_items_wording():
     assert any(item["kind"] == "search_area" for item in found["evidence"])
 
 
+# 기대값 변경(2026-12-07, 외부 감사 S3-20 — 2026-12-06 사용자 결정): 제5호는 '거부하는 방법, 절차 및 거부의 효과'를 모두 알려야 한다(법 제28조의8제2항제5호).
+# 처음 구현(배치 3 Q2 해석)은 방법 또는 효과 하나면 충족으로 봤다. 방법·효과가 모두 있는 문장만 충족, 하나만 있으면 빠진 쪽을 적어 미흡.
 @pytest.mark.parametrize("sentence", [
     REFUSAL_SENTENCE,
-    "이전을 원하지 않으시면 고객센터로 요청해 주세요.",
-    "국외 이전에 대한 동의를 거부하실 수 있으며, 거부 시 해외 직구 서비스가 제한됩니다.",
-    "동의를 거부할 권리가 있으며, 거부하실 경우 해외 배송을 이용하실 수 없습니다.",
+    "이전을 원하지 않으시면 고객센터로 요청해 주세요. 거부 시 해외 직구 서비스가 제한됩니다.",
 ])
-def test_refusal_with_method_or_effect_satisfies_item_5(sentence):
+def test_refusal_with_method_and_effect_satisfies_item_5(sentence):
     lines = ["[선택] 개인정보 국외 이전 동의", *SPLIT[:3], "이전받는 자: Example Inc. (privacy@example.com)", *SPLIT[4:], sentence]
     _, found = judge(lines, "C6-01")
     assert found["status"] == "conforming", found["reason"]
+
+
+@pytest.mark.parametrize("sentence, lacking", [
+    ("이전을 원하지 않으시면 고객센터로 요청해 주세요.", "거부의 효과"),
+    ("국외 이전에 대한 동의를 거부하실 수 있으며, 거부 시 해외 직구 서비스가 제한됩니다.", "거부 방법·절차"),
+    ("동의를 거부할 권리가 있으며, 거부하실 경우 해외 배송을 이용하실 수 없습니다.", "거부 방법·절차"),
+])
+def test_refusal_with_only_method_or_effect_is_deficient(sentence, lacking):
+    lines = ["[선택] 개인정보 국외 이전 동의", *SPLIT[:3], "이전받는 자: Example Inc. (privacy@example.com)", *SPLIT[4:], sentence]
+    _, found = judge(lines, "C6-01")
+    assert found["status"] == "deficient" and REFUSAL in found["reason"] and lacking in found["reason"], found["reason"]
 
 
 @pytest.mark.parametrize("sentence, detail", [
@@ -126,7 +139,8 @@ def test_refusal_without_method_or_effect_is_deficient(sentence, detail):
     lines = ["[선택] 개인정보 국외 이전 동의", *SPLIT[:3], "이전받는 자: Example Inc. (privacy@example.com)", *SPLIT[4:], *([sentence] if sentence else [])]
     _, found = judge(lines, "C6-01")
     assert found["status"] == "deficient" and REFUSAL in found["reason"] and CONTACT not in found["reason"]
-    assert ("거부 방법·절차(요청 경로 등)나 거부의 효과" in found["reason"]) is detail
+    # 기대 문구 변경(2026-12-07, S3-20): 빠진 쪽을 모두 적는다
+    assert ("다음이 없습니다: 거부 방법·절차(요청 경로 등), 거부의 효과(거부 시 …)" in found["reason"]) is detail
 
 
 def test_each_missing_item_is_named_by_its_number():
