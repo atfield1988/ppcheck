@@ -235,6 +235,8 @@ def _context_matches(view: BlockView, condition: Mapping[str, Any] | None) -> bo
 
 
 def _check_require_slots(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    if check.get("third_party_note") and context_of(view)["third_party"]:
+        return [_note(check["third_party_note"])]   # B1-02: 제3자 제공 블록은 B2-01 이 점검(외부 감사 AB-F05 (가))
     slots, notes = list(check["slots"]), []
     skip = check.get("skip_if_notice")
     if skip and context_of(view)["notice_kind"] == "convert":
@@ -275,6 +277,23 @@ def _check_refusal_dup_note(view: BlockView, check: dict[str, Any]) -> list[dict
     if not named:
         return []
     return [_note(check["reason"].format(rules="·".join(sorted(named))))]
+
+
+def _check_emphasis_dup_note(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    """CMN-04-01 강조 누락을 같은 블록의 Case 규칙(emphasis 점검이 있는 규칙)도 지적하면 메모(외부 감사 S3-16, 2026-12-07 결정).
+    S2-11 좁힌 대안(2026-12-06 결정)과 같은 원리 — 판정은 그대로 둔다."""
+    specs = config.patterns()["rule_checks"]
+    own = next(item for item in specs["CMN-04-01"]["checks"] if item["type"] == "emphasis")
+    if not any(issue["status"] in ("deficient", "needs_review") and not issue.get("skipped") and not issue.get("note") for issue in _check_emphasis(view, own)):
+        return []
+    named = []
+    for rule in config.catalog_rules():
+        spec = specs.get(rule["rule_id"]) or {}
+        if rule["parent_id"] not in view.case_ids or (spec.get("when", {}).get("types") and view.type not in spec["when"]["types"]):
+            continue
+        if any(item["type"] == "emphasis" and (not item.get("types") or view.type in item["types"]) for item in spec.get("checks", [])):
+            named.append(rule["rule_id"])
+    return [_note(check["reason"].format(rules="·".join(sorted(named))))] if named else []
 
 
 def _check_forbid(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
@@ -858,7 +877,13 @@ def _nonconsent_basis_issues(view: BlockView, check: dict[str, Any]) -> list[dic
         advice += " 동의를 받지 않으므로 동의 거부권 문구는 삭제합니다."
     if areas & {"third_party", "overseas"}:
         if legal:
-            return [_issue(check["status"], f"제공 목적{_quoted(view, 'provision_purpose') or _quoted(view, 'purpose')}이 법령상 의무(자료제출 요구 등)의 이행입니다(법 제17조제1항제2호)." + " 법령에 근거한 제공은 동의 대상이 아니므로 동의를 받지 말고 안내문 형태로 제공해야 합니다." + advice, legal, code="notice_conversion")]
+            quoted = _quoted(view, 'provision_purpose') or _quoted(view, 'purpose')
+            if "overseas" in areas:
+                # 국외 이전: 법령상 의무로 인한 이전 근거는 법 제28조의8제1항제2호(법률·조약 등의 국외 이전에 관한 특별한 규정) — 제15조제1항제2호보다 좁아
+                # 조건문으로 쓴다(외부 감사 CMN-F01, privacy-lawyer 대조·2026-12-07 사용자 결정). 제3자 제공과 함께면 제17조제1항제2호도(제28조의8제4항)
+                cite = "법 제17조제1항제2호, 제28조의8제1항제2호" if "third_party" in areas else "법 제28조의8제1항제2호"
+                return [_issue(check["status"], f"이전 목적{quoted}이 법령상 의무의 이행입니다({cite}). 법률·조약 등에 국외 이전에 관한 특별한 규정이 있으면 별도 동의 없이 이전할 수 있으므로, 그 근거가 있다면 동의를 받지 말고 안내문 형태로 제공해야 합니다." + advice, legal, code="notice_conversion")]
+            return [_issue(check["status"], f"제공 목적{quoted}이 법령상 의무(자료제출 요구 등)의 이행입니다(법 제17조제1항제2호)." + " 법령에 근거한 제공은 동의 대상이 아니므로 동의를 받지 말고 안내문 형태로 제공해야 합니다." + advice, legal, code="notice_conversion")]
     elif areas & {"sensitive", "rrn"}:
         # 법령상 의무에 따른 고유식별정보·민감정보 처리는 동의 대상이 아니다. 계약 이행만 적힌 경우는 별도 동의가 필요하므로 지적하지 않는다.
         if legal:
@@ -1540,6 +1565,7 @@ CHECKS: dict[str, Callable[[BlockView, dict[str, Any]], list[dict[str, Any]]]] =
     "no_control": _check_no_control,
     "multi_area": _check_multi_area,
     "transfer_notice": _check_transfer_notice,
+    "emphasis_dup_note": _check_emphasis_dup_note,
     "mandatory_type": _check_mandatory_type,
     "both": _check_both,
     "multi_media": _check_multi_media,

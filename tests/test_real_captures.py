@@ -153,9 +153,11 @@ def test_paper_form_with_four_tables(analysed):
     assert by_block[("B1-02", 1)]["status"] == "conforming" and by_block[("B1-02", 1)]["reason"] == notice["skipped_slots"]["refusal_right"] + " " + notice["identifier_emphasis_ok"]
     # 검수 의견 ④: 넷째 표의 여권번호·주민등록번호 항목이 강조돼 있지 않다(관세청·제공 목적·기간은 강조돼 있다).
     fourth = by_block[("CMN-04-01", 3)]
-    assert fourth["status"] == "deficient" and fourth["reason"].endswith("민감정보·고유식별정보 항목 (근거: 시행령 제17조제3항제2호, 주민등록번호는 검수 기준)")
+    # 기대 문구 변경(2026-12-07 사용자 결정, 외부 감사 S3-16): 같은 강조 누락을 B1-02 도 지적한다는 메모가 사유 끝에 붙는다(판정 그대로)
+    dup_memo = " 같은 강조 누락을 이 블록의 Case 규칙 B1-02도 지적합니다(판정은 그대로 두며 판정표·건수에서는 두 행으로 셉니다)."
+    assert fourth["status"] == "deficient" and fourth["reason"].endswith("민감정보·고유식별정보 항목 (근거: 시행령 제17조제3항제2호, 주민등록번호는 검수 기준)" + dup_memo)
     # 2026-11-19 사용자 결정: 안내문 전환 대상 블록이어도 민감·고유식별·주민번호 항목의 강조 누락은 사유를 바꿔 계속 미흡이다.
-    assert fourth["reason"] == notice["identifier_emphasis"].format(labels="민감정보·고유식별정보 항목")
+    assert fourth["reason"] == notice["identifier_emphasis"].format(labels="민감정보·고유식별정보 항목") + dup_memo
     assert "여권번호,주민등록번호" in squeeze(" ".join(item["quote"] for item in fourth["evidence"]))
     # 첫째·셋째 표(민감·고유식별 항목 없음)는 안내문 전환 대상이라 강조를 점검하지 않는다 → 해당없음 + 사유(종전 적합, 2026-11-19 사용자 결정).
     # 첫째 표 '2년', 셋째 표 관세청·제공 목적·'2년'은 굵은 밑줄로 강조돼 있어 사유는 "동의를 유지해도 … 충족"(2026-11-27 의견 3, 이미지 확인).
