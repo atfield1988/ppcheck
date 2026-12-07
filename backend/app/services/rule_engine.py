@@ -527,6 +527,25 @@ def _phrase_label(name: str, label: str) -> bool:
     return bool(phrase(name).search(label))
 
 
+BODY_SLOT_AREAS = (("third_party", ("recipient", "provision_purpose")), ("overseas", ("overseas_country", "overseas_method")))
+
+
+def _body_slot_areas(view: BlockView) -> list[tuple[str, list[Region]]]:
+    """본문 고지 칸(슬롯)으로 드러난 처리 행위와 그 칸의 영역(외부 감사 S2-02, BUNDLE-BODY-SLOTS).
+
+    제3자 제공은 제공받는 자·제공 목적 칸(블록 맥락 third_party 와 같은 신호), 국외 이전은 이전 국가·이전 방법 칸. 영역 표지가 블록에
+    있어야 한다. 본문 문장('제3자에게 제공하지 않습니다')은 칸이 아니라서 세지 않는다.
+    """
+    found = []
+    for area, slot_names in BODY_SLOT_AREAS:
+        if area not in view.areas:
+            continue
+        regions = [region for name in slot_names if name in view.slots for region in _slot_regions(view, name)]
+        if any(name in view.slots for name in slot_names):
+            found.append((area, regions))
+    return found
+
+
 def _check_multi_area(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     names = {"general": "수집·이용", "third_party": "제3자 제공", "overseas": "국외 이전", "marketing": "마케팅·광고"}
     if _separately_labelled(view, sorted(ACTIVITY_AREAS | {"sensitive"}), _area_label):
@@ -534,8 +553,12 @@ def _check_multi_area(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
     in_title = [name for name in view.header_areas if name in ACTIVITY_AREAS]
     if "marketing" in in_title and "general" in in_title:
         in_title.remove("general")  # '혜택정보 발송을 위한 수집·이용'은 마케팅 목적의 수집·이용 하나다
-    if len(in_title) >= 2:
-        return [_issue(check["status"], "별도로 동의받아야 하는 사항이 하나의 동의로 묶여 있습니다: " + ", ".join(names[name] for name in in_title) + ". 각 사항을 구분해 따로 동의받을 것을 권고합니다.", [view.header])]
+    # 본문 고지 칸으로 드러난 처리 행위(외부 감사 S2-02, BUNDLE-BODY-SLOTS): 제목에 없어도 제공·국외 이전 칸이 있으면 따로 동의받을 사항이다.
+    in_body = [(name, regions) for name, regions in _body_slot_areas(view) if name not in in_title]
+    if len(in_title) + len(in_body) >= 2:
+        matters = [names[name] for name in in_title] + [f"{names[name]}(본문 칸)" for name, _ in in_body]
+        evidence = [view.header] + [region for _, regions in in_body for region in regions if region is not view.header]
+        return [_issue(check["status"], "별도로 동의받아야 하는 사항이 하나의 동의로 묶여 있습니다: " + ", ".join(matters) + ". 각 사항을 구분해 따로 동의받을 것을 권고합니다.", evidence)]
     sensitive_regions = _unmasked_sensitive(view)
     if sensitive_regions and "sensitive" not in view.header_areas and "general" in view.header_areas:
         separate = [other for other in _screen_views() if other is not view and "sensitive" in other.header_areas and not other.is_master]
