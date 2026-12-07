@@ -324,7 +324,11 @@ def test_audit_report_and_csv(client, ocr):
     assert len(unchecked) == len(config.catalog()["isms_p_unchecked"]) > 0 and "1·2장" in summary["isms_p_unchecked_note"]
     codes = [entry["code"] for entry in unchecked]
     assert "3.1.3-3" not in codes and not set(codes) & {entry["control_id"] for entry in summary["items"]}
-    first = unchecked[0]
+    # 기대값 변경(매핑 1.7.0, 2026-12-07 사용자 승인 — 외부 감사 S5-04): 3.1.4-3·3.2.3-1~3 에 개별 사유가 생겨 첫 항목(3.1.4-3)은 기본 사유가 아니다.
+    # 원리(개별 사유가 없는 코드는 기본 사유)는 개별 사유가 없는 첫 항목으로 본다.
+    first = next(entry for entry in unchecked if entry["code"] not in {"3.1.4-3", "3.2.3-1", "3.2.3-2", "3.2.3-3"})
+    noted = next(entry for entry in unchecked if entry["code"] == "3.1.4-3")
+    assert "법 제23조제3항" in noted["reason"]
     assert set(first) == {"code", "control_id", "title", "check_item", "reason"} and first["reason"] == "매핑된 규칙 없음"
     assert all(entry["reason"] for entry in unchecked)
     assert "도구가 점검하지 않는 확인사항" in body and f"({len(unchecked)}건)" in body and first["code"] in body and "매핑된 규칙 없음" in body
@@ -357,7 +361,7 @@ def test_audit_report_and_csv(client, ocr):
     assert rows[section][1] == "도구가 점검하지 않는 확인사항" and rows[section - 1] == []
     codes_in_csv = [row[1] for row in rows[section + 2:] if row and row[0] == "미점검"]
     assert codes_in_csv == [entry["code"] for entry in unchecked] and len(codes_in_csv) == len(unchecked)
-    first_row = next(row for row in rows[section + 2:] if row[1] == unchecked[0]["code"])
+    first_row = next(row for row in rows[section + 2:] if row[1] == first["code"])
     assert first_row[5] == "매핑된 규칙 없음"
     assert "3.3.1-2(미흡)" in next(row for row in rows if row[1] == "C3-02")[-4]
     statuses = [row[0] for row in judged]  # 미점검 구간(빈 줄 뒤)은 판정 정렬 대상이 아니다.

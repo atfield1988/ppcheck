@@ -57,5 +57,5 @@ def test_MAP_A8_01_is_unmapped_with_note():
     catalog = config.catalog()
     rule = next(rule for rule in catalog["rules"] if rule["rule_id"] == "A8-01") if isinstance(catalog.get("rules"), list) else None
     assert _codes(GENERAL, "A8-01") == []
-    assert config.MAPPING_VERSION == "1.6.0"
+    assert config.MAPPING_VERSION == "1.7.0"   # 기대값 변경(매핑 1.7.0, 2026-12-07 사용자 승인 — A8-01 빈 매핑은 그대로)
     assert rule is None or not rule.get("isms_p_controls")
