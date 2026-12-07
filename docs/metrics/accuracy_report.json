@@ -14,7 +14,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "3a4ae74249e85c423ae34d014269083122f12f9f6a19467b8cbafb4588defc55",
+        "result_hash": "fbc6aae38ad18de4bb9323cf1f3a4ee98b1b6c54ce1f8ef41dae2ab94e0ae635",
         "sha256": "0a5e3c99a8835a4b42a1147a0e99ae0428f021bc3f69361056ce803a7399cc4d",
         "split": "dev"
       },
@@ -26,7 +26,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "list",
-        "result_hash": "665aefbaacf686de903263c2fc4493587f337271135699ae8981f51c0a354c58",
+        "result_hash": "d39e0d135e839c4373bc46b6f564dabeb1eca2f0a86f083937c90228dd193c45",
         "sha256": "f73ad00dd5cb252870eb2e9919e4d5abcd33417d9788fd65159cffa38e3d1e41",
         "split": "dev"
       },
@@ -38,7 +38,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "e74bd596e35b2070403bbb95882546ac66cf80c0489a9c782ef3e7e7119fda08",
+        "result_hash": "b9f93e91aa2e1d7606e3d53e94cb25bc8e985a7e5a29cc5a70299adf593035c4",
         "sha256": "47a824244b19397b03e836382b6be24245726bb7c58297e4a209562ad9931c39",
         "split": "holdout"
       },
@@ -50,7 +50,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "941dcb660f30a356b066677f514d931a5dcb4ca2e270a7d05b0651f9f445be14",
+        "result_hash": "2b475201edf74bf3ce5f1ce878bfa30db761ea5fb4a0c346a8740e18babe7a3a",
         "sha256": "58b8643dd57efeb68e396a912a6778ac1d8c899a7a7bdc5951070b7d5a0c5ad9",
         "split": "holdout"
       },
@@ -62,7 +62,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "a8e4d2850cb1f73727223c2afd04e32c3c6f759574f11039f92cc6afb40f97a1",
+        "result_hash": "865353e86c460e5cd0c6d5795f79c1f1606a1d8435c36784a77372339f1eeb6a",
         "sha256": "bd30b0560092bbefbe2add23d343b0a798339d4d0dcb6e42aa9a6611384c0c6f",
         "split": "holdout"
       },
@@ -81,7 +81,7 @@
           "mobile_chanel_membership_01.png",
           "mobile_chanel_membership_02.png"
         ],
-        "result_hash": "31e0f3df3699aca6f5ddb92651d497274ddad92a7340df974605f15033be46a1",
+        "result_hash": "edc55f897bc8b877e539ffa44fcf8d9ebe6cfedb6eee1194cc35b475f96bbbe9",
         "sha256": "4e5521fb0d722e7aa86f084b6c39a30845358db475c25a6e4a3e17142a317fc6/5cfed5c23cb419e3c7eab28e3e971ba8ca800f8eb2d175c36c2275fdf5b2cbf7",
         "split": "holdout"
       },
@@ -93,7 +93,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "a2ac5c0945e217d518e347bfa72c9620cc5446b8379f5a8242c80733f3b39a4a",
+        "result_hash": "9424005f60a004e862b1d3b9ead2faca34d035a5ade871750e1a3386916f6e08",
         "sha256": "42398f959620dcd3926f527cc8d3ba491fb60b4a5d687d6163f249f5fa641a8a",
         "split": "dev"
       },
@@ -105,7 +105,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "page",
-        "result_hash": "e9a845e0ad11e806c8b61fb4eeb3642f7a9d766f608dc0c2b22332c71dda86fa",
+        "result_hash": "8c517bd6a8a83a290ba7ef6521a4c4f14caa59980215a9fa61c702807850bac5",
         "sha256": "7c150faecf1c16ef95bf00bf81874bc4aa2eadb76390bd248b0589a4d9f8bb7f",
         "split": "holdout"
       },
@@ -124,7 +124,7 @@
           "mobile_kakao_signup_01.png",
           "mobile_kakao_signup_02.png"
         ],
-        "result_hash": "7c1a3b765359ec95e214f69906c842b30cefc695411c4444f47cc7d0afba1ff0",
+        "result_hash": "f9bcde6fe90f6b247d48107530622a4746d8537d6771222977da494faba620c2",
         "sha256": "4ebd2f2cc148e06619dd117c7cc04b73de680e8fb9325162d17b1c0ac8b1280d/f7761e0b9315ac4645380985393852a062f5806cd4bc1fba1f316dc9a9c9ab95",
         "split": "dev"
       },
@@ -136,7 +136,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "92482dc560e6ee38e1234bf7faa05c942ebd09e56b640cd455db66ae6092317c",
+        "result_hash": "9d78cdec04887b2a6f2a7feab55c8a89515376a3a84e3072595d043457e52fb5",
         "sha256": "a7823508192398a66c2f8f73a3f2830b291a4f0eda531222a2ee71e38b1a8b2f",
         "split": "holdout"
       },
@@ -148,7 +148,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "list",
-        "result_hash": "1326efda2560768e30b1a59b0e526f6af53b6a18c7b34f1efdd367ebef99a6ee",
+        "result_hash": "95331dab08be053abe9683085a3a98bd7f3afd7acfc149cf365ec4b01be5c069",
         "sha256": "fe44d87ec8a4351fecc1d62ae85332512f9eafc2fb2002bba07ff2f6d39d0abc",
         "split": "holdout"
       },
@@ -160,7 +160,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "fdb3c141e1f3fc7fe108e65e78c3ae713681d82f3c123b947e7603d15e6a9d1c",
+        "result_hash": "9348904df220015b22eaf68b022a76e0e654bddd989808ce7c1a547e1eb90c95",
         "sha256": "78366fc31862ea8458e6325cdd95c4b785a2c817d8580fd4855ed0b87b6b3e69",
         "split": "holdout"
       },
@@ -172,7 +172,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "ad0f4a2eaa9ffc05b6adfb2606f08888b34a6fdcfe0ebe73eb1574916d7f0919",
+        "result_hash": "bf815f826ef2d337967e0a56b50b44bb9b36285e419e5e51f85fec2d25156824",
         "sha256": "d805266634ce1e5aa2c14fc7952771c342657600332de8dc06f7b821657ec276",
         "split": "holdout"
       },
@@ -184,7 +184,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "30b1c26a06c56807020bb3f4c901df5e7c70648c6a0ec5ae04a57f7831a7891d",
+        "result_hash": "9aa61e9f3759a3dc5f223ac830b282204f3c08d16c4a8f224e1378a29a059e05",
         "sha256": "5945c1bbe592fa6ff177e5257cb3a3a88f66eeac9dbb967909c9414179c719ce",
         "split": "holdout"
       },
@@ -196,7 +196,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "bd2f4346fc786bcd6beb685c4f93cbf36c199973c37294a8d83ad8a406a34324",
+        "result_hash": "d181f2ef72d535d6b5eda7ffe41972c7734e93aba6f00cdc094ed36dd1b4ec22",
         "sha256": "a14e963b0169e97a7da02bb0f6332d3cecd5b5b89973beb4fa20760a91dbc351",
         "split": "holdout"
       },
@@ -208,7 +208,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "ed1e9abc1c86dbfd0dabdb13ea7ddf103ee6928b4f3a0cde81ec669137284a1c",
+        "result_hash": "7844e063ff1ddabc161f1d13c0b1242642022185d4dbefaf1ed3390263cc8675",
         "sha256": "505a68e6ded29b720b7063c92c171b7f5c737fa3a52ef0b8ffbc1b34017974a8",
         "split": "holdout"
       },
@@ -220,7 +220,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "d287440e499e3c5be8312bea88fda53c0d46ccf4e25683aee12f516b3d2371eb",
+        "result_hash": "116327bffb426486b6e308876570f781f4d97667411805f1b8f2f3c2fa082558",
         "sha256": "6dba52410db3cca345d4c2da3bcc7c228609ba949321a2862c065293be613938",
         "split": "holdout"
       },
@@ -232,7 +232,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "3ba49955d17cfcb9be79ba76ce0ff9a88d36ca4cc1a7c93f891c7c4592e9fbf4",
+        "result_hash": "4e81b552e245bc8fc18680d281393cde4962e645d0252a3e0d9c3664930cc72a",
         "sha256": "1201213faa37eaf13f7b819a3fb8ae9ac6bb3e656d274222359465fd357bab36",
         "split": "holdout"
       },
@@ -244,7 +244,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "52e84ca67a9a8bd349d4e30bcf6f0a3a19b11d450fcab6ba2f8a0403574ba49e",
+        "result_hash": "cc555d6b57c0316bd3f2b0b298d103acff0248ddf8a8bab850de60c1c7eeca0f",
         "sha256": "78c7955709ccc6a84f621e0ae10dc252ea5dead4a9b3569aea1ed9f4156f5c29",
         "split": "holdout"
       },
@@ -256,7 +256,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "abb330a7db7382b8f9f7ad05632da4711972e20e3be119c565a98410f19bae6b",
+        "result_hash": "9ed32a56952e9245d64903c4e7d9bd24163d5dff11c17d6593286397247066a9",
         "sha256": "65326834f7a300b4de5b7a8a4ada4b0ec9935ca887a3e11f3adeb657a0a28850",
         "split": "dev"
       },
@@ -268,7 +268,7 @@
         "deterministic": true,
         "device": "paper",
         "layout": "page",
-        "result_hash": "9e120156b52f188e987880ad348954182b9a108c0366e3e671d13bef6720d464",
+        "result_hash": "4f54ba42cf58c094d7571c9c9245f474b1e87c438228de38732e66bc82760fec",
         "sha256": "06b9dbf6bcc2ae310b351da833a21fa4ae3eca5a9468eceb8e7e852a064b0263",
         "split": "dev"
       },
@@ -280,7 +280,7 @@
         "deterministic": true,
         "device": "paper",
         "layout": "page",
-        "result_hash": "723e3e3903ff194ed25412463fd0886040eb6500c6f0fbc7734af0eed0cc2415",
+        "result_hash": "34a8cfa5d2a8a90baad8f36386bddb43bbd8b0e6b8a3c60b6e9dc0f83005dcf4",
         "sha256": "cb4e4aa4d8b3f619e212836c8942ac4a207a16cc174fcb1c1a613d9e5379e530",
         "split": "holdout"
       },
@@ -292,7 +292,7 @@
         "deterministic": true,
         "device": "paper",
         "layout": "page",
-        "result_hash": "fd4f1a2cf874e06b0f0bd059659dd95c10ab386f813308fc8a00c93d3886a88c",
+        "result_hash": "60c16de661b57032c79f1fcd85f5e49f6af62abf2dc640ad08f9f68e8d5a1de2",
         "sha256": "4eb5d08e9e7a8efffc510041d6f7e4ac69c0d35d62d36dc881e6d6224030e15e",
         "split": "holdout"
       },
@@ -304,7 +304,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "55afce7eeeba0b8c380ea7527b35151231df0979593032405a9037c8f8b42a17",
+        "result_hash": "f17f3b2d99f0241261a60b7463dcbe8c6b4a7063a6f79ea8a494a860d9e889a3",
         "sha256": "982cdc25d97fac4262c1cacd3955807854e0587cc6cf8a645c9a00166294b374",
         "split": "dev"
       },
@@ -316,7 +316,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "24ec8c73fa00dee3b8eb953dc453e072373658518e1d70ff5a8b66628f9d6c6e",
+        "result_hash": "98b80d90a23212646c5b54bfda256631de4f4a0fa56250411f6006b6f13052ed",
         "sha256": "3cfa4fbbb012fc152e7566799cfa61f93c29f86b985b0b66272a3404379bf6dc",
         "split": "dev"
       },
@@ -328,7 +328,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "886f7f006427c4f415c7e3d5be129fff3eb808fe19353dffddea931c2a10ffd7",
+        "result_hash": "2391b440fd774fb28d2ea79436e7b6418e4233ad80836e991e0d76b64d0a5d1b",
         "sha256": "16421d825f392c3a978cb8f55744112600c3050ad17041ab9fc8fe4953db286c",
         "split": "dev"
       },
@@ -340,7 +340,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "158070c7918d71e09434d5c17cfb788dae0467d16ed7316cd5ea93ab82dfee23",
+        "result_hash": "d9746a583c3e14be346f873c029e6ffdd69e40edce714b39ae644d22c57842b4",
         "sha256": "f1dc404a56f4192975c4211f12c037076a8781fef721d9291b62d39bac29f1bd",
         "split": "holdout"
       },
@@ -352,7 +352,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "0a67bca9f043363de8936f451cabba4fba05916537a85cf33aef683c29f1723b",
+        "result_hash": "74fe6333ed0cbaed71e81949a13b168e12749055c4b7ef9a77fa79908e6f7a73",
         "sha256": "110d589c080fa152ed6eb5473712687eb22fda21a76efb46560ed46e65b55ab8",
         "split": "dev"
       },
@@ -364,7 +364,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "1a12cb192ba816fcf2f6d1f87446660c6327527ff008b0f06fdcdd2df339fbc7",
+        "result_hash": "162bedbf609af520d645ab13ad3069b75764e7ee56e9407015b6c4025ff81bcf",
         "sha256": "c199b37382e284ee9f55b97dde78883a418bf031d7275af5dfbeb691cf9e027e",
         "split": "holdout"
       },
@@ -376,7 +376,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "f8c8b2cf5137a9914a37e6344299b2c8f730fdc505aeeb3bc17f0a2058ad9159",
+        "result_hash": "0f7d35ab105643ca574a44d5e2e35209aef61526215a6dc80c611e7d56d86bc3",
         "sha256": "65060e414a6a91b860ab1968cbf6f7099812640b6139f36e6c24c25e5cff094b",
         "split": "holdout"
       },
@@ -388,7 +388,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "0a5153af87c9b8165bb629cbca76e698fe0fb27c9854c2cb19879a45e3411fbc",
+        "result_hash": "43fcfa6cf95cba4f78905c805e21a13bb360ea8cf72e6e5a5fd696725f525f7a",
         "sha256": "d9f0d5b3719fbdaa2582895466c7bcc2dfcb5dbaaa4fc69cf4eaaf55cf909348",
         "split": "holdout"
       },
@@ -400,7 +400,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "dfa1d4a92d2d5e5d7c5203c567669ba89e1af7baf106b5c76ea6ff945a8489de",
+        "result_hash": "aee16c93e5f1bf95dbd4a2d8c119f9d3b998a38c0c197b637086201c587c8c7c",
         "sha256": "6d4aa82c08da3e81fa8894d528c4a8d1c0dcffd9c2b155b52c526656c8bee124",
         "split": "holdout"
       },
@@ -412,7 +412,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "9cb89bb88f5e5ec428ebdcde651ff255e894ed52c3b3c76cbd064a07dd1efb47",
+        "result_hash": "67c0b0f16278935deb8a52d858b81b20c4ee4a0171cbe2136f8f1dc77351fcc1",
         "sha256": "6a9f784102bb6011a5c30faeb847eaf6db88b81218efc4e62c2acec75e7264a7",
         "split": "holdout"
       },
@@ -424,7 +424,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "1d1065b580a0f44a22b11462e2cf18b1f19c02acad02ca4104b3d3fc16eab035",
+        "result_hash": "c454ecd9af8675a932538fe909c0f3015ca690991f12d2109d70d11be383691e",
         "sha256": "0b0650023040eee833263ef23d4784fe91eea19d23e354a79e1f6493a030a250",
         "split": "holdout"
       },
@@ -436,7 +436,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "6f038b760bf21b3b101891ce4cb22b392aaba8a67b6935fd22e68caddb9e80b5",
+        "result_hash": "bd3ed195f27003e2ae4b37321c3a29bf05406ee169084aea399ea5eb58818635",
         "sha256": "d746d2353533d964654179b104bd7824eaae87d9bc533222ab43bd9192d4a28c",
         "split": "dev"
       },
@@ -448,7 +448,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "5b149f131a67ece17ae8994f9389dacf71806a5caeda1543f5c67a7ec2521f53",
+        "result_hash": "da82149f3c1d340e4bd8729152a6373d406bbbbfea9834e227fb7e227b3a0670",
         "sha256": "37913713254f028ba24b8804321b50cf1e57ad047cc3cea801858c70084094e7",
         "split": "holdout"
       },
@@ -460,7 +460,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "778c61274fdbc8299f17e04c05de49ce149380ecd27babf163f7e90d3de87e23",
+        "result_hash": "469438d9945b23ba267ceac4a5737cf0eae35374c2e2f5a99f0c0a05026943fa",
         "sha256": "d8e2c846f97cc3bd657871869c254849f26e92311b8d722fd55be434e1ef4890",
         "split": "holdout"
       },
@@ -472,7 +472,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "4168c6c54a922c067c2a2e473a20b4f5de7fa671493d6d2b3d00bf0e260bbbdf",
+        "result_hash": "e7c0f4d78269ddc1439e85f563463de7264ad2f5914beec79af6241dfce0d034",
         "sha256": "ece729a3d35d0ffc572e5e06ae12eb9e770266320af4f3bb3f93167a61ee8588",
         "split": "holdout"
       },
@@ -484,7 +484,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "125b68ab374293eac3701f1e8f7d9895b5c524de698e7adacafd0de1a34b3be4",
+        "result_hash": "496e434ac66bb5a611727e739414e9d85924625a03ef755c9ba55c4a2b68db74",
         "sha256": "776d2dbb98d417e6ed8d9b741acd2acfe377298cc6ee7c092b05b978f8293881",
         "split": "holdout"
       },
@@ -496,7 +496,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "82ccdf111be7c193051f1b599486ef0ccadd2c11a2dda73332c3a8158f5b48ce",
+        "result_hash": "8be1d6675e01a3c3477d957e672f881f256ea649b29bbadc62334c4898266f14",
         "sha256": "60e431c6605e58e13eaf583cbbaa53058e966fb6e3ac2f1bffd3eb6d3ea91d7f",
         "split": "holdout"
       },
@@ -508,7 +508,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "f36ffb429da4f1107c5e6ba43641156280044192e39b35ae9d0e37ee1d78ba6d",
+        "result_hash": "e2b5c62c72bef92c9df6ca17e536fbe765df28fa297cc2ba6ff6cae775114c91",
         "sha256": "995d953b1482a9357fdc663c5d8976e677607be82997d1e54f8f7c5ce7a82056",
         "split": "holdout"
       },
@@ -520,7 +520,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "2a3a1a904b8d5ac39e3a833f5eaa8b22af70101f5bdf3adc71a5fb5c10f3eec4",
+        "result_hash": "0340a8117b9cee117d7ebd0984e285ab6f7579adc63f90d7dd9d222bed6fafff",
         "sha256": "7a96b9b917cbeafba84eaa5709bff8ae0866d5212f2aa735f62c3c30cf00e25f",
         "split": "holdout"
       },
@@ -532,7 +532,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "modal",
-        "result_hash": "1dba15f809ea2a6481b2b0eea727edf4e4fc79bd26be91a571ea496aa6b3ce2f",
+        "result_hash": "ecca3717f499ab5ae31095e4d48061749cab0803731f48262aaf8cd8dba33fdb",
         "sha256": "07a6f114212d40e698364cffffaf058ac312ddd02775ce87dd4075390a09e87d",
         "split": "holdout"
       },
@@ -544,7 +544,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "634f9be1d88bd4b1966d373192333030e5705e6595695f307f0c104ca3ed9a1c",
+        "result_hash": "3c8e848a92eb230e03ed99a1327a62c35c0c8a645a79f18aad794988cf06d5c8",
         "sha256": "d1fcc6eaad749e26cd5f73379bb12a07cabb62e59a251a8b0ba6073f14f1c743",
         "split": "holdout"
       },
@@ -556,7 +556,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "6b1cb7fe0ac2594cb19ff4b80ca72bb8d263a53306d92513ba4de94d2e01dd3a",
+        "result_hash": "7e365e930123bdcbb237f43a4dbbbb8fbef729538bb313b26a54924aa740b0fd",
         "sha256": "7f7da05bb5bf142019d0758d4a7b0494d3b723c456c802f0e8336690acc3d1dc",
         "split": "holdout"
       },
@@ -568,7 +568,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "d7db8e11cbbddd701e8a728bb1df43133a875658c24acf11405ea3a51435a9eb",
+        "result_hash": "638deee036dc41af083ab6174a084065d08e9aa5de638d75c7d1072859c85a8e",
         "sha256": "68582e68db4eee8494556f4a62a3268e6c8e8e6bddf929788a201d2424849011",
         "split": "holdout"
       },
@@ -580,7 +580,7 @@
         "deterministic": true,
         "device": "web",
         "layout": "page",
-        "result_hash": "ad18faf6754d9ae0d22cb6c906a8257d9df7bf9d480b4315d359c08a6d1085ec",
+        "result_hash": "e3914a9fe28db816da95f99e4bd6625375b3962137ed01c6718cf74c0741f656",
         "sha256": "ff42bf425a21ce3105107c197cbcf638696678842f23131b7d6c8471bc47b445",
         "split": "dev"
       }
@@ -1276,12 +1276,12 @@
         },
         "mobile_posqr_signup_01.png": {
           "after": {
-            "match": 28,
+            "match": 29,
             "total": 39,
             "wrong_violation": 0
           },
           "before": {
-            "match": 15,
+            "match": 16,
             "total": 39,
             "wrong_violation": 0
           },
@@ -1642,16 +1642,16 @@
           "deferred_rate": 0.1474,
           "false_negative": 2,
           "false_positive": 6,
-          "match": 213,
-          "match_rate": 0.6827,
-          "other": 45,
+          "match": 214,
+          "match_rate": 0.6859,
+          "other": 44,
           "over_severity": 0,
           "review_to_violation": 0,
           "small_sample": false,
           "states": {
             "conforming": {
               "expected": 207,
-              "tool": 125
+              "tool": 124
             },
             "deficient": {
               "expected": 46,
@@ -1659,7 +1659,7 @@
             },
             "needs_review": {
               "expected": 27,
-              "tool": 68
+              "tool": 69
             },
             "not_applicable": {
               "expected": 30,
@@ -1715,16 +1715,16 @@
         "deferred_rate": 0.1172,
         "false_negative": 2,
         "false_positive": 6,
-        "match": 301,
-        "match_rate": 0.7506,
-        "other": 45,
+        "match": 302,
+        "match_rate": 0.7531,
+        "other": 44,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
             "expected": 232,
-            "tool": 150
+            "tool": 149
           },
           "deficient": {
             "expected": 81,
@@ -1732,7 +1732,7 @@
           },
           "needs_review": {
             "expected": 34,
-            "tool": 76
+            "tool": 77
           },
           "not_applicable": {
             "expected": 50,
@@ -2114,16 +2114,16 @@
         "deferred_rate": 0.2564,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 28,
-        "match_rate": 0.7179,
-        "other": 1,
+        "match": 29,
+        "match_rate": 0.7436,
+        "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
             "expected": 15,
-            "tool": 9
+            "tool": 8
           },
           "deficient": {
             "expected": 2,
@@ -2131,7 +2131,7 @@
           },
           "needs_review": {
             "expected": 11,
-            "tool": 20
+            "tool": 21
           },
           "not_applicable": {
             "expected": 11,
@@ -3448,16 +3448,16 @@
         "deferred_rate": 0.087,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 122,
-        "match_rate": 0.8841,
-        "other": 4,
+        "match": 123,
+        "match_rate": 0.8913,
+        "other": 3,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
             "expected": 46,
-            "tool": 41
+            "tool": 40
           },
           "deficient": {
             "expected": 26,
@@ -3465,7 +3465,7 @@
           },
           "needs_review": {
             "expected": 27,
-            "tool": 35
+            "tool": 36
           },
           "not_applicable": {
             "expected": 37,
@@ -3594,16 +3594,16 @@
         "deferred_rate": 0.0673,
         "false_negative": 2,
         "false_positive": 0,
-        "match": 276,
-        "match_rate": 0.8846,
-        "other": 13,
+        "match": 277,
+        "match_rate": 0.8878,
+        "other": 12,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
             "expected": 143,
-            "tool": 125
+            "tool": 124
           },
           "deficient": {
             "expected": 51,
@@ -3611,7 +3611,7 @@
           },
           "needs_review": {
             "expected": 51,
-            "tool": 68
+            "tool": 69
           },
           "not_applicable": {
             "expected": 65,
@@ -3668,16 +3668,16 @@
         "deferred_rate": 0.0949,
         "false_negative": 2,
         "false_positive": 0,
-        "match": 137,
-        "match_rate": 0.8671,
-        "other": 4,
+        "match": 138,
+        "match_rate": 0.8734,
+        "other": 3,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
             "expected": 71,
-            "tool": 62
+            "tool": 61
           },
           "deficient": {
             "expected": 26,
@@ -3685,7 +3685,7 @@
           },
           "needs_review": {
             "expected": 27,
-            "tool": 41
+            "tool": 42
           },
           "not_applicable": {
             "expected": 32,
@@ -3778,16 +3778,16 @@
         "deferred_rate": 0.2326,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 32,
-        "match_rate": 0.7442,
-        "other": 1,
+        "match": 33,
+        "match_rate": 0.7674,
+        "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
             "expected": 17,
-            "tool": 11
+            "tool": 10
           },
           "deficient": {
             "expected": 4,
@@ -3795,7 +3795,7 @@
           },
           "needs_review": {
             "expected": 11,
-            "tool": 20
+            "tool": 21
           },
           "not_applicable": {
             "expected": 11,
@@ -4320,16 +4320,16 @@
         "deferred_rate": 0.1429,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 5,
-        "match_rate": 0.7143,
-        "other": 1,
+        "match": 6,
+        "match_rate": 0.8571,
+        "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
             "expected": 1,
-            "tool": 2
+            "tool": 1
           },
           "deficient": {
             "expected": 2,
@@ -4337,7 +4337,7 @@
           },
           "needs_review": {
             "expected": 2,
-            "tool": 2
+            "tool": 3
           },
           "not_applicable": {
             "expected": 2,
@@ -4790,16 +4790,16 @@
         "deferred_rate": 0.0673,
         "false_negative": 2,
         "false_positive": 0,
-        "match": 276,
-        "match_rate": 0.8846,
-        "other": 13,
+        "match": 277,
+        "match_rate": 0.8878,
+        "other": 12,
         "over_severity": 0,
         "review_to_violation": 0,
         "small_sample": false,
         "states": {
           "conforming": {
             "expected": 143,
-            "tool": 125
+            "tool": 124
           },
           "deficient": {
             "expected": 51,
@@ -4807,7 +4807,7 @@
           },
           "needs_review": {
             "expected": 51,
-            "tool": 68
+            "tool": 69
           },
           "not_applicable": {
             "expected": 65,
@@ -4902,31 +4902,6 @@
       },
       {
         "adjudicated": false,
-        "block": 5,
-        "capture": "mobile_posqr_signup_01.png",
-        "category": "other",
-        "control": "checkbox",
-        "dataset": "holdout_analysed",
-        "device": "mobile",
-        "expected": "needs_review",
-        "got": "conforming",
-        "layout": "list",
-        "ocr_suspect": {
-          "has_evidence": true,
-          "min_confidence": 0.9288,
-          "quotes": [
-            "[선택]마케팅 정보 수신"
-          ],
-          "suspect": false
-        },
-        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
-        "rule": "C5-01",
-        "split": "holdout",
-        "title": "[선택]마케팅 정보 수신",
-        "wrong_violation": false
-      },
-      {
-        "adjudicated": false,
         "block": 1,
         "capture": "mobile_profile_fashion_01.png",
         "category": "false_negative",
@@ -4994,7 +4969,7 @@
           ],
           "suspect": false
         },
-        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "reason": "비교할 중요 내용(보유기간·제공받는 자·민감정보 항목 등)이 화면에 없어 글자 크기 비교를 하지 않았습니다. 글자 대비·배치는 점검하지 않습니다(화면 기준 판정).",
         "rule": "CMN-03-02",
         "split": "holdout",
         "title": "[선택] 개인정보 제3자 제공 동의",
@@ -5019,7 +4994,7 @@
           ],
           "suspect": false
         },
-        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+        "reason": "비교할 중요 내용(보유기간·제공받는 자·민감정보 항목 등)이 화면에 없어 글자 크기 비교를 하지 않았습니다. 글자 대비·배치는 점검하지 않습니다(화면 기준 판정).",
         "rule": "CMN-03-02",
         "split": "holdout",
         "title": "[선택] 공동회원 마케팅 활용 및 광고성 정보 수신 동의",
@@ -5044,7 +5019,7 @@
           ],
           "suspect": false
         },
-        "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정). 목록에서 항목별 컨트롤 분리는 확인됨. 상세 화면 안의 혼합 여부는 상세 확인 필요.",
+        "reason": "구분해 받아야 할 동의 사항이 하나라 묶음 문제가 없습니다(화면 기준 판정). 목록에서 항목별 컨트롤 분리는 확인됨. 상세 화면 안의 혼합 여부는 상세 확인 필요.",
         "rule": "CMN-05-03",
         "split": "holdout",
         "title": "[선택] 공동회원 마케팅 활용 및 광고성 정보 수신 동의",
@@ -5366,16 +5341,16 @@
       "deferred_rate": 0.0524,
       "false_negative": 2,
       "false_positive": 0,
-      "match": 365,
-      "match_rate": 0.9102,
-      "other": 13,
+      "match": 366,
+      "match_rate": 0.9127,
+      "other": 12,
       "over_severity": 0,
       "review_to_violation": 0,
       "small_sample": false,
       "states": {
         "conforming": {
           "expected": 168,
-          "tool": 150
+          "tool": 149
         },
         "deficient": {
           "expected": 85,
@@ -5383,7 +5358,7 @@
         },
         "needs_review": {
           "expected": 59,
-          "tool": 76
+          "tool": 77
         },
         "not_applicable": {
           "expected": 85,
@@ -5448,7 +5423,7 @@
         {
           "block": 1,
           "capture": "general_consent.png",
-          "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+          "reason": "중요 내용의 글자 크기만 확인했습니다(본문보다 작지 않음). 글자 대비·배치는 점검하지 않습니다(화면 기준 판정).",
           "rule": "CMN-03-02",
           "status": "conforming",
           "title": "가독성 및 중요 정보의 비은닉"
@@ -5472,7 +5447,7 @@
         {
           "block": 1,
           "capture": "general_consent.png",
-          "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+          "reason": "구분해 받아야 할 동의 사항이 하나라 묶음 문제가 없습니다(화면 기준 판정).",
           "rule": "CMN-05-03",
           "status": "conforming",
           "title": "별도 동의사항의 분리 및 개별 선택권"
@@ -5488,7 +5463,7 @@
         {
           "block": 1,
           "capture": "list_screen.png",
-          "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+          "reason": "비교할 중요 내용(보유기간·제공받는 자·민감정보 항목 등)이 화면에 없어 글자 크기 비교를 하지 않았습니다. 글자 대비·배치는 점검하지 않습니다(화면 기준 판정).",
           "rule": "CMN-03-02",
           "status": "conforming",
           "title": "가독성 및 중요 정보의 비은닉"
@@ -5520,7 +5495,7 @@
         {
           "block": 3,
           "capture": "list_screen.png",
-          "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+          "reason": "비교할 중요 내용(보유기간·제공받는 자·민감정보 항목 등)이 화면에 없어 글자 크기 비교를 하지 않았습니다. 글자 대비·배치는 점검하지 않습니다(화면 기준 판정).",
           "rule": "CMN-03-02",
           "status": "conforming",
           "title": "가독성 및 중요 정보의 비은닉"
@@ -5544,7 +5519,7 @@
         {
           "block": 3,
           "capture": "list_screen.png",
-          "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정). 목록에서 항목별 컨트롤 분리는 확인됨. 상세 화면 안의 혼합 여부는 상세 확인 필요.",
+          "reason": "구분해 받아야 할 동의 사항이 하나라 묶음 문제가 없습니다(화면 기준 판정). 목록에서 항목별 컨트롤 분리는 확인됨. 상세 화면 안의 혼합 여부는 상세 확인 필요.",
           "rule": "CMN-05-03",
           "status": "conforming",
           "title": "별도 동의사항의 분리 및 개별 선택권"
@@ -5576,7 +5551,7 @@
         {
           "block": 4,
           "capture": "list_screen.png",
-          "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+          "reason": "비교할 중요 내용(보유기간·제공받는 자·민감정보 항목 등)이 화면에 없어 글자 크기 비교를 하지 않았습니다. 글자 대비·배치는 점검하지 않습니다(화면 기준 판정).",
           "rule": "CMN-03-02",
           "status": "conforming",
           "title": "가독성 및 중요 정보의 비은닉"
@@ -5600,7 +5575,7 @@
         {
           "block": 4,
           "capture": "list_screen.png",
-          "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정). 목록에서 항목별 컨트롤 분리는 확인됨. 상세 화면 안의 혼합 여부는 상세 확인 필요.",
+          "reason": "구분해 받아야 할 동의 사항이 하나라 묶음 문제가 없습니다(화면 기준 판정). 목록에서 항목별 컨트롤 분리는 확인됨. 상세 화면 안의 혼합 여부는 상세 확인 필요.",
           "rule": "CMN-05-03",
           "status": "conforming",
           "title": "별도 동의사항의 분리 및 개별 선택권"
@@ -5680,7 +5655,7 @@
         {
           "block": 1,
           "capture": "mobile_offlineqr_marketing_01.png",
-          "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+          "reason": "구분해 받아야 할 동의 사항이 하나라 묶음 문제가 없습니다(화면 기준 판정).",
           "rule": "CMN-05-03",
           "status": "conforming",
           "title": "별도 동의사항의 분리 및 개별 선택권"
@@ -5712,7 +5687,7 @@
         {
           "block": 1,
           "capture": "mobile_smilepay_thirdparty_01.png",
-          "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 동의 거부권. 빠진 사항을 함께 적을 것을 권고합니다. 제3자 제공 동의의 보유기간이 '제공받는 자의 보유·이용 기간'으로 표시되어 있지 않습니다(법 제17조제2항제4호). 라벨을 '제공받는 자의 보유·이용 기간'으로 바꿀 것을 권고합니다.",
+          "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 동의 거부권. 빠진 사항을 함께 적을 것을 권고합니다. 제3자 제공 동의의 보유기간 라벨이 '제공받는 자의 보유·이용 기간'이 아니어서, 제공하는 회사의 보유기간인지 제공받는 자의 보유기간인지 분명하지 않습니다. 법 제17조제2항제4호가 알리게 하는 것은 제공받는 자의 보유·이용 기간이므로 라벨을 '제공받는 자의 보유·이용 기간'으로 바꿀 것을 권고합니다(명확성 권고(검수 기준)).",
           "rule": "C3-01",
           "status": "deficient",
           "title": "제3자 제공 선택 동의의 5대 법정 고지사항"
@@ -5728,7 +5703,7 @@
         {
           "block": 1,
           "capture": "mobile_smilepay_thirdparty_01.png",
-          "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 동의 거부권. 빠진 사항을 함께 적을 것을 권고합니다. 다만 필수·선택 표시가 없어 동의 유형이 미상이라 이 판정은 확인필요로 둡니다(유형 미상).",
+          "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 동의 거부권. 빠진 사항을 함께 적을 것을 권고합니다. 다만 필수·선택 표시가 없어 동의 유형이 미상이라 이 판정은 확인필요로 둡니다(유형 미상). 같은 누락(동의 거부권)을 Case 규칙 C3-01도 고지사항 누락으로 지적합니다(두 규칙의 ISMS-P 코드가 달라 코드 집계에서는 중복이 아님).",
           "rule": "CMN-02-02",
           "status": "needs_review",
           "title": "동의 거부에 따른 불이익의 실제성 검증"
@@ -5752,7 +5727,7 @@
         {
           "block": 1,
           "capture": "mobile_smilepay_thirdparty_01.png",
-          "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+          "reason": "구분해 받아야 할 동의 사항이 하나라 묶음 문제가 없습니다(화면 기준 판정).",
           "rule": "CMN-05-03",
           "status": "conforming",
           "title": "별도 동의사항의 분리 및 개별 선택권"
@@ -5760,7 +5735,7 @@
         {
           "block": 1,
           "capture": "notice_modal_table.png",
-          "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+          "reason": "중요 내용의 글자 크기만 확인했습니다(본문보다 작지 않음). 글자 대비·배치는 점검하지 않습니다(화면 기준 판정).",
           "rule": "CMN-03-02",
           "status": "conforming",
           "title": "가독성 및 중요 정보의 비은닉"
@@ -5776,7 +5751,7 @@
         {
           "block": 1,
           "capture": "paper_form.png",
-          "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+          "reason": "중요 내용의 글자 크기만 확인했습니다(본문보다 작지 않음). 글자 대비·배치는 점검하지 않습니다(화면 기준 판정).",
           "rule": "CMN-03-02",
           "status": "conforming",
           "title": "가독성 및 중요 정보의 비은닉"
@@ -5800,7 +5775,7 @@
         {
           "block": 1,
           "capture": "paper_form.png",
-          "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+          "reason": "구분해 받아야 할 동의 사항이 하나라 묶음 문제가 없습니다(화면 기준 판정).",
           "rule": "CMN-05-03",
           "status": "conforming",
           "title": "별도 동의사항의 분리 및 개별 선택권"
@@ -5824,7 +5799,7 @@
         {
           "block": 2,
           "capture": "paper_form.png",
-          "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+          "reason": "중요 내용의 글자 크기만 확인했습니다(본문보다 작지 않음). 글자 대비·배치는 점검하지 않습니다(화면 기준 판정).",
           "rule": "CMN-03-02",
           "status": "conforming",
           "title": "가독성 및 중요 정보의 비은닉"
@@ -5864,7 +5839,7 @@
         {
           "block": 3,
           "capture": "paper_form.png",
-          "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+          "reason": "중요 내용의 글자 크기만 확인했습니다(본문보다 작지 않음). 글자 대비·배치는 점검하지 않습니다(화면 기준 판정).",
           "rule": "CMN-03-02",
           "status": "conforming",
           "title": "가독성 및 중요 정보의 비은닉"
@@ -5888,7 +5863,7 @@
         {
           "block": 3,
           "capture": "paper_form.png",
-          "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+          "reason": "구분해 받아야 할 동의 사항이 하나라 묶음 문제가 없습니다(화면 기준 판정).",
           "rule": "CMN-05-03",
           "status": "conforming",
           "title": "별도 동의사항의 분리 및 개별 선택권"
@@ -5920,7 +5895,7 @@
         {
           "block": 4,
           "capture": "paper_form.png",
-          "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+          "reason": "중요 내용의 글자 크기만 확인했습니다(본문보다 작지 않음). 글자 대비·배치는 점검하지 않습니다(화면 기준 판정).",
           "rule": "CMN-03-02",
           "status": "conforming",
           "title": "가독성 및 중요 정보의 비은닉"
@@ -5976,7 +5951,7 @@
         {
           "block": 1,
           "capture": "unique_id_consent.png",
-          "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+          "reason": "중요 내용의 글자 크기만 확인했습니다(본문보다 작지 않음). 글자 대비·배치는 점검하지 않습니다(화면 기준 판정).",
           "rule": "CMN-03-02",
           "status": "conforming",
           "title": "가독성 및 중요 정보의 비은닉"
@@ -6032,7 +6007,7 @@
         {
           "block": 2,
           "capture": "user_signup_form.png",
-          "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+          "reason": "중요 내용의 글자 크기만 확인했습니다(본문보다 작지 않음). 글자 대비·배치는 점검하지 않습니다(화면 기준 판정).",
           "rule": "CMN-03-02",
           "status": "conforming",
           "title": "가독성 및 중요 정보의 비은닉"
@@ -6088,7 +6063,7 @@
         {
           "block": 3,
           "capture": "user_signup_form.png",
-          "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+          "reason": "중요 내용의 글자 크기만 확인했습니다(본문보다 작지 않음). 글자 대비·배치는 점검하지 않습니다(화면 기준 판정).",
           "rule": "CMN-03-02",
           "status": "conforming",
           "title": "가독성 및 중요 정보의 비은닉"
@@ -6144,7 +6119,7 @@
         {
           "block": 5,
           "capture": "user_signup_form.png",
-          "reason": "'[선택 기인정보의 마케팅 활용및광고성 정보의 수신에 관한사항': 필수 고지사항을 화면에서 찾지 못했습니다: 동의 거부권. 빠진 사항을 함께 적을 것을 권고합니다. 상세 내용이 별도 화면('>'·'보기')에 있는 것으로 보입니다. 상세 화면 캡처를 함께 올려 점검하세요.",
+          "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 동의 거부권. 빠진 사항을 함께 적을 것을 권고합니다. 상세 내용이 별도 화면('>'·'보기')에 있는 것으로 보입니다. 상세 화면 캡처를 함께 올려 점검하세요.",
           "rule": "CMN-02-02",
           "status": "needs_review",
           "title": "동의 거부에 따른 불이익의 실제성 검증"
@@ -6160,7 +6135,7 @@
         {
           "block": 5,
           "capture": "user_signup_form.png",
-          "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+          "reason": "중요 내용의 글자 크기만 확인했습니다(본문보다 작지 않음). 글자 대비·배치는 점검하지 않습니다(화면 기준 판정).",
           "rule": "CMN-03-02",
           "status": "conforming",
           "title": "가독성 및 중요 정보의 비은닉"
@@ -6192,7 +6167,7 @@
         {
           "block": 5,
           "capture": "user_signup_form.png",
-          "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+          "reason": "구분해 받아야 할 동의 사항이 하나라 묶음 문제가 없습니다(화면 기준 판정).",
           "rule": "CMN-05-03",
           "status": "conforming",
           "title": "별도 동의사항의 분리 및 개별 선택권"
@@ -6216,7 +6191,7 @@
         {
           "block": 6,
           "capture": "user_signup_form.png",
-          "reason": "'[선택 통신사(SKT,KT,LGU+,일플폰)정보제공 동의': 필수 고지사항을 화면에서 찾지 못했습니다: 동의 거부권. 빠진 사항을 함께 적을 것을 권고합니다. 상세 내용이 별도 화면('>'·'보기')에 있는 것으로 보입니다. 상세 화면 캡처를 함께 올려 점검하세요.",
+          "reason": "필수 고지사항을 화면에서 찾지 못했습니다: 동의 거부권. 빠진 사항을 함께 적을 것을 권고합니다. 상세 내용이 별도 화면('>'·'보기')에 있는 것으로 보입니다. 상세 화면 캡처를 함께 올려 점검하세요. 같은 누락(동의 거부권)을 Case 규칙 C3-01도 고지사항 누락으로 지적합니다(두 규칙의 ISMS-P 코드가 달라 코드 집계에서는 중복이 아님).",
           "rule": "CMN-02-02",
           "status": "needs_review",
           "title": "동의 거부에 따른 불이익의 실제성 검증"
@@ -6224,7 +6199,7 @@
         {
           "block": 6,
           "capture": "user_signup_form.png",
-          "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+          "reason": "비교할 중요 내용(보유기간·제공받는 자·민감정보 항목 등)이 화면에 없어 글자 크기 비교를 하지 않았습니다. 글자 대비·배치는 점검하지 않습니다(화면 기준 판정).",
           "rule": "CMN-03-02",
           "status": "conforming",
           "title": "가독성 및 중요 정보의 비은닉"
@@ -6256,7 +6231,7 @@
         {
           "block": 6,
           "capture": "user_signup_form.png",
-          "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정). 목록에서 항목별 컨트롤 분리는 확인됨. 상세 화면 안의 혼합 여부는 상세 확인 필요.",
+          "reason": "구분해 받아야 할 동의 사항이 하나라 묶음 문제가 없습니다(화면 기준 판정). 목록에서 항목별 컨트롤 분리는 확인됨. 상세 화면 안의 혼합 여부는 상세 확인 필요.",
           "rule": "CMN-05-03",
           "status": "conforming",
           "title": "별도 동의사항의 분리 및 개별 선택권"
@@ -6272,7 +6247,7 @@
         {
           "block": 1,
           "capture": "web_aladin_table_required.png",
-          "reason": "화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정).",
+          "reason": "중요 내용의 글자 크기만 확인했습니다(본문보다 작지 않음). 글자 대비·배치는 점검하지 않습니다(화면 기준 판정).",
           "rule": "CMN-03-02",
           "status": "conforming",
           "title": "가독성 및 중요 정보의 비은닉"
@@ -6507,10 +6482,10 @@
   },
   "title_normalisation": "블록 제목 비교용 정규화. ① 헤더 인식과 같은 textnorm.compact(backend/data/regex_patterns.yaml 의 normalize: 기호 통일 char_map\n    (ㆍ‧∙・• -> ·, 전각 괄호 -> 반각 등) + OCR 오독 보정 ocr_corrections(기인정보->개인정보, 특의->동의, 결우->경우, 엠버십->멤버십 등) + 동의어 synonyms(제삼자->제3자 등) + 공백 제거)\n    ② NFKC ③ 괄호류([] () {} <> 【】 「」 〈〉 등) 제거 ④ 구분 기호(가운뎃점 ·, 쉼표 , ，, 모점 、) 제거. 조사·그 밖의 글자는 바꾸지 않는다.",
   "versions": {
-    "mapping_version": "1.5.0",
+    "mapping_version": "1.6.0",
     "ocr_model_version": "rapidocr-3.10.0/onnxruntime-1.32.0/PP-OCRv5-korean-mobile/9d6cb6329b34",
     "onnxruntime": "1.32.0",
-    "pattern_version": "1.0.65",
+    "pattern_version": "1.0.71",
     "rule_version": "1.3.1",
     "threshold_version": "1.0.13"
   }

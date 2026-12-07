@@ -245,7 +245,9 @@ def _check_require_slots(view: BlockView, check: dict[str, Any]) -> list[dict[st
         # 지정한 슬롯만 건너뛰고 나머지는 그대로 본다(B1-02). 건너뛴 슬롯은 사유를 남긴다(B1-02·CMN-02-02, 2026-11-19 사용자 결정).
         notes = [_skipped(view, reasons[name]) for name in slots if name in skip]
         slots = [name for name in slots if name not in skip]
-    labels = config.patterns()["slot_labels"]
+    if check.get("if_phrase") and not view.find(phrase(check["if_phrase"])):
+        return notes   # 표지가 있는 블록에만(C4-01 목적 외 제공의 제공받는 자 — 외부 감사 S4-12)
+    labels = {**config.patterns()["slot_labels"], **check.get("labels", {})}   # 규칙별 칸 이름(C4-01 이용 목적 — S4-11)
     absent = [name for name in slots if not has_slot(view, name)]
     missing = [labels[name] for name in absent]
     if not missing:
@@ -306,6 +308,22 @@ def _check_forbid(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]
         # 같은 블록의 Case 규칙이 같은 문구를 판정한다(2026-11-20 사용자 결정 Q5). 상태는 바꾸지 않고 사유에만 남긴다.
         return [_note("선택 동의 거부 시 서비스 이용 제한 문구는 이 블록의 " + "·".join(deferred) + " 규칙에서 판정합니다(같은 사실을 두 번 세지 않음).")]
     return [_issue(check["status"], check["reason"], hits, check.get("question"))]
+
+
+def _check_transfer_notice(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    """A6-04 영업양도 통지의 법정 사항(법 제27조제1항 제2호·제3호, 외부 감사 S3-02). 연락처는 이전받는 자 표지가 있는 줄에서만 센다."""
+    transferee, contact = phrase("transferee"), phrase("recipient_contact")
+    named = [text for _, text in view.lines if transferee.search(text)]
+    missing = [] if named else ["name"]
+    if not any(contact.search(transferee.sub("", text)) for text in named):
+        missing.append("contact")
+    if not view.find(phrase("transfer_optout")):
+        missing.append("optout")
+    if not missing:
+        return []
+    items = "제" + "·제".join(dict.fromkeys(["2호" if part in ("name", "contact") else "3호" for part in missing]))
+    reason = check["reason"].format(missing=", ".join(check["parts"][part] for part in missing), items=items)
+    return [_issue(check["status"], reason, [view.header] if view.header else [], missing=True)]
 
 
 def _check_require(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
@@ -1124,7 +1142,9 @@ def _check_bundled_marketing(view: BlockView, check: dict[str, Any]) -> list[dic
             return [_issue("not_applicable", check["night_reason"], [view.header] if view.header else [])]  # 야간 전용 동의(2차 의견 16)
     lines = _statement_lines(view)
     joined = "".join(text for _, text in lines)
-    if not lines or not phrase("ad_reception").search(joined):
+    # 광고 수신 판정은 C5-02(is_ad_reception)와 같은 표지로 — '마케팅 정보 수신' 같은 넓은 표지 포함(외부 감사 S4-02, C5-01-TITLE)
+    received = phrase("ad_reception").search(joined) or (phrase("ad_reception_broad").search(joined) and not phrase("ad_reception_exclude").search(joined))
+    if not lines or not received:
         return []
     regions = [region for region, _ in lines]
     single = not _separately_labelled(view, ["marketing_use", "ad_reception"], _phrase_label)   # 마케팅 활용·광고 수신 라벨이 따로(CONSENT-UNITS)
@@ -1441,6 +1461,7 @@ CHECKS: dict[str, Callable[[BlockView, dict[str, Any]], list[dict[str, Any]]]] =
     "consent_control": _check_consent_control,
     "no_control": _check_no_control,
     "multi_area": _check_multi_area,
+    "transfer_notice": _check_transfer_notice,
     "mandatory_type": _check_mandatory_type,
     "both": _check_both,
     "multi_media": _check_multi_media,
@@ -1498,6 +1519,12 @@ def _applicable(rule: dict[str, Any], spec: dict[str, Any] | None, views: Sequen
     if when.get("requires_control"):
         selected = [view for view in selected if view.controls]
         reason = "체크박스 등 동의 컨트롤이 화면에서 탐지되지 않았습니다."
+    if when.get("fragment"):
+        # 블록 줄에 표지가 있어야 적용(A6-04 영업양도·합병 — 외부 감사 S3-01, A6-BIZ-TRANSFER)
+        mark = re.compile(config.patterns()["fragments"][when["fragment"]])
+        if selected:   # 대상 블록이 있는데 표지가 없을 때만 그 사유(대상 블록이 아예 없으면 원래 사유)
+            reason = when.get("fragment_reason", reason)
+        selected = [view for view in selected if any(mark.search(compact(text)) for _, text in view.lines)]
     if when.get("a8_kind"):
         # A-8 통지의 종류(S3-04): 처리결과 통지(제50조제7항)와 수신동의 여부 확인 안내(제50조제8항)를 가린다.
         kind = re.compile(config.patterns()["fragments"][f"a8_{when['a8_kind']}"])
@@ -1705,6 +1732,11 @@ def _evaluate(views: Sequence[BlockView]) -> list[dict[str, Any]]:
                 # 목록 항목: 점검할 내용이 별도 화면에 있어 적합이 아니라 확인필요(의견 24). 판정표·지표에서 빼는 기본 확인필요(list_item_unseen).
                 unseen = spec["list_item_pass"]
                 status, reason, regions, searched, codes = unseen["status"], unseen["reason"], [view.header] if view.header else [], False, ["list_item_unseen"]
+                issues = [_issue(status, reason, regions, unseen.get("question"))]
+            elif spec.get("no_slots_pass") and not any(has_slot(view, name) for name in spec["no_slots_pass"]["slots"]):
+                # 고지 칸이 하나도 없으면 볼 대상이 없어 적합이 아니라 확인필요(외부 감사 S2-03, NO-SLOTS-REVIEW). 목록 항목은 위 list_item_pass
+                unseen = spec["no_slots_pass"]
+                status, reason, regions, searched, codes = unseen["status"], unseen["reason"], [view.header] if view.header else [], True, ["slots_unseen"]
                 issues = [_issue(status, reason, regions, unseen.get("question"))]
             else:
                 status = spec.get("pass", "needs_review")

@@ -195,14 +195,21 @@ def coupon_notice_kind(line: str) -> str | None:
     예외(coupon_exempt: 구매 적립·다운로드·신청한 쿠폰·거래 정보 등)이거나 해당 없으면 None.
     """
     phrases = config.patterns()["phrases"]
-    if not rx(phrases["notice_claim"]).search(line) or rx(phrases["coupon_exempt"]).search(line):
+    if not rx(phrases["notice_claim"]).search(line) or rx(phrases["coupon_scope"]).search(line):
         return None
-    subject = rx(phrases["coupon_subject"]).search(line)
-    if (subject and rx(phrases["coupon_unilateral"]).search(line)) or rx(phrases["usage_nudge"]).search(line):
-        return "violation"
-    if subject and rx(phrases["coupon_event"]).search(line):
-        return "event"
-    return "unrequested" if subject else None
+    # 예외 단어는 그 구절에만 적용한다(외부 감사 S3-11, COUPON-CLAUSE). 종류는 구절 중 가장 무거운 것(violation > event > unrequested)
+    kinds = set()
+    for clause in rx(phrases["coupon_clause_split"]).split(line):
+        if not clause or rx(phrases["coupon_exempt"]).search(clause):
+            continue
+        subject = rx(phrases["coupon_subject"]).search(clause)
+        if (subject and rx(phrases["coupon_unilateral"]).search(clause)) or rx(phrases["usage_nudge"]).search(clause):
+            kinds.add("violation")
+        elif subject and rx(phrases["coupon_event"]).search(clause):
+            kinds.add("event")
+        elif subject:
+            kinds.add("unrequested")
+    return next((kind for kind in ("violation", "event", "unrequested") if kind in kinds), None)
 
 
 def route(view: BlockView, project: dict[str, Any] | None = None) -> BlockView:
