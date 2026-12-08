@@ -807,3 +807,10 @@
   - S2-13·S2-14·S3-05 일부(금일·오늘 통지)·S2-19 인용 문자열은 그대로 두고 docs/audit/04 '11. 수용한 한계'에 이유와 함께 적음.
 - `tests/test_audit_hold_decisions.py`: 13건(원리 3개의 변형 10건 + 반례 3건) — 고치기 전 10건 실패(red), 반례 3건 통과.
 - 합격선: ① 잘못된 위반 0·블록 불일치 0 ② 개발용 전부 일치 ③ 스냅숏 after67 → after68(`diff_after67_after68.md`) 판정 행 변화 0, 판정 목록 밖 위반 0, 블록 변화 0. 47단위 전체 finding: 상태 0·사유 4(CMN-04-01 강조 중복 메모 3: posqr 블록 4, paper_form 블록 4, user_signup_form 블록 2 + paper_form 블록 4 B1-02 메모 1)·질의 0·코드 0 ④ pytest 전체 1823 통과(실제 OCR 포함) ⑤ 평가용은 회귀 세트(일반화 지표 아님).
+
+### 2026-12-07 색인 CSV 동기화 — 외부 감사 S5-05·S5-06·MD-F01·F02·D-5-001·002(사용자 결정 ⑩)
+
+- 결정(2026-12-07 사용자 결정 ⑩): 재감사 전에 `seed_data/privacy_compliance_rule_index_v1.0.csv` 를 카탈로그 원본(`seed_data/privacy_compliance_rule_catalog_v1.0.json`) 기준으로 맞춘다. 19행 — 감사 확인용으로 남겨 둔 11행(법적 근거 10·B2-02 자동화 수준 1) + 2026-12-07 카탈로그 1.3.2~1.3.4 변경 8행.
+- `tests/test_rule_index_csv.py`(RULE-INDEX-SYNC): 대조 범위를 SPAM-OUT-01 한 행에서 72개 전체로 넓히고 72개 규칙 수 확인 테스트 1건 추가. 고치기 전에는 19행이 달라 대조 테스트가 실패한다(CSV 를 HEAD 로 되돌리면 red).
+- 색인 CSV 는 사람이 보는 요약표이고 카탈로그 빌드 입력이 아니므로 버전 5종·result_hash 는 바뀌지 않음(카탈로그 1.3.4, 패턴 1.0.75, 임계값 1.0.13, 매핑 1.7.0, OCR rapidocr-3.10.0/onnxruntime-1.32.0/PP-OCRv5-korean-mobile/9d6cb6329b34).
+- 합격선: ① 잘못된 위반 0·블록 불일치 0 ② 개발용 전부 일치 ③ 판정 행 변화 0(분석 입력·규칙·패턴 변경 없음, 스냅숏 after68 그대로) ④ pytest 전체 1824 통과(실제 OCR 포함, skip 0) ⑤ 평가용은 회귀 세트(일반화 지표 아님).
