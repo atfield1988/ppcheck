@@ -186,6 +186,11 @@ def detect_type(view: BlockView) -> tuple[str, str]:
     return "B", "assumed"
 
 
+def strip_carrier(text: str) -> str:
+    """줄(압축 텍스트) 앞의 통신사 표기('[Web발신]'·'[국제발신]')를 지운다. 광고 메시지 판정과 '(광고)' 뒤 상호 인식이 같은 줄을 본다(재감사 R-09, AD-PREFIX-SAME)."""
+    return marker("carrier_prefix").sub("", text)
+
+
 def coupon_notice_kind(line: str) -> str | None:
     """A7-01(R2-c 기준 3·8차 안내서): 동의 없는 서비스·정보성 알림으로 설명하는 줄(compact)의 종류.
 
@@ -216,11 +221,12 @@ def route(view: BlockView, project: dict[str, Any] | None = None) -> BlockView:
     cfg = config.patterns()
     project = project or {}
     view.type, view.type_source = detect_type(view)
-    view.is_ad_message = any(marker("ad_message").search(text) for _, text in view.lines)
+    view.is_ad_message = any(marker("ad_message").search(strip_carrier(text)) for _, text in view.lines)
     if view.is_ad_only:
         view.routing_notes.append("광고 메시지('(광고)' 표기)로 보여 개인정보 처리 규칙은 평가하지 않고 광고 전송 규칙(SPAM-OUT)만 평가합니다.")
     # 상세 내용이 다른 화면에 있다는 표시('>'·'보기'), 또는 제목과 한두 줄 설명뿐인 목록 항목
-    view.has_detail_link = any(marker("detail_link").search(text) for _, text in view.lines) or (not view.slots and len(view.texts) <= 3)
+    # 광고 메시지에는 상세 화면이 없다 — 줄 수 휴리스틱을 쓰지 않는다(재감사 R-11, AD-NO-LIST-HEURISTIC). 상세 표지('>'·'보기')는 그대로 본다
+    view.has_detail_link = any(marker("detail_link").search(text) for _, text in view.lines) or (not view.slots and len(view.texts) <= 3 and not view.is_ad_message)
 
     matched: dict[str, list[Region]] = {}
     own_lines = without_other_consent(view.lines)  # 다른 동의를 가리키는 구절 속 정보 유형은 이 블록의 항목이 아니다(4(e))

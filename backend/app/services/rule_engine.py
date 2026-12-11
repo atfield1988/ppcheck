@@ -14,7 +14,7 @@ from types import MappingProxyType
 from typing import Any, Callable, Mapping, Sequence
 
 from app import config
-from app.services.case_router import AREA_LABELS, BlockView, coupon_notice_kind, without_other_consent
+from app.services.case_router import AREA_LABELS, BlockView, coupon_notice_kind, strip_carrier, without_other_consent
 from app.services.textnorm import compact, marker, normalize, original_of, original_span, phrase
 
 Region = dict[str, Any]
@@ -1466,7 +1466,7 @@ def _recipient_specificity(view: BlockView, check: dict[str, Any]) -> list[dict[
 def _check_ad_message_labels(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     """광고 메시지 자체의 표기(정보통신망법 제50조제4항, 시행령 별표6)(배치 4 Q7)."""
     header = [view.header] if view.header else []
-    named = bool(view.find(phrase("sender_name"))) or any(phrase("ad_sender_after_mark").search(text) for _, text in view.lines)
+    named = bool(view.find(phrase("sender_name"))) or any(phrase("ad_sender_after_mark").search(strip_carrier(text)) for _, text in view.lines)   # 통신사 표기 무시(R-09)
     unsubscribe = [(region, text) for region, text in view.lines if phrase("unsubscribe").search(text)]
     missing = [label for label, ok in (("전송자 명칭", named), ("수신거부 방법", bool(unsubscribe))) if not ok]
     issues = []
