@@ -790,8 +790,8 @@ def _check_both(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
 def _check_multi_media(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     found = [(name, regions) for name, regions in ((name, view.find(phrase(name))) for name in MEDIA) if regions]
     if not found and check.get("none") and not context_of(view)["list_item"]:
-        # 매체 어휘가 없으면 매체별 선택을 볼 대상이 없다 — 해당없음(매체 고지 누락은 C5-02 가 지적, 재감사 ENG-F02 결정 ⑥). 목록 항목은 list_item_pass
-        return [_issue(check["none"]["status"], check["none"]["reason"], [view.header] if view.header else [])]
+        # 매체 어휘가 없으면 매체별 선택을 볼 대상이 없다 — 상태는 적합 그대로, 사유만 사실대로(재감사 ENG-F02 좁힌 대안, 2026-12-11 결정 ②). 목록 항목은 list_item_pass
+        return [_issue(check["none"]["status"], check["none"]["reason"], [view.header] if view.header else [], code=check["none"].get("code"))]
     if _uncovered(view, [name for name, _ in found], _hits_of(MEDIA, _phrase_label)):   # 매체마다 그 매체만 가리키는 단위(CONSENT-COVER, 재감사 R-03)
         return [_issue(check["status"], check["reason"], [region for _, group in found for region in group])]
     return []
