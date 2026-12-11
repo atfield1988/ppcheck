@@ -31,12 +31,22 @@ NOTICE_BASIS = "법 제22조제3항(비동의 처리)"
 
 
 CLIENT_REF_COLUMN = "참조(내부 사유 문장)"
+CLIENT_REVIEW_COLUMN = "검수"
 # 제출용 보고서 머리 안내(2차 의견 4): 도구 내부 상태(카탈로그·분석·매핑 검토 상태) 대신 이 문장 하나
 # 제출용에서 미점검·대응없음 목록 대신 쓰는 범위 문장(2차 의견 5). {count}: 도구가 점검하지 않는 ISMS-P 3장 확인사항 수(매핑에서 계산)
 CLIENT_SCOPE_LIST = "본 점검은 화면 캡처로 확인할 수 있는 항목에 한정되며, ISMS-P 3장 세부점검항목 중 {count}개는 점검 범위에 포함되지 않습니다. 실제 처리가 화면과 같은지는 점검 범위에 포함되지 않습니다."
 # 2026-12-06(외부 감사 처리안 04 7절): 화면에 적힌 내용만 점검하고 실제 처리가 화면과 같은지는 점검하지 않는다는 뜻을 분명히 한다(판정 불변).
-CLIENT_SCOPE = ("본 결과는 자동 점검 도구의 결과를 컨설턴트가 검토하여 작성한 것으로, 화면 캡처에 적힌 내용만 점검했습니다. "
-                "실제 개인정보 처리(수집·제공·위탁·광고 전송 등)가 화면에 적힌 내용과 같은지는 점검하지 않았으며, 이는 「현장 확인 항목」의 질의와 증빙으로 확인해야 합니다.")
+CLIENT_SCOPE_BODY = ("화면 캡처에 적힌 내용만 점검했습니다. "
+                     "실제 개인정보 처리(수집·제공·위탁·광고 전송 등)가 화면에 적힌 내용과 같은지는 점검하지 않았으며, 이는 「현장 확인 항목」의 질의와 증빙으로 확인해야 합니다.")
+CLIENT_SCOPE = "본 결과는 자동 점검 도구의 결과를 컨설턴트가 검토하여 작성한 것으로, " + CLIENT_SCOPE_BODY
+# 2026-12-11 사용자 결정 ②(프로젝트 전체 감사 전 수정): 제출용 판정은 검수 판정을 따르고, 검수 전 판정이 남아 있으면 머리말을 상태에 맞게 바꾼다.
+CLIENT_SCOPE_PARTIAL = "본 결과는 자동 점검 도구의 결과에 컨설턴트 검토를 반영한 것으로, 검수 전 도구 판정 {count}건이 포함되어 있습니다. " + CLIENT_SCOPE_BODY
+CLIENT_SCOPE_NONE = "본 결과는 자동 점검 도구의 결과로, 컨설턴트 검토 전입니다(검수 전 도구 판정 {count}건). " + CLIENT_SCOPE_BODY
+REVIEW_DECIDED = "컨설턴트 검토 결과 {label}{particle} 판정했습니다."
+PENDING_MARK = "검수 전"
+PENDING_SUMMARY = "검수 전 도구 판정 {count}건 포함 — {breakdown}."
+CLIENT_REASON_MISSING = "제출용 사유 보완 필요"
+ISSUE_STATUSES = ("violation", "deficient", "needs_review")
 
 
 def _client_spec() -> dict[str, Any]:
@@ -100,6 +110,7 @@ def csv_columns(audience: str) -> list[str]:
     hidden = set(_client_spec().get("hide_columns", []))
     columns = [column for column in CSV_COLUMNS if column not in hidden]
     columns.insert(columns.index("사유") + 1, CLIENT_REF_COLUMN)
+    columns.insert(columns.index("판정") + 1, CLIENT_REVIEW_COLUMN)   # 검수 완료·검수 전(2026-12-11 결정 ②)
     return columns
 
 
@@ -151,6 +162,65 @@ def unmapped_rules() -> list[dict[str, str]]:
             for item in config.catalog().get("isms_p_unmapped_rules", [])]
 
 
+def _excluded_from_review(finding: dict[str, Any]) -> bool:
+    """검수 전 건수에서 빼는 판정: 현장 확인 항목(수동 규칙의 확인필요)과 블록 없는 해당없음(규칙 자체가 적용되지 않음)."""
+    return (finding.get("automation_level") == "manual" and finding["status"] == "needs_review") or (finding["status"] == "not_applicable" and not finding.get("consent_block_id"))
+
+
+def final_findings(findings: list[dict[str, Any]], reviews: dict[tuple[str, str | None], Any]) -> list[dict[str, Any]]:
+    """검수 판정을 반영한 최종 판정(2026-12-11 사용자 결정 ②). finding 마다 tool_status(도구 판정)·status(최종 판정)·review_state 를 붙인다.
+
+    - 검수자가 판정을 적었으면(expected_status) 그 판정, '동의'(expected_status 없음)는 검수 뒤 도구 판정이 바뀌지 않았을 때만 검수로 센다.
+    - review_state: reviewed(검수) · pending(검수 전) · excluded(현장 확인 항목·블록 없는 해당없음 — 검수 전 건수에서 뺌).
+    저장된 finding·result_hash 는 바꾸지 않는다(보고서를 낼 때만 계산)."""
+    out = []
+    for finding in findings:
+        row = reviews.get((finding["rule_id"], finding.get("consent_block_id")))
+        tool = finding["status"]
+        if row is not None and row.expected_status:
+            final, reviewed = row.expected_status, True
+        else:
+            final, reviewed = tool, row is not None and row.tool_status == tool
+        item = {**finding, "tool_status": tool, "status": final}
+        item["review_state"] = "excluded" if _excluded_from_review(item) else ("reviewed" if reviewed else "pending")
+        out.append(item)
+    return out
+
+
+def review_coverage(final: list[dict[str, Any]]) -> dict[str, Any]:
+    """검수 전 건수와 최종 판정 상태별 내역."""
+    pending = [finding for finding in final if finding["review_state"] == "pending"]
+    by_status = {status: sum(1 for finding in pending if finding["status"] == status) for status in rule_engine.STATUS_PRIORITY}
+    return {"pending": len(pending), "reviewed": sum(1 for finding in final if finding["review_state"] == "reviewed"), "by_status": by_status,
+            "breakdown": " · ".join(f"{LABELS[status]} {count}" for status, count in by_status.items())}
+
+
+def client_scope(coverage: dict[str, Any]) -> str:
+    """제출용 머리말: 모두 검수 → 기존 문장, 일부 검수 → 검수 전 건수 포함, 검수 0건 → 검토 전."""
+    if not coverage["pending"]:
+        return CLIENT_SCOPE
+    if not coverage["reviewed"]:
+        return CLIENT_SCOPE_NONE.format(count=coverage["pending"])
+    return CLIENT_SCOPE_PARTIAL.format(count=coverage["pending"])
+
+
+def review_decided(status: str) -> str:
+    label = LABELS[status]
+    return REVIEW_DECIDED.format(label=label, particle="로" if label.endswith(("요",)) or label == "확인필요" else "으로")
+
+
+def client_reviewed_text(item: dict[str, Any]) -> dict[str, Any]:
+    """검수자가 판정을 바꾼 행의 제출용 사유. 지적 계열끼리 → 고정 문장 + 도구 사유, 그 밖 → 고정 문장만(도구 사유·충족 조건·질의 빼기).
+    검수 메모는 쓰지 않는다. 적합·해당없음 → 지적이면 client_reason_missing(내부 보고서에 '제출용 사유 보완 필요')."""
+    tool, final = item["tool_status"], item["status"]
+    if tool == final:
+        return item
+    head = review_decided(final)
+    if tool in ISSUE_STATUSES and final in ISSUE_STATUSES:
+        return {**item, "reason": f"{head} {item.get('reason', '')}".strip()}
+    return {**item, "reason": head, "reason_sources": [], "recommendation": "", "audit_questions": [], "evidence_required": [], "client_reason_missing": final in ISSUE_STATUSES}
+
+
 def block_index(blocks: list[m.ConsentBlock]) -> dict[str, dict[str, Any]]:
     """블록 id → 사람이 보는 순번(1부터)과 제목 요지."""
     index = {}
@@ -182,13 +252,18 @@ def _collect(session: Session, analysis: m.Analysis, audience: str = "internal")
         data = block.data or {}
         block_rows.append({"order_index": block.order_index, "header_text": data.get("header_text", ""), "document_type": data.get("document_type", ""), "case_ids": data.get("case_ids", []), "worst": rule_engine.worst(statuses) if statuses else None})
     reviews = {(row.rule_id, row.consent_block_id): row for row in session.scalars(select(m.Review).where(m.Review.analysis_id == analysis.id)).all()}
+    final = final_findings(findings, reviews)
+    coverage = review_coverage(final)
+    final_by_key = {(item["rule_id"], item.get("consent_block_id")): item for item in final}
 
     def review_of(finding: dict[str, Any]) -> dict[str, Any] | None:
         row = reviews.get((finding["rule_id"], finding.get("consent_block_id")))
         if row is None:
             return None
         expected = row.expected_status or row.tool_status
-        return {"expected": expected, "corrected": row.expected_status is not None, "agrees": expected == finding["status"], "note": row.note}
+        stale = row.expected_status is None and row.tool_status != finding["status"]   # '동의' 뒤 도구 판정이 바뀜 → 검수 전으로 센다
+        missing = finding["status"] not in ISSUE_STATUSES and expected in ISSUE_STATUSES and row.expected_status is not None
+        return {"expected": expected, "corrected": row.expected_status is not None, "agrees": expected == finding["status"], "note": row.note, "stale": stale, "client_reason_missing": missing}
 
     slot_of = slot_regions(session, analysis.id)
     enriched = [{**finding, "block_label": block_label.get(finding.get("consent_block_id")), "block_number": block_number.get(finding.get("consent_block_id")),
@@ -204,16 +279,33 @@ def _collect(session: Session, analysis: m.Analysis, audience: str = "internal")
         enriched = [{**finding, "reason": client_text(finding.get("reason", "")), "reason_sources": [number for _, number in client_sentences(finding.get("reason", ""))],
                      "recommendation": client_text(finding.get("recommendation", "")), "audit_questions": [client_text(item) for item in finding.get("audit_questions", [])],
                      "evidence_required": [client_text(item) for item in finding.get("evidence_required", [])]} for finding in enriched]
+        # 제출용 판정은 검수 판정(2026-12-11 사용자 결정 ②): 상태·검수 상태를 최종 판정으로 바꾸고, 판정이 바뀐 행은 사유를 고친다
+        enriched = [client_reviewed_text({**finding, **{key: final_by_key[(finding["rule_id"], finding.get("consent_block_id"))][key] for key in ("status", "tool_status", "review_state")}})
+                    for finding in enriched]
+        block_rows = [{**row, "worst": rule_engine.worst(statuses) if (statuses := [item["status"] for item in final if item.get("consent_block_id") == block.id]) else None}
+                      for row, block in zip(block_rows, blocks)]
     order = rule_engine.STATUS_PRIORITY
+    index = block_index(list(blocks))
+    basis = final if audience == "client" else findings
+    summary = [item for item in rule_engine.rollup(basis, index) if item["status"] != "not_applicable"]
+    if audience == "client":
+        for item in summary:
+            item["has_pending"] = any(finding["review_state"] == "pending" and finding["status"] == item["status"] and item["control_id"] in finding.get("isms_p_controls", []) for finding in final)
+    final_summary = {item["control_id"]: item["status"] for item in rule_engine.rollup(final)} if reviews and audience != "client" else {}
     return {
         "project": project,
         "analysis": analysis,
         "assets": [asset for asset in assets if asset.id in used] or list(assets),
         "blocks": block_rows,
         "findings": sorted(enriched, key=lambda item: order.index(item["status"])),
-        "summary": [item for item in rule_engine.rollup(findings, block_index(list(blocks))) if item["status"] != "not_applicable"],
+        "summary": summary,
         # 제출용 판정 요약의 확인필요는 수동 확인 규칙(현장 확인 항목)을 뺀 수(2차 의견 7)
-        "counts": {status: sum(1 for finding in findings if finding["status"] == status and not is_field_check(finding, audience)) for status in order},
+        "counts": {status: sum(1 for finding in basis if finding["status"] == status and not is_field_check(finding, audience)) for status in order},
+        # 내부용: 검수 기록이 있을 때만 검수 반영 개수·ISMS-P 검수 반영 상태를 덧붙인다(없으면 지금 보고서와 같다)
+        "final_counts": {status: sum(1 for finding in final if finding["status"] == status) for status in order} if reviews and audience != "client" else None,
+        "final_summary": final_summary,
+        "coverage": coverage,
+        "client_scope": client_scope(coverage),
         "notices": [{**notice, "message": convert_text(notice["message"], audience)} for notice in pipeline.analysis_notices(analysis.pages or [])],
         "audience": audience,
         "list_items": {block.id for block in blocks if (block.data or {}).get("list_item")},   # 상세가 다른 화면에 있는 목록 항목(의견 17·24)
@@ -315,7 +407,9 @@ def render_html(session: Session, analysis: m.Analysis, audience: str = "interna
         unmapped=unmapped_rules(),
         unmapped_title=UNMAPPED_TITLE,
         unmapped_note=UNMAPPED_NOTE,
-        client_scope=CLIENT_SCOPE,
+        pending_mark=PENDING_MARK,
+        pending_summary=PENDING_SUMMARY.format(count=data["coverage"]["pending"], breakdown=data["coverage"]["breakdown"]),
+        client_reason_missing=CLIENT_REASON_MISSING,
         client_scope_list=CLIENT_SCOPE_LIST.format(count=len(unchecked_items())),
     )
 
@@ -415,7 +509,7 @@ def render_csv(session: Session, analysis: m.Analysis, include_not_applicable: b
 
     version = mapping_label()
     if audience == "client":
-        emit({"판정": "안내", "사유": CLIENT_SCOPE})   # 제출용 머리 안내(2차 의견 4)
+        emit({"판정": "안내", "사유": data["client_scope"]})   # 제출용 머리 안내(2차 의견 4, 검수 상태에 맞게 — 2026-12-11 결정 ②)
     for notice in data["notices"]:  # 판정이 아닌 안내 행(라이트 화면에는 없음)
         emit({"판정": "안내", "사유": f"{notice['page_index'] + 1}장: {notice['message']}"})
     for finding in data["findings"]:
@@ -431,7 +525,8 @@ def render_csv(session: Session, analysis: m.Analysis, include_not_applicable: b
             "현장 질의": " / ".join(finding.get("audit_questions", [])), "요청 증빙": " / ".join(finding.get("evidence_required", [])),
             "ISMS-P 상태 결정": ", ".join(f"{item['control_id']}({control_status_label(item)})" for item in data["summary"] if any(d["rule_id"] == finding["rule_id"] and (f"블록 {d['block_number']}" if d["block_number"] else None) == finding.get("block_label") and d["status"] == finding["status"] for d in item["deciding_findings"])),
             "ISMS-P 매핑 버전": version,
-            "검수 판정": (LABELS[finding["review"]["expected"]] + ("" if finding["review"]["agrees"] else " (도구와 다름)")) if finding.get("review") else "",
+            "검수 판정": (LABELS[finding["review"]["expected"]] + ("" if finding["review"]["agrees"] else " (도구와 다름)") + (" (검수 후 도구 판정 바뀜)" if finding["review"]["stale"] else "")) if finding.get("review") else "",
+            CLIENT_REVIEW_COLUMN: {"reviewed": "검수 완료", "pending": PENDING_MARK}.get(finding.get("review_state", ""), ""),
             "검수 메모": finding["review"]["note"] if finding.get("review") else "",
         })
     if audience == "client":
