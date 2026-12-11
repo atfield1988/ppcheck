@@ -82,6 +82,9 @@
 
 - Python 3.12 또는 3.13이 필요하다. `pip install -r backend/requirements.txt`로 설치하고, 저장소 루트에서 `pytest -m "not ocr"`로 돌린다.
   - `@pytest.mark.ocr` 테스트(`tests/test_real_captures.py`, `tests/test_judgments.py` 등)는 OCR 모델 바이너리와 실제 캡처가 묶음에 없어 **실패하는 것이 정상**이다. 이 실패는 결함으로 보지 않는다.
+  - 개발 측이 이 묶음을 풀어 `pytest -m "not ocr"`로 돌린 결과(2026-12-12)는 **2061건 통과, 2건 실패**다. 두 실패 모두 묶음 범위 때문이며 결함으로 보지 않는다.
+    - `tests/test_accuracy.py::test_dataset_fields_and_holdout_frozen`: 평가용 캡처 이미지의 SHA-256을 대조하는데, 이미지가 묶음에 없다.
+    - `tests/test_reaudit_repro.py::test_REAUDIT_REPRO_original_script_reproduces_nothing`: 지난 재감사 재현 스크립트(`docs/audit/`, 독립성 때문에 뺌)를 실행한다.
 - **결정론 보장 범위**는 같은 PC와 같은 패키지 버전이다(CLAUDE.md 1장).
   - 같은 PC에서 같은 입력을 두 번 분석해 해시가 같은지는 확인할 수 있다(합성 화면 + FakeOcr).
   - 다른 PC에서 해시가 다른 것은 결함이 아니다. 감사자 PC와 개발 PC의 해시가 다른 것도 결함이 아니다.
