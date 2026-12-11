@@ -84,3 +84,46 @@ def test_AUDIT_PACK_HOME_replaced_and_checked(sep):
     other = "\\".join(["D" + ":", USERS, "other", "x"]) + " " + "/".join(["", "home", "bob", "y"]) + " " + "/".join(["", USERS, "al", "z"])
     assert len(pack.local_paths([("f", pack.replace_home(other.encode("utf-8"), variants))])) == 3
     assert pack.replace_home(b"\xff\xfe binary", variants) == b"\xff\xfe binary"
+
+
+# AUDIT-PACK-ANCHOR(2026-12-12 사용자 결정 — 3차 보안 점검): 캡처 이름 단서와 계측값(ΔE·L*·대비비·px·소수 둘째 자리 이상·'a/b =')이 같은 줄에
+# 있으면 묶음 안에서 이름을 '한 캡처'로 바꾸고, 남으면 묶음 생성을 실패시킨다. 이름 단서 = 전체 이름·고유 토큰·한글 표기(이 테스트는 가짜 이름).
+TERMS = ["web_fakebrand_partner_01", "fakebrand", "가짜브랜드"]
+
+
+@pytest.mark.parametrize("line", [
+    "색 강조가 아닌 줄 최대 ΔE 41.05(web_fakebrand_partner_01)",      # 전체 이름 + ΔE
+    "fakebrand 상태바 0~103px(폭 1080의 0.095)",                       # 토큰 + px
+    "가짜브랜드 캡처 글자 L* 56.6, 대비비 3.53",                        # 한글 표기 + L*·대비비
+    "크기비 11/13 = 0.846 — web_fakebrand_partner_01.png '제공하는 항목'",  # 비율
+])
+def test_AUDIT_PACK_ANCHOR_scrubbed_and_checked(line):
+    pattern = pack.anchor_pattern(TERMS)
+    data = f"머리 줄\n{line}\n끝 줄".encode("utf-8")
+    assert pack.anchor_lines([("f", data)], pattern) == [("f", 2)]
+    scrubbed = pack.scrub_anchors(data, pattern)
+    assert pack.anchor_lines([("f", scrubbed)], pattern) == []
+    assert pack.ANCHOR_REPLACEMENT in scrubbed.decode("utf-8") and "fakebrand" not in scrubbed.decode("utf-8").lower() and "가짜브랜드" not in scrubbed.decode("utf-8")
+
+
+@pytest.mark.parametrize("line", [
+    "web_fakebrand_partner_01 블록 1 CMN-03-02 적합",          # 계측값 없음 — 이름 그대로
+    "패턴 1.0.81 — web_fakebrand_partner_01 재검토(2026-12-11)",  # 버전·날짜는 계측값이 아님
+    "fakebrandish 0.846",                                       # 토큰 경계 밖(다른 단어)
+])
+def test_AUDIT_PACK_ANCHOR_leaves_other_lines(line):
+    pattern = pack.anchor_pattern(TERMS)
+    assert pack.scrub_anchors(line.encode("utf-8"), pattern) == line.encode("utf-8")
+    assert pack.anchor_lines([("f", line.encode("utf-8"))], pattern) == []
+
+
+def test_AUDIT_PACK_ANCHOR_terms_from_names():
+    files = {
+        "tests/fixtures/real/judgments.yaml": "captures:\n  web_fakebrand_partner_01.png:\n    split: dev\n  mobile_other_signup:\n    pages:\n    - file: mobile_other_signup_01.png\n".encode("utf-8"),
+        "tests/fixtures/candidates/README.md": "| `web_fakebrand_partner_01.png` | 가짜브랜드 제휴 동의 C99 | 2026 |\n".encode("utf-8"),
+        "backend/data/regex_patterns.yaml": "동의: x\n제휴: y\n".encode("utf-8"),
+        "backend/data/privacy_compliance_rule_catalog_v1.1.json": b"{}",
+    }
+    terms = pack.capture_terms(lambda path: files[path], [*files, "tests/fixtures/candidates/mobile_third_alert_01.png"])
+    assert {"web_fakebrand_partner_01", "mobile_other_signup", "mobile_other_signup_01", "mobile_third_alert_01", "fakebrand", "other", "third", "가짜브랜드"} <= set(terms)
+    assert not {"web", "mobile", "partner", "signup", "alert", "01", "동의", "제휴"} & set(terms)

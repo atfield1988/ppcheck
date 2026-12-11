@@ -97,6 +97,73 @@ PHONE = re.compile(r"(?<!\d)(?:01[016789]|02|0[3-6][1-5]|070|1[5-9]\d{2})[-. ]?\
 TOKEN = re.compile(r"(?:sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|xox[abp]-[A-Za-z0-9-]{10,})")
 
 
+# 이름이 붙은 수치 닻(2026-12-12 사용자 결정 — 3차 보안 점검): 캡처 이름(또는 그 단서)과 계측값이 같은 줄에 있으면 이름을 '한 캡처'로 바꾼다.
+ANCHOR_REPLACEMENT = "한 캡처"
+# 계측값: ΔE·L*·대비비·px 수치, 소수 둘째 자리 이상(버전 1.0.81 의 '0.81' 처럼 앞이 '.' 인 것은 뺌), 'a/b =' 비율
+MEASURE = re.compile(r"ΔE(?:76)?\s*[=:≈]?\s*\d|L\*\s*[=:≈]?\s*\d|대비비\s*\d|\d+(?:\.\d+)?\s*px(?![A-Za-z])|(?<![\d.])\d+\.\d{2,}(?![\d.])|(?<!\d)\d+/\d+\s*=")
+# 캡처 이름 토큰 중 일반 영어 단어(이름 단서가 아님)
+GENERIC_TOKENS = {"web", "mobile", "paper", "signup", "marketing", "consent", "partner", "member", "membership", "thirdparty", "collect", "notice", "info", "form",
+                  "table", "list", "screen", "general", "user", "unique", "trial", "apply", "brand", "profile", "beauty", "fashion", "special", "order", "event",
+                  "receipt", "inquiry", "report", "account", "refund", "restock", "alert", "exchange", "required", "modal", "worker", "vendor", "employee",
+                  "spouse", "passport", "insurance", "voc", "guide2025", "cs", "id", "kt"}
+# 수집 기록 '출처' 칸의 한글 일반어(서비스를 가리키지 않음)
+GENERIC_KOREAN = {"국내", "대표", "동의내역", "모달", "모바일", "문단", "배우자", "뷰티", "브랜드사", "상품상세", "서식", "서식형", "신청서", "업무지원", "연동",
+                  "우측", "좌측", "이용동의", "제보", "패션", "프로필", "항공", "호텔", "환전", "임직원", "여권정보", "환불계좌", "신세계면세점"}
+# 영문 이름 토큰의 한글 표기(출처 칸에는 다른 꼴로만 있는 것)
+TOKEN_KOREAN = {"kakao": "카카오", "chanel": "샤넬", "cathay": "캐세이", "aladin": "알라딘", "shinhan": "신한", "singapore": "싱가포르", "uplus": "유플러스",
+                "josun": "조선호텔", "sgi": "서울보증", "smilepay": "스마일페이", "ssgpoint": "신세계포인트", "cjone": "씨제이원", "beautypoint": "뷰티포인트",
+                "hotline": "핫라인", "wedding": "웨딩"}
+
+
+def capture_terms(read, paths: list[str]) -> list[str]:
+    """기준 커밋에서 뽑은 캡처 이름 단서(긴 것부터): judgments.yaml 판정 단위·장 파일, tests/fixtures/real·candidates 의 이미지 파일 이름,
+    그 이름의 고유 토큰(GENERIC_TOKENS 제외)과 한글 표기, 수집 기록 README '출처' 칸의 한글 고유어(규칙 어휘·GENERIC_KOREAN 제외)."""
+    judgments = yaml.safe_load(read("tests/fixtures/real/judgments.yaml")).get("captures", {})
+    names = set(judgments)
+    for entry in judgments.values():
+        names |= {page["file"] if isinstance(page, dict) else str(page) for page in entry.get("pages", []) or []}
+    names |= {path.rsplit("/", 1)[-1] for path in paths if path.startswith(("tests/fixtures/real/", "tests/fixtures/candidates/")) and Path(path).suffix.lower() in IMAGE_SUFFIXES}
+    stems = {re.sub(r"\.(png|jpe?g)$", "", name, flags=re.IGNORECASE) for name in names}
+    tokens = {token for stem in stems for token in stem.split("_") if len(token) >= 3 and not token.isdigit() and token not in GENERIC_TOKENS}
+    vocab = read("backend/data/regex_patterns.yaml").decode("utf-8") + read("backend/data/privacy_compliance_rule_catalog_v1.1.json").decode("utf-8")
+    korean = set()
+    for readme in ("tests/fixtures/candidates/README.md", "tests/fixtures/real/README.md"):
+        if readme in paths:
+            for row in read(readme).decode("utf-8").splitlines():
+                if row.startswith("| `") and row.count("|") > 3:
+                    korean |= {word for word in re.findall(r"[가-힣]{2,}", row.split("|")[2]) if word not in vocab and word not in GENERIC_KOREAN}
+    korean |= {TOKEN_KOREAN[token] for token in tokens if token in TOKEN_KOREAN}
+    return sorted(stems | {name for name in names} | tokens | korean, key=lambda term: (-len(term), term))
+
+
+def anchor_pattern(terms: list[str]) -> re.Pattern[str]:
+    parts = [re.escape(term) if re.search(r"[가-힣]", term) else rf"(?<![A-Za-z0-9]){re.escape(term)}(?![A-Za-z0-9])" for term in terms]
+    return re.compile("|".join(parts), re.IGNORECASE)
+
+
+def scrub_anchors(data: bytes, pattern: re.Pattern[str]) -> bytes:
+    """UTF-8 텍스트의 줄마다, 캡처 이름 단서와 계측값이 함께 있으면 단서를 '한 캡처'로 바꾼다. 원천 파일은 그대로(묶음 안 바이트만)."""
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        return data
+    lines = text.split("\n")
+    out = [pattern.sub(ANCHOR_REPLACEMENT, line) if MEASURE.search(line) and pattern.search(line) else line for line in lines]
+    return "\n".join(out).encode("utf-8")
+
+
+def anchor_lines(entries: list[tuple[str, bytes]], pattern: re.Pattern[str]) -> list[tuple[str, int]]:
+    """캡처 이름 단서와 계측값이 같은 줄에 남은 곳(파일, 줄 번호)."""
+    found = []
+    for path, data in entries:
+        try:
+            text = data.decode("utf-8")
+        except UnicodeDecodeError:
+            continue
+        found += [(path, number) for number, line in enumerate(text.split("\n"), start=1) if MEASURE.search(line) and pattern.search(line)]
+    return found
+
+
 def home_variants(home: str) -> list[str]:
     """사용자 홈 경로의 표기 변형(역슬래시·슬래시·이스케이프된 역슬래시·Git Bash /c/…). 긴 것부터."""
     home = home.rstrip("\\/")
@@ -434,14 +501,15 @@ def main() -> int:
     vers = versions(read)
     variants = home_variants(str(Path.home()))
     original = {path: read(path) for path, _ in chosen}
-    contents = {path: replace_home(data, variants) for path, data in original.items()}
+    anchors = anchor_pattern(capture_terms(read, paths))
+    contents = {path: scrub_anchors(replace_home(data, variants), anchors) for path, data in original.items()}
     replaced = sorted(path for path in contents if contents[path] != original[path])
     test_files = {path: data.decode("utf-8", errors="replace") for path, data in contents.items() if path.startswith("tests/") and path.endswith(".py")}
-    ledger_bytes = replace_home(ledger(read, test_files, paths).encode("utf-8"), variants)
-    instructions = replace_home(read(INSTRUCTIONS), variants) if INSTRUCTIONS in paths else b""
-    security = replace_home(read(SECURITY_CHECK), variants).decode("utf-8") if SECURITY_CHECK in paths else ""
+    ledger_bytes = scrub_anchors(replace_home(ledger(read, test_files, paths).encode("utf-8"), variants), anchors)
+    instructions = scrub_anchors(replace_home(read(INSTRUCTIONS), variants), anchors) if INSTRUCTIONS in paths else b""
+    security = scrub_anchors(replace_home(read(SECURITY_CHECK), variants), anchors).decode("utf-8") if SECURITY_CHECK in paths else ""
     images, index = render_synthetic(commit)
-    attached = [(name, source, replace_home(read(source), variants)) for source, name in ATTACHMENTS if source in paths]
+    attached = [(name, source, scrub_anchors(replace_home(read(source), variants), anchors)) for source, name in ATTACHMENTS if source in paths]
     body = [(path, contents[path]) for path, _ in chosen] + [("RULE_LEDGER.csv", ledger_bytes)] + ([("AUDIT_INSTRUCTIONS.md", instructions)] if instructions else []) + sorted(images.items())
     # 검사: 합성 목록 밖 이미지·남은 로컬 경로가 있으면 실패(2026-12-12 사용자 조건 1)
     synthetic = {meta["file"]: meta["sha256"] for meta in index.values()}
@@ -451,12 +519,15 @@ def main() -> int:
     leftover = local_paths(body + [(name, data) for name, _, data in attached])
     if leftover:
         raise SystemExit("치환 뒤 로컬 경로가 남음: " + ", ".join(f"{path}" for path, _ in leftover[:10]))
+    anchored = anchor_lines(body + [(name, data) for name, _, data in attached], anchors)
+    if anchored:
+        raise SystemExit("캡처 이름과 계측값이 같은 줄에 남음: " + ", ".join(f"{path}:{line}" for path, line in anchored[:10]))
     counts = scan(body)
     files = [(path, why, len(contents[path]), hashlib.sha256(contents[path]).hexdigest()) for path, why in chosen]
     attachments = [(name, source, hashlib.sha256(data).hexdigest()) for name, source, data in attached]
     manifest = manifest_text(commit, args.ref, builder[:7], vers, files, dropped, hashlib.sha256(ledger_bytes).hexdigest(), index, counts, replaced, security, attachments).encode("utf-8")
-    if local_paths([("AUDIT_MANIFEST.md", manifest)]):
-        raise SystemExit("매니페스트에 로컬 경로가 남음")
+    if local_paths([("AUDIT_MANIFEST.md", manifest)]) or anchor_lines([("AUDIT_MANIFEST.md", manifest)], anchors):
+        raise SystemExit("매니페스트에 로컬 경로 또는 이름이 붙은 수치가 남음")
     top = f"pack_{commit[:7]}"
     out_dir.mkdir(parents=True, exist_ok=True)
     target = out_dir / f"{top}.zip"
