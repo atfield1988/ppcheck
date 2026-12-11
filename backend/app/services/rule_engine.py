@@ -852,6 +852,8 @@ OVERSEAS_VAGUE = {
     "country": "이전되는 국가가 포괄적으로 적혀 있습니다('{value}'). 개인정보가 이전되는 국가를 모두 특정해 적어야 합니다(법 제28조의8제2항제2호).",
     "link": "이전받는 자를 링크·목록으로 안내합니다('{value}'). 목록에 이전받는 자가 성명(법인은 명칭)과 연락처로 모두 특정되는지 확인이 필요합니다.",
     "link_question": "링크·목록에 이전받는 자가 성명(법인은 명칭)과 연락처로 모두 특정되는지",
+    "unnamed": "이전되는 국가 칸에 국가명이 보이지 않습니다('{value}'). 개인정보가 이전되는 국가를 국가명으로 특정해 적었는지 확인이 필요합니다(법 제28조의8제2항제2호).",
+    "unnamed_question": "이전되는 국가가 국가명으로 모두 특정되는지",
 }
 
 
@@ -868,6 +870,9 @@ def _overseas_vague(view: BlockView) -> list[dict[str, Any]]:
     country = view.slots.get("overseas_country", {}).get("value", "")
     if country and phrase("overseas_country_vague").search(compact(country)):
         issues.append(_issue("deficient", OVERSEAS_VAGUE["country"].format(value=normalize(country)[:40]), _slot_regions(view, "overseas_country"), code="overseas_country_vague"))
+    elif country and not phrase("overseas_country_name").search(compact(country)):
+        # 국가명이 하나도 없으면 확인필요(재감사 R-14 — 예시 문구가 아니라 국가명 존재로 판단)
+        issues.append(_issue("needs_review", OVERSEAS_VAGUE["unnamed"].format(value=normalize(country)[:40]), _slot_regions(view, "overseas_country"), OVERSEAS_VAGUE["unnamed_question"], code="overseas_country_unnamed"))
     return issues
 
 def _check_overseas_notice(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
@@ -926,7 +931,7 @@ def _check_overseas_notice(view: BlockView, check: dict[str, Any]) -> list[dict[
             missing.append(label)
     issues = [_issue(check["status"], check["reason"].format(missing=", ".join(missing)), [view.header] if view.header else [], missing=True)] if missing else []
     vague = _overseas_vague(view)
-    if unknown_corp and not vague:
+    if unknown_corp and not any(issue.get("code") in ("overseas_recipient_link", "overseas_recipient_vague") for issue in vague):   # 국가 포괄 지적과 독립(재감사 NEW-06)
         issues.append(_issue("needs_review", contact_cfg["unknown_corp_reason"], _slot_regions(view, "recipient"), contact_cfg["unknown_corp_question"], code="overseas_contact_corp_unknown"))
     return [*issues, *vague]
 
