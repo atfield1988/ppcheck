@@ -33,7 +33,7 @@ DEFAULT_OUT_DIR = Path.home() / "ppcheck_audit"
 USER_HOME = "<USER_HOME>"
 # 묶음 밖 첨부(2026-12-11 결정 ⑥·⑤): (기준 커밋 안 경로, 묶음 옆에 둘 파일 이름)
 ATTACHMENTS = [("docs/audit_prep/KNOWN_LIMITATIONS.md", "ATTACH_KNOWN_LIMITATIONS.md"),
-               ("docs/metrics/cmn_2_001_contrast_2026-12-12.md", "ATTACH_CMN-2-001_실측.md")]
+               ("docs/audit_prep/CMN-2-001_실측_가명.md", "ATTACH_CMN-2-001_실측.md")]   # 2026-12-12 사용자 결정: 계측표와 같은 HMAC 가명판(scripts/pseudonymize_cmn_report.py)
 INSTRUCTIONS = "docs/audit_prep/AUDIT_INSTRUCTIONS.md"
 SECURITY_CHECK = "docs/audit_prep/SECURITY_CHECK.md"
 FIXED_TIME = (1980, 1, 1, 0, 0, 0)
