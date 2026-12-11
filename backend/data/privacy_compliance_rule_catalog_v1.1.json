@@ -7,7 +7,7 @@
     "sources": {
       "ISMS-P_인증기준_세부점검항목(2023.10.31).xlsx": "ab99cad99473eb8873d0000be42be4f13f098b26515c45a8a141d4625ff4bf2d",
       "privacy_compliance_rule_catalog_v1.0.json": "da71d9d750db5eec3d619c3453d806d6aead6d2e5a94b872a59413cd1e3c6b8d",
-      "rule_isms_p_mapping.yaml": "44cd85b021ed55e9096693dbe9aefa33f7e8752bd5df64b9484a9cfb2ba71770"
+      "rule_isms_p_mapping.yaml": "4661afabb52e1c4ef58dcf1ecf5fe84812140d0351d8989e904e2ea55a18b74c"
     },
     "unchecked_code_count": 54,
     "unmapped_rule_count": 4,
@@ -2656,6 +2656,27 @@
             "3.1.4-1",
             "3.1.4-2",
             "3.1.7-1",
+            "3.3.1-2",
+            "3.3.4-1"
+          ],
+          "when": {
+            "areas": [
+              "marketing",
+              "overseas",
+              "third_party"
+            ],
+            "info_types": [
+              "sensitive",
+              "unique_id"
+            ]
+          }
+        },
+        {
+          "codes": [
+            "3.1.1-2",
+            "3.1.4-1",
+            "3.1.4-2",
+            "3.1.7-1",
             "3.3.1-2"
           ],
           "when": {
@@ -2674,11 +2695,49 @@
             "3.1.1-2",
             "3.1.4-1",
             "3.1.4-2",
+            "3.3.1-2",
+            "3.3.4-1"
+          ],
+          "when": {
+            "areas": [
+              "overseas",
+              "third_party"
+            ],
+            "info_types": [
+              "sensitive",
+              "unique_id"
+            ]
+          }
+        },
+        {
+          "codes": [
+            "3.1.1-2",
+            "3.1.4-1",
+            "3.1.4-2",
             "3.3.1-2"
           ],
           "when": {
             "areas": [
               "third_party"
+            ],
+            "info_types": [
+              "sensitive",
+              "unique_id"
+            ]
+          }
+        },
+        {
+          "codes": [
+            "3.1.1-2",
+            "3.1.4-1",
+            "3.1.4-2",
+            "3.1.7-1",
+            "3.3.4-1"
+          ],
+          "when": {
+            "areas": [
+              "marketing",
+              "overseas"
             ],
             "info_types": [
               "sensitive",
@@ -2707,11 +2766,47 @@
           "codes": [
             "3.1.1-2",
             "3.1.4-1",
+            "3.1.4-2",
+            "3.3.4-1"
+          ],
+          "when": {
+            "areas": [
+              "overseas"
+            ],
+            "info_types": [
+              "sensitive",
+              "unique_id"
+            ]
+          }
+        },
+        {
+          "codes": [
+            "3.1.1-2",
+            "3.1.4-1",
             "3.1.4-2"
           ],
           "when": {
             "info_types": [
               "sensitive",
+              "unique_id"
+            ]
+          }
+        },
+        {
+          "codes": [
+            "3.1.1-2",
+            "3.1.4-2",
+            "3.1.7-1",
+            "3.3.1-2",
+            "3.3.4-1"
+          ],
+          "when": {
+            "areas": [
+              "marketing",
+              "overseas",
+              "third_party"
+            ],
+            "info_types": [
               "unique_id"
             ]
           }
@@ -2737,11 +2832,45 @@
           "codes": [
             "3.1.1-2",
             "3.1.4-2",
+            "3.3.1-2",
+            "3.3.4-1"
+          ],
+          "when": {
+            "areas": [
+              "overseas",
+              "third_party"
+            ],
+            "info_types": [
+              "unique_id"
+            ]
+          }
+        },
+        {
+          "codes": [
+            "3.1.1-2",
+            "3.1.4-2",
             "3.3.1-2"
           ],
           "when": {
             "areas": [
               "third_party"
+            ],
+            "info_types": [
+              "unique_id"
+            ]
+          }
+        },
+        {
+          "codes": [
+            "3.1.1-2",
+            "3.1.4-2",
+            "3.1.7-1",
+            "3.3.4-1"
+          ],
+          "when": {
+            "areas": [
+              "marketing",
+              "overseas"
             ],
             "info_types": [
               "unique_id"
@@ -2766,6 +2895,21 @@
         {
           "codes": [
             "3.1.1-2",
+            "3.1.4-2",
+            "3.3.4-1"
+          ],
+          "when": {
+            "areas": [
+              "overseas"
+            ],
+            "info_types": [
+              "unique_id"
+            ]
+          }
+        },
+        {
+          "codes": [
+            "3.1.1-2",
             "3.1.4-2"
           ],
           "when": {
@@ -2779,11 +2923,47 @@
             "3.1.1-2",
             "3.1.4-1",
             "3.1.7-1",
+            "3.3.1-2",
+            "3.3.4-1"
+          ],
+          "when": {
+            "areas": [
+              "marketing",
+              "overseas",
+              "third_party"
+            ],
+            "info_types": [
+              "sensitive"
+            ]
+          }
+        },
+        {
+          "codes": [
+            "3.1.1-2",
+            "3.1.4-1",
+            "3.1.7-1",
             "3.3.1-2"
           ],
           "when": {
             "areas": [
               "marketing",
+              "third_party"
+            ],
+            "info_types": [
+              "sensitive"
+            ]
+          }
+        },
+        {
+          "codes": [
+            "3.1.1-2",
+            "3.1.4-1",
+            "3.3.1-2",
+            "3.3.4-1"
+          ],
+          "when": {
+            "areas": [
+              "overseas",
               "third_party"
             ],
             "info_types": [
@@ -2810,11 +2990,43 @@
           "codes": [
             "3.1.1-2",
             "3.1.4-1",
+            "3.1.7-1",
+            "3.3.4-1"
+          ],
+          "when": {
+            "areas": [
+              "marketing",
+              "overseas"
+            ],
+            "info_types": [
+              "sensitive"
+            ]
+          }
+        },
+        {
+          "codes": [
+            "3.1.1-2",
+            "3.1.4-1",
             "3.1.7-1"
           ],
           "when": {
             "areas": [
               "marketing"
+            ],
+            "info_types": [
+              "sensitive"
+            ]
+          }
+        },
+        {
+          "codes": [
+            "3.1.1-2",
+            "3.1.4-1",
+            "3.3.4-1"
+          ],
+          "when": {
+            "areas": [
+              "overseas"
             ],
             "info_types": [
               "sensitive"
@@ -2836,6 +3048,21 @@
           "codes": [
             "3.1.1-2",
             "3.1.7-1",
+            "3.3.1-2",
+            "3.3.4-1"
+          ],
+          "when": {
+            "areas": [
+              "marketing",
+              "overseas",
+              "third_party"
+            ]
+          }
+        },
+        {
+          "codes": [
+            "3.1.1-2",
+            "3.1.7-1",
             "3.3.1-2"
           ],
           "when": {
@@ -2848,6 +3075,19 @@
         {
           "codes": [
             "3.1.1-2",
+            "3.3.1-2",
+            "3.3.4-1"
+          ],
+          "when": {
+            "areas": [
+              "overseas",
+              "third_party"
+            ]
+          }
+        },
+        {
+          "codes": [
+            "3.1.1-2",
             "3.3.1-2"
           ],
           "when": {
@@ -2859,11 +3099,35 @@
         {
           "codes": [
             "3.1.1-2",
+            "3.1.7-1",
+            "3.3.4-1"
+          ],
+          "when": {
+            "areas": [
+              "marketing",
+              "overseas"
+            ]
+          }
+        },
+        {
+          "codes": [
+            "3.1.1-2",
             "3.1.7-1"
           ],
           "when": {
             "areas": [
               "marketing"
+            ]
+          }
+        },
+        {
+          "codes": [
+            "3.1.1-2",
+            "3.3.4-1"
+          ],
+          "when": {
+            "areas": [
+              "overseas"
             ]
           }
         }
@@ -3209,7 +3473,7 @@
   "isms_p_mapping": {
     "status": "user_reviewed_pending_auditor",
     "status_label": "사용자 검토 완료(인증심사원 검토 전)",
-    "version": "1.7.0"
+    "version": "1.8.0"
   },
   "isms_p_unchecked": [
     {

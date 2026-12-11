@@ -92,4 +92,5 @@ def test_r2a_complete_every_rule_has_mapping_or_reason():
     assert len(all_rules) == 72
     assert all(rule["isms_p_controls"] or rule_id in unmapped for rule_id, rule in all_rules.items())
     # 기대값 변경(매핑 1.7.0, 2026-12-07 사용자 승인 — 외부 감사 MD-F04·S5-04)
-    assert catalog["isms_p_mapping"] == {"version": "1.7.0", "status": "user_reviewed_pending_auditor", "status_label": "사용자 검토 완료(인증심사원 검토 전)"}
+    # 기대값 변경(매핑 1.8.0, 2026-12-11 사용자 승인 재감사 R-16)
+    assert catalog["isms_p_mapping"] == {"version": "1.8.0", "status": "user_reviewed_pending_auditor", "status_label": "사용자 검토 완료(인증심사원 검토 전)"}

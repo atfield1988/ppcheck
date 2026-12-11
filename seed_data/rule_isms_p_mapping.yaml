@@ -21,12 +21,13 @@
 #   A8-01 빈 매핑(제50조제7항 처리결과 통지에 대응하는 확인사항 없음). 사용자 검토 상태는 그대로(인증심사원 검토 전).
 # 1.7.0(2026-12-07, 사용자 승인 — ISMS-P 3.3.4-1 은 국외 이전 시 별도 동의 또는 인증·인정 등 적법 요건 준수를 보는 항목이고 CMN-01-01 은 국외 이전 블록의 적법 요건(동의/안내문)을 본다): 외부 감사 MD-F04 — CMN-01-01 을 국외 이전 블록에서 3.3.4-1(국외 이전 적법요건)에도 연결(조건부, 제3자 제공과 함께면 3.3.1-1 도).
 #   외부 감사 S5-04 — 도구가 점검하지 않는 3장 확인사항의 사유(unchecked_notes): 3.1.4-3(민감정보 공개 가능성·비공개 선택 고지, 법 제23조제3항), 3.2.3-1~3(단말기 접근권한, 정보통신망법 제22조의2).
-version: "1.7.0"
+version: "1.8.0"
 # status 허용 값: draft_needs_auditor_review(초안) · user_review_in_progress(사용자 검토 중) · user_reviewed_pending_auditor(사용자 검토 완료). 인증심사원 검토 완료 값은 없다.
 status: user_reviewed_pending_auditor
 status_label: "사용자 검토 완료(인증심사원 검토 전)"
 # 도구가 점검하지 않는 3장 확인사항(어떤 규칙에도 연결되지 않은 코드)의 개별 사유. 없으면 "매핑된 규칙 없음"만 표시한다.
 # 3.1.3-3(주민등록번호 대체가입수단)은 배치 6·7 Q2로 A3-01 질의에 들어가 이 목록에서 빠졌다.
+# 1.8.0(2026-12-11, 재감사 R-16, 사용자 승인 — ISMS-P 3.3.4-1 은 국외 이전의 별도 동의를 보고 CMN-05-03 미흡은 수집·이용과 국외 이전을 한 동의로 묶었다는 지적): CMN-05-03 을 국외 이전 블록에서 3.3.4-1(국외 이전 시 별도 동의)에도 연결. 기존 16줄마다 국외 이전 영역을 더한 줄을 바로 위에 둠(처음 맞는 줄 원칙). CMN-01-01(MD-F04, 1.7.0)과 같은 원리.
 unchecked_notes:   # 외부 감사 S5-04(1.7.0): 동의문 캡처 점검 범위 밖인 3장 확인사항의 사유
   3.1.4-3: "법 제23조제3항(재화·서비스 제공 과정에서 공개되는 정보에 민감정보가 포함될 위험 — 공개 가능성·비공개 선택 방법 고지)은 동의문이 아니라 서비스 이용 화면의 사항이라 동의문 캡처로 점검하지 않음"
   3.2.3-1: "정보통신망법 제22조의2(이동통신단말장치 접근권한 고지·동의)는 앱 접근권한 안내 화면의 사항이라 동의문 캡처로 점검하지 않음"
@@ -67,23 +68,39 @@ rules:
   CMN-05-02:   # 마케팅 블록의 사전 선택(ISMS-P 3.1.7 결함사례 3)
     - {when: {areas: [marketing]}, codes: ["3.1.1-2", "3.1.7-2"]}
     - {codes: ["3.1.1-2"]}
-  CMN-05-03:   # 영역·정보 유형으로 근사(부분 해결): 제3자·마케팅 영역이 있으면 그 코드, 민감·고유식별 항목이 있으면 3.1.4-1·3.1.4-2(외부 감사 S5-01, 1.6.0).
+  CMN-05-03:   # 영역·정보 유형으로 근사(부분 해결): 제3자·마케팅 영역이 있으면 그 코드, 민감·고유식별 항목이 있으면 3.1.4-1·3.1.4-2(외부 감사 S5-01, 1.6.0). 국외 이전 영역이 있으면 3.3.4-1(국외 이전 시 별도 동의, 재감사 R-16, 1.8.0) — 줄마다 국외 이전을 더한 줄을 바로 위에.
     # 한계: 사유별 매핑이 없어 같은 블록의 미흡이 마케팅 섞임 때문이어도 정보 유형 코드가 붙는다(조건은 영역·유형·정보 유형만 — 1.3.0 원칙).
+    - {when: {info_types: [sensitive, unique_id], areas: [third_party, marketing, overseas]}, codes: ["3.1.1-2", "3.1.4-1", "3.1.4-2", "3.3.1-2", "3.1.7-1", "3.3.4-1"]}
     - {when: {info_types: [sensitive, unique_id], areas: [third_party, marketing]}, codes: ["3.1.1-2", "3.1.4-1", "3.1.4-2", "3.3.1-2", "3.1.7-1"]}
+    - {when: {info_types: [sensitive, unique_id], areas: [third_party, overseas]}, codes: ["3.1.1-2", "3.1.4-1", "3.1.4-2", "3.3.1-2", "3.3.4-1"]}
     - {when: {info_types: [sensitive, unique_id], areas: [third_party]}, codes: ["3.1.1-2", "3.1.4-1", "3.1.4-2", "3.3.1-2"]}
+    - {when: {info_types: [sensitive, unique_id], areas: [marketing, overseas]}, codes: ["3.1.1-2", "3.1.4-1", "3.1.4-2", "3.1.7-1", "3.3.4-1"]}
     - {when: {info_types: [sensitive, unique_id], areas: [marketing]}, codes: ["3.1.1-2", "3.1.4-1", "3.1.4-2", "3.1.7-1"]}
+    - {when: {info_types: [sensitive, unique_id], areas: [overseas]}, codes: ["3.1.1-2", "3.1.4-1", "3.1.4-2", "3.3.4-1"]}
     - {when: {info_types: [sensitive, unique_id]}, codes: ["3.1.1-2", "3.1.4-1", "3.1.4-2"]}
+    - {when: {info_types: [unique_id], areas: [third_party, marketing, overseas]}, codes: ["3.1.1-2", "3.1.4-2", "3.3.1-2", "3.1.7-1", "3.3.4-1"]}
     - {when: {info_types: [unique_id], areas: [third_party, marketing]}, codes: ["3.1.1-2", "3.1.4-2", "3.3.1-2", "3.1.7-1"]}
+    - {when: {info_types: [unique_id], areas: [third_party, overseas]}, codes: ["3.1.1-2", "3.1.4-2", "3.3.1-2", "3.3.4-1"]}
     - {when: {info_types: [unique_id], areas: [third_party]}, codes: ["3.1.1-2", "3.1.4-2", "3.3.1-2"]}
+    - {when: {info_types: [unique_id], areas: [marketing, overseas]}, codes: ["3.1.1-2", "3.1.4-2", "3.1.7-1", "3.3.4-1"]}
     - {when: {info_types: [unique_id], areas: [marketing]}, codes: ["3.1.1-2", "3.1.4-2", "3.1.7-1"]}
+    - {when: {info_types: [unique_id], areas: [overseas]}, codes: ["3.1.1-2", "3.1.4-2", "3.3.4-1"]}
     - {when: {info_types: [unique_id]}, codes: ["3.1.1-2", "3.1.4-2"]}
+    - {when: {info_types: [sensitive], areas: [third_party, marketing, overseas]}, codes: ["3.1.1-2", "3.1.4-1", "3.3.1-2", "3.1.7-1", "3.3.4-1"]}
     - {when: {info_types: [sensitive], areas: [third_party, marketing]}, codes: ["3.1.1-2", "3.1.4-1", "3.3.1-2", "3.1.7-1"]}
+    - {when: {info_types: [sensitive], areas: [third_party, overseas]}, codes: ["3.1.1-2", "3.1.4-1", "3.3.1-2", "3.3.4-1"]}
     - {when: {info_types: [sensitive], areas: [third_party]}, codes: ["3.1.1-2", "3.1.4-1", "3.3.1-2"]}
+    - {when: {info_types: [sensitive], areas: [marketing, overseas]}, codes: ["3.1.1-2", "3.1.4-1", "3.1.7-1", "3.3.4-1"]}
     - {when: {info_types: [sensitive], areas: [marketing]}, codes: ["3.1.1-2", "3.1.4-1", "3.1.7-1"]}
+    - {when: {info_types: [sensitive], areas: [overseas]}, codes: ["3.1.1-2", "3.1.4-1", "3.3.4-1"]}
     - {when: {info_types: [sensitive]}, codes: ["3.1.1-2", "3.1.4-1"]}
+    - {when: {areas: [third_party, marketing, overseas]}, codes: ["3.1.1-2", "3.3.1-2", "3.1.7-1", "3.3.4-1"]}
     - {when: {areas: [third_party, marketing]}, codes: ["3.1.1-2", "3.3.1-2", "3.1.7-1"]}
+    - {when: {areas: [third_party, overseas]}, codes: ["3.1.1-2", "3.3.1-2", "3.3.4-1"]}
     - {when: {areas: [third_party]}, codes: ["3.1.1-2", "3.3.1-2"]}
+    - {when: {areas: [marketing, overseas]}, codes: ["3.1.1-2", "3.1.7-1", "3.3.4-1"]}
     - {when: {areas: [marketing]}, codes: ["3.1.1-2", "3.1.7-1"]}
+    - {when: {areas: [overseas]}, codes: ["3.1.1-2", "3.3.4-1"]}
     - {codes: ["3.1.1-2"]}
   CMN-06-01: ["3.1.1-7"]
   A1-01: ["3.1.1-1"]

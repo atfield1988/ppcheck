@@ -2,7 +2,7 @@
 
 원본 스크립트의 단언 17개는 '기준 묶음(370e6aa)의 결함 동작'이다. 여기서는 같은 입력으로 **고친 동작**을 단언한다(결함 조건의 부정 + 원리대로의 기대값).
 원본 스크립트를 지금 코드에 돌리면 17개 모두 '재현 안 됨'이어야 한다(test_REAUDIT_REPRO_original_script_reproduces_nothing).
-R-16(매핑 1.8.0)은 사용자 확인 뒤 매핑 커밋에서 이 파일에 더한다.
+R-16 은 매핑 1.8.0(2026-12-11 사용자 승인)으로 고쳤다.
 """
 from __future__ import annotations
 
@@ -144,6 +144,16 @@ def test_REAUDIT_REPRO_R15_law_in_purpose_line_is_not_basis():
     assert get(r, "A3-02")["status"] == "violation"
 
 
+def test_REAUDIT_REPRO_R16_overseas_bundle_links_3_3_4_1():
+    g = box(["[필수] 개인정보 수집·이용 및 국외 이전 동의", "수집 목적: 회원 관리", "수집 항목: 이름, 이메일", "이전되는 국가: 미국", "이전받는 자: Example Inc.(privacy@example.com)",
+             "이전 일시 및 방법: 가입 시 네트워크 전송", "이전받는 자의 이용목적: 고객 지원", "보유 및 이용 기간: 회원 탈퇴 시까지",
+             "국외 이전을 거부하시려면 고객센터(1588-0000)로 요청하시면 되며, 거부 시 회원가입이 불가합니다."])
+    fs = rule_engine.evaluate([g])
+    c = next(x for x in fs if x["rule_id"] == "CMN-05-03")
+    roll = {i["control_id"]: i["status"] for i in rule_engine.rollup(fs)}
+    assert c["status"] == "deficient" and "3.3.4-1" in c["isms_p_controls"] and roll["3.3.4-1"] == "deficient"
+
+
 def test_REAUDIT_REPRO_R17_no_contradicting_pass_sentence():
     m = get(box(["[필수] 개인정보 수집·이용 동의", "수집 목적: 회원 관리 및 신상품 홍보 문자 발송", "수집 항목: 이름, 휴대전화번호", "보유 및 이용 기간: 회원 탈퇴 시까지", "동의를 거부할 권리가 있습니다."]), "CMN-05-03")
     assert "마케팅 섞임" in m["reason"] and "묶음 문제가 없습니다" not in m["reason"]
@@ -164,9 +174,9 @@ def test_REAUDIT_REPRO_R19_multi_area_dup_memo():
 
 
 def test_REAUDIT_REPRO_original_script_reproduces_nothing():
-    """원본 스크립트(원문 보관본, 수정하지 않음)를 지금 코드로 돌리면 R-16 을 뺀 16개가 '재현 안 됨'이어야 한다. R-16 은 매핑 1.8.0 커밋에서 이 단언에 더한다."""
+    """원본 스크립트(원문 보관본, 수정하지 않음)를 지금 코드로 돌리면 17개 모두 '재현 안 됨'이어야 한다(마무리 조건, 2026-12-08 지시 8단계)."""
     out = subprocess.run([sys.executable, "-I", "-X", "utf8", str(SCRIPT), str(ROOT)], capture_output=True, text=True, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8"})
     lines = dict(line.split(" ", 1) for line in out.stdout.splitlines() if line.startswith("R-"))
     assert len(lines) == 17, out.stdout + out.stderr
     reproduced = sorted(key for key, value in lines.items() if value.strip() == "재현됨")
-    assert reproduced == ["R-16"], reproduced
+    assert reproduced == [], reproduced

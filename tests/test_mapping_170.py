@@ -47,7 +47,7 @@ NOTES = ("3.1.4-3", "3.2.3-1", "3.2.3-2", "3.2.3-3")
 def test_UNCHECKED_NOTES_INTERNAL_catalog_has_reasons():
     items = {item["code"]: item for item in config.catalog()["isms_p_unchecked"]}
     assert all(items[code]["note"] for code in NOTES)
-    assert config.catalog()["isms_p_mapping"]["version"] == "1.7.0"
+    assert config.catalog()["isms_p_mapping"]["version"] == "1.8.0"   # 기대값 변경(매핑 1.8.0, 2026-12-11 사용자 승인 재감사 R-16 — CMN-01-01 국외 연결은 그대로)
 
 
 def test_UNCHECKED_NOTES_INTERNAL_only_in_internal_report():
