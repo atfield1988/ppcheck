@@ -495,9 +495,13 @@ def _check_consent_control(view: BlockView, check: dict[str, Any]) -> list[dict[
         return []
     basis = check.get("legal_basis")
     if basis:
-        # 개인정보 보호법 외 법률명 + 조항이 화면에 있으면 위반 대신 확인필요 + 질의(외부 감사 S3-07 절충안). '관계 법령에 따라'·보호법 조항만이면 위반 그대로
+        # 개인정보 보호법 외 법률명 + 조항이 법적 근거 칸·'근거' 라벨 줄에 있으면 위반 대신 확인필요 + 질의(외부 감사 S3-07 절충안).
+        # 다른 줄(목적 줄 괄호 등)의 법률명은 처리 근거가 아니다(재감사 R-15, 2026-12-08 결정 ⑤). '관계 법령에 따라'·보호법 조항만이면 위반 그대로
         pattern = phrase("other_law_article")
-        laws = [(region, match.group(0)) for region, text in view.lines for match in pattern.finditer(text) if not match.group(1).endswith("개인정보보호법")]
+        slot = view.slots.get("legal_basis") or {}
+        field = {region["id"] for region in _slot_regions(view, "legal_basis")} if slot.get("layout") != "sentence" else set()
+        lines = [(region, text) for region, text in view.lines if region["id"] in field or phrase("legal_basis_line").search(text)]
+        laws = [(region, match.group(0)) for region, text in lines for match in pattern.finditer(text) if not match.group(1).endswith("개인정보보호법")]
         if laws:
             return [_issue(basis["status"], basis["reason"].format(law=", ".join(dict.fromkeys(law for _, law in laws))), [region for region, _ in laws], basis.get("question"))]
     return [_issue(check["status"], check["reason"], [*view.area_regions.get("rrn", []), *view.controls])]
