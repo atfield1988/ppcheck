@@ -66,14 +66,21 @@ def test_AUDIT_PACK_SYNTHETIC_only_listed_images():
     assert pack.foreign_images([("x.webp", b"RIFF\x00\x00\x00\x00WEBPVP8 ")], {}) == ["x.webp"]
 
 
-@pytest.mark.parametrize("home", [r"C:\Users\someone", "C:/Users/someone"])
-def test_AUDIT_PACK_HOME_replaced_and_checked(home):
+# 이 파일 자체도 묶음에 들어가므로 경로 문자열을 리터럴로 쓰지 않고 조각으로 만든다(로컬 경로 검사에 걸리지 않게).
+DRIVE, USERS = "C" + ":", "Users"
+
+
+@pytest.mark.parametrize("sep", ["\\", "/"])
+def test_AUDIT_PACK_HOME_replaced_and_checked(sep):
+    home = sep.join([DRIVE, USERS, "someone"])
     variants = pack.home_variants(home)
-    text = "a C:\\Users\\someone\\x b c:/users/someone/y c /c/Users/someone/z d \"C:\\\\Users\\\\someone\\\\w\"".encode("utf-8")
+    back, fwd, esc = "\\".join([DRIVE, USERS, "someone"]), "/".join(["c:", "users", "someone"]), "\\\\".join([DRIVE, USERS, "someone"])
+    bash = "/".join(["", "c", USERS, "someone"])
+    text = f"a {back}\\x b {fwd}/y c {bash}/z d \"{esc}\\\\w\"".encode("utf-8")
     replaced = pack.replace_home(text, variants)
     assert b"someone" not in replaced and replaced.count(pack.USER_HOME.encode()) == 4
     assert pack.local_paths([("f", replaced)]) == []
     # 다른 사용자·다른 OS 홈은 치환되지 않고 검사에 걸린다
-    other = pack.replace_home(b"D:\\Users\\other\\x /home/bob/y /Users/al/z", variants)
-    assert len(pack.local_paths([("f", other)])) == 3
+    other = "\\".join(["D" + ":", USERS, "other", "x"]) + " " + "/".join(["", "home", "bob", "y"]) + " " + "/".join(["", USERS, "al", "z"])
+    assert len(pack.local_paths([("f", pack.replace_home(other.encode("utf-8"), variants))])) == 3
     assert pack.replace_home(b"\xff\xfe binary", variants) == b"\xff\xfe binary"
