@@ -280,6 +280,23 @@ def _check_refusal_dup_note(view: BlockView, check: dict[str, Any]) -> list[dict
     return [_note(check["reason"].format(rules="·".join(sorted(named))))]
 
 
+def _check_multi_area_dup_note(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    """CMN-05-03 묶음(영역 묶음·민감정보 혼재)을 같은 블록의 Case 규칙(multi_area 점검이 있는 B1-01·C2-01)도 지적하면 메모(재감사 R-19).
+    거부권(S2-11)·강조(S3-16) 중복 메모와 같은 원리 — 판정은 그대로 둔다."""
+    specs = config.patterns()["rule_checks"]
+    own = next(item for item in specs["CMN-05-03"]["checks"] if item["type"] == "multi_area")
+    if not _check_multi_area(view, own):
+        return []
+    named = []
+    for rule in config.catalog_rules():
+        spec = specs.get(rule["rule_id"]) or {}
+        if rule["parent_id"] not in view.case_ids or (spec.get("when", {}).get("types") and view.type not in spec["when"]["types"]):
+            continue
+        if any(item["type"] == "multi_area" and (not item.get("types") or view.type in item["types"]) for item in spec.get("checks", [])):
+            named.append(rule["rule_id"])
+    return [_note(check["reason"].format(rules="·".join(sorted(named))))] if named else []
+
+
 def _check_emphasis_dup_note(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     """CMN-04-01 강조 누락을 같은 블록의 Case 규칙(emphasis 점검이 있는 규칙)도 지적하면 메모(외부 감사 S3-16, 2026-12-07 결정).
     S2-11 좁힌 대안(2026-12-06 결정)과 같은 원리 — 판정은 그대로 둔다."""
@@ -1687,6 +1704,7 @@ CHECKS: dict[str, Callable[[BlockView, dict[str, Any]], list[dict[str, Any]]]] =
     "multi_area": _check_multi_area,
     "transfer_notice": _check_transfer_notice,
     "emphasis_dup_note": _check_emphasis_dup_note,
+    "multi_area_dup_note": _check_multi_area_dup_note,
     "mandatory_type": _check_mandatory_type,
     "both": _check_both,
     "multi_media": _check_multi_media,
@@ -1756,8 +1774,7 @@ def _applicable(rule: dict[str, Any], spec: dict[str, Any] | None, views: Sequen
     if when.get("a8_kind"):
         # A-8 통지의 종류(S3-04): 처리결과 통지(제50조제7항)와 수신동의 여부 확인 안내(제50조제8항)를 가린다.
         kind = re.compile(config.patterns()["fragments"][f"a8_{when['a8_kind']}"])
-        selected = [view for view in selected if any(kind.search(compact(text)) for _, text in view.lines)]
-        reason = A8_KIND_REASONS[when["a8_kind"]]
+        narrow([view for view in selected if any(kind.search(compact(text)) for _, text in view.lines)], A8_KIND_REASONS[when["a8_kind"]])   # 이 단계가 대상을 비웠을 때만 그 사유(재감사 NEW-07)
     return selected, reason
 
 
@@ -1971,13 +1988,15 @@ def _evaluate(views: Sequence[BlockView]) -> list[dict[str, Any]]:
                 status = spec.get("pass", "needs_review")
                 custom = PASS_REASONS[rule["rule_id"]](view) if status == "conforming" and rule["rule_id"] in PASS_REASONS else None
                 reason = spec.get("pass_reason") or custom or ("화면에서 확인할 수 있는 요건을 충족합니다(화면 기준 판정)." if status == "conforming" else "화면에서 문제 문구는 발견되지 않았으나, 이 규칙은 운영 사실 확인이 필요합니다.")
+                if custom and notes:
+                    reason = spec.get("pass_reason") or ""   # 메모가 붙으면 적합 사실 문장('묶음 문제가 없습니다')은 쓰지 않는다 — 메모와 모순(재감사 R-17)
                 if spec.get("list_item_note") and context_of(view)["list_item"]:
                     reason += " " + spec["list_item_note"]  # 목록 항목: 적합 유지 + 상세 확인 덧붙임(의견 24)
                 regions = [view.header] if view.header else []
                 searched = False
                 codes = ["pass_reason" if spec.get("pass_reason") else "pass" if status == "conforming" else "pass_default"]
             if notes:
-                reason = " ".join([reason, *notes])
+                reason = " ".join(part for part in [reason, *notes] if part)
             asked = base["audit_questions"]
             for ask in spec.get("context_questions", []):
                 # 블록 맥락에 맞는 질의(2차 의견 13: 필수 제3자 제공의 CMN-02-01 은 거부되는 서비스 범위). replace 면 카탈로그 질의를 대신한다

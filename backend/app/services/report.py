@@ -26,6 +26,8 @@ CSV_COLUMNS = ["판정", "규칙ID", "규칙명", "블록", "Case", "사유", "�
 # 판정 근거 조문(실사용 점검 의견 22): 확정 사유에 이미 인용된 조문을 그대로 뽑는다(새 조문을 배정하지 않는다). '법'·'영'은 개인정보 보호법·시행령의
 # 도구 표기이며 앞 글자가 한글이면(소득세법 등 다른 법률) 뽑지 않는다. 보고서 출력에만 쓰고 finding·result_hash 는 바꾸지 않는다.
 LAW_CITATION = rule_engine.LAW_CITATION   # '취지'까지 뽑는다(2차 의견 20)
+INLINE_CRITERIA = re.compile(r"\(((?:검수|점검) 기준\([^()]*\) — [^()]*)\)")   # '(검수 기준(권고) — …)'(재감사 R-18)
+NOTICE_BASIS = "법 제22조제3항(비동의 처리)"
 
 
 CLIENT_REF_COLUMN = "참조(내부 사유 문장)"
@@ -108,9 +110,15 @@ def judgment_basis(finding: dict[str, Any]) -> str:
         tail = re.search(r"\(근거: ((?:[^()]|\([^()]*\))*)\)\s*$", finding.get("reason") or "")
         if tail and re.search(r"점검 기준|검수 기준", tail.group(1)):
             return tail.group(1)
+        # 사유 안 '(검수 기준(…) — …)' 괄호도 같은 원리로 원문 전체를 쓴다(재감사 R-18 — A형 포괄 목적·보유기간 사유는 조문이 그 요소를 요구하지 않는다고 말함)
+        inline = INLINE_CRITERIA.search(finding.get("reason") or "")
+        if inline:
+            return inline.group(1)
         cited = list(dict.fromkeys(match.group(0).strip().rstrip(",") for match in LAW_CITATION.finditer(finding.get("reason") or "")))
         if cited:
             return " / ".join(cited)
+    if finding.get("rule_id") == "CMN-03-01" and finding.get("status") in ("conforming", "not_applicable") and str(finding.get("case_id") or "").startswith("A-"):
+        return NOTICE_BASIS   # 안내(A형)는 동의 조문(카탈로그 근거)이 아니라 비동의 처리 고지(재감사 R-18)
     return finding.get("legal_basis", "")
 
 _env = Environment(loader=FileSystemLoader(str(config.TEMPLATE_DIR), encoding="utf-8"), autoescape=select_autoescape(["html", "xml"]), undefined=StrictUndefined, trim_blocks=True, lstrip_blocks=True)
