@@ -405,7 +405,9 @@ def manifest_text(commit: str, ref: str, builder: str, vers: dict, files: list[t
         f"- 기준 커밋: `{commit}` (ref `{ref}`)",
         f"- 묶음 만든 스크립트: `scripts/build_audit_pack.py` (커밋 `{builder}`)",
         "- 파일은 기준 커밋에서 `git show` 로 읽었다(작업 트리의 미커밋 변경 없음). zip 항목은 경로순·고정 시각이라 같은 커밋이면 같은 바이트다.",
-        f"- 사용자 홈 경로는 `{USER_HOME}` 로 바꿨다(2026-12-11 결정 ⑥). 바꾼 파일 {len(replaced)}개 — 아래 파일 목록의 SHA-256 은 바꾼 뒤의 바이트다(기준 커밋의 같은 파일과 다를 수 있음).",
+        f"- 사용자 홈 경로는 `{USER_HOME}` 로 바꿨다(2026-12-11 결정 ⑥). 캡처 이름 단서와 계측값(ΔE·L*·대비비·px·소수 둘째 자리 이상·비율)이 같은 줄에 있으면 "
+        f"이름을 '{ANCHOR_REPLACEMENT}'로 바꿨다(2026-12-12 결정 — 가명 계측표의 재식별 방지). 바꾼 파일 {len(replaced)}개 — 아래 파일 목록의 SHA-256 은 바꾼 뒤의 바이트다"
+        "(기준 커밋의 같은 파일과 다를 수 있음). 바꾼 줄은 주석·문서·표뿐이며 코드 동작은 같다.",
         "- **감사 지시는 `AUDIT_INSTRUCTIONS.md`** 에 있다(범위·분담·규칙·결과 형식).",
         "",
         "## 결정론 버전과 기록 값",
@@ -436,6 +438,7 @@ def manifest_text(commit: str, ref: str, builder: str, vers: dict, files: list[t
         "| --- | ---: | --- |",
         f"| 합성 생성 목록에 없는 이미지 | 0 | 0 이 아니면 묶음 생성 실패 |",
         f"| 치환 뒤 남은 로컬 경로 | {counts.get('로컬 경로', 0)} | 0 이 아니면 묶음 생성 실패 |",
+        "| 캡처 이름 단서와 계측값이 같은 줄 | 0 | 0 이 아니면 묶음 생성 실패 |",
         f"| 이미지(모두 합성) | {counts.get('이미지', 0)} | — |",
         f"| `{USER_HOME}` 치환 자리 | {counts.get(USER_HOME + ' 치환 자리', 0)} | — |",
         f"| 토큰·개인키 형태 | {counts.get('토큰·개인키 형태', 0)} | 0 이어야 함(사람 점검에서 확인) |",
@@ -477,7 +480,7 @@ def manifest_text(commit: str, ref: str, builder: str, vers: dict, files: list[t
         "",
         f"## 파일 목록과 SHA-256 ({len(files)}개, 맨 위 파일·synthetic/ 제외)",
         "",
-        "| 경로 | 바이트 | SHA-256 | 홈 경로 치환 |",
+        "| 경로 | 바이트 | SHA-256 | 치환(홈 경로·이름 닻) |",
         "| --- | ---: | --- | --- |",
         *[f"| `{path}` | {size} | `{sha}` | {'예' if path in replaced else ''} |" for path, _, size, sha in files],
         "",
