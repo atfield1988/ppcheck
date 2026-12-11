@@ -33,7 +33,8 @@ from app.services import accuracy, pipeline, rule_engine  # noqa: E402
 from measure_contrast import REAL, analyse_with_metrics, contrast, r4  # noqa: E402
 
 JUDGMENTS = REAL / "judgments.yaml"
-COLUMNS = ["unit", "block", "kind", "seq", "group", "font_height_px", "font_scale_ratio", "stroke_density", "color_distance", "has_underline",
+# block(블록 번호) 열은 넣지 않는다 — judgments.yaml 의 블록 구성과 맞춰 가명 6개가 이름으로 정해졌다(2026-12-12 4차 보안 점검, 사용자 지시). seq 는 단위 안 순서.
+COLUMNS = ["unit", "kind", "seq", "group", "font_height_px", "font_scale_ratio", "stroke_density", "color_distance", "has_underline",
            "is_larger", "is_bold", "color_highlight", "combined_emphasis", "is_emphasized", "margin_font_scale", "margin_stroke", "margin_color",
            "text_l", "background_l", "contrast", "relative_contrast", "control_type", "checked", "fill_density", "saturation"]
 
@@ -78,10 +79,10 @@ def unit_rows(unit: str, name: str, entry: dict) -> list[dict]:
         body = [region for region in pipeline.baseline_prose(view) if metrics.get(region["id"]) is not None and metrics[region["id"]].font_height_px > 0]
         body_contrast = statistics.median(contrast(metrics[r["id"]].text_lab[0], metrics[r["id"]].background_lab[0]) for r in body) if body else None
         lines = [(key, region) for key, _, regions in rule_engine._important_groups(view) for region in regions]
-        for seq, (key, region) in enumerate(sorted(lines, key=lambda item: (item[1]["vy1"], item[1]["bbox"][0], item[0])), start=1):
+        for key, region in sorted(lines, key=lambda item: (item[1]["vy1"], item[1]["bbox"][0], item[0])):
             f, m = region.get("visual_features", {}), metrics.get(region["id"])
             c = contrast(m.text_lab[0], m.background_lab[0]) if m is not None and m.font_height_px > 0 else None
-            rows.append({"unit": unit, "block": view.index + 1, "kind": "line", "seq": seq, "group": key,
+            rows.append({"unit": unit, "_order": (view.index, region["vy1"]), "kind": "line", "group": key,
                          "font_height_px": r4(f.get("font_height_px", 0.0)), "font_scale_ratio": r4(f.get("font_scale_ratio", 0.0)), "stroke_density": r4(f.get("stroke_density", 0.0)),
                          "color_distance": r4(f.get("color_distance", 0.0)), "has_underline": flag(f.get("has_underline")), "is_larger": flag(f.get("is_larger")), "is_bold": flag(f.get("is_bold")),
                          "color_highlight": flag(f.get("color_highlight")), "combined_emphasis": flag(f.get("combined_emphasis")), "is_emphasized": flag(f.get("is_emphasized")),
@@ -90,9 +91,9 @@ def unit_rows(unit: str, name: str, entry: dict) -> list[dict]:
                          "text_l": r4(m.text_lab[0]) if c is not None else "", "background_l": r4(m.background_lab[0]) if c is not None else "",
                          "contrast": c if c is not None else "", "relative_contrast": r4(c / body_contrast) if c is not None and body_contrast else ""})
         controls = [control for control in view.controls if control.get("kind") == "control"]
-        for seq, control in enumerate(sorted(controls, key=lambda item: (item["vy1"], item["bbox"][0])), start=1):
+        for control in sorted(controls, key=lambda item: (item["vy1"], item["bbox"][0])):
             f = control.get("visual_features", {})
-            rows.append({"unit": unit, "block": view.index + 1, "kind": "control", "seq": seq, "control_type": f.get("control_type", ""), "checked": flag(f.get("checked")),
+            rows.append({"unit": unit, "_order": (view.index, control["vy1"]), "kind": "control", "control_type": f.get("control_type", ""), "checked": flag(f.get("checked")),
                          "fill_density": r4(f.get("fill_density", 0.0)), "saturation": r4(f.get("saturation", 0.0))})
     return rows
 
@@ -106,7 +107,12 @@ def main() -> int:
     captures = (yaml.safe_load(JUDGMENTS.read_text(encoding="utf-8")) or {}).get("captures", {})
     ids = pseudonyms(list(captures), load_key(args.key))
     rows = [row for name in sorted(captures, key=ids.get) for row in unit_rows(ids[name], name, captures[name])]
-    rows.sort(key=lambda row: (row["unit"], row["block"], row["kind"], row["seq"]))
+    rows.sort(key=lambda row: (row["unit"], row["kind"], row["_order"]))
+    for unit_kind in sorted({(row["unit"], row["kind"]) for row in rows}):
+        for seq, row in enumerate((row for row in rows if (row["unit"], row["kind"]) == unit_kind), start=1):
+            row["seq"] = seq
+    for row in rows:
+        del row["_order"]
     buffer = io.StringIO()
     writer = csv.DictWriter(buffer, fieldnames=COLUMNS, lineterminator="\n", restval="")
     writer.writeheader()
