@@ -131,8 +131,13 @@ def test_CONSENT_UNITS_night_dedicated_block_on_screen(title):
 
 @pytest.mark.parametrize("row", NIGHT_PAIR_ROWS)
 def test_CONSENT_UNITS_night_pair_on_night_label_row(row):
-    assert rule_engine._consent_units(build([*NIGHT, row], [(len(NIGHT), [40.0, 300.0], "radio")])) == [rule_engine.compact(row)]   # 쌍은 하나
-    assert finding(build([*NIGHT, row], [(len(NIGHT), [40.0, 300.0], "radio")]), "C5-04")["status"] == "conforming"
+    """기대값 변경(2026-12-08 사용자 결정 ③, 재감사 R-07): 블록의 동의 단위가 이 야간 쌍 하나뿐이면 일반 수신과 야간 수신을 한 수단으로 받는 것이다 →
+    야간 묶음 미흡(이전 기대 '적합'). 쌍은 여전히 단위 하나이고, 라벨은 선택지 글자를 뺀 주제 글이다(이전 라벨은 줄 전체 글자).
+    야간 쌍이 일반 수신 단위와 따로 있으면 적합 — tests/test_reaudit_consent_units.py::test_CONSENT_COVER_R07_night_unit_beside_general_unit(pair 배치)."""
+    view = build([*NIGHT, row], [(len(NIGHT), [40.0, 300.0], "radio")])
+    assert len(rule_engine._consent_units(view)) == 1   # 쌍은 하나
+    result = finding(view, "C5-04")
+    assert result["status"] == "deficient" and "야간 수신 동의를 별도로 받는지" in result["audit_questions"]
 
 
 @pytest.mark.parametrize("pair", PAIRS, ids=[p[0] for p in PAIRS])
