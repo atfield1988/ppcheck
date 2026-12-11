@@ -39,7 +39,8 @@ def test_CAT_LAW_WORDING():
     assert "주요 기능" not in text(rule("C8-01")["audit_questions"]) and "용도와 삭제 방법" in text(rule("C8-01")["audit_questions"])
     assert "7개" not in text(rule("B3-02")["violation_conditions"]) and "5개 호" in text(rule("B3-02")["violation_conditions"])
     assert "7대" not in text(rule("B3-02")["audit_questions"]) and "①" in text(rule("B3-02")["audit_questions"])
-    assert "제24조의2제3항" in text(rule("B1-01")["violation_conditions"]) and "제24조의2제3항" in text(rule("C2-02")["audit_questions"])
+    # 기대값 변경(2026-12-11, 재감사 S3-17 ② — 2026-12-08 결정 ①): B1-01 의 '(권고)' 대체수단 항목은 위반 조건 배열 밖(확인필요 조건)으로 옮겼다(tests/test_reaudit_catalog.py).
+    assert "제24조의2제3항" in text(rule("B1-01")["uncertain_conditions"]) and "제24조의2제3항" in text(rule("C2-02")["audit_questions"])
 
 
 def test_CAT_CLASS():

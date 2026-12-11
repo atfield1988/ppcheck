@@ -1,0 +1,771 @@
+{
+  "block_count": 3,
+  "blocks": [
+    {
+      "area_count": 1,
+      "areas": [
+        "marketing"
+      ],
+      "control_count": 0,
+      "header_text": "야간 마케팅 정보 수신",
+      "index": 1,
+      "is_fragment": false,
+      "is_master": false,
+      "primary_case": "C-5",
+      "skip_reason": "",
+      "text_count": 19,
+      "type": "C",
+      "unlabeled_control_count": 0,
+      "vy_range": [
+        13.0,
+        466.0
+      ]
+    },
+    {
+      "area_count": 1,
+      "areas": [
+        "marketing"
+      ],
+      "control_count": 0,
+      "header_text": "선택동의철회 시까지",
+      "index": 2,
+      "is_fragment": true,
+      "is_master": false,
+      "primary_case": "C-5",
+      "skip_reason": "고지 내용(목적·항목·보유기간·제공받는 자)도 동의 수단도 없는 조각이라 앞 판정 단위(블록 1)에 합쳐 평가합니다.",
+      "text_count": 9,
+      "type": "C",
+      "unlabeled_control_count": 0,
+      "vy_range": [
+        207.0,
+        433.0
+      ]
+    },
+    {
+      "area_count": 1,
+      "areas": [
+        "general"
+      ],
+      "control_count": 0,
+      "header_text": "(선택)-문자에 동의하지 않으실 경우 내부 방침에 따라 야간 문자",
+      "index": 3,
+      "is_fragment": true,
+      "is_master": false,
+      "primary_case": "C-1",
+      "skip_reason": "고지 내용(목적·항목·보유기간·제공받는 자)도 동의 수단도 없는 조각이라 앞 판정 단위(블록 1)에 합쳐 평가합니다.",
+      "text_count": 2,
+      "type": "C",
+      "unlabeled_control_count": 0,
+      "vy_range": [
+        434.0,
+        466.0
+      ]
+    }
+  ],
+  "capture": "mobile_offlineqr_marketing_01.png",
+  "capture_state": "unknown",
+  "dataset": "holdout_analysed",
+  "emphasis": [
+    {
+      "block_index": 1,
+      "block_title": "야간 마케팅 정보 수신",
+      "color_distance": 22.8974,
+      "color_highlight": false,
+      "combined_emphasis": false,
+      "font_height_px": 10.0,
+      "font_scale_ratio": 0.9677,
+      "group": "important_marketing",
+      "has_underline": true,
+      "is_bold": false,
+      "is_emphasized": true,
+      "is_larger": false,
+      "label": "홍보·판매 권유 목적의 연락",
+      "margin": {
+        "color": -27.1026,
+        "font_scale": -0.2323,
+        "stroke": -0.0926
+      },
+      "stroke_density": 1.0274,
+      "text": "행사및 상품정보안내 및 마케팅 활동",
+      "vy1": 92.0
+    },
+    {
+      "block_index": 1,
+      "block_title": "야간 마케팅 정보 수신",
+      "color_distance": 1.2238,
+      "color_highlight": false,
+      "combined_emphasis": false,
+      "font_height_px": 10.6667,
+      "font_scale_ratio": 1.0323,
+      "group": "important_marketing",
+      "has_underline": false,
+      "is_bold": false,
+      "is_emphasized": false,
+      "is_larger": false,
+      "label": "홍보·판매 권유 목적의 연락",
+      "margin": {
+        "color": -48.7762,
+        "font_scale": -0.1677,
+        "stroke": -0.2282
+      },
+      "stroke_density": 0.8918,
+      "text": "휴대전화번호",
+      "vy1": 139.0
+    },
+    {
+      "block_index": 1,
+      "block_title": "야간 마케팅 정보 수신",
+      "color_distance": 22.4824,
+      "color_highlight": false,
+      "combined_emphasis": false,
+      "font_height_px": 10.0,
+      "font_scale_ratio": 0.9677,
+      "group": "retention_period",
+      "has_underline": false,
+      "is_bold": false,
+      "is_emphasized": false,
+      "is_larger": false,
+      "label": "보유 및 이용 기간",
+      "margin": {
+        "color": -27.5176,
+        "font_scale": -0.2323,
+        "stroke": -0.1683
+      },
+      "stroke_density": 0.9517,
+      "text": "회원탈퇴/제명시(5일 이내삭제)또는",
+      "vy1": 187.0
+    },
+    {
+      "block_index": 1,
+      "block_title": "야간 마케팅 정보 수신",
+      "color_distance": 6.5348,
+      "color_highlight": false,
+      "combined_emphasis": false,
+      "font_height_px": 10.6667,
+      "font_scale_ratio": 1.0323,
+      "group": "retention_period",
+      "has_underline": false,
+      "is_bold": false,
+      "is_emphasized": false,
+      "is_larger": false,
+      "label": "보유 및 이용 기간",
+      "margin": {
+        "color": -43.4652,
+        "font_scale": -0.1677,
+        "stroke": -0.2005
+      },
+      "stroke_density": 0.9195,
+      "text": "보유기간",
+      "vy1": 197.0
+    },
+    {
+      "block_index": 1,
+      "block_title": "야간 마케팅 정보 수신",
+      "color_distance": 4.5441,
+      "color_highlight": false,
+      "combined_emphasis": false,
+      "font_height_px": 10.6667,
+      "font_scale_ratio": 1.0323,
+      "group": "important_marketing",
+      "has_underline": false,
+      "is_bold": false,
+      "is_emphasized": false,
+      "is_larger": false,
+      "label": "홍보·판매 권유 목적의 연락",
+      "margin": {
+        "color": -45.4559,
+        "font_scale": -0.1677,
+        "stroke": -0.1265
+      },
+      "stroke_density": 0.9935,
+      "text": "신세계면세점에서 21시~08시에 제공하는 마케팅/홍보 안내를",
+      "vy1": 377.0
+    },
+    {
+      "block_index": 1,
+      "block_title": "야간 마케팅 정보 수신",
+      "color_distance": 4.9225,
+      "color_highlight": false,
+      "combined_emphasis": false,
+      "font_height_px": 10.3333,
+      "font_scale_ratio": 1.0,
+      "group": "important_marketing",
+      "has_underline": false,
+      "is_bold": false,
+      "is_emphasized": false,
+      "is_larger": false,
+      "label": "홍보·판매 권유 목적의 연락",
+      "margin": {
+        "color": -45.0775,
+        "font_scale": -0.2,
+        "stroke": -0.1604
+      },
+      "stroke_density": 0.9596,
+      "text": "·야간 마케팅 정보 수신에 동의하신 경우에도,'마케팅 정보 수신",
+      "vy1": 415.0
+    },
+    {
+      "block_index": 1,
+      "block_title": "야간 마케팅 정보 수신",
+      "color_distance": 4.5441,
+      "color_highlight": false,
+      "combined_emphasis": false,
+      "font_height_px": 10.6667,
+      "font_scale_ratio": 1.0323,
+      "group": "important_marketing",
+      "has_underline": false,
+      "is_bold": false,
+      "is_emphasized": false,
+      "is_larger": false,
+      "label": "홍보·판매 권유 목적의 연락",
+      "margin": {
+        "color": -45.4559,
+        "font_scale": -0.1677,
+        "stroke": -0.2158
+      },
+      "stroke_density": 0.9042,
+      "text": "(선택)-문자에 동의하지 않으실 경우 내부 방침에 따라 야간 문자",
+      "vy1": 434.0
+    },
+    {
+      "block_index": 2,
+      "block_title": "선택동의철회 시까지",
+      "color_distance": 4.5441,
+      "color_highlight": false,
+      "combined_emphasis": false,
+      "font_height_px": 10.6667,
+      "font_scale_ratio": 1.0323,
+      "group": "important_marketing",
+      "has_underline": false,
+      "is_bold": false,
+      "is_emphasized": false,
+      "is_larger": false,
+      "label": "홍보·판매 권유 목적의 연락",
+      "margin": {
+        "color": -45.4559,
+        "font_scale": -0.1677,
+        "stroke": -0.1265
+      },
+      "stroke_density": 0.9935,
+      "text": "신세계면세점에서 21시~08시에 제공하는 마케팅/홍보 안내를",
+      "vy1": 377.0
+    }
+  ],
+  "findings": [
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A1-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A1-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A1-03",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A2-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A2-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A3-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A3-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A4-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A4-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A5-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A5-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A6-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A6-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A6-03",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A6-04",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A7-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A7-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A7-03",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A7-04",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A8-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A8-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "A9-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "B1-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "B1-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "B2-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "B2-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "B3-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "B3-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "B3-03",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "B4-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "B4-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "B4-03",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C1-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C1-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C2-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C2-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C3-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C3-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C3-03",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C4-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C4-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C4-03",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C4-04",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C6-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C6-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C7-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C7-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C8-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "C8-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "CMN-01-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "CMN-05-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": null,
+      "default_review": false,
+      "header_text": "",
+      "rule_id": "SPAM-OUT-02",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": 1,
+      "default_review": false,
+      "header_text": "야간 마케팅 정보 수신",
+      "rule_id": "C5-01",
+      "status": "not_applicable"
+    },
+    {
+      "block_index": 1,
+      "default_review": false,
+      "header_text": "야간 마케팅 정보 수신",
+      "rule_id": "C5-02",
+      "status": "violation"
+    },
+    {
+      "block_index": 1,
+      "default_review": false,
+      "header_text": "야간 마케팅 정보 수신",
+      "rule_id": "C5-03",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "default_review": false,
+      "header_text": "야간 마케팅 정보 수신",
+      "rule_id": "C5-04",
+      "status": "conforming"
+    },
+    {
+      "block_index": 1,
+      "default_review": true,
+      "header_text": "야간 마케팅 정보 수신",
+      "rule_id": "C5-05",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "default_review": true,
+      "header_text": "야간 마케팅 정보 수신",
+      "rule_id": "C5-06",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "default_review": true,
+      "header_text": "야간 마케팅 정보 수신",
+      "rule_id": "C5-07",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "default_review": true,
+      "header_text": "야간 마케팅 정보 수신",
+      "rule_id": "C5-08",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "default_review": true,
+      "header_text": "야간 마케팅 정보 수신",
+      "rule_id": "CMN-01-01",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "default_review": true,
+      "header_text": "야간 마케팅 정보 수신",
+      "rule_id": "CMN-01-03",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "default_review": true,
+      "header_text": "야간 마케팅 정보 수신",
+      "rule_id": "CMN-02-01",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "default_review": false,
+      "header_text": "야간 마케팅 정보 수신",
+      "rule_id": "CMN-02-02",
+      "status": "conforming"
+    },
+    {
+      "block_index": 1,
+      "default_review": false,
+      "header_text": "야간 마케팅 정보 수신",
+      "rule_id": "CMN-03-01",
+      "status": "conforming"
+    },
+    {
+      "block_index": 1,
+      "default_review": false,
+      "header_text": "야간 마케팅 정보 수신",
+      "rule_id": "CMN-03-02",
+      "status": "conforming"
+    },
+    {
+      "block_index": 1,
+      "default_review": false,
+      "header_text": "야간 마케팅 정보 수신",
+      "rule_id": "CMN-04-01",
+      "status": "deficient"
+    },
+    {
+      "block_index": 1,
+      "default_review": false,
+      "header_text": "야간 마케팅 정보 수신",
+      "rule_id": "CMN-05-01",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "default_review": false,
+      "header_text": "야간 마케팅 정보 수신",
+      "rule_id": "CMN-05-03",
+      "status": "conforming"
+    },
+    {
+      "block_index": 1,
+      "default_review": true,
+      "header_text": "야간 마케팅 정보 수신",
+      "rule_id": "CMN-06-01",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "default_review": true,
+      "header_text": "야간 마케팅 정보 수신",
+      "rule_id": "SPAM-OUT-01",
+      "status": "needs_review"
+    },
+    {
+      "block_index": 1,
+      "default_review": true,
+      "header_text": "야간 마케팅 정보 수신",
+      "rule_id": "SPAM-OUT-03",
+      "status": "needs_review"
+    }
+  ],
+  "schema_version": 1,
+  "thresholds": {
+    "color_distance_min": 50,
+    "font_scale_ratio_min": 1.2,
+    "stroke_density_ratio_min": 1.12
+  },
+  "versions": {
+    "pattern_version": "1.0.79",
+    "rule_version": "1.3.5",
+    "threshold_version": "1.0.13"
+  }
+}
