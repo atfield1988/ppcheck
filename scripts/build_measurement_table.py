@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """감사용 숫자 계측표(2026-12-11 사용자 결정 ③): 실제 캡처의 강조 판정 대상 줄·컨트롤 계측값을 숫자와 가명 ID만으로.
 
-    python scripts/build_measurement_table.py [--output docs/architecture/measurements.csv] [--id-map <저장소 밖 경로>]
+    python scripts/build_measurement_table.py [--output docs/architecture/measurements.csv] [--key <저장소 밖 키 파일>] [--id-map <저장소 밖 경로>]
 
-- 글자 원문·파일명·서비스명·좌표·이미지 크기·평가 구분은 넣지 않는다(사용자 지시 2026-12-12). 가명 ID(U01…)는 판정 단위 이름의
-  SHA-256 순서로 붙인다(이름순과 무관). 가명 → 이름 대응표는 --id-map 으로 저장소 밖에만 쓴다(감사자에게 보내지 않음).
+- 글자 원문·파일명·서비스명·좌표·이미지 크기·평가 구분은 넣지 않는다(사용자 지시 2026-12-12).
+- 가명 ID(U01…)는 저장소 밖에만 두는 비밀 키로 만든 HMAC 순서다. 키 없이는 이름에서 계산할 수 없다(2026-12-12 security-engineer 점검 —
+  처음 판은 이름의 SHA-256 순서라 묶음 안의 이름 목록으로 47개 전부 복원됐다). 키가 없으면 새로 만든다. 키와 가명 → 이름 대응표(--id-map)는
+  감사자에게 보내지 않는다. 같은 키면 같은 표가 나온다.
 - 줄(kind=line): CMN-03-02·CMN-04-01 이 보는 중요한 내용 줄(rule_engine._important_groups). 항목 코드(group)는 도구의 분류 코드다(화면 글자 아님).
 - 컨트롤(kind=control): 픽셀로 찾은 체크박스·원형·토글의 종류·체크 상태·채움 밀도·채도(글자로 읽은 선택지는 뺀다).
 - 대비 열은 scripts/measure_contrast.py 와 같은 계산(L* 환산 근사, 법정 기준 아님). 실제 OCR 사용. 임계값·규칙은 바꾸지 않는다.
@@ -14,7 +16,9 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import hmac
 import io
+import secrets
 import statistics
 import sys
 from pathlib import Path
@@ -34,8 +38,27 @@ COLUMNS = ["unit", "block", "kind", "seq", "group", "font_height_px", "font_scal
            "text_l", "background_l", "contrast", "relative_contrast", "control_type", "checked", "fill_density", "saturation"]
 
 
-def pseudonyms(names: list[str]) -> dict[str, str]:
-    ordered = sorted(names, key=lambda name: hashlib.sha256(name.encode("utf-8")).hexdigest())
+DEFAULT_KEY = Path.home() / "ppcheck_audit" / "measurement_pseudonym.key"
+
+
+def outside_repo(path: Path) -> Path:
+    resolved = path.resolve()
+    if resolved == ROOT or ROOT in resolved.parents:
+        raise SystemExit("가명 키·대응표는 저장소 밖에만 둔다")
+    return resolved
+
+
+def load_key(path: Path) -> bytes:
+    path = outside_repo(path)
+    if not path.is_file():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(secrets.token_hex(32) + "\n", encoding="utf-8", newline="\n")
+    return bytes.fromhex(path.read_text(encoding="utf-8").strip())
+
+
+def pseudonyms(names: list[str], key: bytes) -> dict[str, str]:
+    """비밀 키 HMAC-SHA256 순서로 U01… 을 붙인다(키 없이는 이름 → 가명을 계산할 수 없다)."""
+    ordered = sorted(names, key=lambda name: hmac.new(key, name.encode("utf-8"), hashlib.sha256).hexdigest())
     return {name: f"U{index:02d}" for index, name in enumerate(ordered, start=1)}
 
 
@@ -77,10 +100,11 @@ def unit_rows(unit: str, name: str, entry: dict) -> list[dict]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--output", type=Path, default=ROOT / "docs" / "architecture" / "measurements.csv")
+    parser.add_argument("--key", type=Path, default=DEFAULT_KEY, help="가명 HMAC 비밀 키(저장소 밖, 없으면 만든다)")
     parser.add_argument("--id-map", type=Path, default=None, help="가명 → 판정 단위 이름(저장소 밖에만)")
     args = parser.parse_args()
     captures = (yaml.safe_load(JUDGMENTS.read_text(encoding="utf-8")) or {}).get("captures", {})
-    ids = pseudonyms(list(captures))
+    ids = pseudonyms(list(captures), load_key(args.key))
     rows = [row for name in sorted(captures, key=ids.get) for row in unit_rows(ids[name], name, captures[name])]
     rows.sort(key=lambda row: (row["unit"], row["block"], row["kind"], row["seq"]))
     buffer = io.StringIO()
@@ -89,10 +113,7 @@ def main() -> int:
     writer.writerows(rows)
     args.output.write_text(buffer.getvalue(), encoding="utf-8", newline="\n")
     if args.id_map:
-        resolved = args.id_map.resolve()
-        if resolved == ROOT or ROOT in resolved.parents:
-            raise SystemExit("가명 대응표는 저장소 밖에만 쓴다")
-        args.id_map.write_text("unit,name\n" + "".join(f"{ids[name]},{name}\n" for name in sorted(captures, key=ids.get)), encoding="utf-8", newline="\n")
+        outside_repo(args.id_map).write_text("unit,name\n" + "".join(f"{ids[name]},{name}\n" for name in sorted(captures, key=ids.get)), encoding="utf-8", newline="\n")
     print(f"rows {len(rows)} units {len(captures)} -> {args.output}")
     return 0
 
