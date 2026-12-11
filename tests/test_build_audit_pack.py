@@ -3,7 +3,7 @@
 원리(유형 ID AUDIT-PACK-SCOPE): 묶음에는 요청 목록의 규칙·근거·코드·테스트 코드·judgments.yaml 만 넣고, 이미지·업로드 저장소·OCR 원문 스냅숏·
 판정 대기 캡처·내부 감사 문서(docs/audit, 독립성)·자격증명 형태의 파일은 넣지 않는다.
 2026-12-11 결정 ③·⑥(프로젝트 전체 감사): frontend 는 src + package.json + lock 을 넣고(빌드 산출물·설정은 뺌), docs/architecture(구조 설명·
-임계값 근거·숫자 계측표)를 넣는다. docs/audit_prep(지시서·첨부 원본)는 파일 경로로는 넣지 않는다.
+임계값 근거)를 넣는다. 실제 캡처 계측표(docs/architecture/measurements.csv)는 넣지 않는다(2026-12-12 사용자 결정). docs/audit_prep(지시서·첨부 원본)는 파일 경로로는 넣지 않는다.
 AUDIT-PACK-SYNTHETIC(2026-12-12 사용자 조건 1): 묶음 속 이미지는 합성 생성 목록에 같은 SHA-256 으로 있는 것만 — 확장자를 바꾼 이미지도 매직 바이트로 잡는다.
 AUDIT-PACK-HOME: 사용자 홈 경로는 표기 변형(역슬래시·슬래시·이스케이프·Git Bash)까지 <USER_HOME> 으로 바꾸고, 바꾼 뒤 남은 로컬 경로는 검사로 잡는다.
 """
@@ -24,7 +24,7 @@ INCLUDED = [
     "CLAUDE.md", "TASKS.md", "docs/meetings/decisions.md", "docs/reviews/R2c_보고서대조.md", "seed_data/rule_isms_p_mapping.yaml",
     "seed_data/ISMS-P_인증기준_세부점검항목(2023.10.31).xlsx", "backend/data/regex_patterns.yaml", "backend/app/services/rule_engine.py",
     "tests/test_r2c.py", "tests/fixtures/real/judgments.yaml", "docs/metrics/history.md", "pyproject.toml", "backend/requirements.txt",
-    "frontend/src/App.tsx", "frontend/package.json", "frontend/package-lock.json", "docs/architecture/measurements.csv", "docs/architecture/구조_설명.md",
+    "frontend/src/App.tsx", "frontend/package.json", "frontend/package-lock.json", "docs/architecture/구조_설명.md",
     "scripts/render_synthetic_screens.py",
 ]
 EXCLUDED = [
@@ -32,6 +32,7 @@ EXCLUDED = [
     "tests/fixtures/real/general_consent.png", "tests/fixtures/real/README.md", "tests/fixtures/candidates/review_sheets/blind_x.csv",
     "tests/fixtures/candidates/web_cs_signup_01.png", "docs/collection/평가용_판정채우기안_2026-11-22.md", "frontend/dist/assets/index.js",
     "frontend/node_modules/react/index.js", "frontend/index.html", "frontend/vite.config.ts", "docs/audit_prep/AUDIT_INSTRUCTIONS.md", "docs/audit_prep/KNOWN_LIMITATIONS.md",
+    "docs/architecture/measurements.csv",
     "backend/.env", "seed_data/credentials.json", "docs/privacy_compliance_rulebook_v1.0.md", "backend/templates/logo.jpg", "tests/fixtures/sample.json",
 ]
 

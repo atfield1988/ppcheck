@@ -32,8 +32,8 @@ DEFAULT_REF = "audit-base-2026-12c"
 DEFAULT_OUT_DIR = Path.home() / "ppcheck_audit"
 USER_HOME = "<USER_HOME>"
 # 묶음 밖 첨부(2026-12-11 결정 ⑥·⑤): (기준 커밋 안 경로, 묶음 옆에 둘 파일 이름)
-ATTACHMENTS = [("docs/audit_prep/KNOWN_LIMITATIONS.md", "ATTACH_KNOWN_LIMITATIONS.md"),
-               ("docs/audit_prep/CMN-2-001_실측_가명.md", "ATTACH_CMN-2-001_실측.md")]   # 2026-12-12 사용자 결정: 계측표와 같은 HMAC 가명판(scripts/pseudonymize_cmn_report.py)
+# 2026-12-12 사용자 결정: 실제 캡처 계측표·CMN-2-001 대비 실측은 재식별 위험 대비 효익이 낮아 외부 감사에서 뺀다(가명 작업 중지). 첨부는 수용한 한계 목록 하나.
+ATTACHMENTS = [("docs/audit_prep/KNOWN_LIMITATIONS.md", "ATTACH_KNOWN_LIMITATIONS.md")]
 INSTRUCTIONS = "docs/audit_prep/AUDIT_INSTRUCTIONS.md"
 SECURITY_CHECK = "docs/audit_prep/SECURITY_CHECK.md"
 FIXED_TIME = (1980, 1, 1, 0, 0, 0)
@@ -58,11 +58,11 @@ INCLUDE = [
     ("docs/metrics/accuracy_report.md", "정확도 지표 보고서"),
     ("docs/metrics/history.md", "버전별 지표·변경 기록"),
     ("docs/openapi.yaml", "API 계약(테스트가 앱 경로와 대조)"),
-    ("docs/architecture/", "구조 설명·임계값 근거 목록·숫자 계측표(measurements.csv, 가명 ID)"),
+    ("docs/architecture/", "구조 설명·임계값 근거 목록"),
     ("frontend/src/", "검수 화면 소스 — API 계약·안내 표시 대조용 참고(화면 감사는 2차)"),
     ("frontend/package.json", "프런트엔드 의존성"),
     ("frontend/package-lock.json", "프런트엔드 의존성 고정(의존성 점검용)"),
-    ("scripts/", "카탈로그 빌드(import_isms_p_xlsx.py)·판정표·지표·합성 화면·계측표 스크립트(.py)"),
+    ("scripts/", "카탈로그 빌드(import_isms_p_xlsx.py)·판정표·지표·합성 화면 스크립트(.py)"),
 ]
 # (규칙, 이유). 포함 규칙보다 먼저 적용한다.
 EXCLUDE = [
@@ -72,6 +72,7 @@ EXCLUDE = [
     ("tests/fixtures/candidates/", "판정 대기 캡처와 그 판정표(OCR 원문·도구 사유 포함)"),
     ("tests/fixtures/real/", "실제 캡처 이미지와 README(judgments.yaml 만 포함)"),
     ("docs/collection/", "수집·판정 채우기 작업 문서(고객사 점검결과 보고서 내용 인용)"),
+    ("docs/architecture/measurements.csv", "실제 캡처 계측표 — 재식별 위험 대비 효익이 낮아 외부 감사에서 뺌(2026-12-12 사용자 결정)"),
     ("docs/audit_prep/", "지시서·첨부 원본 — 지시서는 묶음 맨 위 AUDIT_INSTRUCTIONS.md 로, 수용한 한계 목록은 묶음 밖 첨부, 보안 점검은 매니페스트에"),
     ("frontend/dist/", "빌드 산출물(소스맵 포함 가능)"),
     ("frontend/node_modules/", "의존성 설치 폴더"),
@@ -406,7 +407,7 @@ def manifest_text(commit: str, ref: str, builder: str, vers: dict, files: list[t
         f"- 묶음 만든 스크립트: `scripts/build_audit_pack.py` (커밋 `{builder}`)",
         "- 파일은 기준 커밋에서 `git show` 로 읽었다(작업 트리의 미커밋 변경 없음). zip 항목은 경로순·고정 시각이라 같은 커밋이면 같은 바이트다.",
         f"- 사용자 홈 경로는 `{USER_HOME}` 로 바꿨다(2026-12-11 결정 ⑥). 캡처 이름 단서와 계측값(ΔE·L*·대비비·px·소수 둘째 자리 이상·비율)이 같은 줄에 있으면 "
-        f"이름을 '{ANCHOR_REPLACEMENT}'로 바꿨다(2026-12-12 결정 — 가명 계측표의 재식별 방지). 바꾼 파일 {len(replaced)}개 — 아래 파일 목록의 SHA-256 은 바꾼 뒤의 바이트다"
+        f"이름을 '{ANCHOR_REPLACEMENT}'로 바꿨다(2026-12-12 — 실제 캡처 수치와 이름의 연결 방지). 바꾼 파일 {len(replaced)}개 — 아래 파일 목록의 SHA-256 은 바꾼 뒤의 바이트다"
         "(기준 커밋의 같은 파일과 다를 수 있음). 바꾼 줄은 주석·문서·표뿐이며 코드 동작은 같다.",
         "- **감사 지시는 `AUDIT_INSTRUCTIONS.md`** 에 있다(범위·분담·규칙·결과 형식).",
         "",
@@ -458,7 +459,7 @@ def manifest_text(commit: str, ref: str, builder: str, vers: dict, files: list[t
         "",
         "## 묶음에 없어 감사자가 확인할 수 없는 것",
         "",
-        "- 실제 캡처 화면과 그 OCR 결과, OCR 모델 바이너리(`backend/models/manifest.json` 해시로 판본만 확인). 실제 화면에서의 계측 정확도는 숫자 계측표(`docs/architecture/measurements.csv`, 가명 ID·숫자만)로만 본다.",
+        "- 실제 캡처 화면과 그 OCR 결과·계측값, OCR 모델 바이너리(`backend/models/manifest.json` 해시로 판본만 확인). 비전 근거는 합성 화면뿐이다(실제 캡처 계측표·대비 실측은 재식별 위험 대비 효익이 낮아 뺐다, 2026-12-12).",
         "- `judgments.yaml` 정답과 도구 출력의 대조(지표 재계산), 실제 OCR 테스트(`@pytest.mark.ocr`) 실행 — 묶음에서는 `pytest -m \"not ocr\"` 로 돌린다.",
         "- 평가용 정답의 출처인 고객사 점검결과 보고서 원문과 '[캡처 밖 확인]' 사실, 근거 위치(bbox)·원문 인용이 화면의 어느 부분인지.",
         "",
