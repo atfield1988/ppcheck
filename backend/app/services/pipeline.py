@@ -27,14 +27,20 @@ from app.services.textnorm import compact, marker
 logger = logging.getLogger(__name__)
 ocr_lock = threading.Lock()  # CPU 전용·16GB 환경: OCR 은 한 번에 한 건만
 EMPHASIS_FLAGS = ("is_bold", "is_larger", "has_underline", "color_highlight")
-EXCLUDED_FROM_HASH = {"created_at", "finished_at", "result_hash", "duration_ms"}
+# engine_version·runtime_versions 는 기록만 하고 해시에 넣지 않는다(외부 감사 S6-02, 2026-12-11 사용자 결정 ④ — id·시각과 같은 방식으로 명시)
+EXCLUDED_FROM_HASH = {"created_at", "finished_at", "result_hash", "duration_ms", "engine_version", "runtime_versions"}
 DARK_MODE_NOTICE = "지원 범위 밖(다크 모드) — 라이트 테마로 다시 캡처하세요"
+MODEL_MISMATCH_NOTICE = "OCR 모델 파일이 manifest와 다름 — 결정론 보장 안 됨"
 
 
-def analysis_notices(pages: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
-    """분석 단위 안내(판정 아님). 어두운 배경으로 감지된 페이지마다 하나. 라이트 화면만 있으면 빈 목록이다."""
-    return [{"code": "dark_mode_unsupported", "page_index": page["page_index"], "asset_id": page["asset_id"], "message": DARK_MODE_NOTICE}
-            for page in sorted(pages, key=lambda item: item["page_index"]) if page.get("dark_background")]
+def analysis_notices(pages: Sequence[dict[str, Any]], runtime: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    """분석 단위 안내(판정 아님). 어두운 배경으로 감지된 페이지마다 하나, OCR 모델 파일이 manifest 와 다르면 분석 전체에 하나(page_index·asset_id 없음).
+    라이트 화면·모델 일치면 빈 목록이다."""
+    notices = [{"code": "dark_mode_unsupported", "page_index": page["page_index"], "asset_id": page["asset_id"], "message": DARK_MODE_NOTICE}
+               for page in sorted(pages, key=lambda item: item["page_index"]) if page.get("dark_background")]
+    if (runtime or {}).get("model_files") == "mismatch":
+        notices.append({"code": "ocr_model_mismatch", "page_index": None, "asset_id": None, "message": MODEL_MISMATCH_NOTICE})
+    return notices
 
 
 def new_id(analysis_id: str, kind: str, index: int) -> str:
@@ -484,6 +490,8 @@ def run_full_analysis(analysis_id: str) -> None:
             refine_emphasis(regions, block_defs, _project_dict(project), max((region["vy2"] for region in regions), default=0.0))
 
             analysis.ocr_model_version = provider.version
+            # 실제 설치 패키지 버전과 모델 파일 대조(기록만, S6-02). 재평가에서는 바꾸지 않는다(OCR·픽셀 계측 환경).
+            analysis.runtime_versions = {**config.runtime_versions(), "model_files": provider.model_files_status()}
             # 캡처 상태는 분석 시작 시점의 Asset 표시를 페이지에 복사한다(끝난 분석은 자기 복사본을 쓴다, result_hash 에 포함).
             analysis.pages = [{"asset_id": asset.id, "page_index": index, "width": int(image.shape[1]), "height": int(image.shape[0]), "virtual_offset": offset, "overlap": overlap, "capture_state": asset.capture_state or "unknown"} for index, (asset, image, (offset, overlap)) in enumerate(zip(assets, images, offsets))]
             # 다크 모드는 지원 범위 밖: 어두운 배경 페이지에만 표시를 붙인다(라이트 페이지의 결과·해시 구조는 그대로).
@@ -516,7 +524,10 @@ def run_full_analysis(analysis_id: str) -> None:
 
 
 def rerun_rules_only(session: Session, analysis: m.Analysis) -> None:
-    """OCR·픽셀 계측을 다시 하지 않고, 저장된(수정 반영된) 영역으로 슬롯·Case·규칙만 다시 평가한다."""
+    """OCR·픽셀 계측을 다시 하지 않고, 저장된(수정 반영된) 영역으로 슬롯·Case·규칙만 다시 평가한다.
+    버전 칸은 실제 계산에 쓴 이 서버의 버전으로 바꾼다(S6-02, 2026-12-11 사용자 결정 ④). OCR 을 다시 하지 않으므로 ocr_model_version·runtime_versions 는 그대로."""
+    analysis.rule_version, analysis.pattern_version, analysis.threshold_version = config.RULE_VERSION, config.PATTERN_VERSION, config.THRESHOLD_VERSION
+    analysis.mapping_version, analysis.engine_version = config.MAPPING_VERSION, config.ENGINE_VERSION
     project = session.get(m.Project, analysis.project_id)
     rows = session.scalars(select(m.Region).where(m.Region.analysis_id == analysis.id).order_by(m.Region.order_index)).all()
     blocks = session.scalars(select(m.ConsentBlock).where(m.ConsentBlock.analysis_id == analysis.id).order_by(m.ConsentBlock.order_index)).all()

@@ -33,6 +33,10 @@ class OcrModelMissingError(RuntimeError):
 class OcrProvider(ABC):
     version: str = "unknown"
 
+    def model_files_status(self) -> str | None:
+        """모델 파일과 manifest 대조 결과(match·mismatch·missing). 모델 파일이 없는 제공자(테스트용)는 None."""
+        return None
+
     @abstractmethod
     def recognize(self, image: np.ndarray) -> list[OcrLine]:
         """BGR 이미지에서 텍스트 행을 읽는다. 결과는 (y, x) 순으로 정렬한다."""
@@ -89,6 +93,24 @@ class RapidOcrProvider(OcrProvider):
         self._engine = None
         self._lock = threading.Lock()
         self.version = self._model_version()
+        self._model_files_status: str | None = None
+
+    def model_files_status(self) -> str:
+        """모델 파일 바이트의 SHA-256 을 manifest.json 과 대조한다(처음 한 번 계산, S6-02, 2026-12-11 사용자 결정 ④). 불일치여도 실패시키지 않는다 —
+        분석 안내(notices)에 남긴다."""
+        if self._model_files_status is None:
+            manifest = self.models_dir / "manifest.json"
+            expected = json.loads(manifest.read_text(encoding="utf-8")).get("files", {}) if manifest.is_file() else {}
+            status = "match" if expected else "missing"
+            for name in MODEL_FILES.values():
+                path = self.models_dir / name
+                if not path.is_file() or name not in expected:
+                    status = "missing"
+                    break
+                if hashlib.sha256(path.read_bytes()).hexdigest() != expected[name]:
+                    status = "mismatch"
+            self._model_files_status = status
+        return self._model_files_status
 
     def _paths(self) -> dict[str, Path]:
         paths = {key: self.models_dir / name for key, name in MODEL_FILES.items()}

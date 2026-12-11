@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import platform
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -53,3 +55,53 @@ MAPPING_VERSION: str = str(catalog().get("isms_p_mapping", {}).get("version", ""
 PATTERN_VERSION: str = patterns()["version"]
 THRESHOLD_VERSION: str = thresholds()["version"]
 TEMPLATE_VERSION = "consent-v2"
+
+# 엔진 버전(외부 감사 S6-02, 2026-12-11 사용자 결정 ④): 판정을 만드는 코드 파일 내용의 해시. 기록만 하고 result_hash 에는 넣지 않는다
+# (결정론 버전 5종은 그대로). 파일은 BACKEND_DIR 기준 상대 경로. services/ 의 모든 모듈은 두 목록 중 한쪽에 있어야 한다(tests/test_engine_version.py).
+ENGINE_FILES: tuple[str, ...] = (
+    "app/config.py",
+    "app/services/case_router.py",
+    "app/services/image_features.py",
+    "app/services/layout_cluster.py",
+    "app/services/ocr_provider.py",
+    "app/services/pipeline.py",
+    "app/services/rule_engine.py",
+    "app/services/slot_detector.py",
+    "app/services/textnorm.py",
+)
+# 판정을 바꾸지 않는 모듈(보고서·양호 HTML·지표·오프라인 실행 진입점)
+NON_ENGINE_FILES: tuple[str, ...] = (
+    "app/services/__init__.py",
+    "app/services/accuracy.py",
+    "app/services/html_remediator.py",
+    "app/services/offline.py",
+    "app/services/report.py",
+)
+RUNTIME_PACKAGES: tuple[str, ...] = ("rapidocr", "onnxruntime", "opencv-python-headless", "numpy", "pillow")
+
+
+def engine_version(base: Path | None = None, files: tuple[str, ...] = ENGINE_FILES, read=None) -> str:
+    """`src-` + 엔진 파일(경로 + 내용)의 SHA-256 앞 12자리. 줄바꿈은 LF 로 맞춘 뒤 계산한다(Windows 체크아웃의 CRLF 차이를 없앰).
+    read(rel) 를 주면 파일 대신 그 함수로 바이트를 읽는다(감사 묶음이 기준 커밋에서 계산할 때)."""
+    base = base or BACKEND_DIR
+    digest = hashlib.sha256()
+    for rel in sorted(files):
+        data = read(rel) if read else (base / rel).read_bytes()
+        digest.update(rel.encode("utf-8") + b"\0" + data.replace(b"\r\n", b"\n") + b"\0")
+    return "src-" + digest.hexdigest()[:12]
+
+
+ENGINE_VERSION: str = engine_version()
+
+
+def runtime_versions() -> dict[str, str | None]:
+    """실제 설치된 패키지 버전(기록만, result_hash 미포함). 설치되지 않은 패키지는 None."""
+    from importlib.metadata import PackageNotFoundError, version
+
+    out: dict[str, str | None] = {"python": platform.python_version()}
+    for name in RUNTIME_PACKAGES:
+        try:
+            out[name] = version(name)
+        except PackageNotFoundError:
+            out[name] = None
+    return out

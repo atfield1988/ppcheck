@@ -57,8 +57,8 @@ export interface AnalysisPage {
 
 export interface AnalysisNotice {
   code: string
-  page_index: number
-  asset_id: string
+  page_index: number | null  // null: 분석 전체 안내(ocr_model_mismatch, 0.4.11)
+  asset_id: string | null
   message: string
 }
 

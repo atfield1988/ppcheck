@@ -886,3 +886,10 @@
 - 고치기 전 red: 9건 중 8건 실패(불변식 반례 1건 통과 — HEAD 작업 트리에서 확인).
 - 의도한 변경으로 기대값을 바꾼 기존 테스트: `test_report_client_scope.py` 3건(검수 없는 제출용 머리말 → '컨설턴트 검토 전').
 - 합격선: ① 판정 행 diff 0 — 47단위 정확도 보고서(실제 OCR)가 HEAD 기준 측정과 같음(지표·판정 행 전부) ② 보고서 바이트: 검수 기록이 없는 내부 보고서 HTML·CSV 7개 화면 모두 바이트 동일, 제출용·검수 기록 있는 내부 HTML 만 의도대로 바뀜 ③ 47단위 result_hash 불변(47/47, 재분석 동일 47/47) ④ pytest 전체 2063 통과(실제 OCR 포함; 첫 실행 2060 통과 + 기대값 변경 3건 재실행 통과) ⑤ npm build 통과. API(findings·isms-p-summary)·result_hash·프런트엔드는 그대로(보고서만).
+
+### 2026-12-12 API 0.4.11: 결정론 버전 기록 보강(외부 감사 S6-02, 2026-12-11 사용자 결정 ④ — 설계안 2 승인 2026-12-12)
+
+- 원리(ENG-VER, `tests/test_engine_version.py`): engine_version(판정 코드 파일 `config.ENGINE_FILES` 내용의 해시, `src-` + 12자리, 줄바꿈 LF 정규화)·runtime_versions(실제 설치 python·rapidocr·onnxruntime·opencv-python-headless·numpy·pillow + 모델 파일 manifest 대조 model_files)는 기록만 하고 result_hash 에 넣지 않는다(`pipeline.EXCLUDED_FROM_HASH` 명시). 규칙만 재평가하면 rule·pattern·threshold·mapping·engine 버전 칸을 실제 계산한 서버 버전으로(ocr_model_version·runtime_versions 는 그대로). services/ 모듈은 엔진·비엔진 중 한쪽으로 분류. 모델 파일이 manifest 와 다르면 실패시키지 않고 notices 에 ocr_model_mismatch('OCR 모델 파일이 manifest와 다름 — 결정론 보장 안 됨', page_index·asset_id null) — 내부 보고서에 표시(제출용에는 싣지 않음). /meta·Analysis·openapi 0.4.11·DB 컬럼 2개(이전 분석 NULL)·감사 묶음 매니페스트 '(기록) engine_version'. 보고서 버전 줄에 engine, 내부용 '실행 환경' 줄. 화면은 page_index null 안내에 '장' 접두를 붙이지 않음.
+- 고치기 전 red: 10건 모두 실패.
+- 의도한 변경으로 기대값을 바꾼 기존 테스트: 없음.
+- 합격선: ① 판정 행 diff 0 — 47단위 정확도 보고서(실제 OCR)가 HEAD 기준 측정과 같음 ② 보고서 바이트: 같은 DB 를 설계안 1 커밋(8ec35e2) 코드와 비교 — CSV 14개 모두 동일, HTML 은 버전 줄(engine)과 내부용 실행 환경 줄만 바뀜(의도) ③ 47단위 result_hash 불변(47/47, 재분석 동일 47/47) ④ pytest 전체 2073 통과(실제 OCR 포함) ⑤ npm build 통과.

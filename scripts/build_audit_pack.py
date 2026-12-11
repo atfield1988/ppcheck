@@ -105,6 +105,17 @@ def select(paths: list[str]) -> tuple[list[tuple[str, str]], Counter]:
     return chosen, dropped
 
 
+def engine_version_at(read) -> str:
+    """기준 커밋 파일로 계산한 engine_version(S6-02, 2026-12-11 결정 ④ — 기록만, result_hash 미포함). 계산식·파일 목록은 backend/app/config.py 와 같다."""
+    sys.path.insert(0, str(ROOT / "backend"))
+    from app.config import ENGINE_FILES, engine_version
+
+    try:
+        return engine_version(files=ENGINE_FILES, read=lambda rel: read(f"backend/{rel}"))
+    except subprocess.CalledProcessError:
+        return "계산 불가(엔진 파일 목록이 이 커밋과 다름)"
+
+
 def versions(read) -> dict[str, str]:
     patterns = yaml.safe_load(read("backend/data/regex_patterns.yaml"))
     thresholds = yaml.safe_load(read("backend/data/thresholds.yaml"))
@@ -123,6 +134,7 @@ def versions(read) -> dict[str, str]:
         "threshold_version": str(thresholds["version"]),
         "ocr_model_version": f"rapidocr-{manifest.get('rapidocr', '?')}/onnxruntime-{manifest.get('onnxruntime', '?')}/PP-OCRv5-korean-mobile/{digest}",
         "mapping_version": str(mapping["version"]),
+        "(기록) engine_version": engine_version_at(read),
         "(참고) API": str(openapi["info"]["version"]),
         "(참고) 매핑 검토 상태": str(mapping.get("status_label", "")),
     }

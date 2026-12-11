@@ -41,7 +41,7 @@ async def lifespan(_: FastAPI):
 
 
 init_db()
-app = FastAPI(title="Privacy Consent Audit API", version="0.4.10", lifespan=lifespan)
+app = FastAPI(title="Privacy Consent Audit API", version="0.4.11", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
 app.mount("/uploads", StaticFiles(directory=str(config.UPLOAD_DIR)), name="uploads")
 
@@ -87,8 +87,9 @@ def analysis_out(session: Session, row: m.Analysis) -> dict[str, Any]:
         "id": row.id, "project_id": row.project_id, "status": row.status, "rule_version": row.rule_version, "pattern_version": row.pattern_version,
         "threshold_version": row.threshold_version, "stitch_images": row.stitch_images, "error_code": row.error_code, "created_at": row.created_at,
         "finished_at": row.finished_at, "result_hash": row.result_hash, "ocr_model_version": row.ocr_model_version, "mapping_version": row.mapping_version,
+        "engine_version": row.engine_version, "runtime_versions": row.runtime_versions,
         "pages": [{**page, "capture_state": page.get("capture_state", "unknown")} for page in row.pages or []],
-        "notices": pipeline.analysis_notices(row.pages or []),
+        "notices": pipeline.analysis_notices(row.pages or [], row.runtime_versions),
         "finding_counts": {status: counts.get(status, 0) for status in rule_engine.STATUS_PRIORITY},
     }
 
@@ -158,6 +159,7 @@ def meta() -> dict[str, Any]:
     catalog = config.catalog()
     return {
         "rule_version": config.RULE_VERSION, "pattern_version": config.PATTERN_VERSION, "threshold_version": config.THRESHOLD_VERSION, "mapping_version": config.MAPPING_VERSION, "template_version": config.TEMPLATE_VERSION,
+        "engine_version": config.ENGINE_VERSION, "runtime_versions": config.runtime_versions(),
         "catalog_status": catalog["status"], "legal_baseline": catalog["legal_baseline"], "status_labels": STATUS_LABELS, "status_priority": rule_engine.STATUS_PRIORITY,
         "slot_labels": config.patterns()["slot_labels"], "cases": [{"case_id": case["case_id"], "type": case["type"], "title": case["title"]} for case in catalog["cases"]],
         "isms_p_mapping": catalog.get("isms_p_mapping", {}),
@@ -242,7 +244,7 @@ def start_analysis(project_id: UUID, payload: AnalysisCreate, background_tasks: 
     mismatched = [f"{key}={value}" for key, value in supported.items() if getattr(payload, key) is not None and getattr(payload, key) != value]
     if mismatched:
         raise HTTPException(400, "unsupported_version: this server runs " + ", ".join(mismatched))
-    row = m.Analysis(id=str(uuid4()), project_id=project.id, status="queued", pages=[], **{**payload.model_dump(), "mapping_version": config.MAPPING_VERSION})
+    row = m.Analysis(id=str(uuid4()), project_id=project.id, status="queued", pages=[], **{**payload.model_dump(), "mapping_version": config.MAPPING_VERSION, "engine_version": config.ENGINE_VERSION})
     session.add(row)
     session.commit()
     background_tasks.add_task(pipeline.run_full_analysis, row.id)

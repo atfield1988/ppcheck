@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Privacy Consent Audit API
-  version: 0.4.10
+  version: 0.4.11
   license:
     name: Internal Use
     identifier: internal
@@ -14,6 +14,10 @@ info:
     extra response fields (block/case links on findings, asset url, result_hash); bearerAuth removed; limit max 500.
     0.4.9: POST /analyses/{analysis_id}/html accepts consent_block_ids (combine notice blocks into one type A document).
     0.4.10: GET /analyses/{analysis_id}/report accepts audience=internal|client (client: submission wording, internal columns hidden).
+    0.4.11: Analysis and /meta carry engine_version (hash of the judging source files) and runtime_versions (installed package versions,
+    OCR model file check); both are recorded only and excluded from result_hash. Rules-only re-evaluation (corrections, manual slots)
+    updates rule/pattern/threshold/mapping/engine versions to the versions actually used. notices may contain ocr_model_mismatch
+    (analysis-wide, page_index/asset_id null).
 servers:
   - url: /api/v1
 tags:
@@ -543,6 +547,8 @@ components:
         result_hash: { type: [string, 'null'], description: 'SHA-256 of the canonical result (ids and timestamps excluded)' }
         ocr_model_version: { type: [string, 'null'] }
         mapping_version: { type: [string, 'null'], description: "ISMS-P 매핑 파일 버전. 결정론 버전 5종(rule·pattern·threshold·ocr_model·mapping)의 하나이며 result_hash 계산에 들어간다. 0.4.6 이전에 만든 분석은 null. (0.4.6)" }
+        engine_version: { type: [string, 'null'], description: "src- + SHA-256 (12 hex) of the judging source files at analysis time (updated on rules-only re-evaluation). Recorded only; not part of result_hash. Null for analyses made before 0.4.11. (0.4.11)" }
+        runtime_versions: { type: [object, 'null'], additionalProperties: { type: [string, 'null'] }, description: "Installed versions actually used (python, rapidocr, onnxruntime, opencv-python-headless, numpy, pillow) and model_files (match|mismatch|missing, null for test providers: OCR model file bytes vs backend/models/manifest.json). Recorded at full analysis; not part of result_hash. (0.4.11)" }
         pages:
           type: array
           items:
@@ -563,9 +569,9 @@ components:
             type: object
             required: [code, page_index, asset_id, message]
             properties:
-              code: { type: string, enum: [dark_mode_unsupported] }
-              page_index: { type: integer }
-              asset_id: { type: string, format: uuid }
+              code: { type: string, enum: [dark_mode_unsupported, ocr_model_mismatch] }
+              page_index: { type: [integer, 'null'], description: 'null for analysis-wide notices (ocr_model_mismatch, 0.4.11)' }
+              asset_id: { type: [string, 'null'], format: uuid }
               message: { type: string }
         finding_counts:
           type: object
@@ -863,6 +869,8 @@ components:
         threshold_version: { type: string }
         mapping_version: { type: string, description: "ISMS-P 매핑 파일 버전(isms_p_mapping.version과 같음). (0.4.6)" }
         template_version: { type: string }
+        engine_version: { type: string, description: "Current server engine_version. (0.4.11)" }
+        runtime_versions: { type: object, additionalProperties: { type: [string, 'null'] }, description: "Installed package versions of this server process. (0.4.11)" }
         catalog_status: { type: string }
         status_labels: { type: object, additionalProperties: { type: string } }
         status_priority: { type: array, items: { type: string } }

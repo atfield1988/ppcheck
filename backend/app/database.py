@@ -38,6 +38,8 @@ BACKUP_DIR = config.STORAGE_DIR / "backups"
 COLUMN_MIGRATIONS: list[tuple[str, str, str]] = [
     ("assets", "capture_state", "VARCHAR(24) NOT NULL DEFAULT 'unknown'"),
     ("analyses", "mapping_version", "VARCHAR(16)"),  # 2026-11-21: 결정론 버전에 ISMS-P 매핑 버전 추가(이전 분석은 NULL)
+    ("analyses", "engine_version", "VARCHAR(16)"),  # 2026-12-12: S6-02 엔진 소스 해시(기록만, 이전 분석은 NULL)
+    ("analyses", "runtime_versions", "JSON"),  # 2026-12-12: S6-02 실제 설치 패키지 버전·모델 파일 대조(기록만)
 ]
 
 

@@ -306,7 +306,10 @@ def _collect(session: Session, analysis: m.Analysis, audience: str = "internal")
         "final_summary": final_summary,
         "coverage": coverage,
         "client_scope": client_scope(coverage),
-        "notices": [{**notice, "message": convert_text(notice["message"], audience)} for notice in pipeline.analysis_notices(analysis.pages or [])],
+        # OCR 모델 파일 불일치 안내는 도구 실행 환경 문제라 내부 보고서에만(S6-02, 2026-12-11 결정 ④)
+        "notices": [{**notice, "message": convert_text(notice["message"], audience)} for notice in pipeline.analysis_notices(analysis.pages or [], analysis.runtime_versions)
+                    if audience != "client" or notice["code"] != "ocr_model_mismatch"],
+        "runtime_label": " · ".join(f"{name} {value}" for name, value in (analysis.runtime_versions or {}).items() if value is not None),
         "audience": audience,
         "list_items": {block.id for block in blocks if (block.data or {}).get("list_item")},   # 상세가 다른 화면에 있는 목록 항목(의견 17·24)
         "review_count": len(reviews),
@@ -511,7 +514,7 @@ def render_csv(session: Session, analysis: m.Analysis, include_not_applicable: b
     if audience == "client":
         emit({"판정": "안내", "사유": data["client_scope"]})   # 제출용 머리 안내(2차 의견 4, 검수 상태에 맞게 — 2026-12-11 결정 ②)
     for notice in data["notices"]:  # 판정이 아닌 안내 행(라이트 화면에는 없음)
-        emit({"판정": "안내", "사유": f"{notice['page_index'] + 1}장: {notice['message']}"})
+        emit({"판정": "안내", "사유": (f"{notice['page_index'] + 1}장: " if notice["page_index"] is not None else "") + notice["message"]})
     for finding in data["findings"]:
         if finding["status"] == "not_applicable" and not include_not_applicable and not is_explained_not_applicable(finding):
             continue
