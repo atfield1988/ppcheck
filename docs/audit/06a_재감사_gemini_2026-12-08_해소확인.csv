@@ -1,0 +1,121 @@
+﻿이전ID,감사자,판정(①~④),근거(파일:줄 또는 규칙ID·테스트명),재현 방법,비고
+S2-01,A,① 해소됨,"backend/app/services/rule_engine.py:530-564(_consent_units,_separately_labelled); tests/test_consent_units.py","CONSENT-UNITS 단위테스트 통과(라디오·체크박스 쌍=1단위, 영역별 라벨 분리 요구)","단 동일 복수 라벨 2개 컨트롤 통과 결함은 새 지적(NEW-01, 재발(S2-01))으로 분리"
+S2-02,A,① 해소됨,backend/app/services/rule_engine.py:577-605(_body_slot_areas); tests/test_bundle_body_slots.py,제목 '수집·이용'+본문 '제공받는 자·제공 목적' 1체크 시 CMN-05-03 미흡 확인,
+S2-03,A,① 해소됨,backend/data/regex_patterns.yaml:668(no_slots_pass); tests/test_audit_a_rest.py,목적·항목·보유기간 칸 없는 C형/A형 블록에서 CMN-03-01 확인필요 반환,
+S2-04,A,② 부분 해소,backend/app/services/rule_engine.py:1890-1897(_pass_size_only); docs/meetings/decisions.md(2026-12-06),"중요 영역 없으면 사유만 '글자 크기 비교를 하지 않았습니다·대비·배치 미점검'으로 변경, 상태는 conforming 유지",수용한 한계: 2026-12-06 보류건 결정 ①(좁힌 대안)과 일치. 대비 점검은 후속 과제(TASKS)
+S2-05,A,② 부분 해소,backend/app/services/rule_engine.py:1879-1887(_pass_single_unit); docs/meetings/decisions.md(2026-12-06),"단일 영역 블록에서 사유만 '동의 사항이 하나라 묶음 문제가 없습니다'로 변경, 상태는 conforming 유지",수용한 한계: 2026-12-06 보류건 결정 ①(좁힌 대안)과 일치
+S2-06,A,① 해소됨,backend/app/services/rule_engine.py:1531-1535; backend/data/regex_patterns.yaml(b_marketing),필수 동의+마케팅 목적 블록에서 CMN-02-02 b_ok 적합 대신 메모+기본 확인필요 반환,
+S2-07,A,② 부분 해소,backend/data/regex_patterns.yaml(nonconsent_basis); tests/test_audit_d_bundle.py,"C형 계약 이행은 확인필요·권고 문체, B형은 미흡·안내문 전환 의무 문체 유지",2026-12-06 절충안 반영. 법 제15조제1항 각 호 중 제1호(동의) 선택 가능성 잔존
+S2-08,A,① 해소됨,backend/app/services/rule_engine.py(should_be_notice); tests/test_audit_d_bundle.py,C형 블록은 convert 예외에 걸리지 않아 거부권·강조·동의수단 점검 정상 수행,
+S2-09,A,③ 해소 안 됨,backend/data/regex_patterns.yaml(CMN-01-02); docs/meetings/decisions.md(2026-11-19),A형 안내문에 선택·불이익 문구 포함 시 여전히 CMN-01-02 미흡,반영 안 함: 2026-11-19 CMN-01-02 확정 기준(통합 안내서 134쪽 변경 고지 양식도 미흡)과 일치
+S2-10,A,② 부분 해소,backend/data/regex_patterns.yaml:674-678(CMN-03-01); docs/meetings/decisions.md(2026-12-06),"A형 포괄 목적·보유기간은 확인필요(시행령 제17조제3항 인용 제거), 기간만/영구보관은 미흡 유지",수용한 한계: 2026-12-06 보류건 결정 ②(좁힌 대안)와 일치. 등급 역전(미기재=확인필요 vs 기간만=미흡) 잔존
+S2-11,A,② 부분 해소,backend/app/services/rule_engine.py; backend/data/regex_patterns.yaml(CMN-02-02),"CMN-02-02 거부권 누락 사유에 Case 규칙 중복 메모 추가, 두 행 미흡 집계는 유지",수용한 한계: 2026-12-06 보류건 결정 ①(좁힌 대안)과 일치
+S2-12,A,① 해소됨,backend/app/services/rule_engine.py:1133-; backend/data/regex_patterns.yaml(c5_note),C-5 Case가 보는 블록에서 CMN-05-03 mandatory_marketing은 C5-08 판정 메모만 남김,
+S2-13,A,③ 해소 안 됨,backend/data/regex_patterns.yaml(CMN-01-02); tests/test_cmn_01_02_optional.py,B형 계약 이행 문구 1건으로 CMN-01-01과 CMN-01-02가 동시에 미흡 판정,수용한 한계: 2026-12-01 결정 17 반례 테스트 및 2026-12-07 보류 결정과 일치
+S2-14,A,③ 해소 안 됨,backend/data/regex_patterns.yaml:670(CMN-03-01); docs/meetings/decisions.md(2026-12-07),안내문 전환 대상(B형 convert) 블록에서도 CMN-03-01 require_slots 미흡 유지,수용한 한계: 47단위 재검토 정답(web_hotline_report_01) 및 2026-12-07 보류 결정과 일치
+S2-15,A,① 해소됨,backend/data/regex_patterns.yaml(split_advice); tests/test_audit_b_wording.py; tests/test_notice_split_advice.py,계약 이행 안내문 전환 사유가 '필요하지 않은'(법 제15조제1항제4호)으로 변경됨,
+S2-16,A,② 부분 해소,backend/data/regex_patterns.yaml:676(CMN-03-01); tests/test_audit_d_bundle.py,B·C형 보유기간 구체성 사유에 법 제15조제2항제3호·제17조제2항제4호·시행령 제17조제1항제2호 추가,2026-12-06 절충안 반영(시행령 제17조제3항도 함께 인용)
+S2-17,A,① 해소됨,backend/data/regex_patterns.yaml:684(law_missing); tests/test_audit_b_wording.py,동의 블록 law_missing 사유가 '함께 적을 것을 권고합니다' 권고 문체로 변경됨,
+S2-18,A,① 해소됨,backend/app/services/report.py:104(judgment_basis); tests/test_audit_b_wording.py,보고서 법적 근거 칸이 점검 기준·검수 기준 꼬리까지 포함해 추출함,
+S2-19,A,② 부분 해소,backend/data/regex_patterns.yaml(CMN-04-01); tests/test_audit_b_wording.py,"과잉 강조 사유가 '권고합니다' 문체로 변경, 인용('고시 제4조·시행령 제17조제3항 취지')은 유지","문체 해소, 인용 문자열은 2026-12-02 결정 고정 테스트 유지로 수용한 한계"
+S2-20,A,③ 해소 안 됨,backend/app/services/rule_engine.py:362-383(_check_emphasis); TASKS.md,고시 제4조제3호(구 제2호) 별도 구분 표시 자동 점검 미구현,"후속 과제: TASKS 후보(2026-12-07 결정 ⑨), 카탈로그 질의로 보완"
+S2-21,A,① 해소됨,backend/data/privacy_compliance_rule_catalog_v1.1.json(CMN-03-02); backend/data/regex_patterns.yaml(CMN-03-02),"카탈로그에서 시행령 제17조제1항제3호 제거, B·C/A형 사유별 cite 추가",
+S2-22,A,① 해소됨,docs/meetings/decisions.md(2026-12-07 결정 ⑨); backend/data/thresholds.yaml(small_text_ratio_max: 0.8),decisions.md에 0.80 값과 가독성 휴리스틱 근거(실측 근거 없음) 기록 완료,
+S2-23,A,① 해소됨,backend/data/privacy_compliance_rule_catalog_v1.1.json(CMN-06-01),CMN-06-01 legal_basis가 불법스팸 방지 안내서(제8차) 15·82쪽으로 갱신됨,
+S2-24,A,① 해소됨,"backend/data/privacy_compliance_rule_catalog_v1.1.json(CMN-05-01,CMN-05-02)",두 규칙 legal_basis에 통합 안내서(2025.7.) 인쇄 120쪽 명시됨,
+S2-25,A,① 해소됨,backend/app/services/rule_engine.py:1616-1627(_applicable narrow); tests/test_audit_b_wording.py,narrow()로 마지막으로 비운 단계의 해당없음 사유 출력,"단 a8_kind 분기(1638줄)에 narrow() 누락 결함은 새 지적(NEW-07, 재발(S2-25))으로 분리"
+S2-26,A,① 해소됨,backend/app/services/rule_engine.py:1542-1543; backend/data/regex_patterns.yaml(general_only),C-1 일반 수집·이용 블록에서 '범주 어휘로 판별하지 않는다' 사유 출력,
+S3-01,A,① 해소됨,backend/data/regex_patterns.yaml:824(A6-04 when.fragment); rule_engine.py:1629-1634; tests/test_audit_a_rest.py,영업양도 표지 없는 위탁 안내 블록에서 A6-04 해당없음 반환,
+S3-02,A,① 해소됨,backend/app/services/rule_engine.py:332-345(_check_transfer_notice); tests/test_audit_a_rest.py,이전받는 자 명칭·연락처(제2호)·거부 조치(제3호) 각각 점검 및 누락 항목 적시,
+S3-03,A,① 해소됨,backend/app/services/rule_engine.py:1253-1256(_check_consignment_disclosure); tests/test_audit_b_wording.py,영업양도 통지 블록에서 A6-02 해당없음('A6-04가 점검') 반환,
+S3-04,A,① 해소됨,backend/data/regex_patterns.yaml:854-863(a8_kind); rule_engine.py:1635-1639; tests/test_a8_notice_kinds.py,처리결과 통지(A8-01)와 수신동의 여부 확인(A8-02) 분리 적용 확인,
+S3-05,A,② 부분 해소,"backend/data/regex_patterns.yaml:476-479(consent_date,sender_name); tests/test_audit_a_rest.py",문장 속 연월일 날짜 및 소유격 상호('OO의 광고성 정보') 인식 반영,'금일·오늘'만 적은 통지 미흡 처리는 수용한 한계(decisions.md 2026-12-07)
+S3-06,A,① 해소됨,backend/app/services/case_router.py; tests/test_a8_notice_kinds.py,수신동의 여부 확인 안내 블록이 A형으로 분류됨,
+S3-07,A,② 부분 해소,backend/data/regex_patterns.yaml:808(A3-02 legal_basis); tests/test_audit_d_bundle.py,"개인정보 보호법 외 법률명+조항 있으면 확인필요+질의, '관계 법령에 따라'만이면 위반 유지",2026-12-06 절충안 반영. 개인정보 보호법 외 법률명+조항이 없는 실제 법령 처리 확인필요 한계 잔존
+S3-08,A,① 해소됨,"backend/data/regex_patterns.yaml:802,814(A1-02,A2-02,A4-02); tests/test_notice_policy_disclosure.py",A형 안내문 항목·법적근거 누락 시 미흡 대신 확인필요+처리방침 공개 질의 반환,
+S3-09,A,① 해소됨,backend/data/privacy_compliance_rule_catalog_v1.1.json(A4-02 rule_class); tests/test_audit_c_data.py,A4-02 rule_class가 guidance_and_legal_obligation으로 변경됨,
+S3-10,A,① 해소됨,backend/data/regex_patterns.yaml(coupon_event); tests/test_coupon_8th.py,"8차 13쪽 기준 반영(다운로드 예외 유지, 이벤트 참여 보상 쿠폰 확인필요+질의)",
+S3-11,A,① 해소됨,backend/app/services/rule_engine.py(coupon_clause_split); tests/test_audit_a_rest.py,"한 줄 내 쿠폰 구절에만 coupon_exempt 적용, 일방 제공 명목 동반 시 위반",
+S3-12,A,① 해소됨,backend/data/privacy_compliance_rule_catalog_v1.1.json(A7-01); backend/data/regex_patterns.yaml(A7-01),A7-01 출처가 불법스팸 방지 안내서 제8차 인쇄 13·73쪽으로 갱신됨,
+S3-13,A,① 해소됨,backend/data/regex_patterns.yaml(A7-02 when.fragment: relation_claim); tests/test_audit_a_rest.py,기존 거래관계 예외 주장 표지 없는 A-7 블록에서 A7-02 해당없음 반환,
+S3-14,A,① 해소됨,backend/data/privacy_compliance_rule_catalog_v1.1.json(A7-04); tests/test_audit_c_data.py,"A7-04 rule_class=guidance, 출처 제8차 18쪽으로 갱신됨",
+S3-15,A,① 해소됨,backend/data/privacy_compliance_rule_catalog_v1.1.json(A9-01); backend/data/regex_patterns.yaml,A9-01 automation_level이 manual로 변경되고 빈 rule_checks 삭제됨,
+S3-16,A,② 부분 해소,backend/data/regex_patterns.yaml:874(B1-02); rule_engine.py(emphasis_dup_note); tests/test_audit_hold_decisions.py,"CMN-04-01 사유에 B1-02 중복 메모 추가, 두 행 미흡 집계는 유지",2026-12-07 보류 건 결정(메모 안) 반영
+S3-17,A,① 해소됨,backend/data/privacy_compliance_rule_catalog_v1.1.json(B1-01 violation_conditions); tests/test_audit_c_data.py,B1-01 카탈로그 위반조건에서 대체수단 강제 삭제 및 권고 명시,
+S3-18,A,② 부분 해소,backend/data/regex_patterns.yaml(recipient_retention_label); rule_engine.py,"미흡 판정은 유지하되 사유를 검수 기준(명확성 권고)으로 변경, 법 제17조제2항제4호 단정 제거",라벨 글자만 보는 구조적 한계는 유지(2026-12-06 결정)
+S3-19,A,② 부분 해소,backend/data/privacy_compliance_rule_catalog_v1.1.json(B3-02),violation_conditions·audit_questions는 5개 호로 수정됐으나 title('7대 고지사항')·pass_conditions('7개 항목') 잔존,"미수정 부분은 새 지적(NEW-04, 재발(S3-19))으로 분리"
+S3-20,A,① 해소됨,backend/app/services/rule_engine.py:782-795(_check_overseas_notice); tests/test_audit_d_bundle.py,제5호 거부 방법·절차와 효과 모두 요구 및 효과 패턴 조건절 오탐 제거,
+S3-21,A,① 해소됨,backend/app/services/rule_engine.py:798-803(_check_overseas_notice); tests/test_audit_reason_bundle.py,"수령자 법인 표지 있을 때만 연락처 미흡, 법인 불명 시 확인필요 반환",단 국가만 포괄적일 때 unknown_corp 누락 결함은 새 지적(NEW-06)으로 분리
+S4-01,A,① 해소됨,"backend/data/regex_patterns.yaml(C2-02,C4-04,C5-08,C6-02); tests/test_coercion_soft_all_cases.py",4개 C형 Case 모두에 coercion_soft_core·coercion_soft 점검 추가됨,
+S4-02,A,① 해소됨,backend/data/regex_patterns.yaml:436(marketing_use); rule_engine.py:1233; tests/test_audit_a_rest.py,'마케팅 정보 수신 및 활용'이 marketing_use 및 ad_reception_broad에 모두 잡힘,
+S4-03,A,① 해소됨,backend/data/regex_patterns.yaml(C5-05); tests/test_audit_c_engine.py,복잡 절차 사유가 조건문('회피·방해에 해당할 수 있습니다')으로 변경됨,
+S4-04,A,① 해소됨,backend/data/privacy_compliance_rule_catalog_v1.1.json(SPAM-OUT-03); tests/test_audit_c_data.py,SPAM-OUT-03 질의에 8차 22쪽·83쪽 Q&A 04-05(개별 선택 요구 금지·일괄 철회) 반영,
+S4-05,A,① 해소됨,backend/data/regex_patterns.yaml(ad_message); tests/test_audit_a_rest.py,'[Web발신]'·'[국제발신]' 뒤 '(광고)' 문구 정상 인식,
+S4-06,A,① 해소됨,backend/data/regex_patterns.yaml(SPAM-OUT-02); rule_engine.py,설정 메뉴 경로만 안내하고 전화번호·수신거부 수단 없으면 미흡 판정,
+S4-07,A,① 해소됨,backend/data/privacy_compliance_rule_catalog_v1.1.json(A8-02); tests/test_audit_c_data.py,A8-02 audit_questions에 8차 28쪽(매체별 여부 확인·일괄 유지·철회) 반영,2026-12-07 결정 ③(질의만 보강)
+S4-08,A,① 해소됨,backend/data/privacy_compliance_rule_catalog_v1.1.json(C5-06); tests/test_audit_d_bundle.py,"C5-06 질의 '적극적 참여'가 '고객이 명시적으로 신청한 쿠폰인지'로 변경, 제8차 인용",
+S4-09,A,① 해소됨,backend/data/report_client.yaml:7-14; tests/test_report_source_names.py,보고서 출처 변환 명칭이 「불법 스팸 방지를 위한 정보통신망법 안내서」(제8차)로 변경됨,
+S4-10,A,① 해소됨,"backend/data/privacy_compliance_rule_catalog_v1.1.json(C5-02,C5-03,C5-05); regex_patterns.yaml",C5 규칙 카탈로그·사유 쪽수가 모두 제8차 인쇄 14·15·21·79쪽 등으로 갱신됨,
+S4-11,A,① 해소됨,backend/data/regex_patterns.yaml(purpose labels); tests/test_audit_a_rest.py,'이용·제공 목적:' 라벨을 purpose 슬롯으로 인식함,
+S4-12,A,① 해소됨,backend/data/regex_patterns.yaml(C4-01 out_of_purpose_provision); tests/test_audit_a_rest.py,목적 외 제공 표지 시 제공받는 자(제18조제3항제1호) 칸 요구 및 C4-01 목적 칸 명칭 보정,
+S4-13,A,② 부분 해소,backend/app/services/rule_engine.py:761-820; backend/data/privacy_compliance_rule_catalog_v1.1.json(C6-01),"엔진(제5호 방법+효과, 제3호 법인 연락처)은 해소됐으나 카탈로그 C6-01 title·pass_conditions의 '7대 고지'·'7개 항목' 잔존","미수정 카탈로그 문구는 새 지적(NEW-04, 재발(S3-19))과 동일"
+S4-14,A,① 해소됨,backend/data/privacy_compliance_rule_catalog_v1.1.json(C8-02); backend/data/regex_patterns.yaml,C8-02 automation_level이 manual로 변경되고 빈 rule_checks 삭제됨,
+S4-15,A,② 부분 해소,backend/data/privacy_compliance_rule_catalog_v1.1.json(C2-02),violation_conditions·audit_questions는 권고로 수정됐으나 지적된 title('대체수단 제공 및 선택동의 거부권')과 pass_conditions('대체수단이 이용 가능하고...')는 그대로 잔존,"미수정 부분은 새 지적(NEW-05, 재발(S4-15))으로 분리"
+S4-16,A,① 해소됨,"backend/data/regex_patterns.yaml(C5-08,C7-01,C8-01,C5-01,C5-04); tests/test_audit_b_wording.py",위반·미흡 사유가 의무 문체+법조문 인용으로 변경됨,
+S5-01,A,① 해소됨,seed_data/rule_isms_p_mapping.yaml:70-87(CMN-05-03); tests/test_mapping_160.py,"CMN-05-03 조건부 매핑에 sensitive→3.1.4-1, unique_id→3.1.4-2 추가",
+S5-02,A,① 해소됨,seed_data/rule_isms_p_mapping.yaml(C5-05: 3.1.7-4); tests/test_mapping_160.py,C5-05 매핑이 3.1.7-3에서 3.1.7-4로 변경됨,
+S5-03,A,① 해소됨,"seed_data/rule_isms_p_mapping.yaml:39,129(A8-01: []); tests/test_mapping_160.py",A8-01 빈 매핑([]) 및 unmapped_notes 사유 추가됨,
+S5-04,A,① 해소됨,seed_data/rule_isms_p_mapping.yaml:30-34(unchecked_notes); tests/test_mapping_170.py,3.1.4-3·3.2.3-1~3 미점검 사유가 매핑·카탈로그·내부 보고서에 추가됨,
+S5-05,A,① 해소됨,seed_data/privacy_compliance_rule_index_v1.0.csv; tests/test_rule_index_csv.py,72개 규칙 전체의 색인 CSV 7개 열이 카탈로그 원본과 100% 일치 확인,
+S5-06,A,① 해소됨,"tests/test_rule_index_csv.py:15,29-41(SYNCED = None)",72개 전체 규칙을 카탈로그 원본과 대조하도록 테스트 확대·통과,
+S5-07,A,① 해소됨,backend/data/privacy_compliance_rule_catalog_v1.1.json(legal_baseline); tests/test_audit_c_data.py,legal_baseline에 표준 개인정보 보호지침·개인정보 처리 방법에 관한 고시·ISMS-P 세부점검항목 추가됨,
+S6-01,A,① 해소됨,"backend/app/services/rule_engine.py:31-61,1755-1765(EvalContext, ContextVar); tests/test_eval_isolation.py",모듈 전역 변수 제거 및 요청별 ContextVar 격리 구현 확인,
+S6-02,A,③ 해소 안 됨,TASKS.md; docs/meetings/decisions.md(2026-12-07 결정 ⑧),결정론 버전 5종에 엔진 코드 해시 미포함 상태 유지,후속 과제: 2026-12-07 결정 ⑧에 따라 재감사 후 system-architect 검토 예정
+S6-03,A,① 해소됨,backend/data/regex_patterns.yaml(B2-02 absent); tests/test_recipient_absent.py,제공받는 자 없으면 B2-02 pass_reason 대신 absent 사유('제공받는 자가 화면에 없어...') 출력,
+S6-04,A,① 해소됨,backend/data/regex_patterns.yaml(C3-02 absent); tests/test_recipient_absent.py,제공받는 자 없으면 C3-02 적합 대신 해당없음('제공받는 자가 화면에 없어...') 출력,
+CMN-F01,B,① 해소됨,backend/data/regex_patterns.yaml(nonconsent_basis); tests/test_audit_hold_decisions.py,"국외 이전 단독 시 법 제28조의8제1항제2호, 제3자 제공 동반 시 제17조제1항제2호와 함께 조건문 인용",
+CMN-F02,B,① 해소됨,backend/data/regex_patterns.yaml(nonconsent_basis); tests/test_audit_b_wording.py,주민등록번호 단독 블록 법령상 의무 인용이 법 제24조의2제1항제1호로 수정됨,
+CMN-F03,B,③ 해소 안 됨,"backend/data/regex_patterns.yaml(CMN-01-02); docs/meetings/decisions.md(2026-12-01 결정 17, 2026-12-06)","CMN-01-02 when.types=[A,B] 유지로 C형에서는 실행되지 않음",반영 안 함: 2026-12-01 결정 17 (a) C형 제외 확정 기준과 일치(지적 자체의 충돌 표기 오류)
+CMN-F04,B,① 해소됨,backend/app/services/rule_engine.py:1542-1543; tests/test_audit_b_wording.py,C-1 일반 수집·이용 블록에서 '범주 어휘로 판별하지 않는다' 사유 출력,
+CMN-F05,B,② 부분 해소,backend/data/regex_patterns.yaml:676(CMN-03-01); tests/test_audit_d_bundle.py,B·C형 보유기간 사유에 구체성 조문(법 제15조제2항제3호·제17조제2항제4호·시행령 제17조제1항제2호) 추가,"S2-16과 동일(2026-12-06 절충안, 시행령 제17조제3항 함께 인용)"
+CMN-F06,B,② 부분 해소,backend/app/services/rule_engine.py:1890-1897(_pass_size_only),"important_regions 없을 때 사유만 '글자 크기 비교를 하지 않았습니다'로 변경, 상태는 conforming 유지","S2-04와 동일(수용한 한계, 2026-12-06 결정)"
+CMN-F07,B,② 부분 해소,backend/data/regex_patterns.yaml(CMN-04-01); tests/test_audit_b_wording.py,"사유 문체를 권고형으로 변경, 인용 문자열('고시 제4조·시행령 제17조제3항 취지')은 유지",S2-19와 동일
+CMN-F08,B,① 해소됨,backend/data/privacy_compliance_rule_catalog_v1.1.json(CMN-05-02); tests/test_audit_c_data.py,automation_level=partial 및 픽셀·capture_state 기준 조건으로 갱신됨,
+CMN-F09,B,① 해소됨,backend/app/services/rule_engine.py:530-564(_consent_units); tests/test_consent_units.py,쌍 컨트롤을 1단위로 세며 영역별 라벨을 확인함,"단 동일 복수 라벨 2개 컨트롤 통과 결함은 새 지적(NEW-01, 재발(S2-01))으로 분리"
+CMN-F10,B,① 해소됨,backend/data/privacy_compliance_rule_catalog_v1.1.json(CMN-06-01),CMN-06-01 legal_basis가 제8차 15·82쪽으로 갱신됨,
+AB-F01,B,① 해소됨,backend/data/regex_patterns.yaml:330(case_matrix: sensitive),case_matrix에서 sensitive B·C형은 B-1·C-2로만 라우팅(fallback 없음)되어 B·C형이 A-2에 갈 수 없음,개발 측 '재현 안 됨' 사유 타당(구조상 재현 불가)
+AB-F02,B,① 해소됨,backend/data/regex_patterns.yaml(A7-01); catalog_v1.1.json,A7-01 사유 및 카탈로그 쪽수가 제8차 인쇄 13·73쪽으로 갱신됨,
+AB-F03,B,① 해소됨,backend/data/privacy_compliance_rule_catalog_v1.1.json(A7-04),A7-04 legal_basis가 제8차 개정 18쪽으로 갱신됨,
+AB-F04,B,② 부분 해소,"backend/data/regex_patterns.yaml:476,858(A8-01 consent_date)",consent_date 정규식이 '(수신)?(동의|거부|철회)'를 포함해 행위 사실을 대부분 함께 잡으나 독립 행위 사실 패턴은 없음,문장형 날짜·상호 보완은 S3-05로 반영
+AB-F05,B,② 부분 해소,backend/data/regex_patterns.yaml:871-874(B1-02); tests/test_audit_hold_decisions.py,제3자 제공 블록에서 B1-02 require_slots 대신 'B2-01에서 점검합니다' 메모만 남김(강조 점검 유지),2026-12-07 보류 건 결정 (가) 반영
+AB-F06,B,① 해소됨,backend/app/services/rule_engine.py:746-759(_overseas_vague); tests/test_audit_c_engine.py,"이전받는 자·이전 국가 포괄 표현 미흡, 링크·목록 안내 확인필요 구현",
+CS-F01,B,① 해소됨,"backend/data/regex_patterns.yaml(C2-02,C4-04,C5-08,C6-02); tests/test_coercion_soft_all_cases.py",C2-02 포함 4개 Case에 coercion_soft_core·coercion_soft 추가됨,
+CS-F02,B,① 해소됨,backend/data/regex_patterns.yaml(C5-02); catalog_v1.1.json,C5-02 사유·카탈로그가 제8차 인쇄 14·15쪽으로 갱신됨,
+CS-F03,B,① 해소됨,backend/data/regex_patterns.yaml(unsubscribe_cost); tests/test_audit_c_engine.py,수신거부 비용 수신자 부담 표기 시 C5-05 미흡(정보통신망법 제50조제6항) 판정,
+CS-F04,B,① 해소됨,backend/data/regex_patterns.yaml(C5-05); catalog_v1.1.json,C5-05 사유·카탈로그가 제8차 인쇄 21쪽으로 갱신됨,
+CS-F05,B,① 해소됨,backend/data/privacy_compliance_rule_catalog_v1.1.json(C5-06),C5-06 legal_basis가 제8차 13·73쪽으로 갱신됨,
+CS-F06,B,① 해소됨,backend/app/services/rule_engine.py:746-759(_overseas_vague); tests/test_audit_c_engine.py,C6-01에서도 이전받는 자·국가 포괄 미흡 및 링크 확인필요 적용,
+CS-F07,B,① 해소됨,backend/data/privacy_compliance_rule_catalog_v1.1.json(C8-01); tests/test_audit_c_data.py,"C8-01 audit_questions에서 '주요 기능' 제거, 용도·삭제 방법만 질의",
+MD-F01,B,① 해소됨,seed_data/privacy_compliance_rule_index_v1.0.csv(B2-02); tests/test_rule_index_csv.py,색인 CSV B2-02 automation_level이 partial로 동기화됨,
+MD-F02,B,① 해소됨,seed_data/privacy_compliance_rule_index_v1.0.csv; tests/test_rule_index_csv.py,색인 CSV 10개 규칙 포함 72개 전체 legal_basis가 카탈로그와 일치함,
+MD-F03,B,① 해소됨,"backend/data/privacy_compliance_rule_catalog_v1.1.json(A9-01,C8-02); regex_patterns.yaml",A9-01·C8-02 automation_level=manual 및 빈 rule_checks 삭제됨,
+MD-F04,B,① 해소됨,seed_data/rule_isms_p_mapping.yaml:42-46(CMN-01-01); tests/test_mapping_170.py,CMN-01-01 국외 이전 블록에 3.3.4-1 조건부 매핑 추가(매핑 1.7.0),
+MD-F05,B,③ 해소 안 됨,seed_data/rule_isms_p_mapping.yaml(A6-02); docs/meetings/decisions.md(2026-11-21 배치 5),A6-02 기본 매핑에 3.3.2-2 유지,반영 안 함: 2026-11-21 배치 5 매핑 결정('A6-02 +3.3.2-2')과 일치
+ENG-F01,B,① 해소됨,backend/data/regex_patterns.yaml:668(no_slots_pass); tests/test_audit_a_rest.py,슬롯이 전혀 없는 A/C형 블록에서 CMN-03-01 확인필요 반환,
+ENG-F02,B,① 해소됨,backend/app/services/rule_engine.py:661-665(_check_multi_media); tests/test_consent_units.py,"매체 0~1개일 때 해당없음/C5-02 질의, 복수 매체+쌍 컨트롤 시 C5-03 확인필요","단 동일 복수 매체 라벨 2개 컨트롤 통과 결함은 새 지적(NEW-01, 재발(S2-01))으로 분리"
+ENG-F03,B,① 해소됨,backend/app/services/rule_engine.py:701-735(_check_night_ad); tests/test_consent_units.py,쌍 컨트롤만으로 통과하지 않고 야간 전용 라벨·전용 블록 요구,
+ENG-F04,B,① 해소됨,"backend/app/services/rule_engine.py:31-61,1755-1765(EvalContext, ContextVar); tests/test_eval_isolation.py",모듈 전역 변수 제거 및 ContextVar 격리 완료,
+ENG-F05,B,① 해소됨,backend/app/services/rule_engine.py:707; backend/data/regex_patterns.yaml(C5-04),주석이 '없으면 위반(R2-c Q6...)'으로 status: violation과 일치하게 수정됨,
+CMN-2-001,C,③ 해소 안 됨,backend/app/services/rule_engine.py:362-450; TASKS.md,색상 명도 대비·배치·DOM/CSS 은닉 여부 미점검 유지,"후속 과제: TASKS 후보(명도 대비 점검), 정적 캡처 기반 한계"
+CMN-2-002,C,② 부분 해소,backend/app/services/rule_engine.py:1890-1897(_pass_size_only),"중요 영역 없을 때 사유만 변경, 상태는 conforming 유지",S2-04와 동일(수용한 한계)
+AB-3-001,C,③ 해소 안 됨,AUDIT_MANIFEST.md(범위 규칙); docs/meetings/decisions.md(2026-12-06),화면 기재와 실제 처리 내용 교차 검증 미수행,반영 안 함: 도구는 화면 캡처만 점검하며 실제 처리는 manual 규칙 확인필요·질의 범위(범위 밖)
+AB-3-002,C,③ 해소 안 됨,AUDIT_MANIFEST.md(범위 규칙); docs/meetings/decisions.md(2026-12-06),화면 기재와 실제 제3자 제공 관계 교차 검증 미수행,반영 안 함: 설계 범위 밖(화면 기준 점검)
+AB-3-003,C,③ 해소 안 됨,AUDIT_MANIFEST.md(범위 규칙); docs/meetings/decisions.md(2026-12-06),화면 기재와 실제 제공 동의 여부 교차 검증 미수행,반영 안 함: 설계 범위 밖(화면 기준 점검)
+AB-3-004,C,③ 해소 안 됨,AUDIT_MANIFEST.md(범위 규칙); docs/meetings/decisions.md(2026-12-06),화면 구조 기준 외 실제 분리 동의 여부 교차 검증 미수행,반영 안 함: 설계 범위 밖(화면 기준 점검)
+AB-3-005,C,③ 해소 안 됨,AUDIT_MANIFEST.md(범위 규칙); docs/meetings/decisions.md(2026-12-06),화면 구조 기준 외 실제 국외 이전 동의 데이터 교차 검증 미수행,반영 안 함: 설계 범위 밖(화면 기준 점검)
+C-4-001,C,③ 해소 안 됨,backend/data/regex_patterns.yaml(C5-02); docs/meetings/decisions.md(2026-11-22),화면에 적힌 대로 광고가 발송된다고 가정하고 위반 유지,"반영 안 함: R2-c 판정 원칙(2026-11-22 결정)과 정면 충돌, 기본값은 CMN-05-02가 점검"
+C-4-002,C,① 해소됨,backend/data/regex_patterns.yaml(C5-04); tests/test_audit_b_wording.py,C5-04 위반·미흡 사유에서 권고 표현 제거 및 법조문·의무 문체로 통일,
+C-4-003,C,② 부분 해소,backend/data/regex_patterns.yaml(SPAM-OUT-02 ad_media_questions); tests/test_audit_c_engine.py,"매체별 명시사항(시행령 별표6)을 질의(question)로 보강, 실제 발송 작동 여부는 범위 밖",2026-12-07 결정 반영(메모+질의로 처리)
+D-5-001,C,① 해소됨,seed_data/privacy_compliance_rule_index_v1.0.csv; tests/test_rule_index_csv.py,색인 CSV 10개 규칙 포함 72개 전체 legal_basis가 카탈로그와 일치함,
+D-5-002,C,① 해소됨,seed_data/privacy_compliance_rule_index_v1.0.csv(B2-02); tests/test_rule_index_csv.py,색인 CSV B2-02 automation_level이 partial로 일치함,
+ENG-6-001,C,① 해소됨,"backend/app/services/rule_engine.py:31-61,1755-1765(EvalContext, ContextVar); tests/test_eval_isolation.py",모듈 전역 변수 제거 및 요청별 ContextVar 격리 완료,
