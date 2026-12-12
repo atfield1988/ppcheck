@@ -91,7 +91,7 @@ export interface VisualFeatures {
   color_highlight?: boolean
   is_emphasized?: boolean
   checked?: boolean | null
-  control_type?: 'checkbox' | 'round' | 'toggle' | 'glyph' | 'glyph_choice'
+  control_type?: 'checkbox' | 'round' | 'toggle' | 'check_icon' | 'glyph' | 'glyph_choice'  // check_icon: 테두리 없는 ✓ 아이콘(0.4.12, 상태 null)
   manual_case_id?: string
 }
 

@@ -29,7 +29,7 @@ function RegionRow({ region }: { region: Region }) {
         <input type="checkbox" className="h-4 w-4 shrink-0" checked={selected} onChange={() => selectRegion(region.id, true)} aria-label="영역 선택" />
         {region.kind === 'control' ? (
           <>
-            <span className="chip shrink-0">{features.control_type === 'toggle' ? '토글' : features.control_type === 'round' ? '원형 체크' : '체크박스'}</span>
+            <span className="chip shrink-0" title={features.control_type === 'check_icon' ? '테두리 없는 체크 표시 — 선택 상태를 화면에서 알 수 없어 판정불가로 둔다' : undefined}>{features.control_type === 'toggle' ? '토글' : features.control_type === 'round' ? '원형 체크' : features.control_type === 'check_icon' ? '체크 아이콘' : '체크박스'}</span>
             {stateSelect('체크박스 상태')}
           </>
         ) : (

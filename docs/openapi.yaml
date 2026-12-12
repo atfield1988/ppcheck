@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Privacy Consent Audit API
-  version: 0.4.11
+  version: 0.4.12
   license:
     name: Internal Use
     identifier: internal
@@ -14,6 +14,7 @@ info:
     extra response fields (block/case links on findings, asset url, result_hash); bearerAuth removed; limit max 500.
     0.4.9: POST /analyses/{analysis_id}/html accepts consent_block_ids (combine notice blocks into one type A document).
     0.4.10: GET /analyses/{analysis_id}/report accepts audience=internal|client (client: submission wording, internal columns hidden).
+    0.4.12: visual_features.control_type adds check_icon (a borderless tick icon next to a label with a [필수]/[선택]/동의 marker, detected as a pixel control, kind=control; checked is always null).
     0.4.11: Analysis and /meta carry engine_version (hash of the judging source files) and runtime_versions (installed package versions,
     OCR model file check); both are recorded only and excluded from result_hash. Rules-only re-evaluation (corrections, manual slots)
     updates rule/pattern/threshold/mapping/engine versions to the versions actually used. notices may contain ocr_model_mismatch
@@ -633,8 +634,8 @@ components:
               type: [boolean, 'null']
             control_type:
               type: string
-              enum: [checkbox, round, toggle, glyph, glyph_choice]
-              description: "checkbox·round·toggle = 픽셀로 탐지한 컨트롤(kind=control). glyph = OCR이 체크 기호를 글자로 읽은 행('√동의', kind=text). glyph_choice = '예 / 아니오' 같은 글자 선택지 쌍(kind=text, 선택 상태를 글자로 알 수 없어 checked=null). (0.4.2)"
+              enum: [checkbox, round, toggle, check_icon, glyph, glyph_choice]
+              description: "checkbox·round·toggle = 픽셀로 탐지한 컨트롤(kind=control). check_icon = 테두리 없는 ✓ 아이콘(kind=control, 라벨에 [필수]·[선택]·동의 표지가 있을 때만, 선택 상태를 알 수 없어 checked=null, 0.4.12). glyph = OCR이 체크 기호를 글자로 읽은 행('√동의', kind=text). glyph_choice = '예 / 아니오' 같은 글자 선택지 쌍(kind=text, 선택 상태를 글자로 알 수 없어 checked=null). (0.4.2)"
             fill_density: { type: number }
             saturation: { type: number }
             manual_case_id: { type: string }

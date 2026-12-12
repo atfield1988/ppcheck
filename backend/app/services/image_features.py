@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from statistics import median
-from typing import Any, Sequence
+from typing import Any, Callable, Sequence
 
 import cv2
 import numpy as np
@@ -259,7 +259,7 @@ def edge_bands(image: np.ndarray, cfg: dict[str, Any]) -> tuple[float, float]:
 @dataclass
 class Control:
     bbox: BBox
-    control_type: str  # checkbox | round | toggle
+    control_type: str  # checkbox | round | toggle | check_icon
     checked: bool | None
     fill_density: float
     saturation: float
@@ -366,8 +366,86 @@ def _frame_shape(lab: np.ndarray, box: tuple[int, int, int, int], cfg: dict[str,
     return "checkbox" if sum(bool(corner.mean() >= 0.25) for corner in corners) >= 3 else "round"
 
 
-def detect_controls(image: np.ndarray, text_boxes: Sequence[BBox], line_height: float, cfg: dict[str, Any], texts: Sequence[str] | None = None) -> list[Control]:
-    """사각 체크박스·원형 체크·토글 후보를 윤곽선으로 찾고 상태를 판정한다."""
+def _check_icon_shape(lab: np.ndarray, box: tuple[int, int, int, int], cfg: dict[str, Any]) -> BBox | None:
+    """테두리 없는 체크 표시(✓) 한 획인가(2026-12-13 사용자 결정 A). 맞으면 잉크 범위 bbox, 아니면 None.
+
+    ✓ = 왼쪽 짧은 팔이 내려가 꼭짓점(폭의 vertex 범위)에서 오른쪽 긴 팔이 위 끝까지 올라가는 한 획. 글자 덩어리는 여러 획이거나
+    꼭짓점·끝 위치가 맞지 않고, '∨' 펼침 화살표는 꼭짓점이 가운데·두 팔 끝 높이가 같아 빠진다. 수치는 thresholds.yaml checkbox.check_icon.
+    """
+    icon = cfg["check_icon"]
+    x1, y1, x2, y2 = box
+    height, width = lab.shape[:2]
+    ring = lab[max(0, y1 - 3):min(height, y2 + 3), max(0, x1 - 3):min(width, x2 + 3)]
+    distance = np.sqrt(((lab[y1:y2, x1:x2] - _border_median(ring)) ** 2).sum(axis=2))
+    if distance.size == 0 or float(distance.max()) < icon["ink_delta_e_min"]:
+        return None
+    ink = distance > max(cfg["frame_ink_min"], float(distance.max()) * icon["ink_ratio"])
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(ink.astype(np.uint8), 8)
+    if count < 2:
+        return None
+    largest = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
+    if stats[largest, cv2.CC_STAT_AREA] < icon["single_stroke_min"] * int((labels > 0).sum()):
+        return None  # 한 획이 아니다(글자의 여러 획)
+    ink = labels == largest
+    rows, cols = np.flatnonzero(ink.any(axis=1)), np.flatnonzero(ink.any(axis=0))
+    ink = ink[rows[0]:rows[-1] + 1, cols[0]:cols[-1] + 1]
+    h, w = ink.shape
+    if h < 5 or w < 6 or not (icon["aspect_min"] <= w / h <= icon["aspect_max"]) or not (icon["fill_min"] <= float(ink.mean()) <= icon["fill_max"]):
+        return None
+    if not ink.any(axis=0).all():
+        return None  # 열마다 잉크가 있어야 한 획
+    top = ink.argmax(axis=0)
+    bottom = h - 1 - ink[::-1].argmax(axis=0)
+    if int((bottom - top + 1).max()) > max(icon["thickness_px_min"], icon["thickness_ratio_max"] * h):
+        return None
+    vertex = int(np.flatnonzero(bottom == bottom.max()).mean())
+    if not (icon["vertex_min"] <= vertex / (w - 1) <= icon["vertex_max"]):
+        return None
+    if (np.diff(top[:vertex + 1]) < -1).any() or (np.diff(top[vertex:]) > 1).any():
+        return None  # 왼팔은 내려가고 오른팔은 올라가야 한다
+    if top[-1] > icon["right_end_max"] * h or top[0] < icon["left_end_min"] * h:
+        return None  # 오른쪽 끝이 위, 왼쪽 끝은 그보다 아래(✓). '∨'는 두 끝이 같은 높이
+    return (float(x1 + cols[0]), float(y1 + rows[0]), float(x1 + cols[-1] + 1), float(y1 + rows[-1] + 1))
+
+
+def detect_check_icons(image: np.ndarray, lab_image: np.ndarray, edges: np.ndarray, text_boxes: Sequence[BBox], texts: Sequence[str] | None,
+                       line_height: float, cfg: dict[str, Any], existing: Sequence[Control], label_ok: Callable[[str], bool] | None) -> list[Control]:
+    """테두리 없는 ✓ 아이콘 컨트롤(control_type check_icon, 상태 null — 판정 신뢰가 낮으면 null 원칙, 2026-12-13 사용자 결정 A).
+
+    조건: OCR 글자 영역 밖, 이미 찾은 테두리 컨트롤 밖, 크기는 글자 높이 근처, ✓ 한 획 모양(_check_icon_shape), 같은 행 오른쪽 가까이의
+    라벨이 동의 표지([필수]·[선택]·동의)를 가질 것(label_ok — 장식용 ✓ 글머리 방지). 라벨 판정 함수가 없으면 찾지 않는다.
+    """
+    if label_ok is None or texts is None:
+        return []
+    icon = cfg["check_icon"]
+    contours, _ = cv2.findContours(edges, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    found: list[Control] = []
+    for contour in contours:
+        x, y, w, h = cv2.boundingRect(contour)
+        if h < line_height * icon["height_ratio_min"] or h > line_height * icon["height_ratio_max"] or w > line_height * icon["width_ratio_max"]:
+            continue
+        cx, cy = x + w / 2, y + h / 2
+        if any(b[0] - 1 <= cx <= b[2] + 1 and b[1] - 1 <= cy <= b[3] + 1 for b in text_boxes):
+            continue  # 글자 영역 안(글자 획)은 보지 않는다
+        if any(c.bbox[0] - 2 <= cx <= c.bbox[2] + 2 and c.bbox[1] - 2 <= cy <= c.bbox[3] + 2 for c in existing):
+            continue  # 테두리 컨트롤 안의 체크 표시
+        tight = _check_icon_shape(lab_image, (max(0, x - 1), max(0, y - 1), x + w + 1, y + h + 1), cfg)
+        if tight is None:
+            continue
+        tight_h = tight[3] - tight[1]
+        labels = [text for box, text in zip(text_boxes, texts)
+                  if min(tight[3], box[3]) - max(tight[1], box[1]) >= tight_h * 0.4 and 0 <= box[0] - tight[2] <= line_height * icon["label_gap_ratio_max"]]
+        if not any(label_ok(text) for text in labels):
+            continue
+        if any(_contains(other.bbox, tight) or _contains(tight, other.bbox) for other in found):
+            continue
+        found.append(Control(tight, "check_icon", None, 0.0, 0.0))
+    return found
+
+
+def detect_controls(image: np.ndarray, text_boxes: Sequence[BBox], line_height: float, cfg: dict[str, Any], texts: Sequence[str] | None = None,
+                    label_ok: Callable[[str], bool] | None = None) -> list[Control]:
+    """사각 체크박스·원형 체크·토글 후보를 윤곽선으로 찾고 상태를 판정한다. label_ok 를 주면 테두리 없는 ✓ 아이콘(check_icon)도 찾는다."""
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
     lab_image = to_lab(image)
     edges = cv2.dilate(cv2.Canny(gray, 40, 120), np.ones((2, 2), np.uint8))
@@ -418,6 +496,8 @@ def detect_controls(image: np.ndarray, text_boxes: Sequence[BBox], line_height: 
                     continue
         kept.append((bbox, kind))
     controls = [classify_control(image, bbox, kind, cfg) for bbox, kind in kept]
+    if cfg.get("check_icon"):
+        controls += detect_check_icons(image, lab_image, edges, text_boxes, texts, line_height, cfg, controls, label_ok)
     return sorted(controls, key=lambda item: (item.bbox[1], item.bbox[0]))
 
 

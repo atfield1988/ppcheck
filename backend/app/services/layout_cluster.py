@@ -70,7 +70,14 @@ def extract_page(image: np.ndarray, lines: Sequence[OcrLine], asset_id: str, pag
     text_boxes = [tuple(region["bbox"]) for region in regions]
     heights = sorted(region["_metrics"].font_height_px for region in regions if region["_metrics"].font_height_px > 0 and not region.get("_system_ui"))
     line_height = heights[len(heights) // 2] if heights else 0.0
-    controls = features.detect_controls(image, text_boxes, line_height, cfg["checkbox"], [region["text"] for region in regions])
+    # 테두리 없는 ✓ 아이콘(check_icon)은 라벨에 동의 표지([필수]·[선택]·동의)가 있을 때만 동의 수단으로 인정한다 — 장식용 ✓ 글머리 방지(2026-12-13 사용자 결정 A c)
+    consent_label = [marker(name) for name in ("mandatory", "optional", "consent_word")]
+
+    def label_ok(text: str) -> bool:
+        packed = compact(text)
+        return any(pattern.search(packed) for pattern in consent_label)
+
+    controls = features.detect_controls(image, text_boxes, line_height, cfg["checkbox"], [region["text"] for region in regions], label_ok)
     controls = [control for control in controls if not in_band(control.bbox)]  # 시스템 띠의 아이콘(배터리·홈 버튼)은 컨트롤이 아니다
     # 표 머리글 라벨 앞의 장식 기호('□ 수집 항목', '■ 이용 목적')는 OCR 영역 안에서 기호로 읽혀 컨트롤 후보가 된다. 라벨만 있는 칸의 기호는 동의 수단이 아니다.
     from app.services.slot_detector import label_of  # 순환 import 방지
