@@ -585,7 +585,7 @@
         "split": "dev"
       }
     ],
-    "judgments_yaml_sha256": "2074272ddd18731371011e1e053bf2e9f581f2396bd192dd6e8d5f642290523c"
+    "judgments_yaml_sha256": "647b857114a8aba5c6151540f7ad7b351d2b9b6c55ae5c9aa9aa769f1a0d97c8"
   },
   "low_confidence_threshold": 0.55,
   "metrics": {
@@ -679,7 +679,7 @@
           "dataset": "holdout_analysed",
           "got": "needs_review",
           "rule": "CMN-02-02",
-          "status": "not_applicable"
+          "status": "needs_review"
         },
         {
           "blind_status": "conforming",
@@ -688,7 +688,7 @@
           "dataset": "holdout_analysed",
           "got": "needs_review",
           "rule": "CMN-04-01",
-          "status": "not_applicable"
+          "status": "needs_review"
         },
         {
           "blind_status": "conforming",
@@ -706,7 +706,7 @@
           "dataset": "holdout_analysed",
           "got": "needs_review",
           "rule": "CMN-02-02",
-          "status": "not_applicable"
+          "status": "needs_review"
         },
         {
           "blind_status": "conforming",
@@ -1339,7 +1339,7 @@
         },
         "mobile_posqr_signup_01.png": {
           "after": {
-            "match": 32,
+            "match": 35,
             "total": 39,
             "wrong_violation": 0
           },
@@ -2201,12 +2201,12 @@
         "wrong_violation": 0
       },
       "mobile_posqr_signup_01.png": {
-        "deferred": 7,
-        "deferred_rate": 0.1795,
+        "deferred": 4,
+        "deferred_rate": 0.1026,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 32,
-        "match_rate": 0.8205,
+        "match": 35,
+        "match_rate": 0.8974,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -2221,11 +2221,11 @@
             "tool": 2
           },
           "needs_review": {
-            "expected": 14,
+            "expected": 17,
             "tool": 21
           },
           "not_applicable": {
-            "expected": 11,
+            "expected": 8,
             "tool": 8
           },
           "violation": {
@@ -2233,8 +2233,8 @@
             "tool": 0
           }
         },
-        "substantive_match": 32,
-        "substantive_match_rate": 0.8205,
+        "substantive_match": 35,
+        "substantive_match_rate": 0.8974,
         "total": 39,
         "wrong_violation": 0
       },
@@ -3609,12 +3609,12 @@
     },
     "by_control": {
       "checkbox": {
-        "deferred": 9,
-        "deferred_rate": 0.0652,
+        "deferred": 6,
+        "deferred_rate": 0.0435,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 126,
-        "match_rate": 0.913,
+        "match": 129,
+        "match_rate": 0.9348,
         "other": 3,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -3629,11 +3629,11 @@
             "tool": 26
           },
           "needs_review": {
-            "expected": 30,
+            "expected": 33,
             "tool": 36
           },
           "not_applicable": {
-            "expected": 37,
+            "expected": 34,
             "tool": 34
           },
           "violation": {
@@ -3641,8 +3641,8 @@
             "tool": 2
           }
         },
-        "substantive_match": 126,
-        "substantive_match_rate": 0.913,
+        "substantive_match": 129,
+        "substantive_match_rate": 0.9348,
         "total": 138,
         "wrong_violation": 0
       },
@@ -3763,12 +3763,12 @@
         "wrong_violation": 0
       },
       "holdout_analysed": {
-        "deferred": 14,
-        "deferred_rate": 0.0449,
+        "deferred": 11,
+        "deferred_rate": 0.0353,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 286,
-        "match_rate": 0.9167,
+        "match": 289,
+        "match_rate": 0.9263,
         "other": 12,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -3783,11 +3783,11 @@
             "tool": 48
           },
           "needs_review": {
-            "expected": 58,
+            "expected": 61,
             "tool": 69
           },
           "not_applicable": {
-            "expected": 65,
+            "expected": 62,
             "tool": 71
           },
           "violation": {
@@ -3795,8 +3795,8 @@
             "tool": 2
           }
         },
-        "substantive_match": 295,
-        "substantive_match_rate": 0.9455,
+        "substantive_match": 298,
+        "substantive_match_rate": 0.9551,
         "total": 312,
         "wrong_violation": 0
       },
@@ -3841,12 +3841,12 @@
     },
     "by_device": {
       "mobile": {
-        "deferred": 12,
-        "deferred_rate": 0.0759,
+        "deferred": 9,
+        "deferred_rate": 0.057,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 143,
-        "match_rate": 0.9051,
+        "match": 146,
+        "match_rate": 0.9241,
         "other": 3,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -3861,11 +3861,11 @@
             "tool": 23
           },
           "needs_review": {
-            "expected": 30,
+            "expected": 33,
             "tool": 42
           },
           "not_applicable": {
-            "expected": 32,
+            "expected": 29,
             "tool": 32
           },
           "violation": {
@@ -3873,8 +3873,8 @@
             "tool": 2
           }
         },
-        "substantive_match": 146,
-        "substantive_match_rate": 0.9241,
+        "substantive_match": 149,
+        "substantive_match_rate": 0.943,
         "total": 158,
         "wrong_violation": 0
       },
@@ -3957,12 +3957,12 @@
     },
     "by_layout": {
       "list": {
-        "deferred": 7,
-        "deferred_rate": 0.1628,
+        "deferred": 4,
+        "deferred_rate": 0.093,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 36,
-        "match_rate": 0.8372,
+        "match": 39,
+        "match_rate": 0.907,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -3977,11 +3977,11 @@
             "tool": 4
           },
           "needs_review": {
-            "expected": 14,
+            "expected": 17,
             "tool": 21
           },
           "not_applicable": {
-            "expected": 11,
+            "expected": 8,
             "tool": 8
           },
           "violation": {
@@ -3989,8 +3989,8 @@
             "tool": 0
           }
         },
-        "substantive_match": 36,
-        "substantive_match_rate": 0.8372,
+        "substantive_match": 39,
+        "substantive_match_rate": 0.907,
         "total": 43,
         "wrong_violation": 0
       },
@@ -4719,12 +4719,12 @@
         "wrong_violation": 0
       },
       "CMN-02-02": {
-        "deferred": 2,
-        "deferred_rate": 0.0606,
+        "deferred": 0,
+        "deferred_rate": 0.0,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 31,
-        "match_rate": 0.9394,
+        "match": 33,
+        "match_rate": 1.0,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -4739,11 +4739,11 @@
             "tool": 7
           },
           "needs_review": {
-            "expected": 7,
+            "expected": 9,
             "tool": 9
           },
           "not_applicable": {
-            "expected": 16,
+            "expected": 14,
             "tool": 14
           },
           "violation": {
@@ -4751,8 +4751,8 @@
             "tool": 0
           }
         },
-        "substantive_match": 31,
-        "substantive_match_rate": 0.9394,
+        "substantive_match": 33,
+        "substantive_match_rate": 1.0,
         "total": 33,
         "wrong_violation": 0
       },
@@ -4833,12 +4833,12 @@
         "wrong_violation": 0
       },
       "CMN-04-01": {
-        "deferred": 3,
-        "deferred_rate": 0.0612,
+        "deferred": 2,
+        "deferred_rate": 0.0408,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 46,
-        "match_rate": 0.9388,
+        "match": 47,
+        "match_rate": 0.9592,
         "other": 0,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -4853,11 +4853,11 @@
             "tool": 8
           },
           "needs_review": {
-            "expected": 7,
+            "expected": 8,
             "tool": 10
           },
           "not_applicable": {
-            "expected": 19,
+            "expected": 18,
             "tool": 18
           },
           "violation": {
@@ -4865,8 +4865,8 @@
             "tool": 0
           }
         },
-        "substantive_match": 46,
-        "substantive_match_rate": 0.9388,
+        "substantive_match": 47,
+        "substantive_match_rate": 0.9592,
         "total": 49,
         "wrong_violation": 0
       },
@@ -5025,12 +5025,12 @@
         "wrong_violation": 0
       },
       "holdout": {
-        "deferred": 14,
-        "deferred_rate": 0.0449,
+        "deferred": 11,
+        "deferred_rate": 0.0353,
         "false_negative": 0,
         "false_positive": 0,
-        "match": 286,
-        "match_rate": 0.9167,
+        "match": 289,
+        "match_rate": 0.9263,
         "other": 12,
         "over_severity": 0,
         "review_to_violation": 0,
@@ -5045,11 +5045,11 @@
             "tool": 48
           },
           "needs_review": {
-            "expected": 58,
+            "expected": 61,
             "tool": 69
           },
           "not_applicable": {
-            "expected": 65,
+            "expected": 62,
             "tool": 71
           },
           "violation": {
@@ -5057,8 +5057,8 @@
             "tool": 2
           }
         },
-        "substantive_match": 295,
-        "substantive_match_rate": 0.9455,
+        "substantive_match": 298,
+        "substantive_match_rate": 0.9551,
         "total": 312,
         "wrong_violation": 0
       }
@@ -5528,12 +5528,12 @@
     ],
     "notice": "",
     "overall": {
-      "deferred": 14,
-      "deferred_rate": 0.0349,
+      "deferred": 11,
+      "deferred_rate": 0.0274,
       "false_negative": 0,
       "false_positive": 0,
-      "match": 375,
-      "match_rate": 0.9352,
+      "match": 378,
+      "match_rate": 0.9426,
       "other": 12,
       "over_severity": 0,
       "review_to_violation": 0,
@@ -5548,11 +5548,11 @@
           "tool": 82
         },
         "needs_review": {
-          "expected": 66,
+          "expected": 69,
           "tool": 77
         },
         "not_applicable": {
-          "expected": 85,
+          "expected": 82,
           "tool": 91
         },
         "violation": {
@@ -5560,8 +5560,8 @@
           "tool": 4
         }
       },
-      "substantive_match": 384,
-      "substantive_match_rate": 0.9576,
+      "substantive_match": 387,
+      "substantive_match_rate": 0.9651,
       "total": 401,
       "wrong_violation": 0
     },

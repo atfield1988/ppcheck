@@ -504,8 +504,8 @@ captures:
     - block: 3
       title: '[필수]개인정보 수집·이용'
       rule: CMN-02-02
-      status: not_applicable
-      note: '재검토(2026-11-22, 재대조 N1): 안내문 전환 대상(CMN-01-01) 블록이라 확정 기준상 거부권·강조 누락은 점검하지 않음 → 해당없음'
+      status: needs_review
+      note: '[캡처 밖 확인] 상세 화면 기준. 목록 항목이라 목적 문구가 화면에 없어 안내문 전환 대상인지 캡처만으로 판단 불가 → 확인필요(2026-12-13 결정 B1, B2와 같은 원리). 이전 재검토(2026-11-22, 재대조 N1): 안내문 전환 대상(CMN-01-01) 블록이라 확정 기준상 거부권·강조 누락은 점검하지 않음 → 해당없음'
       adjudicated: true
       blind_status: conforming
     - block: 3
@@ -521,8 +521,8 @@ captures:
     - block: 3
       title: '[필수]개인정보 수집·이용'
       rule: CMN-04-01
-      status: not_applicable
-      note: '재검토(2026-11-22, 재대조 N1): 안내문 전환 대상(CMN-01-01) 블록이라 확정 기준상 거부권·강조 누락은 점검하지 않음 → 해당없음'
+      status: needs_review
+      note: '[캡처 밖 확인] 상세 화면 기준. 목록 항목이라 목적 문구가 화면에 없어 안내문 전환 대상인지 캡처만으로 판단 불가 → 확인필요(2026-12-13 결정 B1, B2와 같은 원리). 이전 재검토(2026-11-22, 재대조 N1): 안내문 전환 대상(CMN-01-01) 블록이라 확정 기준상 거부권·강조 누락은 점검하지 않음 → 해당없음'
       adjudicated: true
       blind_status: conforming
     - block: 3
@@ -545,8 +545,8 @@ captures:
     - block: 4
       title: '[필수]고유식별정보의 수집 ·이용'
       rule: CMN-02-02
-      status: not_applicable
-      note: '재검토(2026-11-22, 재대조 N1): 안내문 전환 대상(CMN-01-01) 블록이라 확정 기준상 거부권·강조 누락은 점검하지 않음 → 해당없음'
+      status: needs_review
+      note: '[캡처 밖 확인] 상세 화면 기준. 목록 항목이라 목적 문구가 화면에 없어 안내문 전환 대상인지 캡처만으로 판단 불가 → 확인필요(2026-12-13 결정 B1, B2와 같은 원리). 이전 재검토(2026-11-22, 재대조 N1): 안내문 전환 대상(CMN-01-01) 블록이라 확정 기준상 거부권·강조 누락은 점검하지 않음 → 해당없음'
       adjudicated: true
       blind_status: conforming
     - block: 4
