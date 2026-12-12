@@ -221,6 +221,12 @@ def classify(expected: str, got: str) -> str:
     return "other"
 
 
+def is_substantive_match(expected: str, got: str) -> bool:
+    """실질 일치(2026-12-12 사용자 결정 C): 엄격 일치이거나, 적합과 해당없음처럼 둘 다 '문제 없음'(GOOD)이면 같은 것으로 본다.
+    분류(classify)·엄격 일치는 바꾸지 않고 지표에 나란히 낸다. 확인필요·미흡·위반은 여기서도 서로 다르다."""
+    return expected == got or (expected in GOOD and got in GOOD)
+
+
 def is_wrong_violation(expected: str, got: str) -> bool:
     """잘못된 위반 = 오탐 중 도구 violation + 과대 판정 + 검수 확인필요 / 도구 위반."""
     category = classify(expected, got)
@@ -243,7 +249,7 @@ def ocr_signal(finding: Mapping[str, Any] | None, regions_by_id: Mapping[str, Ma
 
 
 def _zero() -> dict[str, int]:
-    return {"total": 0, **{category: 0 for category in CATEGORIES}, "wrong_violation": 0}
+    return {"total": 0, **{category: 0 for category in CATEGORIES}, "wrong_violation": 0, "substantive_match": 0}
 
 
 def _rate(numerator: int, denominator: int) -> float:
@@ -257,10 +263,12 @@ def summarise(rows: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         counts["total"] += 1
         counts[row["category"]] += 1
         counts["wrong_violation"] += int(row["wrong_violation"])
+        counts["substantive_match"] += int(is_substantive_match(row["expected"], row["got"]))
         states[row["expected"]]["expected"] += 1
         states[row["got"]]["tool"] += 1
     counts["deferred_rate"] = _rate(counts["deferred"], counts["total"])
     counts["match_rate"] = _rate(counts["match"], counts["total"])
+    counts["substantive_match_rate"] = _rate(counts["substantive_match"], counts["total"])
     counts["small_sample"] = 0 < counts["total"] <= SMALL_SAMPLE_MAX
     counts["states"] = states
     return counts

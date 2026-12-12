@@ -87,10 +87,10 @@ def measure() -> dict:
 
 
 def _table(groups: dict, title: str, labels: dict | None = None, dev_note: bool = False) -> list[str]:
-    lines = [f"| {title} | 판정 수 | 일치 | 오탐 | 과대 | 확인필요→위반 | 미탐 | 기타 불일치 | 보류 | 잘못된 위반 | 보류율 | 비고 |", "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |"]
+    lines = [f"| {title} | 판정 수 | 일치 | 실질 일치 | 오탐 | 과대 | 확인필요→위반 | 미탐 | 기타 불일치 | 보류 | 잘못된 위반 | 보류율 | 비고 |", "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |"]
     for key, c in groups.items():
         note = " ".join(part for part in ("표본 부족" if c["small_sample"] else "", accuracy.DEV_NOTE if dev_note and key == "dev" else "") if part)
-        lines.append(f"| {(labels or {}).get(key, key)} | {c['total']} | {c['match']} | {c['false_positive']} | {c['over_severity']} | {c['review_to_violation']} | {c['false_negative']} | {c['other']} | {c['deferred']} | {c['wrong_violation']} | {c['deferred_rate']:.4f} | {note} |")
+        lines.append(f"| {(labels or {}).get(key, key)} | {c['total']} | {c['match']} | {c['substantive_match']} | {c['false_positive']} | {c['over_severity']} | {c['review_to_violation']} | {c['false_negative']} | {c['other']} | {c['deferred']} | {c['wrong_violation']} | {c['deferred_rate']:.4f} | {note} |")
     return lines
 
 
@@ -108,7 +108,8 @@ def render(report: dict) -> str:
     out += ["", f"결정론 확인: 같은 캡처를 두 번 분석해 result_hash가 같은 것 {d['identical']}/{d['checked']}장.", "", "## 전체", ""]
     o = m["overall"]
     out += _table({"전체": o}, "구분")
-    out += ["", f"- 잘못된 위반(오탐 중 도구 위반 + 과대 판정 + 확인필요→위반): {o['wrong_violation']}건", f"- 보류율(보류/판정 수): {o['deferred_rate']:.4f}", f"- 일치율: {o['match_rate']:.4f}", "",
+    out += ["", f"- 잘못된 위반(오탐 중 도구 위반 + 과대 판정 + 확인필요→위반): {o['wrong_violation']}건", f"- 보류율(보류/판정 수): {o['deferred_rate']:.4f}", f"- 일치율(엄격): {o['match_rate']:.4f}",
+            f"- 실질 일치율(적합과 해당없음을 같은 '문제 없음'으로 봄): {o['substantive_match_rate']:.4f} — 정답·도구 판정은 그대로이고 엄격 일치와 나란히 낸다(2026-12-12 사용자 결정 C)", "",
             "### 판정 상태 분포", "", "| 상태 | 검수 판정 | 도구 판정 |", "| --- | ---: | ---: |"]
     out += [f"| {LABELS[s]} | {o['states'][s]['expected']} | {o['states'][s]['tool']} |" for s in accuracy.STATUS_ORDER]
     out += _adjudication_section(m)
@@ -193,7 +194,7 @@ def history_rows(report: dict, date: str) -> list[str]:
             if not c["total"] and key != "holdout_unused":
                 continue  # 미사용 평가용은 0장이어도 한 줄을 남긴다(새 평가용 수집 전까지 0)
             out.append(f"| {date} | {v['rule_version']} | {v['pattern_version']} | {v['threshold_version']} | {short_ocr} | {v['mapping_version']} | {name} | {c['total']} | {c['match']} | {c['false_positive']} | {c['over_severity']} | "
-                       f"{c['review_to_violation']} | {c['false_negative']} | {c['other']} | {c['deferred']} | {c['wrong_violation']} | {c['match_rate']:.4f} |  |")
+                       f"{c['review_to_violation']} | {c['false_negative']} | {c['other']} | {c['deferred']} | {c['wrong_violation']} | {c['match_rate']:.4f} | 실질 일치 {c['substantive_match']}/{c['total']}({c['substantive_match_rate']:.4f}) |")
     return out
 
 

@@ -307,3 +307,38 @@ def test_history_rows_split_before_and_after_adjudication():
     assert len(rows) == 2 and "미사용(재검토 전)" in rows[0] and "미사용(재검토 후)" in rows[1]
     section = "\n".join(module._adjudication_section(report["metrics"]))
     assert "## 재검토 전·후" in section and "| h.png | 평가용(미사용) | 2/3 | 2/3 |" in section
+
+
+# SUBSTANTIVE-MATCH(2026-12-12 사용자 결정 C): 정답·도구 출력은 그대로 두고, 적합과 해당없음을 같은 '문제 없음'으로 보는 실질 일치를
+# 엄격 일치와 나란히 낸다. 엄격 일치·분류(classify)는 바꾸지 않는다. 확인필요·미흡·위반은 실질 일치에서도 서로 다르다.
+@pytest.mark.parametrize(("expected", "got", "strict", "substantive"), [
+    ("conforming", "not_applicable", False, True),
+    ("not_applicable", "conforming", False, True),
+    ("conforming", "conforming", True, True),
+    ("deficient", "deficient", True, True),
+    ("needs_review", "conforming", False, False),
+    ("not_applicable", "needs_review", False, False),
+    ("violation", "deficient", False, False),
+    ("conforming", "deficient", False, False),
+])
+def test_SUBSTANTIVE_MATCH_counts_good_pair_as_match(expected, got, strict, substantive):
+    rows = [{"category": accuracy.classify(expected, got), "wrong_violation": accuracy.is_wrong_violation(expected, got), "expected": expected, "got": got}]
+    summary = accuracy.summarise(rows)
+    assert summary["match"] == int(strict)
+    assert summary["substantive_match"] == int(substantive)
+    assert summary["substantive_match_rate"] == float(substantive)
+
+
+def test_SUBSTANTIVE_MATCH_shown_beside_strict_in_report_and_history():
+    spec = importlib.util.spec_from_file_location("measure_accuracy", ROOT / "scripts" / "measure_accuracy.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    rows = [{"capture": "h.png", "split": "holdout", "dataset": "holdout_unused", "device": "web", "control": "none", "layout": "page", "block": 1, "rule": rule,
+             "expected": expected, "got": got, "category": accuracy.classify(expected, got), "wrong_violation": False, "adjudicated": False}
+            for rule, expected, got in [("R1", "conforming", "not_applicable"), ("R2", "deficient", "deficient"), ("R3", "needs_review", "conforming")]]
+    metrics = accuracy.build_metrics(rows, [], holdout_captures=1)
+    assert (metrics["overall"]["match"], metrics["overall"]["substantive_match"]) == (1, 2)
+    table = "\n".join(module._table({"전체": metrics["overall"]}, "구분"))
+    assert "| 일치 | 실질 일치 |" in table and "| 3 | 1 | 2 |" in table
+    report = {"versions": {"rule_version": "r", "pattern_version": "p", "threshold_version": "t", "ocr_model_version": "a/b/c", "mapping_version": "m"}, "metrics": metrics}
+    assert "실질 일치 2/3(0.6667)" in module.history_rows(report, "2026-01-01")[0]
