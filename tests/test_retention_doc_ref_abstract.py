@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.services import case_router, rule_engine, slot_detector
+from app.services import case_router, html_remediator, rule_engine, slot_detector
 from app.services.case_router import BlockView
 from test_rule_and_html import make_block
 
@@ -118,3 +118,32 @@ def test_RET_DOC_REF_ABSTRACT_notice_is_needs_review(retention):
     finding = cmn_03_01(view)
     assert finding["status"] == "needs_review", finding["reason"]
     assert any("파기 시점(기산점과 기간 또는 끝나는 사유)을 특정하는지" in question for question in finding["audit_questions"])
+
+
+# 판정과 생성 HTML 일치(2026-12-13 사용자 결정 D 보완): 새 두 유형에도 양호 HTML 보유기간 칸에 빠진 요소 보완 문구가 붙는다.
+# 빠진 것은 법령이 아니라 기간·기산점이므로 '[입력 필요: 보존 기간, 기산점(언제부터인지)]'(CLAUDE.md 보유기간 표의 보완 형식).
+RET_PLACEHOLDER = "[입력 필요: 보존 기간, 기산점(언제부터인지)]"
+
+
+def retention_cell(html: str) -> str:
+    return html.split("보유 및 이용 기간")[1].split("</tr>")[0]
+
+
+@pytest.mark.parametrize("case", ["A-1", "B-1", "C-1"])
+@pytest.mark.parametrize("retention", DOC_REF + ABSTRACT)
+def test_RET_DOC_REF_ABSTRACT_html_gets_placeholder(case, retention):
+    result = html_remediator.render(case, {"retention_period": retention})
+    assert RET_PLACEHOLDER in retention_cell(result["html"]) and "retention_period" in result["placeholders"], retention
+    assert retention.split()[0] in retention_cell(result["html"])   # 원문은 남기고 뒤에 붙인다
+
+
+@pytest.mark.parametrize("retention", GOOD)
+def test_RET_DOC_REF_ABSTRACT_html_counterexamples_unchanged(retention):
+    result = html_remediator.render("C-1", {"retention_period": retention})
+    assert "[입력 필요:" not in retention_cell(result["html"]) and "retention_period" not in result["placeholders"]
+
+
+def test_RET_DOC_REF_ABSTRACT_html_mixed_with_law_only():
+    """'또는'으로 법령 언급뿐 부분과 섞이면 법령 부분은 기존대로 바꾸고, 문서 지시 부분의 보완은 뒤에 붙인다(요소 중복 없이)."""
+    value = html_remediator.remedy_retention("처리방침에서 정한 기간 또는 법령에 따른 보존기간")
+    assert "분리하여 보관" in value and value.endswith(RET_PLACEHOLDER)

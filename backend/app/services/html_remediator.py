@@ -217,13 +217,16 @@ def remedy_retention(value: str) -> str:
     - 법령을 언급하면서 보존 기간이 없는 부분('법령 언급뿐'): 그 부분을 "[입력 필요: 빠진 요소] 동안 다른 개인정보와 분리하여 보관(제21조…)"으로 바꾼다.
       구체적 법률명이 있으면 "<법률명>에 따라 "를 앞에 남긴다.
     - 그 밖에 빠진 요소(기간이 있는 법령 보존의 기산점 등): 지금처럼 뒤에 [입력 필요: …]를 붙인다.
+    - 다른 문서 지시뿐('처리방침에서 정한 기간')·만료 시점 없는 추상 기간('서비스 이용 기간 동안') 부분(retention_unspecified_parts,
+      2026-12-12 결정 D): 원문을 두고 뒤에 빠진 요소(보존 기간, 기산점)를 붙인다 — CMN-03-01 판정과 생성 HTML 을 맞춘다(2026-12-13 결정).
     단서형('…시까지(단, 관계법령에 … 따라 보관)')·구체적 보유기간은 retention_gaps 가 비어 그대로다."""
     import re
 
-    from app.services.rule_engine import GAP_LABELS, is_law_only, retention_gaps, without_law_proviso
+    from app.services.rule_engine import GAP_LABELS, is_law_only, retention_gaps, retention_unspecified_parts, without_law_proviso
     from app.services.textnorm import compact, original_span, phrase
 
-    if not retention_gaps(value):
+    unspecified = ["기간", "기산점"] if retention_unspecified_parts(value) else []
+    if not retention_gaps(value) and not unspecified:
         return value
     parts, replaced = [], False
     for segment in re.split(r"\s*또는\s*", value):
@@ -238,6 +241,7 @@ def remedy_retention(value: str) -> str:
             parts.append(segment.strip())
     result = " 또는 ".join(part for part in parts if part) if replaced else value
     rest = retention_gaps(" 또는 ".join(part for part in parts if "[입력 필요:" not in part)) if replaced else retention_gaps(value)
+    rest = [name for name in GAP_LABELS if name in rest or name in unspecified]
     if rest:
         result += " [입력 필요: " + ", ".join(GAP_LABELS[name] for name in rest) + "]"
     return result
