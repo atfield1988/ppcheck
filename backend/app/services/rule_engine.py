@@ -1126,7 +1126,7 @@ def retention_gaps(value: str) -> list[str]:
     for segment in compact(without_law_proviso(value)).split("또는"):
         if not segment:
             continue
-        has_law = bool(phrase("law_reference").search(segment) or phrase("specific_law").search(segment))
+        has_law = _mentions_law(segment)
         has_duration = bool(phrase("retention_duration").search(segment))
         has_start = bool(phrase("retention_start").search(segment))
         if has_law:
@@ -1154,12 +1154,36 @@ def without_law_proviso(value: str) -> str:
 law_retention_gaps = retention_gaps  # 이전 이름
 
 
+def _mentions_law(segment: str) -> bool:
+    """법령을 언급하는가. 다른 문서 지시어와 그 조항('처리방침 제7조')은 법령이 아니므로 지우고 본다(2026-12-12 결정 D)."""
+    rest = phrase("retention_document_reference").sub("", segment)
+    return bool(phrase("law_reference").search(rest) or phrase("specific_law").search(rest))
+
+
+def retention_unspecified_parts(value: str) -> list[tuple[str, str]]:
+    """보유기간의 '또는' 부분 중 화면만으로 파기 시점을 알 수 없는 것과 그 종류(2026-12-12 사용자 결정 D).
+
+    - 'document_reference': 기간·기산점·종료 사유 없이 다른 문서(처리방침·약관 등)를 가리키기만 함('법령 언급뿐'과 같은 성격)
+    - 'abstract_period': '서비스 제공기간'처럼 만료 시점을 특정하지 못하는 추상적 기간
+    같은 부분에 기간(N년 등)이나 구체적 만료 이벤트(탈퇴·해지·철회·종료·만료·완료)가 있으면 해당하지 않는다('서비스 이용계약 종료 시까지').
+    법령을 언급하는 부분은 retention_gaps 가 본다(같은 사실을 두 번 세지 않음).
+    """
+    parts: list[tuple[str, str]] = []
+    for segment in compact(without_law_proviso(value)).split("또는"):
+        if not segment or phrase("retention_duration").search(segment) or phrase("retention_concrete_event").search(segment) or _mentions_law(segment):
+            continue
+        if phrase("retention_document_reference").search(segment):
+            parts.append((segment, "document_reference"))
+        elif phrase("retention_abstract_period").search(segment):
+            parts.append((segment, "abstract_period"))
+    return parts
+
+
 def is_law_only(segment: str) -> bool:
     """보유기간의 '또는' 한 부분이 법령을 언급하면서 보존 기간이 없는가('법령 언급뿐'). 양호 HTML 보유기간 보완(의견 7)과 CMN-03-01 의
     안내문 전환 대상 제21조 안내(2차 의견 10)가 같은 기준을 쓴다."""
     packed = compact(without_law_proviso(segment))
-    law = phrase("law_reference").search(packed) or phrase("specific_law").search(packed)
-    return bool(segment.strip() and law and not phrase("retention_duration").search(packed))
+    return bool(segment.strip() and _mentions_law(packed) and not phrase("retention_duration").search(packed))
 
 
 def purpose_achieved_kinds(value: str) -> list[tuple[str, str]]:
@@ -1229,6 +1253,22 @@ def _check_law_retention(view: BlockView, check: dict[str, Any]) -> list[dict[st
         if storage:
             reason += " " + reasons["notice_storage"]
         issues.append(_issue(check["status"], reason, regions))
+    unspecified = (check.get("reasons") or {}).get("unspecified")
+    if unspecified:
+        # 보유기간 판정 표의 두 유형(2026-12-12 사용자 결정 D). A형 안내는 처리방침 공개로 갈음할 수 있어 확인필요(S3-08과 같은 원리)
+        reasons = check["reasons"]
+        convert = context_of(view)["notice_kind"] == "convert"
+        audience = "notice" if view.type == "A" or convert else "consent"
+        basis = ((reasons.get("cites") or {}).get("consent_basis") or {}).get("third_party" if context_of(view)["third_party"] else "default", "")
+        cite = ((reasons.get("cites") or {}).get(audience) or {}).get("period_only")
+        for kind in dict.fromkeys(kind for _, kind in retention_unspecified_parts(value)):
+            reason = f"보유기간이 불명확합니다 — {unspecified[kind]} {reasons['examples']}"
+            if cite:
+                reason += f" (근거: {cite.format(basis=basis) if audience == 'consent' else cite})"
+            if view.type == "A":
+                issues.append(_issue(unspecified["notice_status"], reason, regions, question=unspecified["notice_question"], code=kind))
+            else:
+                issues.append(_issue(check["status"], reason, regions, code=kind))
     achieved = check.get("purpose_achieved")
     if achieved:
         found = {kind for _, kind in purpose_achieved_kinds(value)}
