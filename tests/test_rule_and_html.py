@@ -458,30 +458,33 @@ def test_retention_needs_start_point_and_statute(retention, expected, gaps):
 PURPOSE_ACHIEVED_QUESTION = "이용 목적이 달성되는 시점(파기 시점)이 특정되는지"
 
 
+# 2026-12-13 기대값 변경(근거: 2026-12-12 사용자 결정 — '목적 달성 시 파기'·목적 달성과 만료 이벤트 대등 나열은 양호, 패턴 1.0.84,
+# docs/meetings/decisions.md). 2026-11-19 결정의 '확인필요'(needs_review + 질의)였던 8건을 적합(질의 없음)으로 바꿨다. 미흡 부분과 섞인 2건은 미흡 그대로이고 목적 달성 질의만 빠진다.
 @pytest.mark.parametrize("retention, expected, gaps", [
-    # 목적 달성을 파기 시점으로 삼는 문구 단독 → 확인필요(2026-11-19 사용자 결정, 통합 안내서 2025.7. 고지 양식 예시 문구)
-    ("이용 목적이 달성된 경우 지체 없이 파기", "needs_review", []),
+    # 목적 달성을 파기 시점으로 삼는 문구 단독 → 적합(2026-12-12 사용자 결정, 통합 안내서 2025.7. 고지 양식 예시 문구. 2026-11-19 결정은 확인필요)
+    ("이용 목적이 달성된 경우 지체 없이 파기", "conforming", []),
     # '의견수렴 및 회신 등'은 B 확장으로 양호가 됐다(2026-11-19 사용자 결정, test_retention_concrete_event_with_purpose_achieved_is_conforming). 업무 행위가 없는 같은 꼴은 A 유지
-    ("서비스 개선 등 이용 목적이 달성된 경우에는 지체없이 파기", "needs_review", []),
-    ("수집·이용 목적 달성 시까지", "needs_review", []),
-    ("목적 달성 후 지체 없이 파기", "needs_review", []),
-    ("이용 목적이 달성되면 지체 없이 파기", "needs_review", []),
-    # '또는'으로 양호 부분과 섞이면 확인필요
-    ("회원 탈퇴 시까지 또는 이용 목적이 달성된 경우 지체 없이 파기", "needs_review", []),
-    # '또는'으로 미흡 부분과 섞이면 미흡이 이기고 질의는 남는다
+    ("서비스 개선 등 이용 목적이 달성된 경우에는 지체없이 파기", "conforming", []),
+    ("수집·이용 목적 달성 시까지", "conforming", []),
+    ("목적 달성 후 지체 없이 파기", "conforming", []),
+    ("이용 목적이 달성되면 지체 없이 파기", "conforming", []),
+    # '또는'으로 양호 부분과 섞여도 두 부분 모두 양호 → 적합(2026-12-12, 대등 나열)
+    ("회원 탈퇴 시까지 또는 이용 목적이 달성된 경우 지체 없이 파기", "conforming", []),
+    # '또는'으로 미흡 부분과 섞이면 미흡(목적 달성 질의는 2026-12-12부터 없음)
     ("이용 목적이 달성된 경우 지체 없이 파기 또는 2년", "deficient", ["기산점"]),
     ("이용 목적 달성 시까지 또는 법령에 따른 보존기간", "deficient", ["법률명", "기간", "기산점"]),
 ])
 def test_retention_purpose_achieved_needs_review(retention, expected, gaps):
+    # 함수 이름은 이력 추적을 위해 그대로 둔다(2026-12-13: 기대값은 적합/미흡, 2026-12-12 사용자 결정)
     block = make_block(["[선택] 개인정보 수집·이용 동의", "수집 목적: 이벤트 안내", "수집 항목: 이름", f"보유 및 이용 기간: {retention}"], checked=False)
     assert rule_engine.retention_gaps(retention) == gaps
     assert rule_engine.purpose_achieved_parts(retention)
     finding = next(f for f in rule_engine.evaluate([block]) if f["rule_id"] == "CMN-03-01")
     assert finding["status"] == expected, (retention, finding["reason"])
-    assert PURPOSE_ACHIEVED_QUESTION in finding["audit_questions"]
-    assert "통합 안내서」(2025.7.)의 고지 양식 예시" in finding["reason"] and "글자만으로 특정되는지 알 수 없어" in finding["reason"]
-    assert finding["evidence"][-1]["quote"].endswith(retention)
+    assert PURPOSE_ACHIEVED_QUESTION not in finding["audit_questions"]
+    assert "글자만으로 특정되는지 알 수 없어" not in finding["reason"]
     if gaps:
+        assert finding["evidence"][-1]["quote"].endswith(retention)
         assert finding["reason"].startswith("보유기간이 불명확합니다")
 
 
@@ -550,15 +553,16 @@ def test_retention_concrete_event_with_purpose_achieved_is_conforming(retention)
     "회신 후 이용 목적이 달성된 경우 지체 없이 파기",
     # 이벤트가 '목적 달성' 뒤에 있으면 같은 부분의 앞이 아니므로 B가 아니다
     "이용 목적이 달성된 경우 지체 없이 파기(경품 발송 완료)",
-    # C: 대등 나열 → 확인필요(미흡 아님)
+    # C: 대등 나열(2026-12-12부터 적합)
     "목적 달성 시 또는 회원 탈퇴 시까지",
 ])
 def test_retention_purpose_achieved_without_event_stays_needs_review(retention):
+    # 2026-12-13 기대값 변경(근거: 2026-12-12 사용자 결정, 패턴 1.0.84): 분류('undetermined')는 그대로이고 판정은 확인필요 → 적합(질의 없음).
+    # 18건 모두. 함수 이름은 이력 추적을 위해 그대로 둔다. 추가 기간이 붙은 'extra_period'는 아래 테스트대로 확인필요 유지.
     assert [kind for _, kind in rule_engine.purpose_achieved_kinds(retention)] == ["undetermined"]
     finding = _retention_finding(retention)
-    assert finding["status"] == "needs_review", (retention, finding["reason"])
-    assert PURPOSE_ACHIEVED_QUESTION in finding["audit_questions"] and EXTRA_PERIOD_QUESTION not in finding["audit_questions"]
-    assert "통합 안내서」(2025.7.)의 고지 양식 예시" in finding["reason"] and "글자만으로 특정되는지 알 수 없어" in finding["reason"]
+    assert finding["status"] == "conforming", (retention, finding["reason"])
+    assert PURPOSE_ACHIEVED_QUESTION not in finding["audit_questions"] and EXTRA_PERIOD_QUESTION not in finding["audit_questions"]
 
 
 @pytest.mark.parametrize("retention", ["목적 달성 후 1년", "이용 목적 달성 후 6개월간 보관 후 파기", "수집·이용 목적이 달성된 날로부터 30일"])

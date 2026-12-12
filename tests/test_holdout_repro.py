@@ -217,7 +217,8 @@ def test_law_retention_proviso(value, gaps):
 
 def test_proviso_does_not_hide_purpose_achieved_main_clause():
     value = "이용 목적 달성 시(단, 관계 법령에 따라 보관)"
-    assert rule_engine.retention_gaps(value) == [] and rule_engine.purpose_achieved_parts(value)  # 주 문장 기준(확인필요)
+    # 주 문장 기준으로 목적 달성 부분을 찾는다. 판정은 2026-12-12 사용자 결정부터 적합(이전 확인필요) — 2026-12-13 주석 변경, 단언은 그대로
+    assert rule_engine.retention_gaps(value) == [] and rule_engine.purpose_achieved_parts(value)
 
 
 # ---- 2026-11-22 2차: 회귀 세트(analysed) 실제 화면 원인 분석 결과를 합성으로 재현 ----

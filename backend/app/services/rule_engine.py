@@ -1146,6 +1146,10 @@ def without_law_proviso(value: str) -> str:
     단서를 빼고 남는 주 문장이 없으면(법령 보존이 보유기간의 전부) 그대로 둔다."""
     text = compact(value)
     main = phrase("retention_law_proviso").sub("", text)
+    # '단, 다음(아래) … 보존합니다' 뒤의 법령 보존 목록(2026-12-12 사용자 결정): 앞에 주 문장이 있고 뒤 목록이 법령을 언급하면 단서로 뺀다
+    listed = phrase("retention_law_proviso_list").search(main)
+    if listed and main[:listed.start()].strip("(),.*") and _mentions_law(main[listed.start():]):
+        main = main[:listed.start()]
     if main == text or not main.strip("(),"):
         return value
     return main  # 여러 줄(행)마다 붙은 단서도 모두 뺀다
@@ -1187,10 +1191,10 @@ def is_law_only(segment: str) -> bool:
 
 
 def purpose_achieved_kinds(value: str) -> list[tuple[str, str]]:
-    """보유기간 중 목적 달성을 파기 시점으로 삼아 확인이 필요한 부분('또는'으로 나눈 압축 텍스트)과 그 종류.
+    """보유기간 중 목적 달성을 파기 시점으로 삼는 부분('또는'으로 나눈 압축 텍스트)과 그 종류.
 
-    2026-11-19 사용자 결정:
-    - 'undetermined': '이용 목적이 달성된 경우 지체 없이 파기', '목적 달성 시까지'처럼 만료 이벤트가 없음 → 확인필요
+    2026-11-19 사용자 결정(2026-12-12 결정으로 'undetermined' 를 양호로 바꿈, 패턴 1.0.84):
+    - 'undetermined': '이용 목적이 달성된 경우 지체 없이 파기', '목적 달성 시까지'처럼 만료 이벤트가 없음 → 양호(분류만 하고 지적하지 않음)
     - 'extra_period': '목적 달성 후 1년'처럼 추상적 기산점 + 추가 기간 → 확인필요(다른 사유)
     - '회원 탈퇴 등 이용 목적 달성 시', '경품 발송 완료 후 … 목적 달성 시'처럼 같은 부분에서 '목적 달성' 앞에
       구체적 만료·완료 이벤트(retention_concrete_event)가 있으면 해당하지 않는다(양호).
@@ -1199,7 +1203,8 @@ def purpose_achieved_kinds(value: str) -> list[tuple[str, str]]:
     '회원 탈퇴 시까지'·'동의 철회 시까지'는 목적 달성 문구가 아니므로 해당하지 않는다.
     """
     kinds: list[tuple[str, str]] = []
-    for segment in compact(value).split("또는"):
+    # 법령 보존 단서(뒤 목록의 기간)는 '목적 달성 후 N년'으로 오인하지 않도록 빼고 본다(2026-12-12 사용자 결정, 1.0.84)
+    for segment in compact(without_law_proviso(value)).split("또는"):
         match = phrase("retention_purpose_achieved").search(segment) if segment else None
         if not match:
             continue
@@ -1211,7 +1216,7 @@ def purpose_achieved_kinds(value: str) -> list[tuple[str, str]]:
 
 
 def purpose_achieved_parts(value: str) -> list[str]:
-    """확인이 필요한 목적 달성 부분(purpose_achieved_kinds 의 부분 텍스트)."""
+    """목적 달성을 파기 시점으로 삼는 부분(purpose_achieved_kinds 의 부분 텍스트). 'undetermined' 부분은 2026-12-12부터 양호다."""
     return [segment for segment, _ in purpose_achieved_kinds(value)]
 
 
@@ -1272,8 +1277,7 @@ def _check_law_retention(view: BlockView, check: dict[str, Any]) -> list[dict[st
     achieved = check.get("purpose_achieved")
     if achieved:
         found = {kind for _, kind in purpose_achieved_kinds(value)}
-        if "undetermined" in found:
-            issues.append(_issue(achieved["status"], achieved["reason"], regions, question=achieved["question"]))
+        # 'undetermined'('목적 달성 시 파기', 대등 나열의 목적 달성 부분)는 양호 — 2026-12-12 사용자 결정(2026-11-19 '확인필요'를 바꿈)
         if "extra_period" in found:
             extra = achieved["extra_period"]
             issues.append(_issue(achieved["status"], extra["reason"], regions, question=extra["question"]))

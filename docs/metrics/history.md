@@ -1036,3 +1036,19 @@
 - 회귀 세트 정답에서 바뀌는 행: 2(web_cjone_partner_01·web_uplus_partner_thirdparty_01 블록 1 CMN-03-01 확인필요 → 적합, 메모 '목적 달성과 만료 이벤트 대등 나열'). 개발용 0. 이 밖에 메모에 '목적 달성'이 있는 정답 행은 paper_guide2025_notice_01(이미 적합) 뿐.
 - 도구 판정이 바뀌는 행: 47단위 판정 행 2(위 2행, 확인필요 → 적합), 판정 목록 밖 0, 잘못된 위반 0. 정답과 함께 바꾸면 회귀 세트 일치 299 그대로(도구만 바꾸면 297). 평가용 세트 4: new_07 CMN-03-01 1행이 일치로 바뀜(new_02 블록 1·2 는 슬롯 미탐·블록 분할이라 그대로).
 - 도구 수정 범위: `rule_engine.purpose_achieved_kinds`(또는 regex_patterns.yaml `rule_checks.CMN-03-01.purpose_achieved` 를 undetermined 에 쓰지 않게) + 패턴 버전, 테스트 28건 기대값 변경(test_rule_and_html.py `test_retention_purpose_achieved_needs_review` 8·`test_retention_purpose_achieved_without_event_stays_needs_review` 19, test_holdout_repro.py `test_proviso_does_not_hide_purpose_achieved_main_clause` 1). '목적 달성 후 1년'(extra_period) 확인필요·사유는 그대로. 다른 모듈(양호 HTML·보고서 변환)은 이 사유를 쓰지 않음.
+
+### 2026-12-13 패턴 1.0.84 — 보유기간 기준 변경 반영(2026-12-12 사용자 결정, 1단계)
+
+- 원리(`tests/test_retention_2026_12_12.py`): RET-PURPOSE-ACHIEVED-OK '목적 달성 시 파기' 양호 / RET-PARALLEL-OK 목적 달성과 만료 이벤트 대등 나열 양호('또는' 부분마다 판단) / RET-EXTRA-PERIOD-KEEP '목적 달성 후 N년' 확인필요 유지 / RET-PROVISO-LIST-OK 주 문장 뒤 '단, 다음(아래) … 보존합니다' + 법령 보존 목록은 단서로 뺌(앞에 주 문장이 있고 뒤 목록이 법령을 언급할 때만, 패턴 `retention_law_proviso_list`). 변형 문구는 평가용 캡처 문구와 겹치지 않게 새로 지음.
+- 고치기 전 red: 15건 중 10건 실패(양성 변형 전부), 유지 3·반례 2 통과.
+- 수정: `rule_engine._check_law_retention` 이 'undetermined'(목적 달성 시 파기)를 지적하지 않음, `without_law_proviso` 에 목록 단서, `purpose_achieved_kinds` 는 단서를 뺀 문구로 봄(목록의 기간을 '목적 달성 후 N년'으로 오인하지 않게). regex_patterns.yaml 의 undetermined 사유·질의 삭제.
+- 기대값을 바꾼 기존 테스트 26건(날짜·근거 주석): test_rule_and_html.py `test_retention_purpose_achieved_needs_review` 8(확인필요 6 → 적합, 미흡 2는 그대로·질의만 빠짐), `test_retention_purpose_achieved_without_event_stays_needs_review` 18(확인필요 → 적합). test_holdout_repro.py 1건은 주석만(단언 그대로). (첫 측정 보고의 '28건'은 매개변수 수를 잘못 센 것 — 실제 26 + 주석 1.)
+- 회귀 세트 정답: web_cjone_partner_01·web_uplus_partner_thirdparty_01 블록 1 CMN-03-01 확인필요 → 적합(재검토 표시 `adjudicated: true`, `blind_status: needs_review`, 근거 2026-12-12 결정).
+- 합격선: ① 잘못된 위반 0·블록 불일치 0(평가용 세트 4 새 잘못된 위반 0, 기존 3건 그대로) ② 개발용 89/89 ③ 판정 행 diff(47단위): 값이 바뀐 행 2(위 2행, 정답·도구 모두 적합), 나빠짐 0, 판정 목록 밖 변화 0 ④ pytest 전체 2323 통과(실제 OCR 포함), 결정론 47/47 ⑤ 회귀 세트 수치는 **일반화 지표 아님**.
+- 회귀 세트(**일반화 지표 아님**): 재검토 후 299/312 그대로(실질 308), 재검토 전 224 → 222(2행의 blind_status 가 확인필요라).
+
+| 측정일 | 카탈로그 | 패턴 | 임계값 | OCR | 매핑 | 데이터셋 | 판정 수 | 일치 | 오탐 | 과대 | 확인필요→위반 | 미탐 | 기타 불일치 | 보류 | 잘못된 위반 | 일치율 | 비고 |
+| --- | --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| 2026-12-13 | 1.3.5 | 1.0.84 | 1.0.14 | PP-OCRv5-korean-mobile/9d6cb6329b34 | 1.8.0 | 회귀 세트(재검토·수정에 사용)(재검토 전) | 312 | 222 | 6 | 0 | 0 | 0 | 46 | 38 | 0 | 0.7115 | 실질 일치 262/312(0.8397) |
+| 2026-12-13 | 1.3.5 | 1.0.84 | 1.0.14 | PP-OCRv5-korean-mobile/9d6cb6329b34 | 1.8.0 | 회귀 세트(재검토·수정에 사용)(재검토 후) | 312 | 299 | 0 | 0 | 0 | 0 | 12 | 1 | 0 | 0.9583 | 실질 일치 308/312(0.9872) |
+| 2026-12-13 | 1.3.5 | 1.0.84 | 1.0.14 | PP-OCRv5-korean-mobile/9d6cb6329b34 | 1.8.0 | 평가용 세트 4(analysed, 12장) | 101 | 64 | 7 | 0 | 1 | 8 | 9 | 12 | 3 | 0.6337 | **일반화 지표 아님**(첫 측정 뒤 원인 분석에 사용, 2026-12-13 결정). 첫 측정 63/101 → 64/101(new_07 CMN-03-01 확인필요 → 적합), 실질 67 → 68, 도구 확인필요 30 → 29, 잘못된 위반 3 그대로(새로 생긴 것 0). 10장 참고(카카오 제외) 54/88 그대로. 첫 측정 기록 `eval4/first_measurement.*` 는 그대로 둠 |

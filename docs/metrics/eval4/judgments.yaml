@@ -1,7 +1,9 @@
 # 평가용 세트 4 정답(첫 측정용). 사람이 정한 값이며 도구 판정에 맞춰 고치지 않는다. 첫 측정 기록: first_measurement.md(덮어쓰지 않음)
 meta:
-  set: 평가용 세트 4(새 동의문 12장, 미사용 평가용)
-  dataset: holdout_unused
+  set: 평가용 세트 4(새 동의문 12장 — 첫 측정 때 미사용 평가용, 2026-12-13부터 원인 분석에 사용)
+  dataset: holdout_analysed
+  analysed: true
+  analysed_note: '2026-12-13 사용자 결정 — 첫 측정(holdout_unused, first_measurement.*) 뒤 원인 분석에 사용. 이후 수치는 미사용 평가용과 따로 집계하고 첫 측정 기록은 덮어쓰지 않는다'
   freeze_tag: eval-freeze-2026-12
   engine_commit: 0ee862dd7a25ec6a2d2de9287c78dfe83e9f755a
   versions:
