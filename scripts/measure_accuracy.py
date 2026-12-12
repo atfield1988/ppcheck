@@ -31,6 +31,11 @@ REAL = ROOT / "tests" / "fixtures" / "real"
 JUDGMENTS = REAL / "judgments.yaml"
 LABELS = {"violation": "위반", "deficient": "미흡", "needs_review": "확인필요", "conforming": "적합", "not_applicable": "해당없음"}
 CATEGORY_LABELS = {"false_positive": "오탐", "over_severity": "과대 판정", "review_to_violation": "확인필요→위반", "false_negative": "미탐", "other": "기타 불일치"}
+# 새 회사 미사용 평가용의 첫 측정(일반화 지표)은 이 보고서(judgments.yaml 집계)에 합치지 않고 고정 기록 파일로 둔다. 덮어쓰지 않는다.
+GENERALIZATION_FIRST = (
+    ("평가용 세트 4(새 동의문 12장, 2026-12-13, 동결 태그 eval-freeze-2026-12)", "docs/metrics/eval4/first_measurement.md",
+     "엄격 63/101(0.6238) · 실질 67/101(0.6634) · 잘못된 위반 3 · 블록 분할 이상 9/18블록"),
+)
 
 
 def sha256(path: Path) -> str:
@@ -114,6 +119,8 @@ def render(report: dict) -> str:
     out += [f"| {LABELS[s]} | {o['states'][s]['expected']} | {o['states'][s]['tool']} |" for s in accuracy.STATUS_ORDER]
     out += _adjudication_section(m)
     out += _reclassified_section(m)
+    out += ["", "## 일반화 지표(첫 측정, 고정 기록)", "", "새 회사 미사용 평가용을 아무것도 바꾸지 않은 엔진으로 처음 잰 값이다. 이 보고서의 회귀 세트 수치(일반화 지표 아님)와 합치지 않고 따로 고정 기록한다(덮어쓰지 않음).", "",
+            *(f"- {name}: {summary} — `{path}`" for name, path, summary in GENERALIZATION_FIRST)]
     out += ["", "## split별", "", "평가용은 도구 오류 원인 분석·재검토·수정에 쓰였는지에 따라 둘로 나눈다(judgments.yaml 의 `analysed`). 쓰인 것은 회귀 세트이고 일반화 점수가 아니다. 미사용이 0건이면 0으로 둔다.", "", *_table(m["by_dataset"], "split", accuracy.DATASET_LABELS, dev_note=True), "", "## device별", "", *_table(m["by_device"], "device"), "", "## control별", "", *_table(m["by_control"], "control"), "", "## layout별", "", *_table(m["by_layout"], "layout"), "", "## 규칙별", "", *_table(m["by_rule"], "규칙"), "", "## 캡처별", "", *_table(m["by_capture"], "캡처"), "",
             "## 틀린 건 상세 (오탐·과대·확인필요→위반·미탐·기타 불일치)", ""]
     if not m["errors"]:

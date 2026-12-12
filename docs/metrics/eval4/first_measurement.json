@@ -1,0 +1,2373 @@
+{
+ "by_capture": {
+  "new_01.png": {
+   "deferred": 0,
+   "deferred_rate": 0.0,
+   "expected_needs_review": 2,
+   "false_negative": 0,
+   "false_positive": 0,
+   "match": 7,
+   "match_rate": 1.0,
+   "other": 0,
+   "over_severity": 0,
+   "review_to_conforming": 0,
+   "review_to_violation": 0,
+   "small_sample": false,
+   "states": {
+    "conforming": {
+     "expected": 4,
+     "tool": 4
+    },
+    "deficient": {
+     "expected": 1,
+     "tool": 1
+    },
+    "needs_review": {
+     "expected": 2,
+     "tool": 2
+    },
+    "not_applicable": {
+     "expected": 0,
+     "tool": 0
+    },
+    "violation": {
+     "expected": 0,
+     "tool": 0
+    }
+   },
+   "substantive_match": 7,
+   "substantive_match_rate": 1.0,
+   "tool_needs_review": 2,
+   "tool_needs_review_rate": 0.2857,
+   "total": 7,
+   "wrong_conforming": 0,
+   "wrong_violation": 0
+  },
+  "new_02.png": {
+   "deferred": 4,
+   "deferred_rate": 0.3077,
+   "expected_needs_review": 0,
+   "false_negative": 2,
+   "false_positive": 3,
+   "match": 2,
+   "match_rate": 0.1538,
+   "other": 2,
+   "over_severity": 0,
+   "review_to_conforming": 0,
+   "review_to_violation": 0,
+   "small_sample": false,
+   "states": {
+    "conforming": {
+     "expected": 4,
+     "tool": 6
+    },
+    "deficient": {
+     "expected": 2,
+     "tool": 2
+    },
+    "needs_review": {
+     "expected": 0,
+     "tool": 4
+    },
+    "not_applicable": {
+     "expected": 7,
+     "tool": 0
+    },
+    "violation": {
+     "expected": 0,
+     "tool": 1
+    }
+   },
+   "substantive_match": 4,
+   "substantive_match_rate": 0.3077,
+   "tool_needs_review": 4,
+   "tool_needs_review_rate": 0.3077,
+   "total": 13,
+   "wrong_conforming": 2,
+   "wrong_violation": 1
+  },
+  "new_04.png": {
+   "deferred": 2,
+   "deferred_rate": 0.2222,
+   "expected_needs_review": 4,
+   "false_negative": 0,
+   "false_positive": 0,
+   "match": 5,
+   "match_rate": 0.5556,
+   "other": 1,
+   "over_severity": 0,
+   "review_to_conforming": 1,
+   "review_to_violation": 1,
+   "small_sample": false,
+   "states": {
+    "conforming": {
+     "expected": 2,
+     "tool": 2
+    },
+    "deficient": {
+     "expected": 3,
+     "tool": 2
+    },
+    "needs_review": {
+     "expected": 4,
+     "tool": 4
+    },
+    "not_applicable": {
+     "expected": 0,
+     "tool": 0
+    },
+    "violation": {
+     "expected": 0,
+     "tool": 1
+    }
+   },
+   "substantive_match": 5,
+   "substantive_match_rate": 0.5556,
+   "tool_needs_review": 4,
+   "tool_needs_review_rate": 0.4444,
+   "total": 9,
+   "wrong_conforming": 0,
+   "wrong_violation": 1
+  },
+  "new_05.png": {
+   "deferred": 1,
+   "deferred_rate": 0.0909,
+   "expected_needs_review": 4,
+   "false_negative": 0,
+   "false_positive": 2,
+   "match": 7,
+   "match_rate": 0.6364,
+   "other": 1,
+   "over_severity": 0,
+   "review_to_conforming": 1,
+   "review_to_violation": 0,
+   "small_sample": false,
+   "states": {
+    "conforming": {
+     "expected": 5,
+     "tool": 4
+    },
+    "deficient": {
+     "expected": 1,
+     "tool": 2
+    },
+    "needs_review": {
+     "expected": 4,
+     "tool": 4
+    },
+    "not_applicable": {
+     "expected": 1,
+     "tool": 0
+    },
+    "violation": {
+     "expected": 0,
+     "tool": 1
+    }
+   },
+   "substantive_match": 7,
+   "substantive_match_rate": 0.6364,
+   "tool_needs_review": 4,
+   "tool_needs_review_rate": 0.3636,
+   "total": 11,
+   "wrong_conforming": 0,
+   "wrong_violation": 1
+  },
+  "new_06.png": {
+   "deferred": 2,
+   "deferred_rate": 0.2,
+   "expected_needs_review": 2,
+   "false_negative": 2,
+   "false_positive": 0,
+   "match": 4,
+   "match_rate": 0.4,
+   "other": 2,
+   "over_severity": 0,
+   "review_to_conforming": 1,
+   "review_to_violation": 0,
+   "small_sample": false,
+   "states": {
+    "conforming": {
+     "expected": 5,
+     "tool": 7
+    },
+    "deficient": {
+     "expected": 2,
+     "tool": 0
+    },
+    "needs_review": {
+     "expected": 2,
+     "tool": 3
+    },
+    "not_applicable": {
+     "expected": 1,
+     "tool": 0
+    },
+    "violation": {
+     "expected": 0,
+     "tool": 0
+    }
+   },
+   "substantive_match": 5,
+   "substantive_match_rate": 0.5,
+   "tool_needs_review": 3,
+   "tool_needs_review_rate": 0.3,
+   "total": 10,
+   "wrong_conforming": 2,
+   "wrong_violation": 0
+  },
+  "new_07.png": {
+   "deferred": 1,
+   "deferred_rate": 0.1667,
+   "expected_needs_review": 1,
+   "false_negative": 1,
+   "false_positive": 0,
+   "match": 4,
+   "match_rate": 0.6667,
+   "other": 0,
+   "over_severity": 0,
+   "review_to_conforming": 0,
+   "review_to_violation": 0,
+   "small_sample": false,
+   "states": {
+    "conforming": {
+     "expected": 3,
+     "tool": 3
+    },
+    "deficient": {
+     "expected": 2,
+     "tool": 1
+    },
+    "needs_review": {
+     "expected": 1,
+     "tool": 2
+    },
+    "not_applicable": {
+     "expected": 0,
+     "tool": 0
+    },
+    "violation": {
+     "expected": 0,
+     "tool": 0
+    }
+   },
+   "substantive_match": 4,
+   "substantive_match_rate": 0.6667,
+   "tool_needs_review": 2,
+   "tool_needs_review_rate": 0.3333,
+   "total": 6,
+   "wrong_conforming": 1,
+   "wrong_violation": 0
+  },
+  "new_08.png": {
+   "deferred": 0,
+   "deferred_rate": 0.0,
+   "expected_needs_review": 2,
+   "false_negative": 0,
+   "false_positive": 1,
+   "match": 5,
+   "match_rate": 0.7143,
+   "other": 1,
+   "over_severity": 0,
+   "review_to_conforming": 1,
+   "review_to_violation": 0,
+   "small_sample": false,
+   "states": {
+    "conforming": {
+     "expected": 3,
+     "tool": 3
+    },
+    "deficient": {
+     "expected": 2,
+     "tool": 3
+    },
+    "needs_review": {
+     "expected": 2,
+     "tool": 1
+    },
+    "not_applicable": {
+     "expected": 0,
+     "tool": 0
+    },
+    "violation": {
+     "expected": 0,
+     "tool": 0
+    }
+   },
+   "substantive_match": 5,
+   "substantive_match_rate": 0.7143,
+   "tool_needs_review": 1,
+   "tool_needs_review_rate": 0.1429,
+   "total": 7,
+   "wrong_conforming": 0,
+   "wrong_violation": 0
+  },
+  "new_09.png": {
+   "deferred": 0,
+   "deferred_rate": 0.0,
+   "expected_needs_review": 2,
+   "false_negative": 0,
+   "false_positive": 0,
+   "match": 8,
+   "match_rate": 1.0,
+   "other": 0,
+   "over_severity": 0,
+   "review_to_conforming": 0,
+   "review_to_violation": 0,
+   "small_sample": false,
+   "states": {
+    "conforming": {
+     "expected": 6,
+     "tool": 6
+    },
+    "deficient": {
+     "expected": 0,
+     "tool": 0
+    },
+    "needs_review": {
+     "expected": 2,
+     "tool": 2
+    },
+    "not_applicable": {
+     "expected": 0,
+     "tool": 0
+    },
+    "violation": {
+     "expected": 0,
+     "tool": 0
+    }
+   },
+   "substantive_match": 8,
+   "substantive_match_rate": 1.0,
+   "tool_needs_review": 2,
+   "tool_needs_review_rate": 0.25,
+   "total": 8,
+   "wrong_conforming": 0,
+   "wrong_violation": 0
+  },
+  "new_10.png": {
+   "deferred": 0,
+   "deferred_rate": 0.0,
+   "expected_needs_review": 2,
+   "false_negative": 1,
+   "false_positive": 1,
+   "match": 6,
+   "match_rate": 0.75,
+   "other": 0,
+   "over_severity": 0,
+   "review_to_conforming": 0,
+   "review_to_violation": 0,
+   "small_sample": false,
+   "states": {
+    "conforming": {
+     "expected": 5,
+     "tool": 5
+    },
+    "deficient": {
+     "expected": 1,
+     "tool": 1
+    },
+    "needs_review": {
+     "expected": 2,
+     "tool": 2
+    },
+    "not_applicable": {
+     "expected": 0,
+     "tool": 0
+    },
+    "violation": {
+     "expected": 0,
+     "tool": 0
+    }
+   },
+   "substantive_match": 6,
+   "substantive_match_rate": 0.75,
+   "tool_needs_review": 2,
+   "tool_needs_review_rate": 0.25,
+   "total": 8,
+   "wrong_conforming": 1,
+   "wrong_violation": 0
+  },
+  "new_11.png": {
+   "deferred": 1,
+   "deferred_rate": 0.1111,
+   "expected_needs_review": 3,
+   "false_negative": 0,
+   "false_positive": 0,
+   "match": 7,
+   "match_rate": 0.7778,
+   "other": 1,
+   "over_severity": 0,
+   "review_to_conforming": 0,
+   "review_to_violation": 0,
+   "small_sample": false,
+   "states": {
+    "conforming": {
+     "expected": 3,
+     "tool": 3
+    },
+    "deficient": {
+     "expected": 2,
+     "tool": 2
+    },
+    "needs_review": {
+     "expected": 3,
+     "tool": 3
+    },
+    "not_applicable": {
+     "expected": 0,
+     "tool": 0
+    },
+    "violation": {
+     "expected": 1,
+     "tool": 1
+    }
+   },
+   "substantive_match": 7,
+   "substantive_match_rate": 0.7778,
+   "tool_needs_review": 3,
+   "tool_needs_review_rate": 0.3333,
+   "total": 9,
+   "wrong_conforming": 0,
+   "wrong_violation": 0
+  },
+  "new_12.png": {
+   "deferred": 2,
+   "deferred_rate": 0.1538,
+   "expected_needs_review": 1,
+   "false_negative": 2,
+   "false_positive": 0,
+   "match": 8,
+   "match_rate": 0.6154,
+   "other": 1,
+   "over_severity": 0,
+   "review_to_conforming": 0,
+   "review_to_violation": 0,
+   "small_sample": false,
+   "states": {
+    "conforming": {
+     "expected": 8,
+     "tool": 9
+    },
+    "deficient": {
+     "expected": 3,
+     "tool": 1
+    },
+    "needs_review": {
+     "expected": 1,
+     "tool": 3
+    },
+    "not_applicable": {
+     "expected": 1,
+     "tool": 0
+    },
+    "violation": {
+     "expected": 0,
+     "tool": 0
+    }
+   },
+   "substantive_match": 9,
+   "substantive_match_rate": 0.6923,
+   "tool_needs_review": 3,
+   "tool_needs_review_rate": 0.2308,
+   "total": 13,
+   "wrong_conforming": 2,
+   "wrong_violation": 0
+  }
+ },
+ "causes": {
+  "all12": {
+   "엔진 결함": 18,
+   "캡처 밖 사실": 2,
+   "판정 기준 변경(측정 후 반영)": 1,
+   "판정 기준 쟁점": 13,
+   "표기 차이": 4
+  },
+  "ref10": {
+   "엔진 결함": 16,
+   "캡처 밖 사실": 2,
+   "판정 기준 변경(측정 후 반영)": 0,
+   "판정 기준 쟁점": 12,
+   "표기 차이": 4
+  }
+ },
+ "definition": "일반화 지표(첫 측정, 미사용 평가용 세트 4). 고정 기록 — 덮어쓰지 않는다",
+ "meta": {
+  "added_rows": "추가 행(도구 목록에 없는 문제) 6건은 Claude 초안 판정, new_04 블록 2 CMN-02-01 은 검수자 결정(확인필요)",
+  "answer_basis": "캡처만 보고 내린 판정(2026-11-22 원칙). 캡처 밖 사실은 메모에 '[캡처 밖 확인]'으로만 적고 판정에 반영하지 않는다.",
+  "answer_method": "AI 초안 2종(Claude·제미나이, 도구 결과 미제공) 대조 — 일치 85/101, 불일치 16행은 검수자 결정(캡처 기준, 캡처 밖 사실은 메모)",
+  "block_split": "블록 분할 이상은 Claude 초안의 '블록 분할 이상' 열",
+  "capture_state": "unknown",
+  "criteria_change": "2026-12-12 보유기간 기준 변경(목적 달성 시 파기·목적 달성과 만료 이벤트 대등 나열 → 양호)을 정답에 반영. 도구(동결 태그)는 바꾸기 전 기준이다 — 메모 '[2026-12-12 보유기간 기준 변경]'",
+  "dataset": "holdout_unused",
+  "draft_agreement": {
+   "agree": 85,
+   "note": "판정 행 101개 중 두 초안의 검수 판정이 같은 행. 일치 85행은 그대로, 불일치 16행은 검수자가 정함(메모 끝 '[대조 결정]')",
+   "rate": 0.8416,
+   "total": 101
+  },
+  "engine_commit": "0ee862dd7a25ec6a2d2de9287c78dfe83e9f755a",
+  "freeze_tag": "eval-freeze-2026-12",
+  "images": [
+   {
+    "file": "new_01.png",
+    "sha256": "18eb03f0d4d55bc85e814e5a44401455803ec2a3ca945b04f3f411248f77d45d"
+   },
+   {
+    "file": "new_02.png",
+    "sha256": "677cd30ef9c562341dca8b3f547db470bc12b1b81f8efae0d4a64c5081f7bd9b"
+   },
+   {
+    "file": "new_03.png",
+    "sha256": "e274609f3a90f6bcf31eb5fb166f289b26c9041289c8ba03711b068f0a961862"
+   },
+   {
+    "file": "new_04.png",
+    "sha256": "c7fc1f3d4feb38ff5711ea08210e17b0bc1ce5b520376020378c8e767730a4eb"
+   },
+   {
+    "file": "new_05.png",
+    "sha256": "45087b37eed81c6012812bc88e557f58dc4da7f4e22528339e4d537c0902ee30"
+   },
+   {
+    "file": "new_06.png",
+    "sha256": "2a6cde7fc55ce18a18582508d58be9e9ffc33b4a94509d51d676db55ee4b087e"
+   },
+   {
+    "file": "new_07.png",
+    "sha256": "01bab03a4b7bf0cf5b9409adf4a734dc1e96adce8739d2e4c3b258e2f0900e9a"
+   },
+   {
+    "file": "new_08.png",
+    "sha256": "a1efe787fcefe4eee9bbe345b5a2963a9ce211eed21ab92908b6fb50216f57a5"
+   },
+   {
+    "file": "new_09.png",
+    "sha256": "a834fb2bd9409dc042b3bc5c24db09fe71448ba24be08ac6a71ca51e6da0c98d"
+   },
+   {
+    "file": "new_10.png",
+    "sha256": "472944eae01453d93145e3b045eeda6c869e8343ce5f449e41e2b82ad68d0719"
+   },
+   {
+    "file": "new_11.png",
+    "sha256": "45dc7aca1c99074241014b7c1053f3c8c382cce922885a04031bc0fd40a53390"
+   },
+   {
+    "file": "new_12.png",
+    "sha256": "c3d0b2f93b44c6388ed0598eeae60bd8c7d573a03daf8539a216ee276518007f"
+   }
+  ],
+  "not_in_repo": "캡처 이미지·원래 이름 대응표·AI 초안 CSV 는 저장소에 넣지 않는다(저장소 밖 작업 사본). 이미지는 sha256 으로만 특정한다",
+  "same_company": "new_07·new_08 은 회귀 세트 카카오 화면과 다른 동의문이라 본 집계에 포함하고, 같은 회사라 카카오 제외 10장을 참고로 함께 낸다(2026-12-12 사용자 결정)",
+  "set": "평가용 세트 4(새 동의문 12장, 미사용 평가용)",
+  "versions": {
+   "mapping_version": "1.8.0",
+   "ocr_model_version": "rapidocr-3.10.0/onnxruntime-1.32.0/PP-OCRv5-korean-mobile/9d6cb6329b34",
+   "pattern_version": "1.0.83",
+   "rule_version": "1.3.5",
+   "threshold_version": "1.0.14"
+  }
+ },
+ "missed": [
+  {
+   "block": 1,
+   "capture": "new_02.png",
+   "cause": "엔진 결함",
+   "cause_note": "도구는 기본 확인필요(구체 지적 없음) — 블록 1 슬롯 0개라 회원가입·계약 이행 목적을 못 봄",
+   "expected": "deficient",
+   "rule": "CMN-01-01",
+   "tool": "needs_review",
+   "tool_codes": [
+    "pass_default"
+   ],
+   "tool_default": true
+  },
+  {
+   "block": 1,
+   "capture": "new_02.png",
+   "cause": "상태 같음(구체 지적 없음)",
+   "cause_note": "도구 기본 확인필요(pass_default, 판정표·지표 제외) — 정답 확인필요와 상태는 같으나 아동 가입 질의가 없음",
+   "expected": "needs_review",
+   "rule": "B4-01",
+   "tool": "needs_review",
+   "tool_codes": [
+    "pass_default"
+   ],
+   "tool_default": true
+  },
+  {
+   "block": 2,
+   "capture": "new_02.png",
+   "cause": "엔진 결함",
+   "cause_note": "블록 2(C-7)에 B4-03 평가 없음 — 법정대리인 정보 항목 점검이 빠짐",
+   "expected": "needs_review",
+   "rule": "B4-03",
+   "tool": null,
+   "tool_codes": [],
+   "tool_default": null
+  },
+  {
+   "block": 2,
+   "capture": "new_03.png",
+   "cause": "엔진 결함",
+   "cause_note": "블록 분할: 제목이 빠지고 표 머리글만 블록 1, 본문이 블록 2 — 두 블록 모두 'leading' 조각으로 평가 제외(판정 행 0)",
+   "expected": "deficient",
+   "rule": "CMN-01-01",
+   "tool": null,
+   "tool_codes": [],
+   "tool_default": null
+  },
+  {
+   "block": 2,
+   "capture": "new_04.png",
+   "cause": "상태 같음(구체 지적 없음)",
+   "cause_note": "도구 기본 확인필요(pass_default) — 정답 확인필요와 상태는 같으나 '(필수) 표지로 마케팅 동의가 필수로 오인될 수 있음' 지적이 없음",
+   "expected": "needs_review",
+   "rule": "CMN-02-01",
+   "tool": "needs_review",
+   "tool_codes": [
+    "pass_default"
+   ],
+   "tool_default": true
+  },
+  {
+   "block": 1,
+   "capture": "new_07.png",
+   "cause": "판정 기준 쟁점",
+   "cause_note": "블록이 C-1(일반)으로 라우팅돼 C5-02 평가 없음. 맞춤형 광고 노출이 광고 전송인지 쟁점(TASKS)",
+   "expected": "deficient",
+   "rule": "C5-02",
+   "tool": null,
+   "tool_codes": [],
+   "tool_default": null
+  }
+ ],
+ "rerun_identical": {
+  "new_01.png": true,
+  "new_02.png": true,
+  "new_03.png": true,
+  "new_04.png": true,
+  "new_05.png": true,
+  "new_06.png": true,
+  "new_07.png": true,
+  "new_08.png": true,
+  "new_09.png": true,
+  "new_10.png": true,
+  "new_11.png": true,
+  "new_12.png": true
+ },
+ "rows": [
+  {
+   "block": 1,
+   "capture": "new_01.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "deficient",
+   "got": "deficient",
+   "reason_codes": [
+    "recipient_retention_label"
+   ],
+   "rule": "B2-01",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_01.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "needs_review",
+   "got": "needs_review",
+   "reason_codes": [
+    "recipient_specificity"
+   ],
+   "rule": "B2-02",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_01.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "conforming",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "CMN-03-01",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_01.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "conforming",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "CMN-03-02",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_01.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "conforming",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "CMN-04-01",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_01.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "needs_review",
+   "got": "needs_review",
+   "reason_codes": [
+    "no_control"
+   ],
+   "rule": "CMN-05-01",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_01.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "conforming",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "CMN-05-03",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_02.png",
+   "category": "false_positive",
+   "cause": "엔진 결함",
+   "cause_note": "블록 분할(선택 항목 줄에서 동의가 둘로 갈림)로 거부권 문장이 블록 2로 감 + 회원가입 목적 안내문 전환 대상 미인식",
+   "expected": "not_applicable",
+   "got": "deficient",
+   "reason_codes": [
+    "require_slots"
+   ],
+   "rule": "CMN-02-02",
+   "substantive": false,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_02.png",
+   "category": "false_positive",
+   "cause": "엔진 결함",
+   "cause_note": "블록 1 슬롯 0개(목적·항목·보유기간 미탐) → '찾지 못함' 미흡. 정답 적합은 2026-12-12 기준 변경에도 걸림",
+   "expected": "conforming",
+   "got": "deficient",
+   "reason_codes": [
+    "require_slots"
+   ],
+   "rule": "CMN-03-01",
+   "substantive": false,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_02.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "conforming",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "CMN-03-02",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_02.png",
+   "category": "deferred",
+   "cause": "엔진 결함",
+   "cause_note": "안내문 전환 대상 미인식(슬롯 미탐) → 강조 점검이 확인필요로 남음",
+   "expected": "not_applicable",
+   "got": "needs_review",
+   "reason_codes": [
+    "emphasis"
+   ],
+   "rule": "CMN-04-01",
+   "substantive": false,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_02.png",
+   "category": "other",
+   "cause": "표기 차이",
+   "cause_note": "정답 해당없음(안내문 전환 대상이라 점검 안 함) / 도구 적합 — 실질 일치. 원인은 전환 대상 미인식",
+   "expected": "not_applicable",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "CMN-05-01",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_02.png",
+   "category": "other",
+   "cause": "표기 차이",
+   "cause_note": "정답 해당없음 / 도구 적합 — 실질 일치. 원인은 전환 대상 미인식",
+   "expected": "not_applicable",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "CMN-05-02",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_02.png",
+   "category": "false_negative",
+   "cause": "판정 기준 쟁점",
+   "cause_note": "필수 동의 하나에 '(선택)' 항목이 묶인 경우를 CMN-05-03 미흡으로 보는 확정 기준이 없음(도구는 묶음 점검 대상 아님)",
+   "expected": "deficient",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "CMN-05-03",
+   "substantive": false,
+   "wrong_violation": false
+  },
+  {
+   "block": 2,
+   "capture": "new_02.png",
+   "category": "false_positive",
+   "cause": "엔진 결함",
+   "cause_note": "블록 분할: '(선택) 성별…' 항목 줄을 선택 동의 블록으로 봐 '거부 시 회원가입 불가'를 선택 동의 강제로 위반 판정(잘못된 위반)",
+   "expected": "not_applicable",
+   "got": "violation",
+   "reason_codes": [
+    "forbid"
+   ],
+   "rule": "CMN-02-01",
+   "substantive": false,
+   "wrong_violation": true
+  },
+  {
+   "block": 2,
+   "capture": "new_02.png",
+   "category": "deferred",
+   "cause": "엔진 결함",
+   "cause_note": "블록 분할로 고지 칸이 블록 밖 → slots_unseen 확인필요",
+   "expected": "conforming",
+   "got": "needs_review",
+   "reason_codes": [
+    "slots_unseen"
+   ],
+   "rule": "CMN-03-01",
+   "substantive": false,
+   "wrong_violation": false
+  },
+  {
+   "block": 2,
+   "capture": "new_02.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "conforming",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "CMN-03-02",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 2,
+   "capture": "new_02.png",
+   "category": "deferred",
+   "cause": "엔진 결함",
+   "cause_note": "블록 분할 + 안내문 전환 대상 미인식",
+   "expected": "not_applicable",
+   "got": "needs_review",
+   "reason_codes": [
+    "emphasis"
+   ],
+   "rule": "CMN-04-01",
+   "substantive": false,
+   "wrong_violation": false
+  },
+  {
+   "block": 2,
+   "capture": "new_02.png",
+   "category": "deferred",
+   "cause": "엔진 결함",
+   "cause_note": "블록 분할: 체크박스가 블록 1에만 있어 '동의 수단 없음'",
+   "expected": "not_applicable",
+   "got": "needs_review",
+   "reason_codes": [
+    "no_control"
+   ],
+   "rule": "CMN-05-01",
+   "substantive": false,
+   "wrong_violation": false
+  },
+  {
+   "block": 2,
+   "capture": "new_02.png",
+   "category": "false_negative",
+   "cause": "판정 기준 쟁점",
+   "cause_note": "블록 1 CMN-05-03 과 같은 사실",
+   "expected": "deficient",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "CMN-05-03",
+   "substantive": false,
+   "wrong_violation": false
+  },
+  {
+   "block": 2,
+   "capture": "new_04.png",
+   "category": "deferred",
+   "cause": "판정 기준 쟁점",
+   "cause_note": "제목 '마케팅 수신 동의'가 마케팅 활용 + 광고 수신 묶음인지(배치 4는 제목·동의 줄만 봄). 도구는 '마케팅 수신'을 수신 동의로만 봄. 제목이 블록 밖으로 떨어진 분할 문제도 겹침",
+   "expected": "deficient",
+   "got": "needs_review",
+   "reason_codes": [
+    "bundled_marketing"
+   ],
+   "rule": "C5-01",
+   "substantive": false,
+   "wrong_violation": false
+  },
+  {
+   "block": 2,
+   "capture": "new_04.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "deficient",
+   "got": "deficient",
+   "reason_codes": [
+    "ad_display"
+   ],
+   "rule": "C5-02",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 2,
+   "capture": "new_04.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "needs_review",
+   "got": "needs_review",
+   "reason_codes": [
+    "multi_media"
+   ],
+   "rule": "C5-03",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 2,
+   "capture": "new_04.png",
+   "category": "review_to_violation",
+   "cause": "엔진 결함",
+   "cause_note": "표 안 항목 표지 '(필수)이름…'을 블록 헤더로 봐 B형(필수) → 마케팅 필수 동의 위반(잘못된 위반)",
+   "expected": "needs_review",
+   "got": "violation",
+   "reason_codes": [
+    "mandatory_type"
+   ],
+   "rule": "C5-08",
+   "substantive": false,
+   "wrong_violation": true
+  },
+  {
+   "block": 2,
+   "capture": "new_04.png",
+   "category": "deferred",
+   "cause": "엔진 결함",
+   "cause_note": "블록 분할: 표 머리글 행이 블록 1로 떨어져 고지 칸 미인식(slots_unseen)",
+   "expected": "conforming",
+   "got": "needs_review",
+   "reason_codes": [
+    "slots_unseen"
+   ],
+   "rule": "CMN-03-01",
+   "substantive": false,
+   "wrong_violation": false
+  },
+  {
+   "block": 2,
+   "capture": "new_04.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "conforming",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "CMN-03-02",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 2,
+   "capture": "new_04.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "deficient",
+   "got": "deficient",
+   "reason_codes": [
+    "emphasis"
+   ],
+   "rule": "CMN-04-01",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 2,
+   "capture": "new_04.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "needs_review",
+   "got": "needs_review",
+   "reason_codes": [
+    "no_control"
+   ],
+   "rule": "CMN-05-01",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 2,
+   "capture": "new_04.png",
+   "category": "other",
+   "cause": "캡처 밖 사실",
+   "cause_note": "캡처 기준 정답 확인필요, [캡처 밖 확인]으로는 검수자 판단 양호(목록 화면·홈페이지에 수신 동의 별도) — 도구 적합은 캡처 밖 사실과 같은 쪽",
+   "expected": "needs_review",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "CMN-05-03",
+   "substantive": false,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_05.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "needs_review",
+   "got": "needs_review",
+   "reason_codes": [
+    "bundled_marketing"
+   ],
+   "rule": "C5-01",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_05.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "conforming",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "C5-02",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_05.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "needs_review",
+   "got": "needs_review",
+   "reason_codes": [
+    "multi_media"
+   ],
+   "rule": "C5-03",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_05.png",
+   "category": "false_positive",
+   "cause": "엔진 결함",
+   "cause_note": "'오전 8시부터 오후 9시까지 … 전송할 수 있습니다'(주간 시간대)를 야간 전송 의사로 읽음(잘못된 위반)",
+   "expected": "not_applicable",
+   "got": "violation",
+   "reason_codes": [
+    "night_ad"
+   ],
+   "rule": "C5-04",
+   "substantive": false,
+   "wrong_violation": true
+  },
+  {
+   "block": 1,
+   "capture": "new_05.png",
+   "category": "other",
+   "cause": "엔진 결함",
+   "cause_note": "수신 변경 '[마이페이지/회원 정보 수정]에서 변경'을 로그인 필요 절차로 보지 않음(R2-c 기준 2)",
+   "expected": "needs_review",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "C5-05",
+   "substantive": false,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_05.png",
+   "category": "false_positive",
+   "cause": "엔진 결함",
+   "cause_note": "거부권 문장 '수신을 거부하실 수 있으나'를 거부권으로 인식하지 못함",
+   "expected": "conforming",
+   "got": "deficient",
+   "reason_codes": [
+    "require_slots"
+   ],
+   "rule": "CMN-02-02",
+   "substantive": false,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_05.png",
+   "category": "deferred",
+   "cause": "판정 기준 쟁점",
+   "cause_note": "광고 수신 전용 동의에 CMN-03-01(목적·항목·보유기간 구체성)을 어떻게 적용할지 — 두 초안도 갈림(Claude 적합 채택)",
+   "expected": "conforming",
+   "got": "needs_review",
+   "reason_codes": [
+    "slots_unseen"
+   ],
+   "rule": "CMN-03-01",
+   "substantive": false,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_05.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "conforming",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "CMN-03-02",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_05.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "deficient",
+   "got": "deficient",
+   "reason_codes": [
+    "emphasis"
+   ],
+   "rule": "CMN-04-01",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_05.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "needs_review",
+   "got": "needs_review",
+   "reason_codes": [
+    "no_control"
+   ],
+   "rule": "CMN-05-01",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_05.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "conforming",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "CMN-05-03",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_06.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "conforming",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "C5-01",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_06.png",
+   "category": "false_negative",
+   "cause": "판정 기준 쟁점",
+   "cause_note": "플랫폼 내 맞춤형 광고 노출이 정보통신망법 제50조 광고 전송인지(TASKS 쟁점) — 정답 미흡(처리 동의만 있고 수신 동의 없음)",
+   "expected": "deficient",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "C5-02",
+   "substantive": false,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_06.png",
+   "category": "other",
+   "cause": "표기 차이",
+   "cause_note": "정답 해당없음(매체 언급 없음) / 도구 적합 — 실질 일치",
+   "expected": "not_applicable",
+   "got": "conforming",
+   "reason_codes": [
+    "media_none"
+   ],
+   "rule": "C5-03",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_06.png",
+   "category": "deferred",
+   "cause": "판정 기준 쟁점",
+   "cause_note": "'위 목적의 서비스 이용이 제한될 수 있습니다'를 적합으로 볼지 — 배치 1 기준은 '해당·관련 서비스 이용 불가'를 확인필요로 둠(정답이 기존 기준과 다를 수 있음)",
+   "expected": "conforming",
+   "got": "needs_review",
+   "reason_codes": [
+    "forbid"
+   ],
+   "rule": "C5-08",
+   "substantive": false,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_06.png",
+   "category": "deferred",
+   "cause": "판정 기준 쟁점",
+   "cause_note": "같은 '위 목적의 서비스' 불이익 문장. 도구는 범주 어휘가 없어 확인필요(결정 8의 어휘 판별 한계)",
+   "expected": "conforming",
+   "got": "needs_review",
+   "reason_codes": [
+    "refusal_other_category"
+   ],
+   "rule": "CMN-02-02",
+   "substantive": false,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_06.png",
+   "category": "other",
+   "cause": "캡처 밖 사실",
+   "cause_note": "캡처 기준 정답 확인필요, [캡처 밖 확인]으로는 검수자 판단 양호(카카오 맞춤형 광고 안내 페이지) — 도구 적합은 캡처 밖 사실과 같은 쪽",
+   "expected": "needs_review",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "CMN-03-01",
+   "substantive": false,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_06.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "conforming",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "CMN-03-02",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_06.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "conforming",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "CMN-04-01",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_06.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "needs_review",
+   "got": "needs_review",
+   "reason_codes": [
+    "no_control"
+   ],
+   "rule": "CMN-05-01",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_06.png",
+   "category": "false_negative",
+   "cause": "판정 기준 쟁점",
+   "cause_note": "선택 동의 하나에 마케팅·비마케팅 목적이 묶인 경우를 CMN-05-03 미흡으로 보는 확정 기준이 없음(확정 기준은 '필수 동의 속 마케팅')",
+   "expected": "deficient",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "CMN-05-03",
+   "substantive": false,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_07.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "conforming",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "C1-01",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_07.png",
+   "category": "deferred",
+   "cause": "판정 기준 변경(측정 후 반영)",
+   "cause_note": "'회원 탈퇴 시 또는 이용 목적 달성 시 지체없이 파기' — 도구는 2026-11-19 기준(목적 달성 부분 확인필요)대로, 정답은 2026-12-12 변경 기준(양호)",
+   "expected": "conforming",
+   "got": "needs_review",
+   "reason_codes": [
+    "law_retention"
+   ],
+   "rule": "CMN-03-01",
+   "substantive": false,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_07.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "conforming",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "CMN-03-02",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_07.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "deficient",
+   "got": "deficient",
+   "reason_codes": [
+    "emphasis"
+   ],
+   "rule": "CMN-04-01",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_07.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "needs_review",
+   "got": "needs_review",
+   "reason_codes": [
+    "no_control"
+   ],
+   "rule": "CMN-05-01",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_07.png",
+   "category": "false_negative",
+   "cause": "판정 기준 쟁점",
+   "cause_note": "new_06 CMN-05-03 과 같은 쟁점(맞춤형 광고 동의에 분석·기능 개선·신규 서비스 목적)",
+   "expected": "deficient",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "CMN-05-03",
+   "substantive": false,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_08.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "deficient",
+   "got": "deficient",
+   "reason_codes": [
+    "recipient_retention_label",
+    "require_slots"
+   ],
+   "rule": "C3-01",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_08.png",
+   "category": "other",
+   "cause": "엔진 결함",
+   "cause_note": "슬롯 배치 오류: 제공받는 자 칸에 '광고 식별자(ADID…)' 항목이 들어가 수령자 유형('실시간 광고 입찰 참여사'·'파트너사')을 못 봄",
+   "expected": "needs_review",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "C3-02",
+   "substantive": false,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_08.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "deficient",
+   "got": "deficient",
+   "reason_codes": [
+    "law_retention"
+   ],
+   "rule": "CMN-03-01",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_08.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "conforming",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "CMN-03-02",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_08.png",
+   "category": "false_positive",
+   "cause": "엔진 결함",
+   "cause_note": "회색(#686868) 본문 대비 진한 검정·약간 굵게 강조를 강조로 계측하지 못함(검수자 육안 확인: 강조됨)",
+   "expected": "conforming",
+   "got": "deficient",
+   "reason_codes": [
+    "emphasis"
+   ],
+   "rule": "CMN-04-01",
+   "substantive": false,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_08.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "needs_review",
+   "got": "needs_review",
+   "reason_codes": [
+    "no_control"
+   ],
+   "rule": "CMN-05-01",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_08.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "conforming",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "CMN-05-03",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_09.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "conforming",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "B1-02",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_09.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "needs_review",
+   "got": "needs_review",
+   "reason_codes": [
+    "nonconsent_basis"
+   ],
+   "rule": "CMN-01-01",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_09.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "conforming",
+   "got": "conforming",
+   "reason_codes": [
+    "refusal_concrete"
+   ],
+   "rule": "CMN-02-02",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_09.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "conforming",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "CMN-03-01",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_09.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "conforming",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "CMN-03-02",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_09.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "conforming",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "CMN-04-01",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_09.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "needs_review",
+   "got": "needs_review",
+   "reason_codes": [
+    "no_control"
+   ],
+   "rule": "CMN-05-01",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_09.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "conforming",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "CMN-05-03",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_10.png",
+   "category": "false_positive",
+   "cause": "엔진 결함",
+   "cause_note": "괄호 라벨 '(제공받는 자의 개인정보 보유·이용 기간) 5년…'을 보유기간 슬롯으로 인식하지 못함",
+   "expected": "conforming",
+   "got": "deficient",
+   "reason_codes": [
+    "require_slots"
+   ],
+   "rule": "B2-01",
+   "substantive": false,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_10.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "needs_review",
+   "got": "needs_review",
+   "reason_codes": [
+    "recipient_specificity"
+   ],
+   "rule": "B2-02",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_10.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "conforming",
+   "got": "conforming",
+   "reason_codes": [
+    "refusal_concrete"
+   ],
+   "rule": "CMN-02-02",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_10.png",
+   "category": "false_negative",
+   "cause": "엔진 결함",
+   "cause_note": "같은 보유기간 슬롯 미탐 → 기간 단독 '5년'을 보지 못하고 적합",
+   "expected": "deficient",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "CMN-03-01",
+   "substantive": false,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_10.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "conforming",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "CMN-03-02",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_10.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "conforming",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "CMN-04-01",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_10.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "needs_review",
+   "got": "needs_review",
+   "reason_codes": [
+    "no_control"
+   ],
+   "rule": "CMN-05-01",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_10.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "conforming",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "CMN-05-03",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_11.png",
+   "category": "deferred",
+   "cause": "판정 기준 쟁점",
+   "cause_note": "new_04 C5-01 과 같은 쟁점(제목 '마케팅 수신 동의(선택)')",
+   "expected": "deficient",
+   "got": "needs_review",
+   "reason_codes": [
+    "bundled_marketing"
+   ],
+   "rule": "C5-01",
+   "substantive": false,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_11.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "violation",
+   "got": "violation",
+   "reason_codes": [
+    "ad_display"
+   ],
+   "rule": "C5-02",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_11.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "needs_review",
+   "got": "needs_review",
+   "reason_codes": [
+    "multi_media"
+   ],
+   "rule": "C5-03",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_11.png",
+   "category": "other",
+   "cause": "판정 기준 쟁점",
+   "cause_note": "X 닫기만 있는 상세 팝업에서 법정대리인 동의 절차가 안 보이는 것을 미흡으로 볼지(정답 확인필요 — 절차가 가입 화면에 있을 수 있음)",
+   "expected": "needs_review",
+   "got": "deficient",
+   "reason_codes": [
+    "require"
+   ],
+   "rule": "C7-01",
+   "substantive": false,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_11.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "conforming",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "CMN-03-01",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_11.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "conforming",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "CMN-03-02",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_11.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "deficient",
+   "got": "deficient",
+   "reason_codes": [
+    "emphasis"
+   ],
+   "rule": "CMN-04-01",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_11.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "needs_review",
+   "got": "needs_review",
+   "reason_codes": [
+    "no_control"
+   ],
+   "rule": "CMN-05-01",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_11.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "conforming",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "CMN-05-03",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_12.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "conforming",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "C1-01",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_12.png",
+   "category": "deferred",
+   "cause": "엔진 결함",
+   "cause_note": "'동의하지 않아도 서비스 이용에는 제한이 없습니다'(OCR 붙여쓰기)를 제한 대상 불분명한 제한 고지로 읽음",
+   "expected": "conforming",
+   "got": "needs_review",
+   "reason_codes": [
+    "forbid"
+   ],
+   "rule": "C1-02",
+   "substantive": false,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_12.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "conforming",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "C5-01",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_12.png",
+   "category": "false_negative",
+   "cause": "판정 기준 쟁점",
+   "cause_note": "new_06 C5-02 와 같은 쟁점",
+   "expected": "deficient",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "C5-02",
+   "substantive": false,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_12.png",
+   "category": "other",
+   "cause": "표기 차이",
+   "cause_note": "정답 해당없음 / 도구 적합 — 실질 일치",
+   "expected": "not_applicable",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "C5-03",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_12.png",
+   "category": "deferred",
+   "cause": "엔진 결함",
+   "cause_note": "C1-02 와 같은 문장 오인",
+   "expected": "conforming",
+   "got": "needs_review",
+   "reason_codes": [
+    "forbid"
+   ],
+   "rule": "C5-08",
+   "substantive": false,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_12.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "conforming",
+   "got": "conforming",
+   "reason_codes": [
+    "refusal_limited"
+   ],
+   "rule": "CMN-02-02",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_12.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "conforming",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "CMN-03-01",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_12.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "conforming",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "CMN-03-02",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_12.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "deficient",
+   "got": "deficient",
+   "reason_codes": [
+    "emphasis"
+   ],
+   "rule": "CMN-04-01",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_12.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "conforming",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "CMN-05-01",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_12.png",
+   "category": "match",
+   "cause": "일치",
+   "cause_note": "",
+   "expected": "needs_review",
+   "got": "needs_review",
+   "reason_codes": [
+    "checkbox"
+   ],
+   "rule": "CMN-05-02",
+   "substantive": true,
+   "wrong_violation": false
+  },
+  {
+   "block": 1,
+   "capture": "new_12.png",
+   "category": "false_negative",
+   "cause": "판정 기준 쟁점",
+   "cause_note": "new_06 CMN-05-03 과 같은 쟁점(마케팅 동의에 '신규 서비스 발굴·기존 서비스 개선')",
+   "expected": "deficient",
+   "got": "conforming",
+   "reason_codes": [
+    "pass"
+   ],
+   "rule": "CMN-05-03",
+   "substantive": false,
+   "wrong_violation": false
+  }
+ ],
+ "splits": [
+  {
+   "block": 2,
+   "capture": "new_01.png",
+   "first_line": "필수 개인정보 제3자 제공에 동의하지 않을 수 있으나,동의를 거부 할 경",
+   "note": "거부권·불이익 문장(y 595~638)만 별도 블록으로 잡힘 — 동의가 아니고 블록1 범위(14~638)와 겹침. 블록1의 일부",
+   "y": "595~638"
+  },
+  {
+   "block": 1,
+   "capture": "new_02.png",
+   "first_line": "개인정보수집 및 이용 동의 (필수)",
+   "note": "한 동의가 둘로 쪼개짐 — 수집 항목 줄 후반의 '(선택) 성별 / 만 14세 미만 가입자의 경우 법정대리인의 정보'(y≈285)를 블록 헤더로 봄. 체크박스 1개인 필수 동의 하나(y 17~702)를 블록1·2로 나눔",
+   "y": "17~278"
+  },
+  {
+   "block": 2,
+   "capture": "new_02.png",
+   "first_line": "(선택)성별/만14세 미만 가입자의경우법정대리인의정보",
+   "note": "블록1과 같은 동의의 일부(선택 항목 줄·보유기간·거부권 문장) — '(선택)'은 항목 표지일 뿐 별도 선택 동의가 아님(별도 체크박스 없음)",
+   "y": "280~702"
+  },
+  {
+   "block": 1,
+   "capture": "new_03.png",
+   "first_line": "수집항목",
+   "note": "한 동의가 쪼개짐 — 표 머리글 행(수집항목·수집 및 이용 목적·이용 및 보유기간)만 블록으로 잡힘. 동의가 아니며 제목 '개인정보 수집 및 이용 동의'(y≈25)부터 거부권 문장(y≈305)까지가 동의 하나",
+   "y": "115~138"
+  },
+  {
+   "block": 2,
+   "capture": "new_03.png",
+   "first_line": "[필수]이름, 이메일,휴대폰번호,",
+   "note": "블록1과 같은 동의의 일부 — 제목(y≈25)과 표 머리글 행(블록1)이 빠짐. 제목+블록1+블록2가 동의 하나",
+   "y": "175~315"
+  },
+  {
+   "block": 1,
+   "capture": "new_04.png",
+   "first_line": "서비스",
+   "note": "표 머리글 행(서비스·목적·항목·보유기간)만 블록으로 잡힘 — 동의가 아니고 '마케팅 수신 동의' 한 동의의 일부",
+   "y": "108~136"
+  },
+  {
+   "block": 2,
+   "capture": "new_04.png",
+   "first_line": "(필수)이름",
+   "note": "한 동의가 쪼개짐 — 제목 '마케팅 수신 동의'(y≈20)와 표 머리글 행(블록1)이 빠지고, 블록3·4가 이 범위 안에 겹쳐 따로 잡힘. 제목~거부권 문장(y 20~568)이 동의 하나",
+   "y": "170~568"
+  },
+  {
+   "block": 3,
+   "capture": "new_04.png",
+   "first_line": "(선택) 직군, 직무,",
+   "note": "'(선택) 직군, 직무…' 항목 셀을 블록 헤더로 봄 — 같은 동의의 선택 항목 표지일 뿐 별도 동의가 아님(블록2 범위와 겹침)",
+   "y": "347~448"
+  },
+  {
+   "block": 4,
+   "capture": "new_04.png",
+   "first_line": "본 마케팅 정보 수신에 대한 동의를 거부하실 수 있으며, 이 경우 회원가입은 가능하나 일부",
+   "note": "거부권·불이익 문장만 별도 블록으로 잡힘 — 동의가 아님(블록2 범위와 겹침)",
+   "y": "496~568"
+  }
+ ],
+ "summary": {
+  "all12": {
+   "deferred": 13,
+   "deferred_rate": 0.1287,
+   "expected_needs_review": 23,
+   "false_negative": 8,
+   "false_positive": 7,
+   "match": 63,
+   "match_rate": 0.6238,
+   "other": 9,
+   "over_severity": 0,
+   "review_to_conforming": 4,
+   "review_to_violation": 1,
+   "small_sample": false,
+   "states": {
+    "conforming": {
+     "expected": 48,
+     "tool": 52
+    },
+    "deficient": {
+     "expected": 19,
+     "tool": 15
+    },
+    "needs_review": {
+     "expected": 23,
+     "tool": 30
+    },
+    "not_applicable": {
+     "expected": 10,
+     "tool": 0
+    },
+    "violation": {
+     "expected": 1,
+     "tool": 4
+    }
+   },
+   "substantive_match": 67,
+   "substantive_match_rate": 0.6634,
+   "tool_needs_review": 30,
+   "tool_needs_review_rate": 0.297,
+   "total": 101,
+   "wrong_conforming": 8,
+   "wrong_violation": 3
+  },
+  "kakao2": {
+   "deferred": 1,
+   "deferred_rate": 0.0769,
+   "expected_needs_review": 3,
+   "false_negative": 1,
+   "false_positive": 1,
+   "match": 9,
+   "match_rate": 0.6923,
+   "other": 1,
+   "over_severity": 0,
+   "review_to_conforming": 1,
+   "review_to_violation": 0,
+   "small_sample": false,
+   "states": {
+    "conforming": {
+     "expected": 6,
+     "tool": 6
+    },
+    "deficient": {
+     "expected": 4,
+     "tool": 4
+    },
+    "needs_review": {
+     "expected": 3,
+     "tool": 3
+    },
+    "not_applicable": {
+     "expected": 0,
+     "tool": 0
+    },
+    "violation": {
+     "expected": 0,
+     "tool": 0
+    }
+   },
+   "substantive_match": 9,
+   "substantive_match_rate": 0.6923,
+   "tool_needs_review": 3,
+   "tool_needs_review_rate": 0.2308,
+   "total": 13,
+   "wrong_conforming": 1,
+   "wrong_violation": 0
+  },
+  "ref10": {
+   "deferred": 12,
+   "deferred_rate": 0.1364,
+   "expected_needs_review": 20,
+   "false_negative": 7,
+   "false_positive": 6,
+   "match": 54,
+   "match_rate": 0.6136,
+   "other": 8,
+   "over_severity": 0,
+   "review_to_conforming": 3,
+   "review_to_violation": 1,
+   "small_sample": false,
+   "states": {
+    "conforming": {
+     "expected": 42,
+     "tool": 46
+    },
+    "deficient": {
+     "expected": 15,
+     "tool": 11
+    },
+    "needs_review": {
+     "expected": 20,
+     "tool": 27
+    },
+    "not_applicable": {
+     "expected": 10,
+     "tool": 0
+    },
+    "violation": {
+     "expected": 1,
+     "tool": 4
+    }
+   },
+   "substantive_match": 58,
+   "substantive_match_rate": 0.6591,
+   "tool_needs_review": 27,
+   "tool_needs_review_rate": 0.3068,
+   "total": 88,
+   "wrong_conforming": 7,
+   "wrong_violation": 3
+  }
+ }
+}
