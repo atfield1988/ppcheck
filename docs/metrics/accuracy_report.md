@@ -4,67 +4,67 @@
 
 ## 버전
 
-- rule_version: 1.3.1
-- pattern_version: 1.0.71
+- rule_version: 1.3.5
+- pattern_version: 1.0.81
 - threshold_version: 1.0.13
 - ocr_model_version: rapidocr-3.10.0/onnxruntime-1.32.0/PP-OCRv5-korean-mobile/9d6cb6329b34
-- mapping_version: 1.6.0
+- mapping_version: 1.8.0
 - onnxruntime: 1.32.0
 - OCR 저신뢰 임계값(thresholds.yaml): 0.55
 
 ## 입력
 
-- judgments.yaml SHA-256: 4da657ff354a8dc88d685d38cf5fabf6a6ca13c08d83600a7862b0048ea706e8
+- judgments.yaml SHA-256: 2074272ddd18731371011e1e053bf2e9f581f2396bd192dd6e8d5f642290523c
 
 | 캡처 | split | 구분 | device | control | layout | capture_state | 이미지 SHA-256 | result_hash | 재분석 동일 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| general_consent.png | dev | 개발용 | web | none | modal | unknown | 0a5e3c99a8835a4b42a1147a0e99ae0428f021bc3f69361056ce803a7399cc4d | fbc6aae38ad18de4bb9323cf1f3a4ee98b1b6c54ce1f8ef41dae2ab94e0ae635 | 예 |
-| list_screen.png | dev | 개발용 | web | checkbox | list | unknown | f73ad00dd5cb252870eb2e9919e4d5abcd33417d9788fd65159cffa38e3d1e41 | d39e0d135e839c4373bc46b6f564dabeb1eca2f0a86f083937c90228dd193c45 | 예 |
-| mobile_beauty_trial_apply_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | unknown | 47a824244b19397b03e836382b6be24245726bb7c58297e4a209562ad9931c39 | b9f93e91aa2e1d7606e3d53e94cb25bc8e985a7e5a29cc5a70299adf593035c4 | 예 |
-| mobile_beauty_trial_brand_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | unknown | 58b8643dd57efeb68e396a912a6778ac1d8c899a7a7bdc5951070b7d5a0c5ad9 | 2b475201edf74bf3ce5f1ce878bfa30db761ea5fb4a0c346a8740e18babe7a3a | 예 |
-| mobile_beauty_trial_marketing_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | unknown | bd30b0560092bbefbe2add23d343b0a798339d4d0dcb6e42aa9a6611384c0c6f | 865353e86c460e5cd0c6d5795f79c1f1606a1d8435c36784a77372339f1eeb6a | 예 |
-| mobile_chanel_membership | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | ['unknown', 'unknown'] | 4e5521fb0d722e7aa86f084b6c39a30845358db475c25a6e4a3e17142a317fc6/5cfed5c23cb419e3c7eab28e3e971ba8ca800f8eb2d175c36c2275fdf5b2cbf7 | edc55f897bc8b877e539ffa44fcf8d9ebe6cfedb6eee1194cc35b475f96bbbe9 | 예 |
-| mobile_employee_spouse_01.png | dev | 개발용 | mobile | none | modal | unknown | 42398f959620dcd3926f527cc8d3ba491fb60b4a5d687d6163f249f5fa641a8a | 9424005f60a004e862b1d3b9ead2faca34d035a5ade871750e1a3386916f6e08 | 예 |
-| mobile_kakao_marketing_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | page | unknown | 7c150faecf1c16ef95bf00bf81874bc4aa2eadb76390bd248b0589a4d9f8bb7f | 8c517bd6a8a83a290ba7ef6521a4c4f14caa59980215a9fa61c702807850bac5 | 예 |
-| mobile_kakao_signup | dev | 개발용 | mobile | none | page | ['unknown', 'unknown'] | 4ebd2f2cc148e06619dd117c7cc04b73de680e8fb9325162d17b1c0ac8b1280d/f7761e0b9315ac4645380985393852a062f5806cd4bc1fba1f316dc9a9c9ab95 | f9bcde6fe90f6b247d48107530622a4746d8537d6771222977da494faba620c2 | 예 |
-| mobile_offlineqr_marketing_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | unknown | a7823508192398a66c2f8f73a3f2830b291a4f0eda531222a2ee71e38b1a8b2f | 9d78cdec04887b2a6f2a7feab55c8a89515376a3a84e3072595d043457e52fb5 | 예 |
-| mobile_posqr_signup_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | checkbox | list | unknown | fe44d87ec8a4351fecc1d62ae85332512f9eafc2fb2002bba07ff2f6d39d0abc | 95331dab08be053abe9683085a3a98bd7f3afd7acfc149cf365ec4b01be5c069 | 예 |
-| mobile_profile_beauty_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | unknown | 78366fc31862ea8458e6325cdd95c4b785a2c817d8580fd4855ed0b87b6b3e69 | 9348904df220015b22eaf68b022a76e0e654bddd989808ce7c1a547e1eb90c95 | 예 |
-| mobile_profile_fashion_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | unknown | d805266634ce1e5aa2c14fc7952771c342657600332de8dc06f7b821657ec276 | bf815f826ef2d337967e0a56b50b44bb9b36285e419e5e51f85fec2d25156824 | 예 |
-| mobile_profile_fashion_list_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | unknown | 5945c1bbe592fa6ff177e5257cb3a3a88f66eeac9dbb967909c9414179c719ce | 9aa61e9f3759a3dc5f223ac830b282204f3c08d16c4a8f224e1378a29a059e05 | 예 |
-| mobile_sgi_insurance_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | unknown | a14e963b0169e97a7da02bb0f6332d3cecd5b5b89973beb4fa20760a91dbc351 | d181f2ef72d535d6b5eda7ffe41972c7734e93aba6f00cdc094ed36dd1b4ec22 | 예 |
-| mobile_smilepay_thirdparty_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | unknown | 505a68e6ded29b720b7063c92c171b7f5c737fa3a52ef0b8ffbc1b34017974a8 | 7844e063ff1ddabc161f1d13c0b1242642022185d4dbefaf1ed3390263cc8675 | 예 |
-| mobile_special_order_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | checkbox | modal | unknown | 6dba52410db3cca345d4c2da3bcc7c228609ba949321a2862c065293be613938 | 116327bffb426486b6e308876570f781f4d97667411805f1b8f2f3c2fa082558 | 예 |
-| mobile_voc_event_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | unknown | 1201213faa37eaf13f7b819a3fb8ae9ac6bb3e656d274222359465fd357bab36 | 4e81b552e245bc8fc18680d281393cde4962e645d0252a3e0d9c3664930cc72a | 예 |
-| mobile_voc_receipt_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | unknown | 78c7955709ccc6a84f621e0ae10dc252ea5dead4a9b3569aea1ed9f4156f5c29 | cc555d6b57c0316bd3f2b0b298d103acff0248ddf8a8bab850de60c1c7eeca0f | 예 |
-| notice_modal_table.png | dev | 개발용 | web | none | modal | unknown | 65326834f7a300b4de5b7a8a4ada4b0ec9935ca887a3e11f3adeb657a0a28850 | 9ed32a56952e9245d64903c4e7d9bd24163d5dff11c17d6593286397247066a9 | 예 |
-| paper_form.png | dev | 개발용 | paper | checkbox | page | unknown | 06b9dbf6bcc2ae310b351da833a21fa4ae3eca5a9468eceb8e7e852a064b0263 | 4f54ba42cf58c094d7571c9c9245f474b1e87c438228de38732e66bc82760fec | 예 |
-| paper_guide2025_consent_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | paper | none | page | unknown | cb4e4aa4d8b3f619e212836c8942ac4a207a16cc174fcb1c1a613d9e5379e530 | 34a8cfa5d2a8a90baad8f36386bddb43bbd8b0e6b8a3c60b6e9dc0f83005dcf4 | 예 |
-| paper_guide2025_notice_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | paper | none | page | unknown | 4eb5d08e9e7a8efffc510041d6f7e4ac69c0d35d62d36dc881e6d6224030e15e | 60c16de661b57032c79f1fcd85f5e49f6af62abf2dc640ad08f9f68e8d5a1de2 | 예 |
-| unique_id_consent.png | dev | 개발용 | web | none | modal | unknown | 982cdc25d97fac4262c1cacd3955807854e0587cc6cf8a645c9a00166294b374 | f17f3b2d99f0241261a60b7463dcbe8c6b4a7063a6f79ea8a494a860d9e889a3 | 예 |
-| user_signup_form.png | dev | 개발용 | web | checkbox | page | unknown | 3cfa4fbbb012fc152e7566799cfa61f93c29f86b985b0b66272a3404379bf6dc | 98b80d90a23212646c5b54bfda256631de4f4a0fa56250411f6006b6f13052ed | 예 |
-| web_aladin_table_required.png | dev | 개발용 | web | none | page | unknown | 16421d825f392c3a978cb8f55744112600c3050ad17041ab9fc8fe4953db286c | 2391b440fd774fb28d2ea79436e7b6418e4233ad80836e991e0d76b64d0a5d1b | 예 |
-| web_beautypoint_partner_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | web | none | modal | unknown | f1dc404a56f4192975c4211f12c037076a8781fef721d9291b62d39bac29f1bd | d9746a583c3e14be346f873c029e6ffdd69e40edce714b39ae644d22c57842b4 | 예 |
-| web_cathay_partner_01.png | dev | 개발용 | web | none | modal | unknown | 110d589c080fa152ed6eb5473712687eb22fda21a76efb46560ed46e65b55ab8 | 74fe6333ed0cbaed71e81949a13b168e12749055c4b7ef9a77fa79908e6f7a73 | 예 |
-| web_cjone_partner_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | web | none | modal | unknown | c199b37382e284ee9f55b97dde78883a418bf031d7275af5dfbeb691cf9e027e | 162bedbf609af520d645ab13ad3069b75764e7ee56e9407015b6c4025ff81bcf | 예 |
-| web_hotline_report_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | web | none | page | unknown | 65060e414a6a91b860ab1968cbf6f7099812640b6139f36e6c24c25e5cff094b | 0f7d35ab105643ca574a44d5e2e35209aef61526215a6dc80c611e7d56d86bc3 | 예 |
-| web_inquiry_notice_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | web | none | modal | unknown | d9f0d5b3719fbdaa2582895466c7bcc2dfcb5dbaaa4fc69cf4eaaf55cf909348 | 43fcfa6cf95cba4f78905c805e21a13bb360ea8cf72e6e5a5fd696725f525f7a | 예 |
-| web_inquiry_thirdparty_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | web | none | modal | unknown | 6d4aa82c08da3e81fa8894d528c4a8d1c0dcffd9c2b155b52c526656c8bee124 | aee16c93e5f1bf95dbd4a2d8c119f9d3b998a38c0c197b637086201c587c8c7c | 예 |
-| web_josun_member_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | web | checkbox | page | unknown | 6a9f784102bb6011a5c30faeb847eaf6db88b81218efc4e62c2acec75e7264a7 | 67c0b0f16278935deb8a52d858b81b20c4ee4a0171cbe2136f8f1dc77351fcc1 | 예 |
-| web_kt_partner_collect_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | web | none | modal | unknown | 0b0650023040eee833263ef23d4784fe91eea19d23e354a79e1f6493a030a250 | c454ecd9af8675a932538fe909c0f3015ca690991f12d2109d70d11be383691e | 예 |
-| web_passport_info_01.png | dev | 개발용 | web | none | modal | unknown | d746d2353533d964654179b104bd7824eaae87d9bc533222ab43bd9192d4a28c | bd3ed195f27003e2ae4b37321c3a29bf05406ee169084aea399ea5eb58818635 | 예 |
-| web_profile_beauty_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | web | checkbox | page | unknown | 37913713254f028ba24b8804321b50cf1e57ad047cc3cea801858c70084094e7 | da82149f3c1d340e4bd8729152a6373d406bbbbfea9834e227fb7e227b3a0670 | 예 |
-| web_refund_account_collect_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | web | none | page | unknown | d8e2c846f97cc3bd657871869c254849f26e92311b8d722fd55be434e1ef4890 | 469438d9945b23ba267ceac4a5737cf0eae35374c2e2f5a99f0c0a05026943fa | 예 |
-| web_refund_account_thirdparty_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | web | checkbox | page | unknown | ece729a3d35d0ffc572e5e06ae12eb9e770266320af4f3bb3f93167a61ee8588 | e7c0f4d78269ddc1439e85f563463de7264ad2f5914beec79af6241dfce0d034 | 예 |
-| web_restock_alert_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | web | checkbox | modal | unknown | 776d2dbb98d417e6ed8d9b741acd2acfe377298cc6ee7c092b05b978f8293881 | 496e434ac66bb5a611727e739414e9d85924625a03ef755c9ba55c4a2b68db74 | 예 |
-| web_shinhan_exchange_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | web | checkbox | page | unknown | 60e431c6605e58e13eaf583cbbaa53058e966fb6e3ac2f1bffd3eb6d3ea91d7f | 8be1d6675e01a3c3477d957e672f881f256ea649b29bbadc62334c4898266f14 | 예 |
-| web_singapore_partner_collect_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | web | none | modal | unknown | 995d953b1482a9357fdc663c5d8976e677607be82997d1e54f8f7c5ce7a82056 | e2b5c62c72bef92c9df6ca17e536fbe765df28fa297cc2ba6ff6cae775114c91 | 예 |
-| web_ssgpoint_signup_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | web | radio | page | unknown | 7a96b9b917cbeafba84eaa5709bff8ae0866d5212f2aa735f62c3c30cf00e25f | 0340a8117b9cee117d7ebd0984e285ab6f7579adc63f90d7dd9d222bed6fafff | 예 |
-| web_uplus_partner_thirdparty_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | web | none | modal | unknown | 07a6f114212d40e698364cffffaf058ac312ddd02775ce87dd4075390a09e87d | ecca3717f499ab5ae31095e4d48061749cab0803731f48262aaf8cd8dba33fdb | 예 |
-| web_vendor_signup_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | web | none | page | unknown | d1fcc6eaad749e26cd5f73379bb12a07cabb62e59a251a8b0ba6073f14f1c743 | 3c8e848a92eb230e03ed99a1327a62c35c0c8a645a79f18aad794988cf06d5c8 | 예 |
-| web_vendor_worker_collect_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | web | none | page | unknown | 7f7da05bb5bf142019d0758d4a7b0494d3b723c456c802f0e8336690acc3d1dc | 7e365e930123bdcbb237f43a4dbbbb8fbef729538bb313b26a54924aa740b0fd | 예 |
-| web_vendor_worker_thirdparty_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | web | none | page | unknown | 68582e68db4eee8494556f4a62a3268e6c8e8e6bddf929788a201d2424849011 | 638deee036dc41af083ab6174a084065d08e9aa5de638d75c7d1072859c85a8e | 예 |
-| web_wedding_member_01.png | dev | 개발용 | web | checkbox | page | unknown | ff42bf425a21ce3105107c197cbcf638696678842f23131b7d6c8471bc47b445 | e3914a9fe28db816da95f99e4bd6625375b3962137ed01c6718cf74c0741f656 | 예 |
+| general_consent.png | dev | 개발용 | web | none | modal | unknown | 0a5e3c99a8835a4b42a1147a0e99ae0428f021bc3f69361056ce803a7399cc4d | 0778f026af859ec1d91a1b6d6e7aea5d5e9df130ef4bc98deed8ed49f0da88d4 | 예 |
+| list_screen.png | dev | 개발용 | web | checkbox | list | unknown | f73ad00dd5cb252870eb2e9919e4d5abcd33417d9788fd65159cffa38e3d1e41 | 1d6d456c3d1dc81699366df01d614324cc5d175e435295de5db5f0690491f3b2 | 예 |
+| mobile_beauty_trial_apply_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | unknown | 47a824244b19397b03e836382b6be24245726bb7c58297e4a209562ad9931c39 | 011b90035c9aa8eb671f1b84162b5e818db2a0e731c6b82ff47423b6134d9d6d | 예 |
+| mobile_beauty_trial_brand_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | unknown | 58b8643dd57efeb68e396a912a6778ac1d8c899a7a7bdc5951070b7d5a0c5ad9 | 856b1b8b5c1a0b22ea1fc56a67b89a62215e4ed9d8bb4867f9d0790f4a81749f | 예 |
+| mobile_beauty_trial_marketing_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | unknown | bd30b0560092bbefbe2add23d343b0a798339d4d0dcb6e42aa9a6611384c0c6f | bc6d1f29220eb8545f4740446fc1d8c07ee34070419ead439da797c6033157ab | 예 |
+| mobile_chanel_membership | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | ['unknown', 'unknown'] | 4e5521fb0d722e7aa86f084b6c39a30845358db475c25a6e4a3e17142a317fc6/5cfed5c23cb419e3c7eab28e3e971ba8ca800f8eb2d175c36c2275fdf5b2cbf7 | 9b852184733e375ebee33c5ccc1fb781cece88ed006ca04aef13b1c7602041dc | 예 |
+| mobile_employee_spouse_01.png | dev | 개발용 | mobile | none | modal | unknown | 42398f959620dcd3926f527cc8d3ba491fb60b4a5d687d6163f249f5fa641a8a | 20bf25efcf7c14ed65c2e2c8c41dbb812788cef98f7605765b34195d5d74f6ea | 예 |
+| mobile_kakao_marketing_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | page | unknown | 7c150faecf1c16ef95bf00bf81874bc4aa2eadb76390bd248b0589a4d9f8bb7f | 054d4abb2b405a39f0c01f7a8f52eb5323417d1ce665dbfcfd6d5955c2118395 | 예 |
+| mobile_kakao_signup | dev | 개발용 | mobile | none | page | ['unknown', 'unknown'] | 4ebd2f2cc148e06619dd117c7cc04b73de680e8fb9325162d17b1c0ac8b1280d/f7761e0b9315ac4645380985393852a062f5806cd4bc1fba1f316dc9a9c9ab95 | dc2e077ec9692a89855c18a666b271cf57c23663a03c257e619f954e19e5db27 | 예 |
+| mobile_offlineqr_marketing_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | unknown | a7823508192398a66c2f8f73a3f2830b291a4f0eda531222a2ee71e38b1a8b2f | 10ad8551588f0bb0d6dc4adb6c3313f7a02d40aa86d1945c495f3e6f9565dace | 예 |
+| mobile_posqr_signup_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | checkbox | list | unknown | fe44d87ec8a4351fecc1d62ae85332512f9eafc2fb2002bba07ff2f6d39d0abc | c673131585f81bc234ca712fd7117f7f1ff7d1a8901d1c51a1f1f7b4c1c52304 | 예 |
+| mobile_profile_beauty_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | unknown | 78366fc31862ea8458e6325cdd95c4b785a2c817d8580fd4855ed0b87b6b3e69 | b29c1291fc5e6f0c40447e6b294747d4ece7cafd1788bc5678bab25215ce2a0a | 예 |
+| mobile_profile_fashion_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | unknown | d805266634ce1e5aa2c14fc7952771c342657600332de8dc06f7b821657ec276 | 03afa78106599fbf5076d544a12d8107ad341955c194adaaef07c00f28efbccc | 예 |
+| mobile_profile_fashion_list_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | unknown | 5945c1bbe592fa6ff177e5257cb3a3a88f66eeac9dbb967909c9414179c719ce | dfb50c2bfcc7766e42a3a425372e6feb1b2a566ba6e358dd12406d1070b035e5 | 예 |
+| mobile_sgi_insurance_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | unknown | a14e963b0169e97a7da02bb0f6332d3cecd5b5b89973beb4fa20760a91dbc351 | db900aebcd2e142012042a0bacb679e723f1f863d688939bfaaf9dec7ee8c043 | 예 |
+| mobile_smilepay_thirdparty_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | unknown | 505a68e6ded29b720b7063c92c171b7f5c737fa3a52ef0b8ffbc1b34017974a8 | 5ac83ae558881446fce2499b6f4421552ad66418c2f92f08caceea34365257fd | 예 |
+| mobile_special_order_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | checkbox | modal | unknown | 6dba52410db3cca345d4c2da3bcc7c228609ba949321a2862c065293be613938 | df6b6e02b88d4e6583875e9904a1b30b3537b35e644de42d8396b5bbab6fb703 | 예 |
+| mobile_voc_event_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | unknown | 1201213faa37eaf13f7b819a3fb8ae9ac6bb3e656d274222359465fd357bab36 | f92522d45a97124b31f6fd6dadee8b713586773cd6dc47a11328cfa318fbc761 | 예 |
+| mobile_voc_receipt_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | mobile | none | modal | unknown | 78c7955709ccc6a84f621e0ae10dc252ea5dead4a9b3569aea1ed9f4156f5c29 | a479c9ad2768176df620c54b2d0afd67143337189ee3592f5f0ef8f9274f874b | 예 |
+| notice_modal_table.png | dev | 개발용 | web | none | modal | unknown | 65326834f7a300b4de5b7a8a4ada4b0ec9935ca887a3e11f3adeb657a0a28850 | 86248ffb6b5deabe49557d7af255b261204cdc263bd21ad70b853e6caeb3690e | 예 |
+| paper_form.png | dev | 개발용 | paper | checkbox | page | unknown | 06b9dbf6bcc2ae310b351da833a21fa4ae3eca5a9468eceb8e7e852a064b0263 | 82958e7997ba10978d15b59b4e4695c21c440dca542878faeaf4fa103e3ee30f | 예 |
+| paper_guide2025_consent_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | paper | none | page | unknown | cb4e4aa4d8b3f619e212836c8942ac4a207a16cc174fcb1c1a613d9e5379e530 | 0b3addb3c2c6b31a41969a433816e6950eea1c055e924c190dad82f9cfdd7794 | 예 |
+| paper_guide2025_notice_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | paper | none | page | unknown | 4eb5d08e9e7a8efffc510041d6f7e4ac69c0d35d62d36dc881e6d6224030e15e | 19d827bb3f80945e284e948d8f1659f189a33366cd4e5e0d5bf86d753ef3f2c5 | 예 |
+| unique_id_consent.png | dev | 개발용 | web | none | modal | unknown | 982cdc25d97fac4262c1cacd3955807854e0587cc6cf8a645c9a00166294b374 | d1846cde11cbaf9ab070d073541c907b27c619708d92cdbf52abd87b29d6376f | 예 |
+| user_signup_form.png | dev | 개발용 | web | checkbox | page | unknown | 3cfa4fbbb012fc152e7566799cfa61f93c29f86b985b0b66272a3404379bf6dc | c26ea8c052d7d923f8b8a5b73a5ca248a8a9d718d59c7e6d46d17f055fcc457e | 예 |
+| web_aladin_table_required.png | dev | 개발용 | web | none | page | unknown | 16421d825f392c3a978cb8f55744112600c3050ad17041ab9fc8fe4953db286c | ecc97cc1cb3b806f0bda3070a3d6a33b1fdf5f987c0ec50dc23549103b6d8fd5 | 예 |
+| web_beautypoint_partner_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | web | none | modal | unknown | f1dc404a56f4192975c4211f12c037076a8781fef721d9291b62d39bac29f1bd | 8137a0db8ea2a4443277f6388b5315dd0d5f9c9c93d60038ed3cddd755760758 | 예 |
+| web_cathay_partner_01.png | dev | 개발용 | web | none | modal | unknown | 110d589c080fa152ed6eb5473712687eb22fda21a76efb46560ed46e65b55ab8 | 5fa710cf3db2a65cb84ff5a8f6b2e074717baba4b23f492ef37fe3173a413cde | 예 |
+| web_cjone_partner_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | web | none | modal | unknown | c199b37382e284ee9f55b97dde78883a418bf031d7275af5dfbeb691cf9e027e | ca7a600a0f2349f9ed90037fb9c8664f859372333855fa6c900d663db98cddec | 예 |
+| web_hotline_report_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | web | none | page | unknown | 65060e414a6a91b860ab1968cbf6f7099812640b6139f36e6c24c25e5cff094b | 05cd1fb42a3f0b24d988f5252be9c3b6a2a611ccc5193a6fe2fe58cf95561cf8 | 예 |
+| web_inquiry_notice_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | web | none | modal | unknown | d9f0d5b3719fbdaa2582895466c7bcc2dfcb5dbaaa4fc69cf4eaaf55cf909348 | 58c5f9e02c6ede04c10e8956f0d9717d6ff1f1f35f10dda74d808422aeaaa1b5 | 예 |
+| web_inquiry_thirdparty_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | web | none | modal | unknown | 6d4aa82c08da3e81fa8894d528c4a8d1c0dcffd9c2b155b52c526656c8bee124 | 955af0c1f972a0961f0cd11b701bc97f77bccc35f75a5f217297f5a2591f932b | 예 |
+| web_josun_member_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | web | checkbox | page | unknown | 6a9f784102bb6011a5c30faeb847eaf6db88b81218efc4e62c2acec75e7264a7 | de085565fd0a0fdcb8be33f9faecf2bcc3bb5839566bb5f4bb20de3bf0bccdab | 예 |
+| web_kt_partner_collect_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | web | none | modal | unknown | 0b0650023040eee833263ef23d4784fe91eea19d23e354a79e1f6493a030a250 | 4437e7598f9664204684d042a04a137572aa5c9c8f4856be02e9757d8cce4777 | 예 |
+| web_passport_info_01.png | dev | 개발용 | web | none | modal | unknown | d746d2353533d964654179b104bd7824eaae87d9bc533222ab43bd9192d4a28c | e0dc07c24cd4c6d5802c78a3fa38b52950314565c151b9d2dcfade1a668fb00c | 예 |
+| web_profile_beauty_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | web | checkbox | page | unknown | 37913713254f028ba24b8804321b50cf1e57ad047cc3cea801858c70084094e7 | 386b7a2e0154a61bccecda8c4045751a1f2bc32afc9b50de26e050b61c54d96d | 예 |
+| web_refund_account_collect_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | web | none | page | unknown | d8e2c846f97cc3bd657871869c254849f26e92311b8d722fd55be434e1ef4890 | 19387367e6c87dc619eed6b7eb82239ab16789cbde7b38e25e1b1dcba1a49c62 | 예 |
+| web_refund_account_thirdparty_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | web | checkbox | page | unknown | ece729a3d35d0ffc572e5e06ae12eb9e770266320af4f3bb3f93167a61ee8588 | 7068a96a4481fcedb7a4954d17c9c7b396cadc7e361636190f186860111590dd | 예 |
+| web_restock_alert_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | web | checkbox | modal | unknown | 776d2dbb98d417e6ed8d9b741acd2acfe377298cc6ee7c092b05b978f8293881 | aaf5990bde68feb0ab2d9c7e156766a914b93c1100dd3ac177e8ca0928c897ee | 예 |
+| web_shinhan_exchange_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | web | checkbox | page | unknown | 60e431c6605e58e13eaf583cbbaa53058e966fb6e3ac2f1bffd3eb6d3ea91d7f | 2bed03172b276686419cce21252af30ec1bef6173294ac17c58e837ff7c90373 | 예 |
+| web_singapore_partner_collect_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | web | none | modal | unknown | 995d953b1482a9357fdc663c5d8976e677607be82997d1e54f8f7c5ce7a82056 | bd8223a695b74f84d888d7999e2e4dd90a20ab1267ff6217e65887d753d63917 | 예 |
+| web_ssgpoint_signup_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | web | radio | page | unknown | 7a96b9b917cbeafba84eaa5709bff8ae0866d5212f2aa735f62c3c30cf00e25f | a4ffdacbc59bca1cb46ad4a1edd59c21d87b0e333a5308358ac0b063fd707799 | 예 |
+| web_uplus_partner_thirdparty_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | web | none | modal | unknown | 07a6f114212d40e698364cffffaf058ac312ddd02775ce87dd4075390a09e87d | 3430df41824b8553455ad2fcd364af3c17c0a493e70d287b3c2b23f91bf02a0f | 예 |
+| web_vendor_signup_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | web | none | page | unknown | d1fcc6eaad749e26cd5f73379bb12a07cabb62e59a251a8b0ba6073f14f1c743 | a3a5710e901dfc602d3ddb5e6228bb37b0e73e9bc8c6eae449688a9c4c53e51c | 예 |
+| web_vendor_worker_collect_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | web | none | page | unknown | 7f7da05bb5bf142019d0758d4a7b0494d3b723c456c802f0e8336690acc3d1dc | a73b0119bf4a73ff8e9a5cf9523cd6a4a3c23376992586ebf48d24595f1128d8 | 예 |
+| web_vendor_worker_thirdparty_01.png | holdout | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | web | none | page | unknown | 68582e68db4eee8494556f4a62a3268e6c8e8e6bddf929788a201d2424849011 | 52548a7a811f485d93a131d5dc0039805d6455f36f87a51dd888530ef78fc3ba | 예 |
+| web_wedding_member_01.png | dev | 개발용 | web | checkbox | page | unknown | ff42bf425a21ce3105107c197cbcf638696678842f23131b7d6c8471bc47b445 | 05827d3637c48e56fb7680d00f78a090693ab8067df7688f57a590de7626f74c | 예 |
 
 결정론 확인: 같은 캡처를 두 번 분석해 result_hash가 같은 것 47/47장.
 
@@ -72,11 +72,11 @@
 
 | 구분 | 판정 수 | 일치 | 오탐 | 과대 | 확인필요→위반 | 미탐 | 기타 불일치 | 보류 | 잘못된 위반 | 보류율 | 비고 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| 전체 | 401 | 366 | 0 | 0 | 0 | 2 | 12 | 21 | 0 | 0.0524 |  |
+| 전체 | 401 | 373 | 0 | 0 | 0 | 2 | 12 | 14 | 0 | 0.0349 |  |
 
 - 잘못된 위반(오탐 중 도구 위반 + 과대 판정 + 확인필요→위반): 0건
-- 보류율(보류/판정 수): 0.0524
-- 일치율: 0.9127
+- 보류율(보류/판정 수): 0.0349
+- 일치율: 0.9302
 
 ### 판정 상태 분포
 
@@ -84,20 +84,20 @@
 | --- | ---: | ---: |
 | 위반 | 4 | 4 |
 | 미흡 | 85 | 80 |
-| 확인필요 | 59 | 77 |
-| 적합 | 168 | 149 |
+| 확인필요 | 66 | 77 |
+| 적합 | 161 | 149 |
 | 해당없음 | 85 | 91 |
 
 ## 재검토 전·후
 
 재검토 전은 처음 블라인드 판정(judgments.yaml 의 `blind_status`), 재검토 후는 첫 측정 뒤 검수자가 바꾼 판정(`adjudicated: true`)을 기대값으로 센 것이다.
 
-재검토한 판정: 67건
+재검토한 판정: 74건
 
 | 구분 | 재검토 전 일치 | 재검토 전 잘못된 위반 | 재검토 전 일치율 | 재검토 후 일치 | 재검토 후 잘못된 위반 | 재검토 후 일치율 | 판정 수 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 개발용 | 88 | 0 | 0.9888 | 89 | 0 | 1.0000 | 89 |
-| 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | 214 | 0 | 0.6859 | 277 | 0 | 0.8878 | 312 |
+| 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | 214 | 0 | 0.6859 | 284 | 0 | 0.9103 | 312 |
 
 판정 단위별(재검토한 판정이 있는 것만, 일치/판정 수):
 
@@ -109,7 +109,7 @@
 | mobile_chanel_membership | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | 6/7 | 7/7 |
 | mobile_kakao_marketing_01.png | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | 7/10 | 9/10 |
 | mobile_offlineqr_marketing_01.png | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | 3/8 | 5/8 |
-| mobile_posqr_signup_01.png | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | 16/39 | 29/39 |
+| mobile_posqr_signup_01.png | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | 16/39 | 32/39 |
 | mobile_profile_beauty_01.png | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | 5/7 | 6/7 |
 | mobile_profile_fashion_01.png | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | 3/6 | 4/6 |
 | mobile_profile_fashion_list_01.png | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | 4/7 | 5/7 |
@@ -129,7 +129,7 @@
 | web_refund_account_collect_01.png | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | 4/7 | 5/7 |
 | web_restock_alert_01.png | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | 5/7 | 7/7 |
 | web_singapore_partner_collect_01.png | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | 3/6 | 4/6 |
-| web_ssgpoint_signup_01.png | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | 12/23 | 19/23 |
+| web_ssgpoint_signup_01.png | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | 12/23 | 23/23 |
 | web_uplus_partner_thirdparty_01.png | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | 6/7 | 7/7 |
 | web_vendor_signup_01.png | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | 5/7 | 7/7 |
 | web_vendor_worker_collect_01.png | 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | 6/7 | 7/7 |
@@ -148,11 +148,14 @@
 | mobile_offlineqr_marketing_01.png | 1 | CMN-05-01 | 적합 | 확인필요 | 확인필요 |
 | mobile_posqr_signup_01.png | 3 | CMN-02-02 | 적합 | 해당없음 | 확인필요 |
 | mobile_posqr_signup_01.png | 3 | CMN-04-01 | 적합 | 해당없음 | 확인필요 |
+| mobile_posqr_signup_01.png | 4 | B1-02 | 적합 | 확인필요 | 확인필요 |
 | mobile_posqr_signup_01.png | 4 | CMN-02-02 | 적합 | 해당없음 | 확인필요 |
 | mobile_posqr_signup_01.png | 5 | C5-03 | 적합 | 확인필요 | 확인필요 |
+| mobile_posqr_signup_01.png | 5 | CMN-02-02 | 적합 | 확인필요 | 확인필요 |
 | mobile_posqr_signup_01.png | 5 | CMN-03-01 | 적합 | 확인필요 | 확인필요 |
 | mobile_posqr_signup_01.png | 6 | C5-01 | 적합 | 해당없음 | 해당없음 |
 | mobile_posqr_signup_01.png | 6 | C5-03 | 적합 | 확인필요 | 확인필요 |
+| mobile_posqr_signup_01.png | 6 | CMN-02-02 | 적합 | 확인필요 | 확인필요 |
 | mobile_posqr_signup_01.png | 6 | CMN-03-01 | 적합 | 확인필요 | 확인필요 |
 | mobile_posqr_signup_01.png | 6 | CMN-04-01 | 적합 | 확인필요 | 확인필요 |
 | mobile_posqr_signup_01.png | 7 | C1-01 | 적합 | 해당없음 | 해당없음 |
@@ -193,10 +196,14 @@
 | web_ssgpoint_signup_01.png | 1 | A1-02 | 적합 | 확인필요 | 확인필요 |
 | web_ssgpoint_signup_01.png | 1 | CMN-03-01 | 적합 | 확인필요 | 확인필요 |
 | web_ssgpoint_signup_01.png | 3 | C5-03 | 적합 | 확인필요 | 확인필요 |
+| web_ssgpoint_signup_01.png | 3 | CMN-02-02 | 적합 | 확인필요 | 확인필요 |
 | web_ssgpoint_signup_01.png | 3 | CMN-03-01 | 적합 | 확인필요 | 확인필요 |
+| web_ssgpoint_signup_01.png | 3 | CMN-04-01 | 적합 | 확인필요 | 확인필요 |
 | web_ssgpoint_signup_01.png | 4 | C5-01 | 확인필요 | 해당없음 | 해당없음 |
 | web_ssgpoint_signup_01.png | 4 | C5-03 | 적합 | 확인필요 | 확인필요 |
+| web_ssgpoint_signup_01.png | 4 | CMN-02-02 | 적합 | 확인필요 | 확인필요 |
 | web_ssgpoint_signup_01.png | 4 | CMN-03-01 | 적합 | 확인필요 | 확인필요 |
+| web_ssgpoint_signup_01.png | 4 | CMN-04-01 | 적합 | 확인필요 | 확인필요 |
 | web_uplus_partner_thirdparty_01.png | 1 | CMN-01-02 | 적합 | 해당없음 | 해당없음 |
 | web_vendor_signup_01.png | 1 | CMN-03-01 | 적합 | 미흡 | 미흡 |
 | web_vendor_signup_01.png | 1 | CMN-05-01 | 적합 | 해당없음 | 해당없음 |
@@ -229,32 +236,32 @@
 | split | 판정 수 | 일치 | 오탐 | 과대 | 확인필요→위반 | 미탐 | 기타 불일치 | 보류 | 잘못된 위반 | 보류율 | 비고 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | 개발용 | 89 | 89 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 | 튜닝에 쓴 데이터라 정확도를 뜻하지 않음 |
-| 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | 312 | 277 | 0 | 0 | 0 | 2 | 12 | 21 | 0 | 0.0673 |  |
+| 회귀 세트(원인 분석·재검토·수정에 사용된 평가용) | 312 | 284 | 0 | 0 | 0 | 2 | 12 | 14 | 0 | 0.0449 |  |
 | 평가용(미사용) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 |  |
 
 ## device별
 
 | device | 판정 수 | 일치 | 오탐 | 과대 | 확인필요→위반 | 미탐 | 기타 불일치 | 보류 | 잘못된 위반 | 보류율 | 비고 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| mobile | 158 | 138 | 0 | 0 | 0 | 2 | 3 | 15 | 0 | 0.0949 |  |
+| mobile | 158 | 141 | 0 | 0 | 0 | 2 | 3 | 12 | 0 | 0.0759 |  |
 | paper | 24 | 24 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 |  |
-| web | 219 | 204 | 0 | 0 | 0 | 0 | 9 | 6 | 0 | 0.0274 |  |
+| web | 219 | 208 | 0 | 0 | 0 | 0 | 9 | 2 | 0 | 0.0091 |  |
 
 ## control별
 
 | control | 판정 수 | 일치 | 오탐 | 과대 | 확인필요→위반 | 미탐 | 기타 불일치 | 보류 | 잘못된 위반 | 보류율 | 비고 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| checkbox | 138 | 123 | 0 | 0 | 0 | 0 | 3 | 12 | 0 | 0.0870 |  |
+| checkbox | 138 | 126 | 0 | 0 | 0 | 0 | 3 | 9 | 0 | 0.0652 |  |
 | none | 240 | 224 | 0 | 0 | 0 | 2 | 9 | 5 | 0 | 0.0208 |  |
-| radio | 23 | 19 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0.1739 |  |
+| radio | 23 | 23 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 |  |
 
 ## layout별
 
 | layout | 판정 수 | 일치 | 오탐 | 과대 | 확인필요→위반 | 미탐 | 기타 불일치 | 보류 | 잘못된 위반 | 보류율 | 비고 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| list | 43 | 33 | 0 | 0 | 0 | 0 | 0 | 10 | 0 | 0.2326 |  |
+| list | 43 | 36 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0.1628 |  |
 | modal | 177 | 164 | 0 | 0 | 0 | 2 | 7 | 4 | 0 | 0.0226 |  |
-| page | 181 | 169 | 0 | 0 | 0 | 0 | 5 | 7 | 0 | 0.0387 |  |
+| page | 181 | 173 | 0 | 0 | 0 | 0 | 5 | 3 | 0 | 0.0166 |  |
 
 ## 규칙별
 
@@ -266,7 +273,7 @@
 | A8-01 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0.0000 | 표본 부족 |
 | A8-02 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0.0000 | 표본 부족 |
 | B1-01 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 | 표본 부족 |
-| B1-02 | 3 | 2 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0.3333 | 표본 부족 |
+| B1-02 | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 | 표본 부족 |
 | B2-01 | 14 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 |  |
 | B2-02 | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 | 표본 부족 |
 | C1-01 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 | 표본 부족 |
@@ -277,10 +284,10 @@
 | C5-03 | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 |  |
 | CMN-01-01 | 29 | 24 | 0 | 0 | 0 | 0 | 3 | 2 | 0 | 0.0690 |  |
 | CMN-01-02 | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 |  |
-| CMN-02-02 | 33 | 27 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 0.1818 |  |
+| CMN-02-02 | 33 | 31 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0.0606 |  |
 | CMN-03-01 | 60 | 58 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0.0000 |  |
 | CMN-03-02 | 52 | 50 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0.0000 |  |
-| CMN-04-01 | 49 | 44 | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0.1020 |  |
+| CMN-04-01 | 49 | 46 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0.0612 |  |
 | CMN-05-01 | 47 | 38 | 0 | 0 | 0 | 0 | 3 | 6 | 0 | 0.1277 |  |
 | CMN-05-02 | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 |  |
 | CMN-05-03 | 48 | 47 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0.0000 |  |
@@ -299,7 +306,7 @@
 | mobile_kakao_marketing_01.png | 10 | 9 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0.1000 |  |
 | mobile_kakao_signup | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 |  |
 | mobile_offlineqr_marketing_01.png | 8 | 5 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0.0000 |  |
-| mobile_posqr_signup_01.png | 39 | 29 | 0 | 0 | 0 | 0 | 0 | 10 | 0 | 0.2564 |  |
+| mobile_posqr_signup_01.png | 39 | 32 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0.1795 |  |
 | mobile_profile_beauty_01.png | 7 | 6 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0.1429 |  |
 | mobile_profile_fashion_01.png | 6 | 4 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0.1667 |  |
 | mobile_profile_fashion_list_01.png | 7 | 5 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0.2857 |  |
@@ -330,7 +337,7 @@
 | web_restock_alert_01.png | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 |  |
 | web_shinhan_exchange_01.png | 8 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 |  |
 | web_singapore_partner_collect_01.png | 6 | 4 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0.0000 |  |
-| web_ssgpoint_signup_01.png | 23 | 19 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0.1739 |  |
+| web_ssgpoint_signup_01.png | 23 | 23 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 |  |
 | web_uplus_partner_thirdparty_01.png | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 |  |
 | web_vendor_signup_01.png | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 |  |
 | web_vendor_worker_collect_01.png | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0000 |  |
@@ -442,7 +449,7 @@ OCR 의심 신호는 근거 영역 중 신뢰도가 저신뢰 임계값 미만�
 | user_signup_form.png | 6 | C3-02 | 확인필요 | 제공받는 자가 화면에 없어 특정 여부를 볼 수 없습니다(제공받는 자 누락은 C3-01이 지적합니다). 상세 내용이 별도 화면('>'·'보기')에 있는 것으로 보입니다. 상세 화면  |
 | user_signup_form.png | 6 | CMN-02-02 | 확인필요 | 필수 고지사항을 화면에서 찾지 못했습니다: 동의 거부권. 빠진 사항을 함께 적을 것을 권고합니다. 상세 내용이 별도 화면('>'·'보기')에 있는 것으로 보입니다. 상세 화면 캡처 |
 | user_signup_form.png | 6 | CMN-04-01 | 확인필요 | 강조 대상인 중요한 내용(보유기간, 제공받는 자 등) 영역을 찾지 못했습니다. 슬롯을 수동으로 지정한 뒤 다시 점검하세요. |
-| web_aladin_table_required.png | 1 | CMN-04-01 | 미흡 | 강조 대상이 아닌 내용이 강조 표시되어 있습니다: 수집·이용 목적. 법정 중요 내용(보유기간, 제공받는 자와 그 이용 목적, 민감·고유식별정보 항목, 홍보·판매 권유 연락)만 강조 |
+| web_aladin_table_required.png | 1 | CMN-04-01 | 미흡 | 강조 대상이 아닌 내용이 강조 표시되어 있습니다: 수집·이용 목적. 일반 내용까지 강조하면 중요한 내용이 구분되지 않을 수 있어, 법정 중요 내용(보유기간, 제공받는 자와 그 이용 |
 | web_aladin_table_required.png | 1 | CMN-05-03 | 확인필요 | 필수 동의 목적에 맞춤형 추천·개인화 서비스(맞춤형추천)가 있습니다. 서비스의 본질적 기능일 수 있어 마케팅으로 단정하지 않습니다(통합 안내서 2025.7. 127쪽). 상품 홍보 |
 | web_beautypoint_partner_01.png | 2 | B2-02 | 확인필요 | 제공받는 자의 연락처가 표시되지 않았습니다(표준 개인정보 보호지침 제7조제3항: "그 성명(법인 또는 단체인 경우에는 그 명칭)과 연락처를 함께 알려야 한다". 통합 안내서는 '바 |
 | web_cjone_partner_01.png | 1 | B2-02 | 확인필요 | 제공받는 자의 연락처가 표시되지 않았습니다(표준 개인정보 보호지침 제7조제3항: "그 성명(법인 또는 단체인 경우에는 그 명칭)과 연락처를 함께 알려야 한다". 통합 안내서는 '바 |
