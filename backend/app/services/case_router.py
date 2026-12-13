@@ -192,7 +192,11 @@ def detect_type(view: BlockView) -> tuple[str, str]:
         if marker("mandatory").search(text):
             return "B", "body"
     # 거부 시 이용 불가 문구는 대상(본래 서비스·해당 서비스)과 관계없이 사실상 필수로 본다(coercion_other 는 대상을 가리지 않는 문구, 1.0.17 의 coercion_hard 와 같음).
-    if view.find(rx(config.patterns()["phrases"]["coercion_other"])) or view.find(rx(config.patterns()["phrases"]["consent_demand"])):
+    # 부정 절('동의하지 않아도 … 거절하지 않습니다') 안에서 끝나는 일치는 강제 문구가 아니다(4단계 NEG-RESTRICT, rule_engine._Unnegated 와 같은 판단)
+    joined = "".join(text for _, text in view.lines)
+    negated = [(item.start(), item.end()) for item in rx(config.patterns()["phrases"]["restriction_negated"]).finditer(joined)]
+    coerced = any(not any(start < match.end() <= end for start, end in negated) for match in rx(config.patterns()["phrases"]["coercion_other"]).finditer(joined))
+    if coerced or view.find(rx(config.patterns()["phrases"]["consent_demand"])):
         return "B", "inferred"  # 동의하지 않으면 이용 불가 = 사실상 필수
     if view.find(rx(config.patterns()["phrases"]["optional_refusal"])):
         return "C", "inferred"  # 거부해도 서비스 이용 가능 / 거부 시 마케팅·혜택 안내만 받지 못함 = 선택

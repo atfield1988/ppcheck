@@ -139,9 +139,33 @@ def _note(reason: str) -> dict[str, Any]:
     return {**_issue("not_applicable", reason), "note": True}
 
 
+class _Unnegated:
+    """강제·제한 문구 일치 중 끝(제한·불가 서술어)이 부정 절('동의하지 않아도 … 제한이 없습니다') 안에 있는 것을 버린다(4단계 NEG-RESTRICT,
+    2026-12-13 사용자 지시). 강제 문구 정규식은 앞 문장의 '동의를 거부'부터 시작해 마침표를 넘어 일치할 수 있어 시작이 아니라 서술어로 본다."""
+
+    def __init__(self, pattern: re.Pattern[str]):
+        self.pattern = pattern
+
+    def finditer(self, text: str):
+        negated = [(item.start(), item.end()) for item in phrase("restriction_negated").finditer(text)]
+        return (match for match in self.pattern.finditer(text) if not any(start < match.end() <= end for start, end in negated))
+
+    def search(self, text: str):
+        return next(iter(self.finditer(text)), None)
+
+
+def _restriction_pattern(name: str):
+    """coercion_* 는 부정 절을 거른 패턴, 그 밖은 그대로."""
+    return _Unnegated(phrase(name)) if name in config.patterns()["refusal_disadvantage"].get("negatable", []) else phrase(name)
+
+
+def _find_restriction(view: BlockView, name: str, mask: Sequence[re.Pattern[str]] = ()) -> list[Region]:
+    return view.find(_restriction_pattern(name), mask=list(mask))
+
+
 def _blocked(view: BlockView, check: dict[str, Any]) -> bool:
     """unless 문구가 블록에 있으면 이 점검은 하지 않는다(더 무거운 점검이 같은 사실을 본다)."""
-    return any(view.find(phrase(name)) for name in check.get("unless", []))
+    return any(_find_restriction(view, name) for name in check.get("unless", []))
 
 
 def _skipped(view: BlockView, reason: str) -> dict[str, Any]:
@@ -441,7 +465,7 @@ def _check_forbid(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]
     exempt = next((spec for area, spec in (check.get("exempt_areas") or {}).items() if area in view.areas), None)
     if exempt:
         # 법령이 고지를 요구하는 문구는 이 영역에서 지적하지 않는다(CMN-01-02 국외 이전 안내, 2026-11-20 사용자 결정 배치 3 Q3).
-        if any(view.find(phrase(name)) for name in patterns):
+        if any(_find_restriction(view, name) for name in patterns):
             exempt_note = exempt.get("note")
         patterns = list(exempt.get("patterns", []))
     hits: list[Region] = []
@@ -450,12 +474,12 @@ def _check_forbid(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]
         if check.get("in_slots"):
             for slot_name in check["in_slots"]:
                 slot = view.slots.get(slot_name)
-                if slot and pattern.search(compact(slot.get("value", ""))):
+                if slot and _restriction_pattern(name).search(compact(slot.get("value", ""))):
                     hits.extend(_slot_regions(view, slot_name) or ([view.header] if view.header else []))
         else:
             skip = {region_id for slot_name in check.get("skip_slots", []) for region_id in view.slots.get(slot_name, {}).get("region_ids", [])}
             mask = [phrase(name) for name in check.get("mask", [])]  # 이 문구 범위 안의 일치는 보지 않는다(보유기간 법령 보존 단서, 1.0.25)
-            hits.extend(region for region in view.find(pattern, mask=mask) if region["id"] not in skip)
+            hits.extend(region for region in _find_restriction(view, name, mask) if region["id"] not in skip)
     if not hits:
         return [_note(exempt_note)] if exempt_note else []
     if deferred:
@@ -1799,7 +1823,7 @@ def _check_refusal_disadvantage(view: BlockView, check: dict[str, Any]) -> list[
         return []
     if view.has_detail_link and not any(has_slot(view, name) for name in config.patterns()["fragments"]["substantive_slots"]):
         return []  # 목록 항목: 상세가 다른 화면에 있다
-    if view.type == "C" and any(view.find(phrase(name)) for name in ("coercion_hard", "coercion_soft_core")):
+    if view.type == "C" and any(_find_restriction(view, name) for name in ("coercion_hard", "coercion_soft_core")):
         return []  # 본래 서비스 제한(강제 문구)은 C1-02·C5-08 등 Case 규칙과 CMN-02-01 이 본다
     sentences, originals = [], []
     for name in ("refusal_right", "disadvantage"):
@@ -1809,16 +1833,21 @@ def _check_refusal_disadvantage(view: BlockView, check: dict[str, Any]) -> list[
             sentences.append(value)
             originals.append(slot.get("value", ""))
     condition, consequence, vague = re.compile(cfg["condition"]), re.compile(cfg["consequence"]), re.compile(cfg["vague_object"])
+    negation, joint = re.compile(cfg["negation"]), re.compile(cfg["negation_joint"])
     clause = None
     for sentence in sentences:
         found = [match for match in condition.finditer(sentence)]
         for match in reversed(found):
             offset = match.end() + (len(sentence[match.end():]) - len(sentence[match.end():].lstrip(",")))
             rest = sentence[offset:]
-            predicate = consequence.search(rest)
+            # 부정 서술어('제한이 없으나', '제한되지 않습니다')는 불이익이 아니다 — 그 뒤에 불이익이 따로 오면 그 뒷부분만 대상(4단계 NEG-RESTRICT)
+            negated = [(item.start(), item.end()) for item in negation.finditer(rest)]
+            predicate = next((item for item in consequence.finditer(rest) if not any(start <= item.start() < end for start, end in negated)), None)
             if predicate:
+                start = max([end for _, end in negated if end <= predicate.start()], default=0)
+                start += joint.match(rest[start:]).end()
                 source = next(value for value in originals if compact(value) == sentence)
-                clause = (rest, rest[: predicate.start()], original_span(source, offset, len(sentence)))
+                clause = (rest[start:], rest[start: predicate.start()], original_span(source, offset + start, len(sentence)))
                 break
         if clause:
             break
