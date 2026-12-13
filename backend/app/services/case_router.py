@@ -141,8 +141,21 @@ def _area_hits(view: BlockView, spec: dict[str, Any], lines: Sequence[tuple[Regi
     return hits
 
 
+def item_marker_ids(view: BlockView) -> set[int]:
+    """블록 안에서 '필수'·'선택' 표지가 항목 표지(표 칸·목록 줄 중간)인 글자 영역의 id() — 유형 판정에 쓰지 않는다(2단계 원리 1).
+    컨트롤 옆 줄의 표지는 헤더 표지다(layout_cluster.item_marker_regions)."""
+    from app.services import layout_cluster as layout  # 순환 import 방지
+    padding = config.thresholds()["consent_block"]["checkbox_search_padding_px"]
+    labelled = {id(label) for control in view.controls if control.get("kind") == "control"
+                for label in [layout.control_label(control, view.texts, padding)] if label is not None}
+    return layout.item_marker_regions(view.texts, lambda region: id(region) in labelled)
+
+
 def detect_type(view: BlockView) -> tuple[str, str]:
-    header = compact(view.header_text)
+    items = item_marker_ids(view)
+    # 제목 줄 자체가 항목 표지 칸이면(표 칸이 블록 첫 줄로 잡힌 경우) 그 표지로 유형을 정하지 않는다
+    header = "" if view.header is not None and id(view.header) in items else compact(view.header_text)
+    lines = [(region, text) for region, text in view.lines if id(region) not in items]
     if marker("notice_label").search(header):
         return "A", "header"
     has_agree = any(marker("agree_statement").search(text) for _, text in view.lines)
@@ -162,7 +175,7 @@ def detect_type(view: BlockView) -> tuple[str, str]:
     # 표 행('목적: … 안내 …')이 제목 줄로 잡힌 블록은 예전처럼 본문의 필수·선택 표시를 본다. 라벨 없는 컨트롤은 view.controls 에 없다(구조 개선 2단계).
     if marker("notice_title").search(header) and not marker("consent_word").search(header) and not view.controls and not has_agree and not subtitle and (
             marker("notice_title_end").search(header)
-            or not any(marker("mandatory").search(text) or marker("optional").search(text) for _, text in view.lines)):
+            or not any(marker("mandatory").search(text) or marker("optional").search(text) for _, text in lines)):
         return "A", "notice_title"
     # 수신동의 여부 확인 안내(정보통신망법 제50조제8항): 제목의 '수신동의 (여부) 확인'은 동의를 받는 문서가 아니다. 동의 수단이 없으면 A형(S3-06, 1.0.66).
     if marker("a8_reconfirm_title").search(header) and not view.controls and not has_agree and not in_body:
@@ -173,7 +186,7 @@ def detect_type(view: BlockView) -> tuple[str, str]:
         return "B", "header"
     if not has_consent or (marker("notice_word").search(header) and not view.controls and not has_agree and not in_body):
         return "A", "no_consent_control"
-    for _, text in view.lines:
+    for _, text in lines:
         if marker("optional").search(text):
             return "C", "body"
         if marker("mandatory").search(text):

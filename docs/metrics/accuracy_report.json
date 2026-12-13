@@ -136,7 +136,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "1583f1b61d9e6dd317f993f67cff7806df9085b0ffb76946a94d058cd9e24bfc",
+        "result_hash": "a9f8b12344560e695f7d9101968952cfd2b9ea8dac4313a225bbd36c63c10d79",
         "sha256": "a7823508192398a66c2f8f73a3f2830b291a4f0eda531222a2ee71e38b1a8b2f",
         "split": "holdout"
       },
@@ -172,7 +172,7 @@
         "deterministic": true,
         "device": "mobile",
         "layout": "modal",
-        "result_hash": "a7a6678c141388e2831fec441308dfe5115f05fa6d363f51e0f70f0e6ef73cf5",
+        "result_hash": "2eaee6a19080e82c216e96ff9826cb7f11177601bd064a0a43b95e1fb2f9dc1d",
         "sha256": "d805266634ce1e5aa2c14fc7952771c342657600332de8dc06f7b821657ec276",
         "split": "holdout"
       },

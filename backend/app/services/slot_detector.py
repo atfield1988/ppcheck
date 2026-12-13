@@ -13,7 +13,7 @@ import re
 from typing import Any, Sequence
 
 from app import config
-from app.services.layout_cluster import cluster_rows
+from app.services.layout_cluster import cluster_rows, item_marker_regions
 from app.services.textnorm import compact, marker, normalize, rx
 
 Region = dict[str, Any]
@@ -169,6 +169,15 @@ def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str,
     rows = cluster_rows(texts, total_height)
     found: dict[str, dict[str, Any]] = {}
     used: set[str] = set()
+    # 표 칸·목록 줄 중간의 '필수'·'선택'은 항목 표지라 새 블록의 시작(블록 표지)이 아니다 — 표·라벨 값·이어지는 줄 읽기를 멈추지 않는다(2단계 원리 1)
+    items = item_marker_regions(texts)
+
+    def block_marker(region: Region) -> bool:
+        return id(region) not in items and _is_block_marker(compact(region["text"]))
+
+    def structural(region: Region) -> bool:
+        text = compact(region["text"])
+        return bool(_is_sentence_slot(text) or label_of(region["text"]) or _split_inline(region["text"]) or block_marker(region))
 
     def add(name: str, values: Sequence[Region], label: Region | None = None, text: str | None = None) -> None:
         if all(slot in found for slot in slot_names(name)):
@@ -190,7 +199,7 @@ def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str,
         for row in rows[row_index + 1: row_index + 1 + MAX_CONTINUATION]:
             unclosed = text.count("(") > text.count(")")  # 괄호가 열린 채 줄이 바뀌면 다음 줄도 같은 값이다
             # 법령 보존 단서 줄('시까지(단, 관계법령에 … 따라 보관)')은 '법령에 따라 보관'이 법적 근거 문장처럼 보여도 앞 값의 이어짐이다(1.0.25)
-            if len(row) != 1 or row[0]["id"] in used or row[0]["bbox"][0] < start_x - 6 or (_is_structural(row[0]) and not unclosed and not _proviso_tail(text, row[0])):
+            if len(row) != 1 or row[0]["id"] in used or row[0]["bbox"][0] < start_x - 6 or (structural(row[0]) and not unclosed and not _proviso_tail(text, row[0])):
                 break
             extra.append(row[0])
             text += row[0]["text"]
@@ -211,8 +220,7 @@ def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str,
         bullets = rx(config.patterns().get("sentence_clauses", {}).get("bullets", r"^[·※\-*]"))
 
         def plain(region: Region) -> bool:
-            text = normalize(region["text"])
-            return not (region["id"] in blocked or label_of(region["text"]) or _split_inline(region["text"]) or _is_block_marker(compact(text)))
+            return not (region["id"] in blocked or label_of(region["text"]) or _split_inline(region["text"]) or block_marker(region))
 
         def same_paragraph(upper: Region, lower: Region) -> bool:
             height = upper["vy2"] - upper["vy1"]
@@ -266,7 +274,7 @@ def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str,
         cursor = row_index + 1
         while cursor < len(rows):
             below = rows[cursor]
-            if sum(1 for item in below if label_of(item["text"])) >= 2 or any(_is_block_marker(compact(item["text"])) for item in below):
+            if sum(1 for item in below if label_of(item["text"])) >= 2 or any(block_marker(item) for item in below):
                 break
             if len(below) == 1:
                 only = below[0]
@@ -303,7 +311,7 @@ def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str,
             gap_down = _center_y(group[index + 1]) - center if index + 1 < len(group) else None
             half_up = (gap_up or gap_down or height * 2.4) / 2
             half_down = (gap_down or gap_up or height * 2.4) / 2
-            values = [region for region in texts if region["id"] not in used and region is not label and not label_of(region["text"]) and region["bbox"][0] >= label["bbox"][2] - 2 and center - half_up <= _center_y(region) < center + half_down and not _is_block_marker(compact(region["text"]))]
+            values = [region for region in texts if region["id"] not in used and region is not label and not label_of(region["text"]) and region["bbox"][0] >= label["bbox"][2] - 2 and center - half_up <= _center_y(region) < center + half_down and not block_marker(region)]
             if values:
                 add(label_of(label["text"]), values, label=label)
 
@@ -332,7 +340,7 @@ def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str,
             cell = {**cell, "text": joined[cell["id"]]} if cell["id"] in joined else cell
             name = label_of(cell["text"])
             if name:
-                if row_index + 1 < len(rows) and not _is_structural(rows[row_index + 1][0]) and rows[row_index + 1][0]["id"] not in used:
+                if row_index + 1 < len(rows) and not structural(rows[row_index + 1][0]) and rows[row_index + 1][0]["id"] not in used:
                     first = rows[row_index + 1][0]
                     add(name, [first, *continuation(row_index + 1, first["bbox"][0])], label=cell)
                 continue

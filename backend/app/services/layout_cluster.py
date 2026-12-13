@@ -12,7 +12,7 @@ import numpy as np
 from app import config
 from app.services import image_features as features
 from app.services.ocr_provider import OcrLine
-from app.services.textnorm import compact, marker, rx
+from app.services.textnorm import compact, marker, normalize, rx
 
 Region = dict[str, Any]
 CHOICE_OPTION = re.compile(r"(동의)?거부")  # 압축 텍스트(□○● 제거 후) 전체가 선택지 '거부'·'동의 거부'인 경우
@@ -22,6 +22,11 @@ GLYPH_ONLY = re.compile(r"[^0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ]+")  # 글자·숫자
 MARKER_HEAD = re.compile(r"[\d①-⑳\W_]*")  # 표지 앞에 올 수 있는 것: 번호('1.')·기호('·')·괄호뿐
 MARKER_TAIL = re.compile(r"[\W_]*")  # 표지 뒤에 올 수 있는 것: 문장부호·괄호뿐
 TITLE_MARKER = re.compile(r"[\[\(<]?(필수|선택)[\]\)>]?")
+LIST_END = re.compile(r"[,，/·、]$")  # 항목 목록이 줄바꿈으로 이어지는 줄 끝(쉼표·슬래시·가운뎃점)
+LIST_SEPARATOR = re.compile(r"[,，/、]")
+SENTENCE_CLOSE = re.compile(r"([.?!。]|다)$")
+HEADER_CELL_MAX = 8  # 머리글 행의 라벨 아닌 칸(구분·서비스 등)의 최대 글자 수(압축) — slot_detector 머리글 행 표와 같은 값
+TABLE_ROW_GAP = 3.0  # 표 본문 행 사이 간격이 머리글 글자 높이의 이 배수를 넘으면 표가 끝난 것으로 본다
 
 
 def _glyph_width(char: str) -> float:
@@ -381,17 +386,20 @@ def attach_controls(regions: Sequence[Region]) -> None:
             best.setdefault("_controls", []).append(control)
 
 
-def _flags(region: Region) -> dict[str, bool]:
+def _flags(region: Region, item: bool = False) -> dict[str, bool]:
+    """item: 이 줄의 '필수'·'선택' 표지가 항목 표지(item_marker_regions)면 그 표지로는 헤더가 되지 않는다(2단계 원리 1).
+    거부권·간주 문장 줄은 표지로 시작해도 헤더가 아니다(2단계 원리 2 — '필수 개인정보 … 동의하지 않을 수 있으나')."""
     text = compact(region["text"])
     has_control = bool(region.get("_controls"))
     master = bool(marker("master_toggle").search(text))
     agree = bool(marker("agree_statement").search(text))
-    labelled = _edge_marker(text, "mandatory") or _edge_marker(text, "optional") or bool(marker("notice_label").search(text))
+    labelled = (not item and (_edge_marker(text, "mandatory") or _edge_marker(text, "optional"))) or bool(marker("notice_label").search(text))
     # 표 셀 안의 '[필수]'·'[선택]'(항목 구분 표시)만 있는 셀은 동의 블록 제목이 아니다. 제목이 되려면 표시 말고도 내용이 있어야 한다.
     if labelled and len(re.sub(r"[\[\]()<>:\s]|필수|선택|안내|고지|알림", "", text)) < 2:
         labelled = False
     titled = bool(marker("consent_title").search(text)) and has_control and not agree
-    return {"master": master, "agree": agree and not master, "header": (labelled or titled) and not master and not agree}
+    header = (labelled or titled) and not master and not agree and not _refusal_line(text)
+    return {"master": master, "agree": agree and not master, "header": header}
 
 
 def _edge_marker(text: str, name: str) -> bool:
@@ -402,6 +410,193 @@ def _edge_marker(text: str, name: str) -> bool:
 def _title_key(text: str) -> str:
     """제목 비교용: 압축 텍스트에서 '필수'·'선택' 표지, 번호·기호·괄호를 지운 것."""
     return re.sub(r"[\d①-⑳\W_]", "", TITLE_MARKER.sub("", compact(text)))
+
+
+def _marker_matches(text: str) -> list[re.Match[str]]:
+    return sorted([*marker("mandatory").finditer(text), *marker("optional").finditer(text)], key=lambda match: match.start())
+
+
+def _consent_name(text: str) -> bool:
+    """표지를 뗀 줄이 동의 이름('…동의'·'…동의서')인가 — 동의 이름에 붙은 표지는 항목 표지가 아니라 그 동의의 표지다."""
+    return bool(marker("consent_title").search(TITLE_MARKER.sub("", text).rstrip(".:·")))
+
+
+def _column_of(cell: Region, columns: Sequence[Region]) -> int:
+    """칸이 속한 머리글 칸: 가운데 거리 또는 왼쪽 끝 거리가 가장 가까운 칸(slot_detector 머리글 행 표와 같은 기준)."""
+    center = (cell["bbox"][0] + cell["bbox"][2]) / 2
+    return min(range(len(columns)), key=lambda index: min(abs(center - (columns[index]["bbox"][0] + columns[index]["bbox"][2]) / 2),
+                                                          abs(cell["bbox"][0] - columns[index]["bbox"][0])))
+
+
+def item_marker_regions(texts: Sequence[Region], beside_control=None, cuts: Sequence[float] = ()) -> set[int]:
+    """'필수'·'선택' 표지가 항목 표지인 글자 영역의 id() — 항목 표지는 동의 헤더가 아니다(2단계 원리 1, 2026-12-13 사용자 지시).
+
+    항목 표지는 블록 경계·유형 판정·슬롯 표 읽기의 '새 블록 시작'에 쓰지 않는다. 동의 헤더는 블록의 제목 줄이거나 컨트롤 옆 줄일 때만이다.
+    - ITEM-MARKER-CELL 표 칸: 머리글 행 표(라벨 칸 2개 이상인 행)의 본문 칸 — 같은 행에 다른 칸이 있거나 첫 열이 아닌 칸.
+      본문은 머리글 아래로 새 머리글 행·표를 가로지르는 한 줄(표 폭 80% 초과)·문장 슬롯 줄('※' 줄)·블록 구분선(cuts)·큰 간격이 나오기 전까지다.
+      (라벨 열 표의 값 칸은 보류 — 회귀 세트 판정 행이 나빠짐, 2단계 보고)
+    - ITEM-MARKER-LIST 목록 줄 중간: 줄 앞 표지인데 바로 윗줄(같은 문단)이 쉼표·슬래시로 끝나거나, 윗줄이 값에 표지가 붙은 '라벨: 값' 목록 줄.
+      한 줄에 표지가 둘 이상이고 목록 구분자(쉼표·슬래시)가 있는 줄(항목마다 붙은 표지).
+    컨트롤 옆 줄(beside_control)과 동의 이름('…동의')에 붙은 표지는 항목 표지가 아니다. 문구 목록은 쓰지 않는다(위치·구조만).
+    """
+    from app.services.slot_detector import _is_sentence_slot, label_of  # 순환 import 방지
+
+    near_control = beside_control or (lambda region: False)
+
+    def candidate(region: Region) -> bool:
+        text = compact(region["text"])
+        return bool(_marker_matches(text)) and not _consent_name(text) and not near_control(region)
+
+    if not any(candidate(region) for region in texts):
+        return set()
+    rows = cluster_rows(texts, 0.0)
+    items: set[int] = set()
+    # ITEM-MARKER-CELL: 머리글 행 표의 본문 칸
+    for index, header in enumerate(rows):
+        if sum(1 for cell in header if label_of(cell["text"])) < 2:
+            continue
+        columns = [cell for cell in header if label_of(cell["text"]) or len(compact(cell["text"])) <= HEADER_CELL_MAX]
+        left, right = min(cell["bbox"][0] for cell in columns), max(cell["bbox"][2] for cell in columns)
+        height = max(cell["vy2"] - cell["vy1"] for cell in columns)
+        bottom = max(cell["vy2"] for cell in header)
+        for below in rows[index + 1:]:
+            top = min(cell["vy1"] for cell in below)
+            if top - bottom > height * TABLE_ROW_GAP or any(bottom <= cut <= top for cut in cuts):
+                break
+            if sum(1 for cell in below if label_of(cell["text"])) >= 2:
+                break
+            if len(below) == 1:
+                only = below[0]
+                text = compact(only["text"])
+                if text.startswith("※") or _is_sentence_slot(text) or only["bbox"][2] - only["bbox"][0] > (right - left) * 0.8:
+                    break
+            placed = {_column_of(cell, columns) for cell in below}
+            for cell in below:
+                if candidate(cell) and (len(placed) >= 2 or _column_of(cell, columns) > 0):
+                    items.add(id(cell))
+            bottom = max(bottom, max(cell["vy2"] for cell in below))
+    # 라벨 열 표의 값 칸(왼쪽 라벨 오른쪽 칸)은 이번 단계에서 항목 표지로 보지 않는다 — 회귀 세트 판정 행 1건이 나빠져 보류(2026-12-13, 2단계 보고).
+    # ITEM-MARKER-LIST: 목록 줄 중간
+    for region in texts:
+        if id(region) in items or not candidate(region):
+            continue
+        text = compact(region["text"])
+        matches = _marker_matches(text)
+        if len(matches) >= 2 and LIST_SEPARATOR.search(text):
+            items.add(id(region))
+            continue
+        if not MARKER_HEAD.fullmatch(text[:matches[0].start()]):
+            continue
+        height = region["vy2"] - region["vy1"]
+        above = [other for other in texts if other is not region and other["vy2"] <= region["vy1"] + height * 0.3
+                 and region["vy1"] - other["vy2"] <= height and abs(other["bbox"][0] - region["bbox"][0]) <= height * 1.5]
+        if not above:
+            continue
+        upper = max(above, key=lambda other: (other["vy2"], -other["bbox"][0]))
+        upper_text = compact(upper["text"])
+        if LIST_END.search(upper_text):
+            items.add(id(region))
+            continue
+        value = normalize(upper["text"]).split(":", 1)
+        if len(value) == 2 and label_of(value[0]) and _marker_matches(compact(value[1])) and not SENTENCE_CLOSE.search(upper_text):
+            items.add(id(region))
+    return items
+
+
+def _header_row_only(texts: Sequence[Region]) -> bool:
+    """표 머리글 행만 있는 조각인가: 한 행에 칸 2개 이상, 라벨 칸 2개 이상, 나머지 칸은 짧은 머리글(구분·서비스 등)."""
+    from app.services.slot_detector import label_of  # 순환 import 방지
+    if len(texts) < 2 or len(cluster_rows(texts, 0.0)) != 1:
+        return False
+    return (sum(1 for region in texts if label_of(region["text"])) >= 2
+            and all(label_of(region["text"]) or len(compact(region["text"])) <= HEADER_CELL_MAX for region in texts))
+
+
+def _refusal_paragraph(texts: Sequence[Region]) -> bool:
+    """거부권·불이익 문단만 있는 조각인가: 한 줄에 글자 영역 하나씩이고, 줄을 이어 문장(문장부호·'다'로 끝)으로 나누면 모든 문장이
+    거부권·불이익·간주 문장이다(거부권·불이익 라벨 줄은 문단 머리로 둔다)."""
+    from app.services.slot_detector import label_of  # 순환 import 방지
+    rows = cluster_rows(texts, 0.0)
+    if not rows or any(len(row) != 1 for row in rows):
+        return False
+    slots = config.patterns()["slots"]
+    patterns = [rx(slots["refusal_right"]["sentence"]), rx(slots["disadvantage"]["sentence"]), rx(config.patterns()["fragments"]["continuation"])]
+    sentences, current = [], ""
+    for row in rows:
+        text = compact(row[0]["text"])
+        if not current and label_of(row[0]["text"]) in ("refusal_right", "disadvantage"):
+            continue
+        current += text
+        if SENTENCE_CLOSE.search(text):
+            sentences.append(current)
+            current = ""
+    if current:
+        sentences.append(current)
+    return bool(sentences) and all(any(pattern.search(sentence) for pattern in patterns) for sentence in sentences)
+
+
+def _attach_fragments(segments: list[dict[str, Any]], has_slot_text, cfg: dict[str, Any]) -> list[dict[str, Any]]:
+    """표 머리글 행·거부권 문단은 단독 블록이 되지 않는다(2단계 원리 2, 2026-12-13 사용자 지시 — 유형 ATTACH-HEADER-ROW·ATTACH-REFUSAL).
+
+    헤더·컨트롤이 없는 조각 중 표 머리글 행만 있는 조각은 바로 아래 조각(표 본문)에, 거부권·불이익 문단만 있는 조각은 바로 위 동의 조각
+    (헤더·컨트롤·슬롯이 있거나 줄이 많은 조각)에 붙인다. 위에 붙일 조각이 없으면 아래 조각에 붙이고, 머리글 행은 아래 조각에 제목이 있으면
+    위 조각에 붙인다. 아래 조각에는 제목(헤더)이 없을 때만 붙인다 — 다음 동의 제목 앞의 문장은 그 동의의 것이 아니다. 전체 동의 조각에는
+    붙이지 않는다(붙일 곳이 없으면 예전처럼 둔다).
+    예외: 문서 맨 끝의 거부권 문단 앞에 동의 조각(헤더·컨트롤)이 둘 이상이면 공통 거부권이라 한 블록에 붙이지 않는다 — 판정 단위 단계
+    (pipeline._share_trailing_refusal, 공통 범위 표지)가 앞의 모든 동의에 적용한다(CLAUDE.md '문서 하단의 공통 거부권 문구').
+    """
+    def kind(segment: dict[str, Any]) -> str | None:
+        if segment["header"] is not None or segment["is_master"] or segment["has_control"]:
+            return None
+        texts = [region for region in segment["regions"] if region["kind"] == "text"]
+        return "header_row" if _header_row_only(texts) else "refusal" if _refusal_paragraph(texts) else None
+
+    def consent_like(segment: dict[str, Any]) -> bool:
+        return not segment["is_master"] and (segment["header"] is not None or segment["has_control"] or has_slot_text(segment)
+                                             or segment["text_count"] > cfg["preamble_max_lines"])
+
+    def absorb(target: dict[str, Any], sources: Sequence[dict[str, Any]]) -> None:
+        for source in sources:
+            target["regions"].extend(source["regions"])
+            target["text_count"] += source["text_count"]
+            target["row_count"] += source["row_count"]
+            target["has_control"] = target["has_control"] or source["has_control"]
+
+    result: list[dict[str, Any]] = []
+    waiting: list[dict[str, Any]] = []  # 아래 조각에 붙을 조각
+    for position, segment in enumerate(segments):
+        following = segments[position + 1] if position + 1 < len(segments) else None
+        found = kind(segment)
+        if found == "refusal":
+            consents = sum(1 for other in segments[:position] if other["header"] is not None or other["has_control"])
+            if following is None and consents >= 2:
+                found = None  # 문서 맨 끝의 공통 거부권
+        if found == "refusal" and not waiting and result and consent_like(result[-1]):
+            absorb(result[-1], [segment])
+            continue
+        # 아래 조각에는 제목(헤더)이 없을 때만 붙인다: 거부권 문장·머리글 행은 앞 내용·아래 표 본문에 딸린 것이지 다음 동의 제목 앞에 오지 않는다.
+        if found is not None and following is not None and not following["is_master"] and following["header"] is None:
+            waiting.append(segment)
+            continue
+        if found == "header_row" and not waiting and result and not result[-1]["is_master"]:
+            absorb(result[-1], [segment])
+            continue
+        if waiting and not segment["is_master"]:
+            absorb(segment, waiting)
+            waiting = []
+        result.extend(waiting)
+        waiting = []
+        result.append(segment)
+    if waiting and result and not result[-1]["is_master"]:
+        absorb(result[-1], waiting)
+    else:
+        result.extend(waiting)
+    return result
+
+
+def _refusal_line(text: str) -> bool:
+    """거부권·간주 문장 줄(slots.refusal_right.sentence, fragments.continuation) — 문장은 동의 헤더가 아니다(2단계 원리 2, ATTACH-REFUSAL)."""
+    return bool(rx(config.patterns()["slots"]["refusal_right"]["sentence"]).search(text) or rx(config.patterns()["fragments"]["continuation"]).search(text))
 
 
 def build_blocks(regions: list[Region], separators: Sequence[float], total_height: float, page_starts: Sequence[float] = ()) -> list[dict[str, Any]]:
@@ -418,10 +613,11 @@ def build_blocks(regions: list[Region], separators: Sequence[float], total_heigh
     texts = [region for region in regions if region["kind"] == "text"]
     rows = cluster_rows(texts, total_height)
     cuts: list[float] = [float(value) for value in separators] + [float(value) for value in page_starts if value > 0]
+    items = item_marker_regions(texts, lambda region: bool(region.get("_controls")), cuts)
     for row in rows:
         row_regions = row + [control for text in row for control in text.get("_controls", [])]
         top, bottom = min(r["vy1"] for r in row_regions), max(r["vy2"] for r in row_regions)
-        flags = [_flags(text) for text in row]
+        flags = [_flags(text, id(text) in items) for text in row]
         for text, flag in zip(row, flags):
             text["_flags"] = flag
         if any(flag["header"] or flag["master"] for flag in flags):
@@ -475,6 +671,7 @@ def build_blocks(regions: list[Region], separators: Sequence[float], total_heigh
         key = _title_key(previous["header"]["text"])
         return bool(key) and key == _title_key(segment["header"]["text"])
 
+    ordered = _attach_fragments(ordered, has_slot_text, cfg)
     merged: list[dict[str, Any]] = []
     for segment in ordered:
         previous = merged[-1] if merged else None
