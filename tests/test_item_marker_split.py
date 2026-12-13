@@ -2,8 +2,8 @@
 
 원리(유형 ID):
 - ITEM-MARKER-CELL: '필수'·'선택' 표지가 표 칸 안(머리글 행 표의 본문 칸 — 같은 행에 다른 칸이 있거나 첫 열이 아닌 칸)에 있으면
-  항목 표지다. 동의 헤더가 아니므로 블록 경계·유형 판정에 쓰지 않는다. 라벨 열 표의 값 칸은 보류(회귀 세트 판정 행 1건이 나빠짐 —
-  mobile_offlineqr_marketing_01 CMN-04-01, 2단계 보고).
+  항목 표지다. 동의 헤더가 아니므로 블록 경계·유형 판정에 쓰지 않는다. 라벨 열 표의 값 칸(왼쪽 라벨 오른쪽 칸)도 같다 — 2단계에서
+  보류했다가(회귀 세트 mobile_offlineqr_marketing_01 CMN-04-01 이 나빠짐) CMN-04-01 종류별 주 문장 판정과 함께 넣음(2026-12-13 사용자 결정).
 - ITEM-MARKER-LIST: 항목 목록 줄 중간(쉼표·슬래시 뒤)의 표지도 항목 표지다 — 줄바꿈으로 줄 앞에 온 표지(윗줄이 쉼표·슬래시로 끝나거나
   윗줄이 표지 붙은 '라벨: 값' 목록 줄), 한 줄에 항목마다 붙은 표지 둘 이상.
   동의 헤더는 블록의 제목 줄이거나 컨트롤 옆 줄일 때만이다 — 컨트롤 옆 줄, 동의 이름('…동의')에 붙은 표지는 그대로 헤더다.
@@ -134,12 +134,25 @@ def inline_item_tags() -> Screen:
     return s
 
 
+
+def label_column_value() -> Screen:
+    """라벨 열 표(왼쪽 라벨, 오른쪽 값 칸) — 값 칸 둘째 줄이 '(선택)'으로 시작(윗줄은 쉼표로 끝나지 않음). 2단계에서 보류했다가
+    CMN-04-01 종류별 주 문장 판정과 함께 넣음(2026-12-13 사용자 결정)."""
+    s = Screen(height=560)
+    title(s, "[필수] 캠핑장 예약 정보 수집 동의")
+    row(s, [(40, ["수집 항목"]), (260, ["예약자 이름, 휴대전화번호", "(선택) 차량 번호와 동반 인원"])])
+    row(s, [(40, ["이용 목적"]), (260, ["캠핑장 예약 확인과 입실 안내"])])
+    row(s, [(40, ["보관 기간"]), (260, ["퇴실일부터 3개월"])])
+    s.text("동의를 거부할 수 있으나, 거부하시면 캠핑장을 예약하실 수 없습니다.", size=SIZE)
+    return s
+
 ITEM_MARKER = {
     "ITEM-MARKER-CELL-first-column": (cell_first_column, "[필수] 체험 수업 신청 정보 수집 동의", "B"),
     "ITEM-MARKER-CELL-middle-column": (cell_middle_column, "신상품 소식 알림 동의", None),
     "ITEM-MARKER-LIST-after-separator": (wrapped_after_separator, "도서관 회원 정보 수집·이용 동의 (필수)", "B"),
     "ITEM-MARKER-LIST-after-labelled-list": (wrapped_after_labelled_list, "[필수] 주차장 이용 정보 수집 동의", "B"),
     "ITEM-MARKER-LIST-inline-tags": (inline_item_tags, "체험단 모집 개인정보 수집·이용 동의(선택)", "C"),
+    "ITEM-MARKER-CELL-label-column": (label_column_value, "[필수] 캠핑장 예약 정보 수집 동의", "B"),
 }
 
 
@@ -181,7 +194,8 @@ def test_item_marker_table_keeps_slots(key, tmp_path, monkeypatch):
     items = unit.slots.get("items", {}).get("value", "").replace(" ", "")
     assert items, sorted(unit.slots)
     expected = {"ITEM-MARKER-CELL-first-column": "학생학년", "ITEM-MARKER-CELL-middle-column": "거주지역",
-                "ITEM-MARKER-LIST-after-separator": "관심분야", "ITEM-MARKER-LIST-after-labelled-list": "차량색상", "ITEM-MARKER-LIST-inline-tags": "블로그주소"}[key]
+                "ITEM-MARKER-LIST-after-separator": "관심분야", "ITEM-MARKER-LIST-after-labelled-list": "차량색상", "ITEM-MARKER-LIST-inline-tags": "블로그주소",
+                "ITEM-MARKER-CELL-label-column": "차량번호"}[key]
     assert expected in items, items
 
 

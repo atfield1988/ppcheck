@@ -170,6 +170,123 @@ def _important_groups(view: BlockView) -> list[tuple[str, str, list[Region]]]:
     return groups
 
 
+# 주 문장이 아닌 줄의 머리(CMN-04-01 종류별 주 문장, 2026-12-13 사용자 결정): 단서 '(단'·'단,', 참고 '※', 별표 각주 '*'. 글머리('-'·'·') 뒤도 본다.
+NOT_MAIN_HEAD = re.compile(r"^[-·•]*(\(단|단[,:]|※|\*)")
+FOOTNOTE_MARK = re.compile(r"([①-⑳]|\*{1,3}|\d{1,2}\))$")
+
+
+def _has_value(text: str) -> bool:
+    """'라벨: 값' 꼴로 ':' 뒤에 값이 있는가."""
+    parts = normalize(text).split(":", 1)
+    return len(parts) == 2 and bool(parts[1].strip())
+
+
+def _slot_owners(view: BlockView) -> tuple[dict[str, str], set[str], set[str]]:
+    """(영역 id → 슬롯 이름, 표 라벨 칸 영역 id, 그중 값이 오른쪽에 있는 라벨 열 표의 라벨 칸 id). 라벨 칸은 슬롯의 첫 영역 중 슬롯 라벨로 읽히고 ':' 뒤 값이 없는 줄이다
+    ('라벨: 값' 한 줄은 값, 거부권 문장처럼 라벨 아닌 첫 줄은 값)."""
+    from app.services.slot_detector import label_of
+
+    owner: dict[str, str] = {}
+    for name, slot in view.slots.items():
+        for region_id in slot.get("region_ids", []):
+            owner.setdefault(region_id, name)
+    by_id = {region["id"]: region for region in view.texts}
+    labels, columns = set(), set()
+    for slot in view.slots.values():
+        ids = [region_id for region_id in slot.get("region_ids", []) if region_id in by_id]
+        if len(ids) < 2 or slot.get("layout") == "sentence" or _has_value(by_id[ids[0]]["text"]):
+            continue
+        first = by_id[ids[0]]
+        # 라벨 열 표: 같은 슬롯의 값이 첫 줄 오른쪽 같은 행에 있으면 첫 줄은 라벨 칸(줄바꿈으로 갈린 라벨 '제공받는'처럼 라벨로 읽히지 않아도)
+        beside = any(by_id[other]["bbox"][0] > first["bbox"][2] and by_id[other]["vy1"] < first["vy2"] and by_id[other]["vy2"] > first["vy1"] for other in ids[1:])
+        if label_of(first["text"]) or beside:
+            labels.add(ids[0])
+        if beside:
+            columns.add(ids[0])
+    return owner, labels, columns
+
+
+def _main_sentence(view: BlockView, key: str, regions: list[Region]) -> list[Region]:
+    """중요한 내용 한 종류의 주 문장 영역(CMN-04-01, 2026-12-13 사용자 결정 — 시행령 제17조제3항이 요구하는 것은 중요한 내용 자체의 강조).
+
+    판정에 넣지 않는 줄: 표 라벨 칸과 그 열에 줄바꿈으로 갈린 라벨 조각, 단서('(단, …)' — 닫는 괄호까지 다음 줄 포함)·참고('※')·별표 각주,
+    본문 각주 문단(앞 줄 끝에 붙은 각주 표시 '①'·'1)'·'*'로 시작하는 줄), 문구로 찾는 종류(홍보 연락·민감/고유식별 항목)에서 한 줄 안에서도,
+    같은 칸·같은 문단의 이웃 줄과 이어서도 그 문구가 되지 않는 줄(다른 칸까지 이어 찾아 묶인 재언급)."""
+    from app.services.slot_detector import label_of
+
+    owner, labels, columns = _slot_owners(view)
+    lines = [(region, compact(region["text"])) for region in view.texts if region is not view.header]
+    marks = {match.group(1) for _, text in lines for match in [FOOTNOTE_MARK.search(text)] if match and len(text) > len(match.group(1))}
+    label_columns = [view_region for view_region in view.texts if view_region["id"] in columns]   # 값이 오른쪽에 있는 라벨 칸만(머리글 행 표의 값은 라벨 아래)
+
+    def label_piece(region: Region) -> bool:
+        if region["id"] in labels:
+            return True
+        if label_of(region["text"]) and not _has_value(region["text"]):   # '라벨: 값' 한 줄은 값이 있으니 라벨 조각 아님
+            return True
+        # 라벨 칸 바로 아래 같은 열(왼쪽 끝이 라벨 칸 왼쪽 끝 가까이, 값 칸보다 왼쪽)의 짧은 줄 = 줄바꿈으로 갈린 라벨 조각
+        height = region["vy2"] - region["vy1"]
+        return any(abs(region["bbox"][0] - cell["bbox"][0]) <= height and 0 <= region["vy1"] - cell["vy2"] <= height * 1.5
+                   and owner.get(region["id"]) == owner.get(cell["id"]) for cell in label_columns)
+
+    def footnote(text: str) -> bool:
+        return any(text.lstrip("-·•").startswith(mark) for mark in marks)
+
+    kept, open_proviso, note = [], False, None
+    for region in sorted(regions, key=lambda item: (item["vy1"], item["bbox"][0])):
+        text = compact(region["text"])
+        if open_proviso:
+            open_proviso = ")" not in text
+            continue
+        if note is not None:
+            # 각주·참고 문단은 같은 칸(슬롯 밖이면 슬롯 밖)에서 줄 간격 없이 이어지는 줄까지다
+            height = note["vy2"] - note["vy1"]
+            if owner.get(region["id"]) == owner.get(note["id"]) and region["vy1"] - note["vy2"] <= height * 0.8 and not NOT_MAIN_HEAD.search(text) and not footnote(text):
+                note = region
+                continue
+            note = None
+        if NOT_MAIN_HEAD.search(text) or footnote(text):
+            open_proviso = text.lstrip("-·•").startswith("(단") and ")" not in text
+            note = None if text.lstrip("-·•").startswith("(단") else region
+            continue
+        opened = text.rfind("(단")
+        open_proviso = opened > 0 and ")" not in text[opened:]   # 줄 가운데서 연 단서는 닫는 괄호까지 다음 줄도 단서
+        if label_piece(region):
+            continue
+        kept.append(region)
+    if key not in config.patterns()["important_content"]["phrases"]:
+        return kept
+    pattern = phrase(key)
+    index = {region["id"]: position for position, (region, _) in enumerate(lines)}
+
+    def joins(a: int, b: int) -> bool:
+        (first, first_text), (second, second_text) = lines[a], lines[b]
+        oa, ob = owner.get(first["id"]), owner.get(second["id"])
+        if (oa is not None and ob is not None and oa != ob) or first["id"] in labels or second["id"] in labels:
+            return False
+        return bool(pattern.search(first_text + second_text))
+
+    def stated(region: Region) -> bool:
+        position = index.get(region["id"])
+        if position is None or pattern.search(lines[position][1]):
+            return True
+        return (position > 0 and joins(position - 1, position)) or (position + 1 < len(lines) and joins(position, position + 1))
+
+    return [region for region in kept if stated(region)]
+
+
+def important_main_groups(view: BlockView, keys: set[str] | None = None) -> list[tuple[str, list[Region]]]:
+    """CMN-04-01 이 보는 종류별 주 문장(빈 종류는 뺀다)."""
+    groups = []
+    for key, label, regions in _important_groups(view):
+        if keys is not None and key not in keys:
+            continue
+        main = _main_sentence(view, key, regions)
+        if main:
+            groups.append((label, main))
+    return groups
+
+
 def important_regions(view: BlockView) -> list[tuple[str, list[Region]]]:
     """시행령 제17조제3항의 중요한 내용이 적힌 영역(슬롯 단위·문구 단위)."""
     return [(label, regions) for _, label, regions in _important_groups(view)]
@@ -383,21 +500,24 @@ def _check_emphasis(view: BlockView, check: dict[str, Any]) -> list[dict[str, An
         # 민감정보·고유식별정보·주민등록번호 항목(important_identifiers)은 예외로 계속 본다(별도 동의를 유지하면 강조가 의무, 2026-11-19 사용자 결정).
         notice = config.patterns()["notice_bound"]
         identifiers = context_of(view)["identifier_items"]
-        issues = _emphasis_issues(view, check, identifiers, lambda labels: notice["identifier_emphasis"].format(labels=labels))
+        # 종류별 주 문장으로 본다(2026-12-13 사용자 결정): 민감·고유식별 항목의 주 문장
+        main_identifiers = important_main_groups(view, {"important_identifiers"}) if identifiers else []
+        issues = _emphasis_issues(view, check, main_identifiers, lambda labels: notice["identifier_emphasis"].format(labels=labels))
         if issues:
             return issues
         # 건너뛴 사유는 계측 결과를 따른다: 중요한 내용이 모두 강조돼 있으면 "동의를 유지해도 강조는 충족"(판정은 그대로, 실사용 점검 의견 3, NOTICE-EMPH-MET)
         # 민감·고유식별 항목은 위에서 따로 점검했으므로 그 밖의 중요한 내용만 본다(없으면 지금 문구 그대로)
         groups = [(label, regions) for key, label, regions in _important_groups(view) if key != "important_identifiers"]
-        met = bool(groups) and all(value_emphasized(regions) for _, regions in groups)
+        main = [group for group in important_main_groups(view) if group[0] in {label for label, _ in groups}]
+        met = bool(main) and all(value_emphasized(regions) for _, regions in main)
         labels = ", ".join(label for label, _ in groups)
         if identifiers:  # 민감·고유식별·주민번호 항목은 점검했고 강조돼 있다 → 점검한 부분은 적합, 나머지는 건너뛴 사유만 남긴다
             return [{**_skipped(view, notice["identifier_emphasis_ok_met"].format(labels=labels) if met else notice["identifier_emphasis_ok"]), "status": "conforming"}]
         return [_skipped(view, notice["emphasis_skipped_met"].format(labels=labels) if met else notice["emphasis_skipped"])]
-    groups = important_regions(view)
-    if not groups:
+    if not important_regions(view):
         return [_issue(check.get("none_status", "needs_review"), "강조 대상인 중요한 내용(보유기간, 제공받는 자 등) 영역을 찾지 못했습니다. 슬롯을 수동으로 지정한 뒤 다시 점검하세요.", [view.header] if view.header else [], missing=True)]
-    return _emphasis_issues(view, check, groups, lambda labels: "중요한 내용이 다른 내용과 구분되도록 강조(크기·색·굵기·밑줄)되어 있지 않습니다: " + labels + ". 이 내용을 글씨 크기·색·굵기·밑줄 등으로 다른 내용과 구분해 표시할 것을 권고합니다.")
+    # 종류마다 주 문장이 강조돼야 충족 — 단서·설명·각주·다른 칸 재언급·라벨 조각은 판정에 넣지 않는다(2026-12-13 사용자 결정, tests/test_emphasis_main_sentence.py)
+    return _emphasis_issues(view, check, important_main_groups(view), lambda labels: "중요한 내용이 다른 내용과 구분되도록 강조(크기·색·굵기·밑줄)되어 있지 않습니다: " + labels + ". 이 내용을 글씨 크기·색·굵기·밑줄 등으로 다른 내용과 구분해 표시할 것을 권고합니다.")
 
 
 def value_emphasized(regions: Sequence[Region]) -> bool:

@@ -434,7 +434,7 @@ def item_marker_regions(texts: Sequence[Region], beside_control=None, cuts: Sequ
     항목 표지는 블록 경계·유형 판정·슬롯 표 읽기의 '새 블록 시작'에 쓰지 않는다. 동의 헤더는 블록의 제목 줄이거나 컨트롤 옆 줄일 때만이다.
     - ITEM-MARKER-CELL 표 칸: 머리글 행 표(라벨 칸 2개 이상인 행)의 본문 칸 — 같은 행에 다른 칸이 있거나 첫 열이 아닌 칸.
       본문은 머리글 아래로 새 머리글 행·표를 가로지르는 한 줄(표 폭 80% 초과)·문장 슬롯 줄('※' 줄)·블록 구분선(cuts)·큰 간격이 나오기 전까지다.
-      (라벨 열 표의 값 칸은 보류 — 회귀 세트 판정 행이 나빠짐, 2단계 보고)
+      라벨 열 표의 값 칸(왼쪽 라벨 칸 오른쪽, 라벨에서 줄 높이 3.5배 안) — 2단계 보류 뒤 2026-12-13 사용자 결정으로 넣음.
     - ITEM-MARKER-LIST 목록 줄 중간: 줄 앞 표지인데 바로 윗줄(같은 문단)이 쉼표·슬래시로 끝나거나, 윗줄이 값에 표지가 붙은 '라벨: 값' 목록 줄.
       한 줄에 표지가 둘 이상이고 목록 구분자(쉼표·슬래시)가 있는 줄(항목마다 붙은 표지).
     컨트롤 옆 줄(beside_control)과 동의 이름('…동의')에 붙은 표지는 항목 표지가 아니다. 문구 목록은 쓰지 않는다(위치·구조만).
@@ -475,7 +475,20 @@ def item_marker_regions(texts: Sequence[Region], beside_control=None, cuts: Sequ
                 if candidate(cell) and (len(placed) >= 2 or _column_of(cell, columns) > 0):
                     items.add(id(cell))
             bottom = max(bottom, max(cell["vy2"] for cell in below))
-    # 라벨 열 표의 값 칸(왼쪽 라벨 오른쪽 칸)은 이번 단계에서 항목 표지로 보지 않는다 — 회귀 세트 판정 행 1건이 나빠져 보류(2026-12-13, 2단계 보고).
+    # ITEM-MARKER-CELL: 라벨 열 표의 값 칸(라벨이 둘 이상인 머리글 행의 라벨은 라벨 열이 아니다). 2단계에서 보류했다가 CMN-04-01 종류별 주 문장
+    # 판정과 함께 넣음(2026-12-13 사용자 결정 — 보류 사유였던 offlineqr CMN-04-01 은 주 문장 판정으로 정답 근거(홍보 연락 미강조)대로 미흡).
+    row_labels = {id(cell): sum(1 for other in row if label_of(other["text"])) for row in rows for cell in row}
+    labels = [region for region in texts if label_of(region["text"]) and row_labels.get(id(region), 0) < 2]
+    for region in texts:
+        if id(region) in items or not candidate(region):
+            continue
+        center = (region["vy1"] + region["vy2"]) / 2
+        owners = [label for label in labels if label["bbox"][2] <= region["bbox"][0] + 2 and label["vy1"] <= center]
+        if not owners:
+            continue
+        owner = max(owners, key=lambda label: (label["vy1"], label["bbox"][0]))
+        if center - (owner["vy1"] + owner["vy2"]) / 2 <= (owner["vy2"] - owner["vy1"]) * 3.5:
+            items.add(id(region))
     # ITEM-MARKER-LIST: 목록 줄 중간
     for region in texts:
         if id(region) in items or not candidate(region):
