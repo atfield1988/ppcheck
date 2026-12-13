@@ -15,7 +15,7 @@ from typing import Any, Callable, Mapping, Sequence
 
 from app import config
 from app.services.case_router import AREA_LABELS, BlockView, coupon_notice_kind, strip_carrier, without_other_consent
-from app.services.textnorm import compact, marker, normalize, original_of, original_span, phrase
+from app.services.textnorm import DAYTIME_RANGES, NIGHT_RANGES, compact, marker, night_mention, normalize, original_of, original_span, phrase
 
 Region = dict[str, Any]
 
@@ -816,12 +816,11 @@ def _check_if_present(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
 def _dedicated_night(view: BlockView, pattern_name: str, bundled: str | None = None) -> bool:
     """이 블록 자체가 전용 동의(예: 야간 수신 동의)이거나, 화면에 전용 동의 블록이 따로 있는가.
     bundled: 이 패턴에 걸리는 제목('광고 수신(야간 포함)')은 일반 수신과 함께 받는 것이라 전용 동의로 보지 않는다(NIGHT-BUNDLED)."""
-    dedicated = phrase(pattern_name)
     excluded = phrase(bundled) if bundled else None
 
     def is_dedicated(title: str) -> bool:
         text = compact(title)
-        return bool(dedicated.search(text)) and not (excluded and excluded.search(text))
+        return night_mention(text, pattern_name) and not (excluded and excluded.search(text))   # 주간 시각 범위는 야간 표지 아님(NIGHT-DAYTIME-RANGE)
 
     if any(is_dedicated(title) for title in view.context_titles):
         return True  # 팝업 제목(앞 제목 조각)이 전용 동의를 가리킨다
@@ -832,13 +831,15 @@ def _check_night_ad(view: BlockView, check: dict[str, Any]) -> list[dict[str, An
     """야간(21시~익일 8시) 광고 전송 별도 동의(C5-04, 2026-11-20 사용자 결정 배치 3 Q7·Q8·Q9).
 
     - 고객센터·상담 운영 시간 줄('운영: 평일 오전 8시~오후 6시')의 시각은 야간 전송 문구가 아니다(광고·발송 문구가 함께 있는 줄은 그대로 본다).
+    - 전송 시간대가 주간(08~21시) 안인 시각 범위('오전 8시부터 오후 9시까지')의 '오전8시'·'오후9시'는 야간 문구가 아니다. 야간 구간에 걸치는
+      시각 범위('오후 9시부터 다음날 오전 8시까지', '오전 7시~오후 10시')는 야간 문구다(3단계 NIGHT-DAYTIME-RANGE, 2026-12-13 사용자 지시).
     - 남은 야간 문구 줄이 모두 '야간에는 발송하지 않습니다' 같은 부정문이면 해당없음 + 질의.
     - 전송 매체가 전자우편뿐이면 해당없음(정보통신망법 제50조제3항 단서, 시행령 제61조제2항).
     - 그 밖에 야간 별도 동의 수단(야간 라벨이 붙은 컨트롤, 야간 전용 동의 블록)이 없으면 위반(R2-c Q6, 2026-11-22 — 화면에 적힌 대로 전송한다고 가정).
       컨트롤 개수는 보지 않는다 — '예/아니오' 같은 반대 선택지 쌍은 야간 별도 동의가 아니다(CONSENT-UNITS, 2026-12-06).
     """
     operating, ad_words = phrase(check["operating"]), phrase(check["ad_words"])
-    hits = [region for name in check["patterns"] for region in view.find(phrase(name))]
+    hits = [region for name in check["patterns"] for region in view.find(phrase(name), mask=[DAYTIME_RANGES])] + view.find(NIGHT_RANGES)
     hits = [region for region in dict((region["id"], region) for region in hits).values()
             if not (operating.search(compact(region["text"])) and not ad_words.search(compact(region["text"])))]
     if not hits:
@@ -852,7 +853,7 @@ def _check_night_ad(view: BlockView, check: dict[str, Any]) -> list[dict[str, An
     bundled_cfg = check.get("bundled") or {}
     bundled_pattern = phrase(bundled_cfg["pattern"]) if bundled_cfg else None
     units = _consent_units(view)
-    night_labels = [label for label in units if phrase(check["dedicated_header"]).search(label)] if check.get("dedicated_header") else []
+    night_labels = [label for label in units if night_mention(label, check["dedicated_header"])] if check.get("dedicated_header") else []
     night_only = [label for label in night_labels if not (bundled_pattern and bundled_pattern.search(label))]
     # 야간 전용 단위는 일반 수신 단위와 따로 있을 때만 별도 동의다. 단위가 하나뿐이면 라벨 문구와 관계없이 야간 묶음(재감사 R-07, 2026-12-08 결정 ③)
     night_unit = bool(night_only) and len(units) >= 2 and len(units) > len(night_only)
@@ -1406,8 +1407,7 @@ def _marketing_in_statements(view: BlockView) -> bool:
 def _check_bundled_marketing(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     """개인정보 마케팅 활용 동의(법 제22조제1항제7호)와 광고성 정보 수신 동의(정보통신망법 제50조제1항)를 한 동의로 묶었는가(배치 4 Q1·Q2)."""
     if check.get("night_header"):
-        night = phrase(check["night_header"])
-        if any(night.search(compact(title)) for title in [view.header_text, *view.context_titles] if title):
+        if any(night_mention(compact(title), check["night_header"]) for title in [view.header_text, *view.context_titles] if title):
             return [_issue("not_applicable", check["night_reason"], [view.header] if view.header else [])]  # 야간 전용 동의(2차 의견 16)
     lines = _statement_lines(view)
     joined = "".join(text for _, text in lines)

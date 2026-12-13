@@ -322,9 +322,10 @@ def field_plan(case_id: str) -> list[dict[str, Any]]:
 
 def is_night_consent(case_id: str, header_text: str) -> bool:
     """마케팅 동의 블록의 제목이 야간 전용 동의인가(본문의 운영 시간 '오전 8시' 등은 보지 않는다)."""
-    from app.services.textnorm import compact, phrase
+    from app.services.textnorm import compact, night_mention
 
-    return case_profile(case_id)["area"] == "marketing" and case_profile(case_id)["type"] == "C" and bool(header_text) and bool(phrase(NIGHT_PATTERN).search(compact(header_text)))
+    # 주간 시각 범위('오전 8시~오후 9시')는 야간 표지가 아니다(3단계 NIGHT-DAYTIME-RANGE)
+    return case_profile(case_id)["area"] == "marketing" and case_profile(case_id)["type"] == "C" and bool(header_text) and night_mention(compact(header_text), NIGHT_PATTERN)
 
 
 def _general_ad(block: dict[str, Any]) -> bool:
