@@ -163,6 +163,46 @@ def merge_split_labels(texts: Sequence[Region]) -> list[Region]:
     return [merged.get(region["id"], region) for region in texts if region["id"] not in consumed or region["id"] in merged]
 
 
+# 값 끝의 각주 표시('①'·'1)'·'*', FOOTNOTE-SLOT 2026-12-13 사용자 지시). 글자·닫는 괄호 바로 뒤에 붙은 것만(줄 앞 '(1)' 같은 번호는 아님).
+TRAILING_MARK = re.compile(r"(?<=[가-힣A-Za-z0-9)\]])([①-⑳]|\*{1,3}|\d{1,2}\))$")
+
+
+def _strip_mark(text: str, referenced: set[str]) -> str:
+    """값 끝의 각주 표시를 뗀다. 원문자·별표는 늘 떼고, '1)' 같은 번호는 그 번호로 시작하는 각주 줄이 블록에 있을 때만 뗀다."""
+    value = text.rstrip()
+    match = TRAILING_MARK.search(value)
+    if match and (not match.group(1)[0].isdigit() or match.group(1) in referenced):
+        return value[: match.start()].rstrip()
+    return text
+
+
+def _footnotes(rows: Sequence[Sequence[Region]]) -> tuple[set[str], set[str]]:
+    """(각주 문단 영역 id, 본문에서 참조된 각주 표시). 각주 문단 = 앞 줄 끝에 붙은 각주 표시로 시작하는 줄 + 같은 문단에서 이어지는 줄.
+    '※' 참고 줄은 거부권 등 문장 슬롯이 쓰는 줄이라 여기서 보지 않는다."""
+    marks: set[str] = set()
+    ids: set[str] = set()
+    head: Region | None = None
+    for row in rows:
+        for region in row:
+            text = normalize(region["text"]).lstrip("-·• ")
+            start = next((mark for mark in marks if text.startswith(mark)), None)
+            if start is not None:
+                ids.add(region["id"])
+                head = region
+                continue
+            if head is not None and len(row) == 1:
+                height = head["vy2"] - head["vy1"]
+                if 0 <= region["vy1"] - head["vy2"] <= height and abs(region["bbox"][0] - head["bbox"][0]) <= height * 1.5:
+                    ids.add(region["id"])
+                    head = region
+                    continue
+            head = None
+            match = TRAILING_MARK.search(compact(region["text"]))
+            if match:
+                marks.add(match.group(1))
+    return ids, marks
+
+
 def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str, Any]]:
     """블록의 텍스트 영역에서 슬롯을 찾는다. 같은 슬롯은 먼저 나온 것 하나만 채택한다."""
     texts = merge_split_labels(texts)
@@ -171,6 +211,9 @@ def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str,
     used: set[str] = set()
     # 표 칸·목록 줄 중간의 '필수'·'선택'은 항목 표지라 새 블록의 시작(블록 표지)이 아니다 — 표·라벨 값·이어지는 줄 읽기를 멈추지 않는다(2단계 원리 1)
     items = item_marker_regions(texts)
+    # 각주 문단은 슬롯 값이 아니고, 값 끝의 각주 표시는 값에서 뗀다(FOOTNOTE-SLOT, 2026-12-13 사용자 지시 — new_06 '활용①')
+    footnotes, marks = _footnotes(rows)
+    referenced = {mark for mark in marks if any(normalize(region["text"]).lstrip("-·• ").startswith(mark) for region in texts if region["id"] in footnotes)}
 
     def block_marker(region: Region) -> bool:
         return id(region) not in items and _is_block_marker(compact(region["text"]))
@@ -183,7 +226,7 @@ def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str,
         if all(slot in found for slot in slot_names(name)):
             return
         ordered = sorted(values, key=lambda region: (_center_y(region), region["bbox"][0]))
-        value = text if text is not None else " ".join(region["text"] for region in ordered)
+        value = text if text is not None else " ".join(_strip_mark(region["text"], referenced) for region in ordered)
         regions = ([label] if label is not None else []) + list(ordered)
         if not value and not regions:
             return
@@ -199,7 +242,7 @@ def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str,
         for row in rows[row_index + 1: row_index + 1 + MAX_CONTINUATION]:
             unclosed = text.count("(") > text.count(")")  # 괄호가 열린 채 줄이 바뀌면 다음 줄도 같은 값이다
             # 법령 보존 단서 줄('시까지(단, 관계법령에 … 따라 보관)')은 '법령에 따라 보관'이 법적 근거 문장처럼 보여도 앞 값의 이어짐이다(1.0.25)
-            if len(row) != 1 or row[0]["id"] in used or row[0]["bbox"][0] < start_x - 6 or (structural(row[0]) and not unclosed and not _proviso_tail(text, row[0])):
+            if len(row) != 1 or row[0]["id"] in used or row[0]["id"] in footnotes or row[0]["bbox"][0] < start_x - 6 or (structural(row[0]) and not unclosed and not _proviso_tail(text, row[0])):
                 break
             extra.append(row[0])
             text += row[0]["text"]
@@ -304,6 +347,7 @@ def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str,
             groups.append([region])
     for group in groups:
         group.sort(key=_center_y)
+        assigned: dict[str, list[Region]] = {}
         for index, label in enumerate(group):
             center = _center_y(label)
             height = label["vy2"] - label["vy1"]
@@ -311,9 +355,11 @@ def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str,
             gap_down = _center_y(group[index + 1]) - center if index + 1 < len(group) else None
             half_up = (gap_up or gap_down or height * 2.4) / 2
             half_down = (gap_down or gap_up or height * 2.4) / 2
-            values = [region for region in texts if region["id"] not in used and region is not label and not label_of(region["text"]) and region["bbox"][0] >= label["bbox"][2] - 2 and center - half_up <= _center_y(region) < center + half_down and not block_marker(region)]
-            if values:
-                add(label_of(label["text"]), values, label=label)
+            assigned[label["id"]] = [region for region in texts if region["id"] not in used and region["id"] not in footnotes and region is not label and not label_of(region["text"]) and region["bbox"][0] >= label["bbox"][2] - 2 and center - half_up <= _center_y(region) < center + half_down and not block_marker(region)]
+        _cell_assign(group, assigned)
+        for label in group:
+            if assigned[label["id"]]:
+                add(label_of(label["text"]), assigned[label["id"]], label=label)
 
     # 3-0. 라벨 첫 글자가 떨어진 줄(5단계 C-2): OCR이 '보' / '유/이용기간: …'처럼 라벨 첫 음절을 따로 읽으면, 이어 붙인 라벨이
     # 기존 슬롯 라벨 어휘와 정확히 일치하고 아래 줄만으로는 라벨이 아닐 때 그 라벨로 읽는다(머리글 두 줄 합치기 split_headers 와 같은 원리).
@@ -468,6 +514,32 @@ def table_group_slots(texts: Sequence[Region]) -> list[list[dict[str, Any]]]:
     bounds = [*starts, len(lines)]
     height = max(region["vy2"] for region in lines)
     return [detect_slots(lines[start:end], height) for start, end in zip(bounds, bounds[1:]) if end > start]
+
+
+def _cell_assign(labels: Sequence[Region], assigned: dict[str, list[Region]]) -> None:
+    """라벨 열 표의 값 줄을 값 칸 단위로 다시 배정한다(FOOTNOTE-SLOT, 2026-12-13). 줄 간격 없이(글자 높이 절반 이하) 이어지는 줄은 한 값 칸이고,
+    그 칸과 세로로 겹치는 라벨이 하나뿐이면 칸 전체가 그 라벨의 값이다. 라벨이 칸 맨 위에 붙고 값이 여러 줄이면 두 라벨 사이 중간선이
+    칸의 마지막 줄을 다음 라벨로 넘기기 때문이다. 겹치는 라벨이 없거나 둘 이상(칸 사이 간격이 없는 촘촘한 표)이면 중간선 배정 그대로."""
+    owner = {region["id"]: label_id for label_id, regions in assigned.items() for region in regions}
+    lines = sorted((region for regions in assigned.values() for region in regions), key=lambda region: (region["vy1"], region["bbox"][0]))
+    cells: list[list[Region]] = []
+    for region in lines:
+        if cells:
+            bottom = max(other["vy2"] for other in cells[-1])
+            if region["vy1"] - bottom <= (region["vy2"] - region["vy1"]) * 0.5:
+                cells[-1].append(region)
+                continue
+        cells.append([region])
+    for cell in cells:
+        top, bottom = min(region["vy1"] for region in cell), max(region["vy2"] for region in cell)
+        over = [label for label in labels if label["vy1"] < bottom and label["vy2"] > top]
+        if len(over) != 1:
+            continue
+        for region in cell:
+            if owner[region["id"]] != over[0]["id"]:
+                assigned[owner[region["id"]]].remove(region)
+                assigned[over[0]["id"]].append(region)
+                owner[region["id"]] = over[0]["id"]
 
 
 def _same_row(a: Region, b: Region) -> bool:
