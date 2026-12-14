@@ -39,7 +39,16 @@ def _glyph_width(char: str) -> float:
 
 
 def inline_value_start(text: str, label_of) -> float | None:
-    """'라벨: 값' 한 줄이면 값이 시작하는 위치(줄 폭에 대한 비율, 콜론 뒤 공백 포함). 라벨 부분이 슬롯 라벨과 정확히 일치할 때만."""
+    """'라벨: 값' 또는 '(라벨) 값'(5단계 LABEL-PAREN, 2026-12-13) 한 줄이면 값이 시작하는 위치(줄 폭에 대한 비율, 콜론·닫는 괄호 뒤 공백 포함).
+    라벨 부분이 슬롯 라벨과 정확히 일치할 때만."""
+    body = text.lstrip(" ·•-–—※*→➡▶►")
+    if body.startswith("(") and ")" in body:
+        close = text.index(")", len(text) - len(body))
+        left, right = text[:close], text[close + 1:]
+        if right.strip() and label_of(body[1: body.index(")")]):
+            head = text[: close + 1] + right[: len(right) - len(right.lstrip())]
+            total = sum(_glyph_width(char) for char in text)
+            return sum(_glyph_width(char) for char in head) / total if total else None
     if ":" not in text:
         return None
     left, right = text.split(":", 1)
@@ -48,6 +57,24 @@ def inline_value_start(text: str, label_of) -> float | None:
     head = left + ":" + right[: len(right) - len(right.lstrip())]
     total = sum(_glyph_width(char) for char in text)
     return sum(_glyph_width(char) for char in head) / total if total else None
+
+
+def inline_value_end(text: str) -> float:
+    """한 줄 값 끝에 붙은 괄호 설명이 시작하는 위치(줄 폭에 대한 비율). 끝 괄호 설명이 없거나 줄이 괄호로 끝나지 않으면 1.0.
+    괄호 앞에 값 글자가 있을 때만(값 전체가 괄호면 그대로)."""
+    stripped = text.rstrip()
+    if not stripped.endswith(")") or "(" not in stripped:
+        return 1.0
+    depth, open_at = 0, None
+    for index in range(len(stripped) - 1, -1, -1):
+        depth += {")": 1, "(": -1}.get(stripped[index], 0)
+        if depth == 0:
+            open_at = index
+            break
+    if not open_at or not stripped[:open_at].strip() or stripped[:open_at].rstrip().endswith((":", ")")):
+        return 1.0
+    total = sum(_glyph_width(char) for char in text)
+    return sum(_glyph_width(char) for char in text[:open_at]) / total if total else 1.0
 
 
 def extract_page(image: np.ndarray, lines: Sequence[OcrLine], asset_id: str, page_index: int,
@@ -119,6 +146,11 @@ def extract_page(image: np.ndarray, lines: Sequence[OcrLine], asset_id: str, pag
         mx1, my1, mx2, my2 = region["_measure_box"]
         x1, x2 = max(mx1, region["bbox"][0]), min(mx2, region["bbox"][2])
         start = x1 + (x2 - x1) * split
+        # 값 끝에 붙은 괄호 설명('5년(계약 또는 청약철회 등에 관한 기록)')은 값의 주 문장이 아니다 — 계측 범위에서 뺀다
+        # (CMN-04-01 은 주 문장의 강조를 본다, 2026-12-13 사용자 결정. 5단계 괄호 라벨에서 드러남)
+        end = x1 + (x2 - x1) * inline_value_end(region["text"])
+        if end - start >= (my2 - my1):
+            x2 = end
         if x2 - start >= (my2 - my1):  # 값 부분이 글자 하나 폭보다 좁으면 따로 재지 않는다
             value = features.measure_line(image, (start, my1, x2, my2), cfg["emphasis"])
             # 줄 전체에 그은 밑줄은 값 부분의 밑줄이다(값만 잘라 재면 선이 라벨 쪽으로 이어져 '글자 폭 밖으로 이어지는 선'으로 빠진다).

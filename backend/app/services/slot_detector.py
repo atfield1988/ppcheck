@@ -43,17 +43,43 @@ def _decorations() -> str:
     return "[]()<>-·" + config.patterns()["normalize"].get("label_decorations", "")
 
 
+# 라벨 앞 번호·가나다('1.'·'2)'·'가.'·'①', LABEL-NUMBERED 2026-12-13 사용자 지시). 뗀 나머지 줄 전체가 라벨일 때만 라벨이다.
+ENUMERATOR = re.compile(r"^(?:(?:\d{1,2}|[가-하])[.)]|[①-⑳])")
+
+
 def label_of(text: str) -> str | None:
-    """셀 전체가 슬롯 라벨이면 슬롯 이름. 머리글 앞뒤의 장식 기호('➡ 수집 항목', '▶수집항목')는 떼고 본다."""
+    """셀 전체가 슬롯 라벨이면 슬롯 이름. 머리글 앞뒤의 장식 기호('➡ 수집 항목', '▶수집항목')와 앞 번호('2. 수집 항목')는 떼고 본다."""
     decorations = _decorations()
     value = compact(text).strip(decorations).rstrip(":").strip(decorations)
     if not value:
         return None
-    return next((name for name, full, _ in _labels() if full.match(value)), None)
+    for candidate in (value, ENUMERATOR.sub("", value, count=1).strip(decorations)):
+        name = next((name for name, full, _ in _labels() if candidate and full.match(candidate)), None)
+        if name:
+            return name
+    return None
+
+
+def _paren_label(text: str) -> tuple[str, str] | None:
+    """'(라벨) 값' — 줄 앞(장식 기호 뒤) 괄호 안 전체가 슬롯 라벨이면 (슬롯 이름, 닫는 괄호 뒤 값)(LABEL-PAREN, 2026-12-13 사용자 지시).
+    '(단, …)'·'(예: …)'처럼 괄호 안이 라벨이 아니면 None."""
+    normalized = normalize(text)
+    body = normalized.lstrip(_decorations().replace("(", "").replace(")", "") + " ")
+    if not body.startswith("("):
+        return None
+    close = body.find(")")
+    if close <= 1:
+        return None
+    name = label_of(body[1:close])
+    value = body[close + 1:].strip()
+    return (name, value) if name and value else None
 
 
 def _split_inline(text: str) -> tuple[str, str] | None:
-    """'라벨: 값' 또는 '라벨 값'(OCR이 표의 두 칸을 한 행으로 읽은 경우)."""
+    """'라벨: 값', '(라벨) 값' 또는 '라벨 값'(OCR이 표의 두 칸을 한 행으로 읽은 경우)."""
+    paren = _paren_label(text)
+    if paren:
+        return paren
     normalized = normalize(text)
     if ":" in normalized:
         left, right = normalized.split(":", 1)
