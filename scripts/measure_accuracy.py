@@ -35,6 +35,9 @@ CATEGORY_LABELS = {"false_positive": "오탐", "over_severity": "과대 판정",
 GENERALIZATION_FIRST = (
     ("평가용 세트 4(새 동의문 12장, 2026-12-13, 동결 태그 eval-freeze-2026-12)", "docs/metrics/eval4/first_measurement.md",
      "엄격 63/101(0.6238) · 실질 67/101(0.6634) · 잘못된 위반 3 · 블록 분할 이상 9/18블록"),
+    # 채점 방식 보정(2026-12-14 사용자 지시): 한 블록에 대응한 중복 행(new_02 옛 블록 1·2)은 한 번만 센다. 위 고정 기록은 그대로 두고 따로 적는다.
+    ("평가용 세트 4 채점 방식 보정(2026-12-14, 한 블록에 대응한 중복 행 1회 — scripts/score_eval4.py)", "docs/metrics/history.md",
+     "첫 측정 엄격 62/96(0.6458) · 실질 66/96(0.6875) · 잘못된 위반 3"),
 )
 
 
