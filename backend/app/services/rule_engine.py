@@ -147,8 +147,19 @@ class _Unnegated:
         self.pattern = pattern
 
     def finditer(self, text: str):
+        """버린 일치 다음 글자부터 다시 찾는다 — 겹치지 않게 찾으면 앞 문장('동의를 거부할 권리가 있습니다.')에서 시작해 부정 절에서 끝난 일치가
+        뒤의 실제 제한 문구('…제한이 없으나, 일부 서비스 이용이 제한될 수 있습니다')를 가린다(REFUSAL-CORE-GUARANTEED 반례, 2026-12-14)."""
         negated = [(item.start(), item.end()) for item in phrase("restriction_negated").finditer(text)]
-        return (match for match in self.pattern.finditer(text) if not any(start < match.end() <= end for start, end in negated))
+        position = 0
+        while position <= len(text):
+            match = self.pattern.search(text, position)
+            if match is None:
+                return
+            if any(start < match.end() <= end for start, end in negated):
+                position = match.start() + 1
+                continue
+            yield match
+            position = max(match.end(), match.start() + 1)
 
     def search(self, text: str):
         return next(iter(self.finditer(text)), None)
@@ -1825,6 +1836,38 @@ def _check_refusal_disadvantage(view: BlockView, check: dict[str, Any]) -> list[
         return []  # 목록 항목: 상세가 다른 화면에 있다
     if view.type == "C" and any(_find_restriction(view, name) for name in ("coercion_hard", "coercion_soft_core")):
         return []  # 본래 서비스 제한(강제 문구)은 C1-02·C5-08 등 Case 규칙과 CMN-02-01 이 본다
+    found = _refusal_clause(view)
+    if found is None:
+        return []
+    result, target, quoted = found[:3]
+    regions = [*_slot_regions(view, "refusal_right"), *_slot_regions(view, "disadvantage")] or ([view.header] if view.header else [])
+    shown = quoted.rstrip(". ")[:50]  # 인용은 원문(R4-1)
+    reasons = cfg["reasons"]
+    if re.compile(cfg["vague_object"]).fullmatch(target):
+        return [_issue("needs_review", reasons["vague"].format(target=shown), regions, reasons["vague_question"], code="refusal_vague")]
+    if view.type == "B":
+        if "marketing" in view.areas or _purpose_marketing(view):
+            # 필수 동의에 마케팅이 섞이면 '거부 시 이용 불가 = 정당한 고지'로 보지 않는다(외부 감사 S2-06, 2026-12-06 결정): 메모 + 기본 확인필요
+            return [_note(reasons["b_marketing"])]
+        return [_issue("conforming", reasons["b_ok"].format(target=shown), regions, cfg["question"], code="refusal_concrete")]
+    own, limited = _limited_areas(view, result)
+    label = ", ".join(AREA_LABELS.get(name, name) for name in (limited or own)) or AREA_LABELS["general"]
+    if limited:
+        return [_issue("conforming", reasons["c_ok"].format(area=label, target=shown), regions, cfg["question"], code="refusal_limited")]
+    if not own:   # 일반 수집·이용(C-1): 판별하지 않는다는 사실을 적는다(외부 감사 S2-26·CMN-F04)
+        return [_issue("needs_review", reasons["general_only"].format(target=shown), regions, reasons["other_question"], code="refusal_other_category")]
+    return [_issue("needs_review", reasons["other_category"].format(area=label, target=shown), regions, reasons["other_question"], code="refusal_other_category")]
+
+
+def _limited_areas(view: BlockView, result: str) -> tuple[list[str], list[str]]:
+    """(블록의 처리 영역(general 제외), 그중 불이익 결과 절의 어휘가 걸리는 영역) — C형 불이익이 그 동의 기능에 한정되는지(2026-11-24 결정 8)."""
+    areas = config.patterns()["areas"]
+    own = [name for name in view.areas if name != "general"]
+    return own, [name for name in own if any(re.search(pattern, result) for pattern in areas[name]["patterns"])]
+
+
+def _refusal_sentences(view: BlockView) -> tuple[list[str], list[str]]:
+    """거부권·불이익 슬롯 값(압축 문장, 원문). 같은 문장은 한 번만."""
     sentences, originals = [], []
     for name in ("refusal_right", "disadvantage"):
         slot = view.slots.get(name) or view.shared_slots.get(name) or {}
@@ -1832,12 +1875,18 @@ def _check_refusal_disadvantage(view: BlockView, check: dict[str, Any]) -> list[
         if value and value not in sentences:
             sentences.append(value)
             originals.append(slot.get("value", ""))
-    condition, consequence, vague = re.compile(cfg["condition"]), re.compile(cfg["consequence"]), re.compile(cfg["vague_object"])
+    return sentences, originals
+
+
+def _refusal_clause(view: BlockView) -> tuple[str, str, str, int, int] | None:
+    """거부권·불이익 문장에서 거부 조건(condition) 뒤의 결과 절: (결과 절, 서술어 앞 대상, 원문 인용, 문장 번호, 문장 안 결과 절 시작 위치).
+    부정 서술어('제한이 없으나')는 불이익이 아니고, 그 뒤에 불이익이 따로 오면 그 뒷부분만 대상이다(4단계 NEG-RESTRICT)."""
+    cfg = config.patterns()["refusal_disadvantage"]
+    sentences, originals = _refusal_sentences(view)
+    condition, consequence = re.compile(cfg["condition"]), re.compile(cfg["consequence"])
     negation, joint = re.compile(cfg["negation"]), re.compile(cfg["negation_joint"])
-    clause = None
-    for sentence in sentences:
-        found = [match for match in condition.finditer(sentence)]
-        for match in reversed(found):
+    for index, sentence in enumerate(sentences):
+        for match in reversed(list(condition.finditer(sentence))):
             offset = match.end() + (len(sentence[match.end():]) - len(sentence[match.end():].lstrip(",")))
             rest = sentence[offset:]
             # 부정 서술어('제한이 없으나', '제한되지 않습니다')는 불이익이 아니다 — 그 뒤에 불이익이 따로 오면 그 뒷부분만 대상(4단계 NEG-RESTRICT)
@@ -1846,33 +1895,39 @@ def _check_refusal_disadvantage(view: BlockView, check: dict[str, Any]) -> list[
             if predicate:
                 start = max([end for _, end in negated if end <= predicate.start()], default=0)
                 start += joint.match(rest[start:]).end()
-                source = next(value for value in originals if compact(value) == sentence)
-                clause = (rest[start:], rest[start: predicate.start()], original_span(source, offset + start, len(sentence)))
-                break
-        if clause:
-            break
-    if clause is None:
+                return rest[start:], rest[start: predicate.start()], original_span(originals[index], offset + start, len(sentence)), index, offset + start
+    return None
+
+
+def _check_core_guaranteed(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    """선택 동의 거부 고지가 본래 서비스 보장을 밝히고 불이익을 그 동의 기능에 한정하면 적합(REFUSAL-CORE-GUARANTEED, 2026-12-14 사용자 결정 —
+    decisions.md 2026-12-13). 배치 1 질의 '회원가입 등 본래 서비스는 이용 가능하다는 사실도 알리는지'에 화면이 답한 경우다.
+
+    - C형만. 강제·제한 문구(부정 절 밖의 coercion_*)가 하나라도 있으면 보지 않는다(기존 forbid 점검이 판정).
+    - 거부권·불이익 문장에 '거부해도 서비스(회원가입·구매 등) 이용에는 제한이 없다'(phrases.core_guaranteed)가 있고, 그 뒤에 따로 오는
+      불이익(CMN-02-02 와 같은 결과 절 — 같은 문장의 부정 서술어 뒤 또는 뒤 문장 '다만, 거부 시 …')이 블록의 처리 영역(general 제외) 어휘에 걸릴 때만 적합.
+    - 부정만 있고 불이익이 없거나, 부정 대상이 서비스가 아니거나('불이익은 없으나'), 불이익이 다른 기능이면 기본 판정 그대로.
+    적합이어도 실제성 질의를 남긴다."""
+    if view.type != "C" or any(_find_restriction(view, name) for name in config.patterns()["refusal_disadvantage"]["negatable"]):
         return []
-    result, target, quoted = clause
+    found = _refusal_clause(view)
+    if found is None:
+        return []
+    result, target, quoted, index, start = found
+    sentences, _ = _refusal_sentences(view)
+    guarantee = phrase("core_guaranteed")
+    # 보장 문장이 불이익 결과 절보다 앞에 있어야 한다(앞 문장, 또는 같은 문장에서 결과 절 시작 전에 끝남)
+    if not any(match.end() <= (start if number == index else len(sentence))
+               for number, sentence in enumerate(sentences[: index + 1]) for match in guarantee.finditer(sentence)):
+        return []
+    if re.compile(config.patterns()["refusal_disadvantage"]["vague_object"]).fullmatch(target):
+        return []
+    _, limited = _limited_areas(view, result)
+    if not limited:
+        return []
+    label = ", ".join(AREA_LABELS.get(name, name) for name in limited)
     regions = [*_slot_regions(view, "refusal_right"), *_slot_regions(view, "disadvantage")] or ([view.header] if view.header else [])
-    shown = quoted.rstrip(". ")[:50]  # 인용은 원문(R4-1)
-    reasons = cfg["reasons"]
-    if vague.fullmatch(target):
-        return [_issue("needs_review", reasons["vague"].format(target=shown), regions, reasons["vague_question"], code="refusal_vague")]
-    if view.type == "B":
-        if "marketing" in view.areas or _purpose_marketing(view):
-            # 필수 동의에 마케팅이 섞이면 '거부 시 이용 불가 = 정당한 고지'로 보지 않는다(외부 감사 S2-06, 2026-12-06 결정): 메모 + 기본 확인필요
-            return [_note(reasons["b_marketing"])]
-        return [_issue("conforming", reasons["b_ok"].format(target=shown), regions, cfg["question"], code="refusal_concrete")]
-    areas = config.patterns()["areas"]
-    own = [name for name in view.areas if name != "general"]
-    limited = [name for name in own if any(re.search(pattern, result) for pattern in areas[name]["patterns"])]
-    label = ", ".join(AREA_LABELS.get(name, name) for name in (limited or own)) or AREA_LABELS["general"]
-    if limited:
-        return [_issue("conforming", reasons["c_ok"].format(area=label, target=shown), regions, cfg["question"], code="refusal_limited")]
-    if not own:   # 일반 수집·이용(C-1): 판별하지 않는다는 사실을 적는다(외부 감사 S2-26·CMN-F04)
-        return [_issue("needs_review", reasons["general_only"].format(target=shown), regions, reasons["other_question"], code="refusal_other_category")]
-    return [_issue("needs_review", reasons["other_category"].format(area=label, target=shown), regions, reasons["other_question"], code="refusal_other_category")]
+    return [_issue("conforming", check["reason"].format(area=label, target=quoted.rstrip(". ")[:50]), regions, check.get("question"), code="refusal_core_guaranteed")]
 
 
 def suggests_notice_document(finding: Mapping[str, Any]) -> bool:
@@ -1919,6 +1974,7 @@ CHECKS: dict[str, Callable[[BlockView, dict[str, Any]], list[dict[str, Any]]]] =
     "unsubscribe_ease": _check_unsubscribe_ease,
     "coupon_notice": _check_coupon_notice,
     "refusal_disadvantage": _check_refusal_disadvantage,
+    "core_guaranteed": _check_core_guaranteed,
     "refusal_dup_note": _check_refusal_dup_note,
 }
 
