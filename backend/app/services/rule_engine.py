@@ -15,7 +15,7 @@ from typing import Any, Callable, Mapping, Sequence
 
 from app import config
 from app.services.case_router import AREA_LABELS, BlockView, coupon_notice_kind, strip_carrier, without_other_consent
-from app.services.textnorm import DAYTIME_RANGES, NIGHT_RANGES, compact, marker, night_mention, normalize, original_of, original_span, phrase
+from app.services.textnorm import DAYTIME_RANGES, NIGHT_RANGES, compact, marker, night_mention, normalize, original_of, original_span, phrase, rx
 
 Region = dict[str, Any]
 
@@ -143,13 +143,14 @@ class _Unnegated:
     """강제·제한 문구 일치 중 끝(제한·불가 서술어)이 부정 절('동의하지 않아도 … 제한이 없습니다') 안에 있는 것을 버린다(4단계 NEG-RESTRICT,
     2026-12-13 사용자 지시). 강제 문구 정규식은 앞 문장의 '동의를 거부'부터 시작해 마침표를 넘어 일치할 수 있어 시작이 아니라 서술어로 본다."""
 
-    def __init__(self, pattern: re.Pattern[str]):
-        self.pattern = pattern
+    def __init__(self, pattern: re.Pattern[str], also: re.Pattern[str] | None = None):
+        """also: 부정 절처럼, 끝이 그 안에 있는 일치를 함께 버릴 범위(이 동의의 목적으로 한정한 제한 절, REFUSAL-OWN-PURPOSE)."""
+        self.pattern, self.also = pattern, also
 
     def finditer(self, text: str):
         """버린 일치 다음 글자부터 다시 찾는다 — 겹치지 않게 찾으면 앞 문장('동의를 거부할 권리가 있습니다.')에서 시작해 부정 절에서 끝난 일치가
         뒤의 실제 제한 문구('…제한이 없으나, 일부 서비스 이용이 제한될 수 있습니다')를 가린다(REFUSAL-CORE-GUARANTEED 반례, 2026-12-14)."""
-        negated = [(item.start(), item.end()) for item in phrase("restriction_negated").finditer(text)]
+        negated = [(item.start(), item.end()) for span in (phrase("restriction_negated"), self.also) if span is not None for item in span.finditer(text)]
         position = 0
         while position <= len(text):
             match = self.pattern.search(text, position)
@@ -345,6 +346,7 @@ def block_context(view: BlockView) -> dict[str, Any]:
       강조 예외와 같은 이유(2026-11-24 사용자 결정, 개발용 user_signup_form 블록 3). 뒷자리를 가린 주민등록번호 증명서는 identifier_items 에서 빠진다(결정 6)
     - list_item: 상세가 다른 화면에 있는 목록 항목(상세 표시가 있고 고지 슬롯이 없음)
     - ad_only, detail_link: 광고 메시지 자체, 상세 표시
+    - ad_reception_only: 광고성 정보 수신 동의만 받는 블록(개인정보 처리 동의를 함께 받지 않음) — CMN-04-01 근거 표기(AD-RECEPTION-CITE)
     """
     third = "third_party" in view.areas and ("third_party" in view.header_areas or any(name in view.slots for name in ("recipient", "provision_purpose")))
     substantive = config.patterns()["fragments"]["substantive_slots"]
@@ -355,6 +357,7 @@ def block_context(view: BlockView) -> dict[str, Any]:
         "identifier_items": identifiers,
         "consent_means": bool(view.controls), "consent_means_exempt": kind == "convert" and not identifiers, "list_item": view.has_detail_link and not any(name in view.slots for name in substantive),
         "ad_only": view.is_ad_only, "detail_link": view.has_detail_link,
+        "ad_reception_only": _ad_reception_only(view),
     }
 
 
@@ -469,7 +472,7 @@ def _check_emphasis_dup_note(view: BlockView, check: dict[str, Any]) -> list[dic
 def _check_forbid(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     if check.get("types") and view.type not in check["types"]:
         return []
-    if _blocked(view, check):
+    if _blocked(view, check) or (check.get("skip_own_purpose") and _own_purpose_clause(view)):
         return []
     deferred = [rule for case, rule in (check.get("unless_cases") or {}).items() if case in view.case_ids]
     patterns, exempt_note = list(check["patterns"]), None
@@ -1497,6 +1500,43 @@ def _check_mandatory_marketing(view: BlockView, check: dict[str, Any]) -> list[d
     return []
 
 
+def _check_optional_marketing(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    """선택(C형) 동의 하나에 홍보·판매 권유 목적과 다른 처리 목적이 섞였는가(OPT-MKT-BUNDLE, 2026-12-13 사용자 결정 — 법 제22조제1항제7호).
+
+    - 마케팅: 목적·제공 목적 칸 또는 제목의 마케팅 표현(맞춤형 추천·콘텐츠는 마케팅으로 단정하지 않으므로 지운 뒤 본다).
+    - 다른 목적: 목적·제공 목적 칸의 other_purpose·계약 이행·요청 응대·법령상 의무. 마케팅 자체의 분석·기획(marketing_support)과
+      뒤 목적의 수단(purpose_means)은 세지 않는다. 어휘에 없는 목적은 판단하지 않는다(지적하지 않음).
+    - 목적마다 그 목적만 가리키는 동의 단위가 따로 있으면 묶음이 아니다(CONSENT-COVER 와 같은 원리)."""
+    if view.type != "C":
+        return []
+    slots = [slot for name in ("purpose", "provision_purpose") for _, slot in _table_slots(view, name)]
+    original = " ".join(slot["value"] for slot in slots)
+    personal, support, means = (phrase(name) for name in ("personalized_recommendation", "marketing_support", "purpose_means"))
+    marketing_patterns = [phrase(name) for name in check["marketing"]]  # 필수 동의 속 마케팅(mandatory_marketing)과 같은 패턴 — '이벤트 안내' 단독은 홍보·판매 권유로 단정하지 않는다
+
+    def marketing_in(text: str) -> str | None:
+        rest = personal.sub(" ", compact(text))
+        return next((match.group(0) for pattern in marketing_patterns for match in [pattern.search(rest)] if match), None)
+
+    def others_in(text: str) -> list[str]:
+        rest = support.sub(" ", compact(text))
+        return [match.group(0) for name in check["others"] for match in phrase(name).finditer(rest) if not means.match(rest, match.end())]
+
+    source = next((text for text in (original, view.header_text) if marketing_in(text)), None)
+    others = others_in(original)
+    if source is None or not others:
+        return []
+
+    def hits(label: str) -> set[str]:
+        return {name for name, found in (("marketing", marketing_in(label)), ("other", others_in(label))) if found}
+
+    if not _uncovered(view, ["marketing", "other"], hits):
+        return []
+    regions = [region for slot in slots for region in _regions_of(view, slot)] or ([view.header] if view.header else [])
+    shown = ", ".join(dict.fromkeys(original_of(original, item) for item in others))  # 인용은 원문(R4-1)
+    return [_issue(check["status"], check["reason"].format(marketing=original_of(source, marketing_in(source)), other=shown), regions)]
+
+
 def _check_specific_law(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     slot = view.slots.get("legal_basis")
     if not slot or phrase("specific_law").search(compact(slot.get("value", ""))):
@@ -1736,6 +1776,12 @@ def is_ad_reception(view: BlockView) -> bool:
     return not phrase("ad_reception_exclude").search(text)
 
 
+def _ad_reception_only(view: BlockView) -> bool:
+    """광고성 정보 수신 동의(정보통신망법 제50조)만 받는 블록인가(AD-RECEPTION-CITE, 2026-12-13 사용자 결정).
+    항목·보유기간·제공받는 자 칸이 있거나 제목·동의 문구에 마케팅 활용이 있으면 개인정보 처리 동의를 함께 받는 블록이라 법 제22조제2항이 그대로 근거다."""
+    return is_ad_reception(view) and not _marketing_in_statements(view) and not any(name in view.slots for name in ("items", "retention_period", "recipient", "provision_purpose"))
+
+
 def _named_sender(text: str) -> bool:
     if phrase("named_sender").search(text):
         return True
@@ -1824,6 +1870,7 @@ def _check_refusal_disadvantage(view: BlockView, check: dict[str, Any]) -> list[
 
     거부권·불이익 문장(슬롯 값 = 줄바꿈된 문장 전체, 패턴 1.0.31)에서 거부 조건(condition) 뒤의 결과 절을 찾는다.
     - B형: 결과 절에 불이익 서술어(consequence)가 있고 그 앞의 대상이 일반어(vague_object)뿐이 아니면 적합.
+    - C형: 제한 대상을 이 동의의 목적으로 한정('위 목적의 서비스')하면 적합(REFUSAL-OWN-PURPOSE, 2026-12-13 사용자 결정).
     - C형: 위 조건 + 결과 절이 블록의 처리 영역(general 제외) 어휘(areas 패턴)에 걸리면 적합(그 동의 기능에 한정).
     - 대상 불분명·다른 범주는 사유를 적은 확인필요. 거부권이 없거나 결과 절이 없으면 점검하지 않는다(기본 판정).
     - 강제 문구(선택 동의 거부로 본래 서비스 제한)·목록 항목·안내문 전환 대상은 점검하지 않는다(기존 규칙이 본다).
@@ -1843,6 +1890,9 @@ def _check_refusal_disadvantage(view: BlockView, check: dict[str, Any]) -> list[
     regions = [*_slot_regions(view, "refusal_right"), *_slot_regions(view, "disadvantage")] or ([view.header] if view.header else [])
     shown = quoted.rstrip(". ")[:50]  # 인용은 원문(R4-1)
     reasons = cfg["reasons"]
+    own_clause = _own_purpose_clause(view)
+    if own_clause:
+        return [_issue("conforming", reasons["own_purpose"].format(target=own_clause), regions, cfg["question"], code="refusal_own_purpose")]
     if re.compile(cfg["vague_object"]).fullmatch(target):
         return [_issue("needs_review", reasons["vague"].format(target=shown), regions, reasons["vague_question"], code="refusal_vague")]
     if view.type == "B":
@@ -1897,6 +1947,40 @@ def _refusal_clause(view: BlockView) -> tuple[str, str, str, int, int] | None:
                 start += joint.match(rest[start:]).end()
                 return rest[start:], rest[start: predicate.start()], original_span(originals[index], offset + start, len(sentence)), index, offset + start
     return None
+
+
+def _own_purpose_clause(view: BlockView) -> str | None:
+    """선택 동의 거부 시 제한 대상을 이 동의의 목적으로 문면에 한정한 결과 절의 원문('위 목적의 서비스 이용이 제한될 수 있습니다'). 아니면 None
+    (REFUSAL-OWN-PURPOSE, 2026-12-13 사용자 결정 — 배치 1을 다듬음).
+
+    - 결과 절의 대상 전체가 own_purpose 여야 하고('… 및 일부 서비스'는 아님), 그 절 뒤에 다른 불이익이 더 없어야 한다.
+    - 가리키는 목적이 화면(목적·제공 목적 칸)에 있어야 하고, 그 목적이 본래 서비스(core_purpose)가 아니어야 한다.
+    - 그 절 밖에 강제·제한 문구(coercion_*)가 하나라도 있으면 아니다(기존 점검이 판정)."""
+    if view.type != "C":
+        return None
+    cfg = config.patterns()["refusal_disadvantage"]
+    purpose = compact(" ".join(view.slots.get(name, {}).get("value", "") for name in ("purpose", "provision_purpose")))
+    found = _refusal_clause(view) if purpose and not rx(cfg["core_purpose"]).search(purpose) else None
+    if found is None:
+        return None
+    result, target, quoted = found[:3]
+    consequence = rx(cfg["consequence"])
+    predicate = consequence.match(result, len(target))
+    if not rx(cfg["own_purpose"]).fullmatch(target) or consequence.search(result, predicate.end()):
+        return None
+    own = rx(f"(?:{cfg['condition']}),?(?:{cfg['own_purpose']})(?:{cfg['consequence']})")
+    if any(view.find(_Unnegated(phrase(name), own)) for name in cfg["negatable"]):
+        return None
+    return quoted.rstrip(". ")[:50]
+
+
+def _check_own_purpose_limited(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    """선택 동의 거부 불이익을 이 동의의 목적으로 한정하면 적합 + 실제성 질의(C1-02·C2-02·C3-03·C4-04·C5-08·C6-02, _own_purpose_clause)."""
+    quoted = _own_purpose_clause(view)
+    if not quoted:
+        return []
+    regions = [*_slot_regions(view, "refusal_right"), *_slot_regions(view, "disadvantage")] or ([view.header] if view.header else [])
+    return [_issue("conforming", check["reason"].format(target=quoted), regions, check.get("question"), code="refusal_own_purpose")]
 
 
 def _check_core_guaranteed(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
@@ -1975,6 +2059,8 @@ CHECKS: dict[str, Callable[[BlockView, dict[str, Any]], list[dict[str, Any]]]] =
     "coupon_notice": _check_coupon_notice,
     "refusal_disadvantage": _check_refusal_disadvantage,
     "core_guaranteed": _check_core_guaranteed,
+    "own_purpose_limited": _check_own_purpose_limited,
+    "optional_marketing": _check_optional_marketing,
     "refusal_dup_note": _check_refusal_dup_note,
 }
 

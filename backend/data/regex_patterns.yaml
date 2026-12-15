@@ -1,6 +1,7 @@
 # 패턴 사전. 모든 정규식은 "압축 텍스트"(NFC, 기호 통일, 공백 제거)에 적용한다.
 # 증거의 quote 는 정규화 전 원문을 보존한다.
-version: "1.0.89"
+version: "1.0.90"
+# 1.0.90(2026-12-15): 7단계 확정 기준 구현(2026-12-13 사용자 결정) — ① 선택 동의 속 마케팅 묶음(OPT-MKT-BUNDLE, tests/test_optional_marketing_bundle.py): CMN-05-03 optional_marketing 점검(phrases.other_purpose·purpose_means·marketing_support, rule_engine._check_optional_marketing). ② 거부 불이익을 '위 목적의 서비스'처럼 이 동의의 목적으로 한정하면 적합(REFUSAL-OWN-PURPOSE, tests/test_refusal_own_purpose.py): C1-02·C2-02·C3-03·C4-04·C5-08·C6-02 own_purpose_limited 점검, CMN-02-02(refusal_disadvantage.own_purpose). ③ 광고 수신 동의만 받는 블록의 CMN-04-01 근거 표기(AD-RECEPTION-CITE, tests/test_ad_reception_emphasis_cite.py, 판정 그대로). 함께 고친 결함: refusal_disadvantage.condition 이 '거부하시면'의 존칭 '시'를 '거부 시'로 읽던 것.
 # 1.0.89(2026-12-14): 6단계 제목·유형(2026-12-14 사용자 지시, tests/test_preamble_title.py) — 붙여 쓴 거부권 문장(REFUSAL-JOINED: slots.refusal_right.sentence 의 '동의' 뒤 조사 '에'·'에 대하여'·'는'), '[필수]' 표지가 있는 블록은 동의 표현이 없다는 이유만으로 A형이 되지 않음(MANDATORY-NOT-NOTICE: markers.mandatory_tag, case_router.detect_type — 제목이 안내인 블록은 A형 그대로). 구분선 위 머리말의 동의 제목을 바로 아래 블록 제목으로 붙임(TITLE-PREAMBLE: layout_cluster._adopt_preamble_title, 패턴 아님).
 # 1.0.88(2026-12-14): 본래 서비스 보장 명시(REFUSAL-CORE-GUARANTEED, 2026-12-14 사용자 결정 — decisions.md 2026-12-13, tests/test_core_service_guaranteed.py) — 선택 동의 거부 고지가 '동의하지 않아도 서비스(회원가입·구매 등) 이용에는 제한이 없다'(phrases.core_guaranteed)고 밝히고 그 뒤 불이익이 그 동의 기능(블록 처리 영역 어휘)에 한정되면 C1-02·C2-02·C3-03·C4-04·C5-08·C6-02 적합(rule_engine._check_core_guaranteed). 함께 고친 결함: 강제·제한 문구의 부정 절 거름(_Unnegated)이 버린 일치 뒤를 다시 찾지 않아 '…제한이 없으나, 일부 서비스 이용이 제한될 수 있습니다'의 뒷부분 제한 문구를 놓치던 것.
 # 1.0.87(2026-12-13): 5단계 라벨 인식(LABEL-PAREN·LABEL-NUMBERED, 2026-12-13 사용자 지시, tests/test_label_forms.py) — 줄 앞 괄호 안 전체가 라벨인 '(라벨) 값'(slot_detector._split_inline), 번호·가나다('1.'·'2)'·'가.')를 뗀 나머지가 라벨인 줄(slot_detector.label_of — 앞부분 일치 경로에는 쓰지 않음). 라벨 어휘: 보유기간 '보유기간 및 이용기간', 목적 '수집목적 및 이용목적'.
@@ -328,19 +329,24 @@ areas:
 # vague_object: 대상이 이것뿐이면 대상 불분명('서비스 이용이 제한될 수 있습니다', 배치 1).
 # C형 한정 여부는 별도 어휘 없이 블록의 처리 영역(general 제외) 패턴(areas)이 결과 절에 걸리는지로 본다.
 refusal_disadvantage:
-  condition: '(거부|동의하지않|미동의)[^.]{0,14}?(경우(에는|에)?|시(에는|에)?|면)'
+  condition: '(거부|동의하지않|미동의)[^.]{0,14}?(경우(에는|에)?|시(?!면|는경우)(에는|에)?|면)'   # '거부하시면'·'않으시는 경우'의 존칭 '시'는 조건어 '거부 시'가 아니다(1.0.90 — 대상이 '면서비스이용이'로 잘려 일반어뿐인 대상을 구체적이라고 봤음)
   consequence: '불가|(할|하실|받을|받으실|이용하실|제공받을|제공받으실)수없|되지않|않습니다|제한|어렵|어려울|불이익'
   # 부정 서술어(4단계 NEG-RESTRICT): 결과 절에서 이 범위 안의 서술어는 불이익이 아니다. 그 뒤에 불이익이 따로 오면 그 뒷부분만 대상이다.
   negation: '제한(이|은|을|도|에|에는)?(전혀|별도의)?(없|받지않|되지않|하지않)[가-힣]*|제한되지(는|도)?않[가-힣]*|제한없이|불이익(이|은|도)?(전혀|별도의)?없[가-힣]*|(불가|거절|거부)(하지|되지)(는)?않[가-힣]*'
   negation_joint: '^[,.]?(다만|단|그러나|하지만)?[,]?'
   # 부정이 가리는 강제·제한 문구(phrases.restriction_negated 를 가림으로 쓴다)
   negatable: [coercion_hard, coercion_other, coercion_soft_core, coercion_soft]
+  # 이 동의의 목적으로 문면에 한정한 대상(1.0.90, REFUSAL-OWN-PURPOSE): '위 목적의 서비스', '상기 이용 목적에 따른 서비스 제공'. 대상 전체가 이것이어야 한다. '목적'을 가리키지 않는 '해당·관련·일부·위 서비스'는 아님
+  own_purpose: '(위|상기|본|이|해당|아래)?(동의)?(서)?(의)?(개인정보)?(의)?((수집|이용|처리|제공|활용)[·및/,]?)*목적(의|에따른|에따라제공(되는|하는)|에해당(하는|되는)|과관련(된|한)|(을)?위한|(으로|에)(제공|이용)(되는|하는))(서비스|기능|혜택|안내|정보)(의|를|을)?(이용|제공|수신|사용)?(이|가|은|는|을|를|에|의)?'
+  # 목적 자체가 본래 서비스면 '위 목적의 서비스' 제한은 본래 서비스 제한이라 적합으로 보지 않는다(coercion_hard 의 본래 서비스 어휘와 같음)
+  core_purpose: '회원가입|가입|본서비스|기본서비스|구매|결제'
   vague_object: '((해당|관련|일부|모든|각종|기타)?(서비스|이용|기능|혜택)(의|을|를|이|가|에|은|는|및|·|,)?)*'
   question: "실제 불이익이 고지 내용과 같은지(운영 증거)"
   reasons:
     b_marketing: "필수 동의에 마케팅(홍보·판매 권유) 목적이 섞여 있어, 거부 시 서비스 이용 불가 고지를 필수 동의의 정당한 고지로 보지 않습니다. 마케팅 목적은 선택 동의 대상입니다(C5-08·CMN-05-03에서 판정)."
     b_ok: "동의 거부권과 거부 시 불이익({target})을 구체적으로 알립니다(화면 기준). 필수 동의는 거부하면 그 서비스를 이용할 수 없다고 알리는 것이 정당한 고지입니다. 실제 불이익이 고지 내용과 같은지는 운영 증거로 확인합니다."
     c_ok: "동의 거부권과, 이 동의의 기능({area})에 한정된 불이익({target})을 알립니다(화면 기준). 실제 불이익이 고지 내용과 같은지는 운영 증거로 확인합니다."
+    own_purpose: "동의 거부권과, 이 동의의 목적으로 한정한 불이익({target})을 알립니다(화면 기준). 실제 불이익이 고지 내용과 같은지는 운영 증거로 확인합니다."
     vague: "거부 시 불이익의 대상이 분명하지 않습니다('{target}'). 무엇이 제한되는지 구체적으로 알리는지 확인이 필요합니다(통합 안내서 2025.7. 64쪽, R2-b 배치 1)."
     vague_question: "제한되는 서비스가 무엇인지, 그 동의 기능에 한정되는지"
     general_only: "일반 수집·이용 동의는 범주 어휘로 불이익이 이 동의 기능에 한정되는지 판별하지 않습니다(2026-11-24 결정 8 — 일반 범주 제외). 동의 거부 시 불이익('{target}')이 이 동의로 제공되는 기능에 한정되는지 확인이 필요합니다."   # 외부 감사 S2-26·CMN-F04
@@ -469,6 +475,13 @@ phrases:
   marketing_use: '마케팅(및광고)?(에)?(의)?(활용|이용)|(마케팅|광고)정보(수신)?(및|·|,)?(활용|이용)|(홍보|판매권유|마케팅)(을)?(위한|목적)|맞춤(형)?(광고|서비스|혜택)'
   # 맞춤형 추천처럼 서비스 본질일 수 있는 목적(2026-11-20 사용자 결정, 통합 안내서 127쪽). 필수 동의 목적에 이것만 있으면 마케팅으로 단정하지 않는다(CMN-05-03 확인필요).
   personalized_recommendation: '맞춤(형)?(상품)?(추천|콘텐츠|컨텐츠|서비스)|개인화(된)?(상품)?(추천|콘텐츠|컨텐츠|서비스)'
+  # 홍보·판매 권유가 아닌 처리 목적(1.0.90, OPT-MKT-BUNDLE): 만족도 조사·설문, 서비스·기능·상품의 개선·개발·발굴, 통계, 연구, 사람을 추천·연결하는 기능(재화·서비스 추천이 아님).
+  # 계약 이행·요청 응대·법령상 의무는 contract_basis·request_basis·legal_duty_basis 를 그대로 쓴다. '이용 행태 분석'은 맞춤 광고의 수단일 수 있어 넣지 않는다. '인구통계(학적)'는 대상 분류이지 통계 작성 목적이 아니다.
+  other_purpose: '만족도(조사|평가|설문)|설문(조사)?|(서비스|기능|품질|시스템|상품|제품|콘텐츠|컨텐츠)(의|을|를)?(요소)?(의|을|를)?(개선|개발|발굴|고도화)|(?<!인구)통계(?!학)(자료)?(작성|처리|분석|산출|생성)?|(학술|시장)연구|연구(조사|개발|목적|수행)|(친구|지인|이웃|인맥|동료)(을|를)?(추천|찾기|연결|맺기)'
+  # 다른 목적이 뒤 목적의 수단이면('설문조사 결과를 활용한 맞춤형 광고') 목적으로 세지 않는다. other_purpose 일치 바로 뒤에서 본다
+  purpose_means: '(결과|정보|자료|내역)?(을|를|에)?(통한|통해|통하여|활용한|활용하여|활용해|이용한|기반|바탕|토대|따른)'
+  # 마케팅 자체의 분석·측정·기획('마케팅 효과 분석 및 통계')은 마케팅 목적이다
+  marketing_support: '(마케팅|광고|홍보|프로모션|이벤트|캠페인)(의)?(효과|성과|실적|활동|서비스|콘텐츠|컨텐츠|상품)?(의)?(분석|측정|조사|통계|개선|개발|기획)((및|·|,)(분석|측정|조사|통계|개선)(작성|처리|분석)?)*'
   # C5-01 동의 문구 줄(배치 4 Q1): 묶음 여부는 제목과 이 줄에서만 본다. '아래에서 따로 받습니다' 같은 안내 문장·수신 목적 설명은 쓰지 않는다.
   consent_statement: '동의(합니다|함|하십니까|하시겠습니까|여부)|동의[)\]]?$'
   ad_reception: '광고성정보(의)?수신|수신(에)?동의|(SMS|문자|전자우편|푸시|알림톡|전화)(등)?(을통한)?(광고|정보|혜택)?(의)?수신'
@@ -765,7 +778,10 @@ rule_checks:
     when: {types: [B, C]}
     pass: conforming
     checks:
-      - {type: emphasis, skip_if_notice: true, status: deficient, none_status: needs_review, cite: "법 제22조제2항, 시행령 제17조제3항, 「개인정보 처리 방법에 관한 고시」 제4조"}
+      - {type: emphasis, skip_if_notice: true, status: deficient, none_status: needs_review,
+         # 광고성 정보 수신 동의(정보통신망법 제50조)만 받는 블록: 법 제22조제2항의 처리 동의가 아니므로 조문을 직접 근거로 쓰지 않는다(2026-12-13 사용자 결정, AD-RECEPTION-CITE)
+         cite: [{when: {context: {ad_reception_only: true}}, text: "검수 기준 — 시행령 제17조제3항제1호 취지, ISMS-P 3.1.7 결함 관행"},
+                {text: "법 제22조제2항, 시행령 제17조제3항, 「개인정보 처리 방법에 관한 고시」 제4조"}]}
       - {type: over_emphasis, status: deficient, cite: "「개인정보 처리 방법에 관한 고시」 제4조·시행령 제17조제3항 취지"}   # 강조는 중요한 내용에 한정(2026-12-02 사용자 결정)
       # 같은 강조 누락을 Case 규칙(B1-02 등)도 지적하면 메모(외부 감사 S3-16, 2026-12-07 결정 — S2-11 좁힌 대안과 같은 원리, 판정 그대로)
       - {type: emphasis_dup_note, reason: "같은 강조 누락을 이 블록의 Case 규칙 {rules}도 지적합니다(판정은 그대로 두며 판정표·건수에서는 두 행으로 셉니다)."}
@@ -833,6 +849,12 @@ rule_checks:
           status: needs_review
           reason: "필수 동의 목적에 맞춤형 추천·개인화 서비스({found})가 있습니다. 서비스의 본질적 기능일 수 있어 마케팅으로 단정하지 않습니다(통합 안내서 2025.7. 127쪽). 상품 홍보·판매 권유(광고) 목적이면 필수 동의에서 빼고 선택 동의로 분리해야 하고, 계약의 본질적 내용이면 동의가 아닌 안내 대상일 수 있습니다."
           question: "맞춤형 추천·개인화가 서비스(계약)의 본질적 기능인지, 상품 홍보·판매 권유(광고) 목적인지"
+      - type: optional_marketing   # 선택 동의 속 마케팅 묶음(2026-12-13 사용자 결정, OPT-MKT-BUNDLE). 마케팅 활용 + 광고 수신 묶음은 C5-01 이 본다(여기서는 둘 다 마케팅)
+        types: [C]
+        marketing: [marketing_use, important_marketing, promotion_marketing]
+        others: [other_purpose, contract_basis, request_basis, legal_duty_basis]
+        status: deficient
+        reason: "선택 동의 하나에 홍보·판매 권유(마케팅) 목적({marketing})과 다른 처리 목적({other})이 함께 묶여 있습니다. 홍보·판매 권유 목적의 개인정보 처리는 다른 동의 사항과 구분해 따로 동의받을 것을 권고합니다(법 제22조제1항제7호)."
   # 동의 없이 처리하는 안내(A형): 법 제22조제3항이 요구하는 것은 항목과 처리의 법적 근거 → 누락 미흡. 목적·보유기간은 권고 → 확인필요(배치 4 Q3).
   A1-02:
     when: {types: [A]}
@@ -983,11 +1005,13 @@ rule_checks:
     pass: needs_review
     checks:
       - {type: forbid, patterns: [coercion_hard], status: violation, reason: "선택 동의를 거부하면 본래 서비스(회원가입·구매 등)를 이용할 수 없다고 안내합니다. 선택 동의를 거부해도 본래 서비스는 이용할 수 있게 하고, 제한되는 기능이 있다면 그 선택 정보로 제공되는 기능에 한정해 안내할 것을 권고합니다."}
-      - {type: forbid, patterns: [coercion_other], unless: [coercion_hard], status: needs_review, reason: "동의를 거부하면 서비스 이용이 불가하다고 안내하나, 대상이 본래 서비스(회원가입·가입·본 서비스·기본 서비스·구매·결제)로 명시되어 있지 않습니다. 그 선택 정보로 제공되는 서비스(해당 기능)의 이용 제한을 알리는 것은 가능하고, 관련 없는 기능까지 제한하면 불이익입니다(통합 안내서 2025.7. 64·118~119쪽).", question: "제한되는 서비스가 그 선택 정보로 제공되는 기능에 한정되는지"}
+      - {type: forbid, patterns: [coercion_other], skip_own_purpose: true, unless: [coercion_hard], status: needs_review, reason: "동의를 거부하면 서비스 이용이 불가하다고 안내하나, 대상이 본래 서비스(회원가입·가입·본 서비스·기본 서비스·구매·결제)로 명시되어 있지 않습니다. 그 선택 정보로 제공되는 서비스(해당 기능)의 이용 제한을 알리는 것은 가능하고, 관련 없는 기능까지 제한하면 불이익입니다(통합 안내서 2025.7. 64·118~119쪽).", question: "제한되는 서비스가 그 선택 정보로 제공되는 기능에 한정되는지"}
       - {type: forbid, patterns: [coercion_soft_core], status: deficient, reason: "선택 동의 거부 시 본래 서비스(회원가입 등)가 제한된다고 안내합니다(법 제22조제5항). 선택 동의를 거부해도 본래 서비스는 이용할 수 있게 하고, 제한되는 기능이 있다면 그 선택 정보로 제공되는 기능에 한정해 안내할 것을 권고합니다."}
       # 본래 서비스 보장 명시 + 그 동의 기능에 한정된 불이익 → 적합(REFUSAL-CORE-GUARANTEED, 2026-12-14 사용자 결정). 제한 문구가 있으면 점검하지 않는다
       - &core_guaranteed {type: core_guaranteed, reason: "선택 동의를 거부해도 본래 서비스 이용에는 제한이 없다고 밝히고, 거부 시 불이익({target})을 이 동의의 기능({area})에 한정해 안내합니다(화면 기준 — 통합 안내서 2025.7. 64쪽, ISMS-P 3.1.2-2). 실제 불이익이 고지 내용과 같은지는 운영 증거로 확인합니다.", question: "실제 불이익이 고지 내용과 같은지(운영 증거)"}
-      - &coercion_soft_unclear {type: forbid, patterns: [coercion_soft], unless: [coercion_hard, coercion_soft_core], status: needs_review, reason: "선택 동의 거부 시 서비스 이용이 제한될 수 있다고 안내하나 제한 대상이 분명하지 않습니다. 그 선택 정보로 제공되는 서비스의 이용 제한을 알리는 것은 가능하나(통합 안내서 2025.7. 64쪽), 회원가입 등 본래 서비스는 이용할 수 있다는 사실도 함께 알리는지 확인이 필요합니다(ISMS-P 3.1.2-2).", question: ["제한되는 서비스가 그 선택 정보로 제공되는 기능에 한정되는지", "회원가입 등 본래 서비스는 이용 가능하다는 사실도 알리는지"]}
+      # 제한 대상을 이 동의의 목적으로 한정('위 목적의 서비스') → 적합(REFUSAL-OWN-PURPOSE, 2026-12-13 사용자 결정). 다른 제한 문구가 있으면 점검하지 않는다
+      - &own_purpose_limited {type: own_purpose_limited, reason: "선택 동의 거부 시 제한 대상({target})을 이 동의의 목적으로 한정해 안내합니다(화면 기준 — 통합 안내서 2025.7. 64쪽). 실제 불이익이 고지 내용과 같은지는 운영 증거로 확인합니다.", question: "실제 불이익이 고지 내용과 같은지(운영 증거)"}
+      - &coercion_soft_unclear {type: forbid, patterns: [coercion_soft], skip_own_purpose: true, unless: [coercion_hard, coercion_soft_core], status: needs_review, reason: "선택 동의 거부 시 서비스 이용이 제한될 수 있다고 안내하나 제한 대상이 분명하지 않습니다. 그 선택 정보로 제공되는 서비스의 이용 제한을 알리는 것은 가능하나(통합 안내서 2025.7. 64쪽), 회원가입 등 본래 서비스는 이용할 수 있다는 사실도 함께 알리는지 확인이 필요합니다(ISMS-P 3.1.2-2).", question: ["제한되는 서비스가 그 선택 정보로 제공되는 기능에 한정되는지", "회원가입 등 본래 서비스는 이용 가능하다는 사실도 알리는지"]}
   C2-01:
     pass: conforming
     checks:
@@ -997,9 +1021,10 @@ rule_checks:
     pass: needs_review
     checks:
       - {type: forbid, patterns: [coercion_hard], status: violation, reason: "선택 동의를 거부하면 본래 서비스(회원가입·구매 등)를 이용할 수 없다고 안내합니다. 선택 동의를 거부해도 본래 서비스는 이용할 수 있게 하고, 제한되는 기능이 있다면 그 선택 정보로 제공되는 기능에 한정해 안내할 것을 권고합니다."}
-      - {type: forbid, patterns: [coercion_other], unless: [coercion_hard], status: needs_review, reason: "동의를 거부하면 서비스 이용이 불가하다고 안내하나, 대상이 본래 서비스(회원가입·가입·본 서비스·기본 서비스·구매·결제)로 명시되어 있지 않습니다. 그 선택 정보로 제공되는 서비스(해당 기능)의 이용 제한을 알리는 것은 가능하고, 관련 없는 기능까지 제한하면 불이익입니다(통합 안내서 2025.7. 64·118~119쪽).", question: "제한되는 서비스가 그 선택 정보로 제공되는 기능에 한정되는지"}
+      - {type: forbid, patterns: [coercion_other], skip_own_purpose: true, unless: [coercion_hard], status: needs_review, reason: "동의를 거부하면 서비스 이용이 불가하다고 안내하나, 대상이 본래 서비스(회원가입·가입·본 서비스·기본 서비스·구매·결제)로 명시되어 있지 않습니다. 그 선택 정보로 제공되는 서비스(해당 기능)의 이용 제한을 알리는 것은 가능하고, 관련 없는 기능까지 제한하면 불이익입니다(통합 안내서 2025.7. 64·118~119쪽).", question: "제한되는 서비스가 그 선택 정보로 제공되는 기능에 한정되는지"}
       - {type: forbid, patterns: [coercion_soft_core], status: deficient, reason: "민감정보·고유식별정보 선택 동의 거부 시 본래 서비스(회원가입 등)가 제한된다고 안내합니다(법 제22조제5항). 선택 동의를 거부해도 본래 서비스는 이용할 수 있게 하고, 제한되는 기능이 있다면 그 선택 정보로 제공되는 기능에 한정해 안내할 것을 권고합니다."}   # 외부 감사 S4-01(2026-12-06)
       - *core_guaranteed
+      - *own_purpose_limited
       - *coercion_soft_unclear
       # 대체수단은 권고(2026-11-20 사용자 결정 Q4, 통합 안내서 128쪽). 법정 의무는 주민등록번호(법 제24조의2제3항)뿐이라 의무로 쓰지 않는다. 위반 사유에 섞지 않는다.
       - {type: require, patterns: [alt_means], unless: [coercion_hard], status: needs_review, reason: "(권고) 민감정보 없이도 서비스 제공이 가능하면 대체수단 마련을 권고합니다(통합 안내서 2025.7. 128쪽). 화면에서 대체수단 안내를 찾지 못했습니다."}
@@ -1019,10 +1044,11 @@ rule_checks:
     pass: needs_review
     checks:
       - {type: forbid, patterns: [coercion_hard], status: violation, reason: "제3자 제공 선택 동의를 거부하면 본래 서비스(회원가입·구매 등)를 이용할 수 없다고 안내합니다. 선택 동의를 거부해도 본래 서비스는 이용할 수 있게 하고, 제한되는 기능이 있다면 그 선택 정보로 제공되는 기능에 한정해 안내할 것을 권고합니다."}
-      - {type: forbid, patterns: [coercion_other], unless: [coercion_hard], status: needs_review, reason: "동의를 거부하면 서비스 이용이 불가하다고 안내하나, 대상이 본래 서비스(회원가입·가입·본 서비스·기본 서비스·구매·결제)로 명시되어 있지 않습니다. 그 선택 정보로 제공되는 서비스(해당 기능)의 이용 제한을 알리는 것은 가능하고, 관련 없는 기능까지 제한하면 불이익입니다(통합 안내서 2025.7. 64·118~119쪽).", question: "제한되는 서비스가 그 선택 정보로 제공되는 기능에 한정되는지"}
+      - {type: forbid, patterns: [coercion_other], skip_own_purpose: true, unless: [coercion_hard], status: needs_review, reason: "동의를 거부하면 서비스 이용이 불가하다고 안내하나, 대상이 본래 서비스(회원가입·가입·본 서비스·기본 서비스·구매·결제)로 명시되어 있지 않습니다. 그 선택 정보로 제공되는 서비스(해당 기능)의 이용 제한을 알리는 것은 가능하고, 관련 없는 기능까지 제한하면 불이익입니다(통합 안내서 2025.7. 64·118~119쪽).", question: "제한되는 서비스가 그 선택 정보로 제공되는 기능에 한정되는지"}
       - {type: forbid, patterns: [coercion_soft_core], status: deficient, reason: "제3자 제공 선택 동의 거부 시 본래 서비스(회원가입 등)가 제한된다고 안내합니다(법 제22조제5항). 선택 동의를 거부해도 본래 서비스는 이용할 수 있게 하고, 제한되는 기능이 있다면 그 선택 정보로 제공되는 기능에 한정해 안내할 것을 권고합니다."}
       - *core_guaranteed
-      - {type: forbid, patterns: [coercion_soft], unless: [coercion_hard, coercion_soft_core], status: needs_review, reason: "선택 동의 거부 시 서비스 이용이 제한될 수 있다고 안내하나 제한 대상이 분명하지 않습니다. 그 선택 정보로 제공되는 서비스의 이용 제한을 알리는 것은 가능하나(통합 안내서 2025.7. 64쪽), 회원가입 등 본래 서비스는 이용할 수 있다는 사실도 함께 알리는지 확인이 필요합니다(ISMS-P 3.1.2-2).", question: ["제한되는 서비스가 그 선택 정보로 제공되는 기능에 한정되는지", "회원가입 등 본래 서비스는 이용 가능하다는 사실도 알리는지"]}
+      - *own_purpose_limited
+      - {type: forbid, patterns: [coercion_soft], skip_own_purpose: true, unless: [coercion_hard, coercion_soft_core], status: needs_review, reason: "선택 동의 거부 시 서비스 이용이 제한될 수 있다고 안내하나 제한 대상이 분명하지 않습니다. 그 선택 정보로 제공되는 서비스의 이용 제한을 알리는 것은 가능하나(통합 안내서 2025.7. 64쪽), 회원가입 등 본래 서비스는 이용할 수 있다는 사실도 함께 알리는지 확인이 필요합니다(ISMS-P 3.1.2-2).", question: ["제한되는 서비스가 그 선택 정보로 제공되는 기능에 한정되는지", "회원가입 등 본래 서비스는 이용 가능하다는 사실도 알리는지"]}
   C4-01:
     pass: conforming
     checks:
@@ -1033,9 +1059,10 @@ rule_checks:
     pass: needs_review
     checks:
       - {type: forbid, patterns: [coercion_hard], status: violation, reason: "목적 외 처리 동의를 거부하면 본래 서비스(회원가입·구매 등)를 이용할 수 없다고 안내합니다. 선택 동의를 거부해도 본래 서비스는 이용할 수 있게 하고, 제한되는 기능이 있다면 그 선택 정보로 제공되는 기능에 한정해 안내할 것을 권고합니다."}
-      - {type: forbid, patterns: [coercion_other], unless: [coercion_hard], status: needs_review, reason: "동의를 거부하면 서비스 이용이 불가하다고 안내하나, 대상이 본래 서비스(회원가입·가입·본 서비스·기본 서비스·구매·결제)로 명시되어 있지 않습니다. 그 선택 정보로 제공되는 서비스(해당 기능)의 이용 제한을 알리는 것은 가능하고, 관련 없는 기능까지 제한하면 불이익입니다(통합 안내서 2025.7. 64·118~119쪽).", question: "제한되는 서비스가 그 선택 정보로 제공되는 기능에 한정되는지"}
+      - {type: forbid, patterns: [coercion_other], skip_own_purpose: true, unless: [coercion_hard], status: needs_review, reason: "동의를 거부하면 서비스 이용이 불가하다고 안내하나, 대상이 본래 서비스(회원가입·가입·본 서비스·기본 서비스·구매·결제)로 명시되어 있지 않습니다. 그 선택 정보로 제공되는 서비스(해당 기능)의 이용 제한을 알리는 것은 가능하고, 관련 없는 기능까지 제한하면 불이익입니다(통합 안내서 2025.7. 64·118~119쪽).", question: "제한되는 서비스가 그 선택 정보로 제공되는 기능에 한정되는지"}
       - {type: forbid, patterns: [coercion_soft_core], status: deficient, reason: "목적 외 처리 선택 동의 거부 시 본래 서비스(회원가입 등)가 제한된다고 안내합니다(법 제22조제5항). 선택 동의를 거부해도 본래 서비스는 이용할 수 있게 하고, 제한되는 기능이 있다면 그 선택 정보로 제공되는 기능에 한정해 안내할 것을 권고합니다."}   # 외부 감사 S4-01(2026-12-06)
       - *core_guaranteed
+      - *own_purpose_limited
       - *coercion_soft_unclear
   # 묶음 판단(배치 4 Q1·Q2): 제목과 동의 문구 줄(consent_statement)에서만 본다. 맞춤형 서비스만 걸리면 확인필요.
   # 광고 수신 동의만 있고 화면 어디에도 마케팅 처리 동의(법 제22조제1항제7호)가 없으면 확인필요.
@@ -1113,9 +1140,10 @@ rule_checks:
     checks:
       - {type: mandatory_type, status: violation, reason: "홍보·판매 권유 목적 처리 또는 광고 수신을 '필수' 동의로 받고 있습니다. 홍보·판매 권유 목적 처리와 광고성 정보 수신은 선택 동의로 분리해야 합니다(법 제22조제5항)."}
       - {type: forbid, patterns: [coercion_hard], status: violation, reason: "마케팅 동의를 거부하면 본래 서비스(회원가입·구매 등)를 이용할 수 없다고 안내합니다. 선택 동의를 거부해도 본래 서비스는 이용할 수 있게 하고, 제한되는 기능이 있다면 그 선택 정보로 제공되는 기능에 한정해 안내할 것을 권고합니다."}
-      - {type: forbid, patterns: [coercion_other], unless: [coercion_hard], status: needs_review, reason: "동의를 거부하면 서비스 이용이 불가하다고 안내하나, 대상이 본래 서비스(회원가입·가입·본 서비스·기본 서비스·구매·결제)로 명시되어 있지 않습니다. 그 선택 정보로 제공되는 서비스(해당 기능)의 이용 제한을 알리는 것은 가능하고, 관련 없는 기능까지 제한하면 불이익입니다(통합 안내서 2025.7. 64·118~119쪽).", question: "제한되는 서비스가 그 선택 정보로 제공되는 기능에 한정되는지"}
+      - {type: forbid, patterns: [coercion_other], skip_own_purpose: true, unless: [coercion_hard], status: needs_review, reason: "동의를 거부하면 서비스 이용이 불가하다고 안내하나, 대상이 본래 서비스(회원가입·가입·본 서비스·기본 서비스·구매·결제)로 명시되어 있지 않습니다. 그 선택 정보로 제공되는 서비스(해당 기능)의 이용 제한을 알리는 것은 가능하고, 관련 없는 기능까지 제한하면 불이익입니다(통합 안내서 2025.7. 64·118~119쪽).", question: "제한되는 서비스가 그 선택 정보로 제공되는 기능에 한정되는지"}
       - {type: forbid, patterns: [coercion_soft_core], status: deficient, reason: "마케팅 동의 거부 시 본래 서비스(회원가입 등)가 제한된다고 안내합니다(법 제22조제5항). 선택 동의를 거부해도 본래 서비스는 이용할 수 있게 하고, 제한되는 기능이 있다면 그 선택 정보로 제공되는 기능에 한정해 안내할 것을 권고합니다."}   # 외부 감사 S4-01(2026-12-06)
       - *core_guaranteed
+      - *own_purpose_limited
       - *coercion_soft_unclear
   C6-01:
     pass: conforming
@@ -1139,9 +1167,10 @@ rule_checks:
     pass: needs_review
     checks:
       - {type: forbid, patterns: [coercion_hard], status: violation, reason: "국외 이전 선택 동의를 거부하면 본래 서비스(회원가입·구매 등)를 이용할 수 없다고 안내합니다. 선택 동의를 거부해도 본래 서비스는 이용할 수 있게 하고, 제한되는 기능이 있다면 그 선택 정보로 제공되는 기능에 한정해 안내할 것을 권고합니다."}
-      - {type: forbid, patterns: [coercion_other], unless: [coercion_hard], status: needs_review, reason: "동의를 거부하면 서비스 이용이 불가하다고 안내하나, 대상이 본래 서비스(회원가입·가입·본 서비스·기본 서비스·구매·결제)로 명시되어 있지 않습니다. 그 선택 정보로 제공되는 서비스(해당 기능)의 이용 제한을 알리는 것은 가능하고, 관련 없는 기능까지 제한하면 불이익입니다(통합 안내서 2025.7. 64·118~119쪽).", question: "제한되는 서비스가 그 선택 정보로 제공되는 기능에 한정되는지"}
+      - {type: forbid, patterns: [coercion_other], skip_own_purpose: true, unless: [coercion_hard], status: needs_review, reason: "동의를 거부하면 서비스 이용이 불가하다고 안내하나, 대상이 본래 서비스(회원가입·가입·본 서비스·기본 서비스·구매·결제)로 명시되어 있지 않습니다. 그 선택 정보로 제공되는 서비스(해당 기능)의 이용 제한을 알리는 것은 가능하고, 관련 없는 기능까지 제한하면 불이익입니다(통합 안내서 2025.7. 64·118~119쪽).", question: "제한되는 서비스가 그 선택 정보로 제공되는 기능에 한정되는지"}
       - {type: forbid, patterns: [coercion_soft_core], status: deficient, reason: "국외 이전 선택 동의 거부 시 본래 서비스(회원가입 등)가 제한된다고 안내합니다(법 제22조제5항). 선택 동의를 거부해도 본래 서비스는 이용할 수 있게 하고, 제한되는 기능이 있다면 그 선택 정보로 제공되는 기능에 한정해 안내할 것을 권고합니다."}   # 외부 감사 S4-01(2026-12-06)
       - *core_guaranteed
+      - *own_purpose_limited
       - *coercion_soft_unclear
   C7-01:
     pass: needs_review
