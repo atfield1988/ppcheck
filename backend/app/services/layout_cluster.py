@@ -639,6 +639,50 @@ def _attach_fragments(segments: list[dict[str, Any]], has_slot_text, cfg: dict[s
     return result
 
 
+def _names_processing(text: str) -> bool:
+    """제목(압축 텍스트)이 개인정보 처리 영역(areas — 일반 수집·이용, 마케팅, 제3자 제공 등)을 가리키는가."""
+    from app.services.case_router import _strip_excluded  # 순환 import 방지
+    return any(rx(pattern).search(_strip_excluded(text, spec.get("exclude", []))) for spec in config.patterns()["areas"].values() for pattern in spec["patterns"])
+
+
+def _title_shaped(text: str) -> bool:
+    """압축 텍스트가 '…동의'·'…안내' 제목 형태인가(동의 문장·거부권 문장 제외)."""
+    return bool(marker("consent_title").search(text) or marker("notice_title_end").search(text)) and not marker("agree_statement").search(text) and not _refusal_line(text)
+
+
+def _has_own_title(segment: dict[str, Any], total_height: float) -> bool:
+    """조각에 자기 제목이 있는가: 표지·컨트롤 헤더, 또는 고지 내용(슬롯 라벨·컨트롤 줄)보다 위에 홀로 있는 '…동의'·'…안내' 줄.
+    맨 윗줄에 컨트롤이 붙어 있으면(목록 항목) 그 줄이 제목이다."""
+    from app.services.slot_detector import _split_inline, label_of  # 순환 import 방지
+    if segment["header"] is not None:
+        return True
+    for index, row in enumerate(cluster_rows([region for region in segment["regions"] if region["kind"] == "text"], total_height)):
+        if any(text.get("_controls") for text in row):
+            return index == 0
+        if any(label_of(text["text"]) or _split_inline(text["text"]) for text in row):
+            return False
+        if len(row) == 1 and _title_shaped(compact(row[0]["text"])):
+            return True
+    return False
+
+
+def _adopt_preamble_title(above: dict[str, Any], segment: dict[str, Any], total_height: float) -> None:
+    """블록 밖에 남는 머리말 조각(above)의 동의 제목을 바로 아래 블록(segment)의 제목으로 붙인다(6단계 TITLE-PREAMBLE, 2026-12-14 사용자 지시).
+
+    제목 줄 = 한 행에 홀로 있고 개인정보 처리 영역을 가리키는 '…동의'·'…안내' 줄 중 블록에 가장 가까운 것. 그 줄부터 아래 머리말 줄까지 블록에
+    넣고, 그 위 줄(서비스명·페이지 제목)은 블록 밖에 둔다. 자기 제목이 있는 블록에는 붙이지 않는다. 문구 목록은 쓰지 않는다(제목 형태·위치·처리 영역)."""
+    if _has_own_title(segment, total_height):
+        return
+    rows = cluster_rows([region for region in above["regions"] if region["kind"] == "text"], total_height)
+    title = next((row[0] for row in reversed(rows) if len(row) == 1 and _title_shaped(compact(row[0]["text"])) and _names_processing(compact(row[0]["text"]))), None)
+    if title is None:
+        return
+    moved = [region for region in above["regions"] if region["vy1"] >= title["vy1"]]
+    above["regions"] = [region for region in above["regions"] if region["vy1"] < title["vy1"]]
+    segment["regions"] = [*moved, *segment["regions"]]
+    segment["header"] = title
+
+
 def _refusal_line(text: str) -> bool:
     """거부권·간주 문장 줄(slots.refusal_right.sentence, fragments.continuation) — 문장은 동의 헤더가 아니다(2단계 원리 2, ATTACH-REFUSAL)."""
     return bool(rx(config.patterns()["slots"]["refusal_right"]["sentence"]).search(text) or rx(config.patterns()["fragments"]["continuation"]).search(text))
@@ -748,6 +792,9 @@ def build_blocks(regions: list[Region], separators: Sequence[float], total_heigh
         merged[0]["text_count"] = 0
     kept = [segment for segment in merged if substantial(segment)]
     keep = kept if kept else merged
+    for above, segment in zip(merged, merged[1:]):
+        if not segment["is_master"] and any(segment is item for item in keep) and not any(above is item for item in keep):
+            _adopt_preamble_title(above, segment, total_height)
     blocks: list[dict[str, Any]] = []
     for region in regions:
         region["_block"] = None

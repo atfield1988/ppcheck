@@ -184,7 +184,10 @@ def detect_type(view: BlockView) -> tuple[str, str]:
         return "C", "header"
     if marker("mandatory").search(header):
         return "B", "header"
-    if not has_consent or (marker("notice_word").search(header) and not view.controls and not has_agree and not in_body):
+    notice_titled = bool(marker("notice_word").search(header)) and not view.controls and not has_agree and not in_body
+    # '[필수]' 표지(항목 표지 포함)가 있으면 동의 표현이 없다는 이유만으로 안내문으로 보지 않는다(6단계 MANDATORY-NOT-NOTICE, 2026-12-14 사용자 지시).
+    # 제목이 안내·고지·처리방침인 블록은 '[필수]'가 있어도 A형 그대로다(2026-11-23 사용자 결정). 필수·선택 구분에는 항목 표지를 여전히 쓰지 않는다.
+    if notice_titled or (not has_consent and not any(marker("mandatory_tag").search(text) for _, text in view.lines)):
         return "A", "no_consent_control"
     for _, text in lines:
         if marker("optional").search(text):
