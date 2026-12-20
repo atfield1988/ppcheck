@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Privacy Consent Audit API
-  version: 0.4.12
+  version: 0.4.13
   license:
     name: Internal Use
     identifier: internal
@@ -14,6 +14,7 @@ info:
     extra response fields (block/case links on findings, asset url, result_hash); bearerAuth removed; limit max 500.
     0.4.9: POST /analyses/{analysis_id}/html accepts consent_block_ids (combine notice blocks into one type A document).
     0.4.10: GET /analyses/{analysis_id}/report accepts audience=internal|client (client: submission wording, internal columns hidden).
+    0.4.13: visual_features.detail_chevron (text rows only, present only when true): a '>' chevron drawn at the right end of the row, read from pixels — a detail mark (the detail is on another screen) even when OCR did not read the '>' character.
     0.4.12: visual_features.control_type adds check_icon (a borderless tick icon next to a label with a [필수]/[선택]/동의 marker, detected as a pixel control, kind=control; checked is always null).
     0.4.11: Analysis and /meta carry engine_version (hash of the judging source files) and runtime_versions (installed package versions,
     OCR model file check); both are recorded only and excluded from result_hash. Rules-only re-evaluation (corrections, manual slots)
@@ -639,6 +640,7 @@ components:
             fill_density: { type: number }
             saturation: { type: number }
             manual_case_id: { type: string }
+            detail_chevron: { type: boolean, description: "글자 행 오른쪽 끝(같은 행 다음 글자 영역 전)에 '>' 셰브런 모양이 있음 — 상세 내용이 다른 화면에 있다는 표시(목록 항목). OCR 이 '>'를 글자로 읽지 못한 경우를 픽셀로 본다(thresholds detail_chevron). 참일 때만 있다. (0.4.13)" }
     ConsentBlock:
       type: object
       required: [id, analysis_id, region_ids, document_type]

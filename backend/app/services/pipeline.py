@@ -298,8 +298,8 @@ def _merge_line_into_box(views: Sequence[BlockView], units: list[BlockView], pro
     def substantive(view: BlockView) -> bool:
         return any(compact(view.slots.get(name, {}).get("value", "")) for name in spec["substantive_slots"])
 
-    def detail_marked(view: BlockView) -> bool:  # 목록 항목의 상세 표시('>'·'보기') — 슬롯 없는 짧은 줄이라는 이유만으로는 목록 항목이 아니다
-        return any(marker("detail_link").search(text) for _, text in view.lines)
+    def detail_marked(view: BlockView) -> bool:  # 목록 항목의 상세 표시('>'·'보기'·셰브런 모양) — 슬롯 없는 짧은 줄이라는 이유만으로는 목록 항목이 아니다
+        return case_router.detail_marked(view)
 
     def mark(view: BlockView) -> str | None:
         header = compact(view.header_text)

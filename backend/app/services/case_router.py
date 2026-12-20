@@ -237,6 +237,12 @@ def coupon_notice_kind(line: str) -> str | None:
     return next((kind for kind in ("violation", "event", "unrequested") if kind in kinds), None)
 
 
+def detail_marked(view: BlockView) -> bool:
+    """상세 내용이 다른 화면에 있다는 표시가 있는가: '>'·'보기' 글자 줄, 또는 행 오른쪽 끝의 '>' 셰브런 모양
+    (visual_features.detail_chevron — OCR 이 '>'를 읽지 못한 경우, DETAIL-CHEVRON 2026-12-20 사용자 지시)."""
+    return any(marker("detail_link").search(text) or (region.get("visual_features") or {}).get("detail_chevron") for region, text in view.lines)
+
+
 def route(view: BlockView, project: dict[str, Any] | None = None) -> BlockView:
     cfg = config.patterns()
     project = project or {}
@@ -244,9 +250,9 @@ def route(view: BlockView, project: dict[str, Any] | None = None) -> BlockView:
     view.is_ad_message = any(marker("ad_message").search(strip_carrier(text)) for _, text in view.lines)
     if view.is_ad_only:
         view.routing_notes.append("광고 메시지('(광고)' 표기)로 보여 개인정보 처리 규칙은 평가하지 않고 광고 전송 규칙(SPAM-OUT)만 평가합니다.")
-    # 상세 내용이 다른 화면에 있다는 표시('>'·'보기'), 또는 제목과 한두 줄 설명뿐인 목록 항목
+    # 상세 내용이 다른 화면에 있다는 표시('>'·'보기' 글자 또는 행 끝 셰브런 모양 — detail_marked), 또는 제목과 한두 줄 설명뿐인 목록 항목
     # 광고 메시지에는 상세 화면이 없다 — 줄 수 휴리스틱을 쓰지 않는다(재감사 R-11, AD-NO-LIST-HEURISTIC). 상세 표지('>'·'보기')는 그대로 본다
-    view.has_detail_link = any(marker("detail_link").search(text) for _, text in view.lines) or (not view.slots and len(view.texts) <= 3 and not view.is_ad_message)
+    view.has_detail_link = detail_marked(view) or (not view.slots and len(view.texts) <= 3 and not view.is_ad_message)
 
     matched: dict[str, list[Region]] = {}
     own_lines = without_other_consent(view.lines)  # 다른 동의를 가리키는 구절 속 정보 유형은 이 블록의 항목이 아니다(4(e))

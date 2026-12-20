@@ -93,6 +93,7 @@ export interface VisualFeatures {
   checked?: boolean | null
   control_type?: 'checkbox' | 'round' | 'toggle' | 'check_icon' | 'glyph' | 'glyph_choice'  // check_icon: 테두리 없는 ✓ 아이콘(0.4.12, 상태 null)
   manual_case_id?: string
+  detail_chevron?: boolean  // 행 오른쪽 끝의 '>' 셰브런 모양 = 상세 표시(목록 항목, 0.4.13). 참일 때만 있음
 }
 
 export interface Region {

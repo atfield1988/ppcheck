@@ -1588,10 +1588,28 @@ def _check_recipient_retention_label(view: BlockView, check: dict[str, Any]) -> 
                    "법 제17조제2항제4호가 알리게 하는 것은 제공받는 자의 보유·이용 기간이므로 라벨을 '제공받는 자의 보유·이용 기간'으로 바꿀 것을 권고합니다(명확성 권고(검수 기준)).", [regions[0]])]
 
 
+def _notice_value_ids(view: BlockView) -> set[str]:
+    """고지 칸(항목·목적·보유기간·제공받는 자·제공 목적, fragments.substantive_slots)의 값 영역 id. 표가 둘 이상이면 표마다."""
+    names = config.patterns()["fragments"]["substantive_slots"]
+    slots = [view.slots.get(name) for name in names] + [table.get(name) for table in view.tables for name in names]
+    ids: set[str] = set()
+    for slot in slots:
+        if not slot:
+            continue
+        regions = _regions_of(view, slot)
+        ids.update(region["id"] for region in (regions if slot.get("layout") == "sentence" or len(regions) < 2 else regions[1:]))   # 라벨 셀 제외(_slot_value_regions 와 같음)
+    return ids
+
+
 def _statement_lines(view: BlockView) -> list[tuple[Region, str]]:
-    """제목과 동의 문구 줄('…에 동의합니다', '…동의'). C5-01 묶음 판단은 이 줄에서만 한다(배치 4 Q1)."""
+    """제목과 동의 문구 줄('…에 동의합니다', '…동의'). C5-01 묶음 판단은 이 줄에서만 한다(배치 4 Q1).
+    고지 칸 값 줄의 '동의' 표현('…수신 동의 여부')은 처리하는 정보·목적의 설명이지 동의 문구가 아니다(SLOT-VALUE-NOT-STATEMENT, 2026-12-20 사용자 지시).
+    단 '…에 동의합니다.'처럼 동의 문장으로 끝나는 줄은 칸 값의 이어짐으로 묶였어도 동의 문구다(마지막 칸 아래 동의 문장이 값에 붙는 경우)."""
     statement = phrase("consent_statement")
-    return [(region, text) for region, text in view.lines if region is view.header or statement.search(text)]
+    sentence = re.compile(config.patterns()["fragments"]["consent_statement"])
+    values = _notice_value_ids(view)
+    return [(region, text) for region, text in view.lines
+            if region is view.header or (statement.search(text) and (region["id"] not in values or sentence.search(text)))]
 
 
 def _marketing_in_statements(view: BlockView) -> bool:

@@ -157,6 +157,13 @@ def extract_page(image: np.ndarray, lines: Sequence[OcrLine], asset_id: str, pag
             # 줄 밑줄은 줄 글자 폭의 80% 이상을 덮어야 하므로 라벨에만 그은 짧은 밑줄은 여기 해당하지 않는다.
             value.has_underline = value.has_underline or region["_metrics"].has_underline
             region["_value_metrics"] = value
+    # 행 오른쪽 끝의 '>' 셰브런 = 상세 표시(DETAIL-CHEVRON, 2026-12-20 사용자 지시). OCR 이 '>'를 글자로 읽지 못해도 목록 항목을 알아본다.
+    # 참일 때만 키를 넣는다(없는 행의 영역 내용은 그대로).
+    rows = [region for region in regions if not region.get("_system_ui")]
+    marks = features.detect_detail_chevrons(image, [(tuple(region["bbox"]), region["_metrics"].font_height_px) for region in rows], text_boxes, cfg["detail_chevron"])
+    for region, marked in zip(rows, marks):
+        if marked:
+            region["visual_features"]["detail_chevron"] = True
     for control in controls:
         regions.append({
             "asset_id": asset_id, "page_index": page_index, "kind": "control", "bbox": [round(float(v), 1) for v in control.bbox],

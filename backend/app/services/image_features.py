@@ -443,6 +443,98 @@ def detect_check_icons(image: np.ndarray, lab_image: np.ndarray, edges: np.ndarr
     return found
 
 
+def _chevron_shape(ink: np.ndarray, cfg: dict[str, Any]) -> bool:
+    """'>' 셰브런 한 획인가(DETAIL-CHEVRON, 2026-12-20 사용자 지시). ink 는 덩어리 하나의 잉크 범위(잘라 낸 bool 배열).
+
+    '>' = 위 끝에서 오른쪽 아래로 곧게 내려가 오른쪽 가운데 꼭짓점에서 왼쪽 아래 끝으로 곧게 내려가는 한 획: 행마다 잉크 한 토막이고,
+    토막의 오른쪽 끝 x 가 꼭짓점까지 늘었다가 줄며, 위·아래 끝 행의 잉크가 왼쪽에 있다. '<'(꼭짓점 왼쪽)·'∨'·✓(폭이 높이보다 넓음)·
+    ')'(팔이 굽음 — 꼭짓점 쪽으로 갈수록 기울기가 줄어듦)는 빠진다. 수치는 thresholds.yaml detail_chevron.
+    """
+    h, w = ink.shape
+    if h < 5 or w < 2 or not (cfg["aspect_min"] <= w / h <= cfg["aspect_max"]) or not ink.any(axis=1).all():
+        return False
+    left = ink.argmax(axis=1)
+    right = w - 1 - ink[:, ::-1].argmax(axis=1)
+    runs = right - left + 1
+    if (runs - ink.sum(axis=1) > 1).any() or int(runs.max()) > max(cfg["thickness_px_min"], cfg["thickness_ratio_max"] * h):
+        return False  # 행마다 얇은 토막 하나(이음매의 1px 틈은 허용)
+    peak = np.flatnonzero(right == right.max())
+    first, last = int(peak[0]), int(peak[-1])   # 꼭짓점 행들(굵은 선은 이음매에서 한두 행이 들어갈 수 있다)
+    if not (cfg["vertex_min"] <= (first + last) / 2 / (h - 1) <= cfg["vertex_max"]) or (last - first) > cfg["tip_span_max"] * h:
+        return False  # 꼭짓점이 오른쪽 가운데의 뾰족한 끝이 아니다(괄호·세로선은 오른쪽 끝이 길게 이어짐)
+    end_max = cfg["end_x_max"] * (w - 1)
+    if left[0] > end_max or left[-1] > end_max:
+        return False  # 두 끝이 왼쪽
+    tolerance = max(cfg["straight_px"], cfg["straight_ratio"] * w)
+    for arm in (right[:first + 1], right[last:][::-1]):   # 끝 → 꼭짓점
+        if (np.diff(arm) < -1).any():
+            return False  # 위 팔은 오른쪽 아래로, 아래 팔은 오른쪽 위로(꼭짓점을 향해)
+        if len(arm) < 3:
+            return False
+        line = np.linspace(float(arm[0]), float(arm[-1]), len(arm))
+        if float(np.abs(arm - line).max()) > tolerance:
+            return False  # 팔이 곧지 않다(괄호의 곡선)
+        third = max(1, len(arm) // 3)
+        outer, inner = float(arm[third] - arm[0]), float(arm[-1] - arm[-1 - third])
+        if outer > max(cfg["straight_px"], inner * cfg["bend_ratio_max"]):
+            return False  # 끝 쪽 기울기가 꼭짓점 쪽보다 크게 가파르면 곡선(괄호)
+    return True
+
+
+def detect_detail_chevrons(image: np.ndarray, rows: Sequence[tuple[BBox, float]], text_boxes: Sequence[BBox], cfg: dict[str, Any]) -> list[bool]:
+    """글자 행마다 오른쪽 끝에 상세 표시 셰브런('>')이 있는가(DETAIL-CHEVRON, 2026-12-20 사용자 지시 — 평가용 세트 5 s5_14).
+
+    목록형 동의 화면의 '>'는 OCR 이 글자로 읽지 못하는 일이 있다(s5_14: 영역 누락). 그래서 글자에 기대지 않고 픽셀로 본다:
+    행 bbox 오른쪽 끝부터 같은 행의 다음 글자 영역(없으면 이미지 끝)까지, 행 띠(글자 높이 × band_margin_ratio 만큼 위아래로 넓힘) 안에서
+    가장 가까운 잉크 덩어리가 '>' 한 획(_chevron_shape)이고 높이가 글자 높이 근처면 참. 행 글자의 넘친 획(창 왼쪽 끝에 닿음)은 건너뛰고,
+    행 띠를 위아래로 가로지르는 것(표 세로 테두리·큰 화살표)이 가장 가까우면 거짓. rows = (행 bbox, 글자 높이). 수치는 thresholds.yaml detail_chevron.
+    """
+    height, width = image.shape[:2]
+    out: list[bool] = []
+    for box, font_height in rows:
+        x1, y1, x2, y2 = box
+        size = font_height if font_height > 0 else (y2 - y1)
+        margin = size * cfg["band_margin_ratio"]
+        top, bottom = max(0, int(y1 - margin)), min(height, int(np.ceil(y2 + margin)))
+        start, end = min(width, int(np.ceil(x2))), width
+        for other in text_boxes:
+            if other is box or tuple(other) == tuple(box):
+                continue
+            overlap = min(y2, other[3]) - max(y1, other[1])
+            if overlap >= 0.5 * min(y2 - y1, other[3] - other[1]) and other[0] >= x2 - 2:
+                end = min(end, int(other[0]))
+        out.append(_row_chevron(image, (start, top, end, bottom), size, cfg))
+    return out
+
+
+def _row_chevron(image: np.ndarray, window: tuple[int, int, int, int], size: float, cfg: dict[str, Any]) -> bool:
+    start, top, end, bottom = window
+    if end - start < 3 or bottom - top < 5:
+        return False
+    lab = to_lab(image[top:bottom, start:end])
+    distance = np.sqrt(((lab - np.median(lab.reshape(-1, 3), axis=0)) ** 2).sum(axis=2))
+    count, labels, stats, _ = cv2.connectedComponentsWithStats((distance > cfg["ink_delta_e_min"]).astype(np.uint8), 8)
+    order = sorted(range(1, count), key=lambda index: (int(stats[index, cv2.CC_STAT_LEFT]), int(stats[index, cv2.CC_STAT_TOP])))
+    for index in order:
+        x, y, w, h, area = (int(value) for value in stats[index, :5])
+        if area < cfg["min_area_px"] or x == 0:
+            continue  # 잡티, 행 글자의 넘친 획
+        if y == 0 or y + h >= bottom - top:
+            return False  # 행 띠를 가로지르는 것(표 세로 테두리·큰 화살표)
+        if not (cfg["height_ratio_min"] * size <= h <= cfg["height_ratio_max"] * size):
+            return False
+        local = np.where(labels[y:y + h, x:x + w] == index, distance[y:y + h, x:x + w], 0.0)
+        ink = local > max(cfg["ink_delta_e_min"], float(local.max()) * cfg["ink_ratio"])
+        parts, part_labels, part_stats, _ = cv2.connectedComponentsWithStats(ink.astype(np.uint8), 8)
+        if parts < 2:
+            return False
+        largest = 1 + int(np.argmax(part_stats[1:, cv2.CC_STAT_AREA]))
+        stroke = part_labels == largest
+        rows, cols = np.flatnonzero(stroke.any(axis=1)), np.flatnonzero(stroke.any(axis=0))
+        return _chevron_shape(stroke[rows[0]:rows[-1] + 1, cols[0]:cols[-1] + 1], cfg)
+    return False
+
+
 def detect_controls(image: np.ndarray, text_boxes: Sequence[BBox], line_height: float, cfg: dict[str, Any], texts: Sequence[str] | None = None,
                     label_ok: Callable[[str], bool] | None = None) -> list[Control]:
     """사각 체크박스·원형 체크·토글 후보를 윤곽선으로 찾고 상태를 판정한다. label_ok 를 주면 테두리 없는 ✓ 아이콘(check_icon)도 찾는다."""

@@ -1,8 +1,10 @@
 # 평가용 세트 5 정답(2차 측정용). 사람이 정한 값이며 도구 판정에 맞춰 고치지 않는다. 측정 기록: measurement.md(덮어쓰지 않음)
 meta:
   set: 평가용 세트 5(추가 동의문2 20장 — 2차 측정 때 미사용 평가용)
-  dataset: holdout_unused
-  analysed: false
+  dataset: holdout_analysed
+  analysed: true
+  analysed_note: '2026-12-20 사용자 지시 — 2차 측정(holdout_unused, measurement.*) 뒤 원인 분석에 사용(세트 5 후속 1단계: s5_14·s5_17 잘못된 위반 수정). 이후 수치는 회귀 세트 성격(일반화 지표 아님)으로 따로 적고 첫 측정 기록은 덮어쓰지 않는다'
+  adjudication_note: '첫 측정 뒤 검수자가 바꾼 정답은 adjudicated: true + blind_*(처음 값). scripts/score_eval5.py 기본값은 처음 정답(첫 측정 재현), --adjudicated 는 바꾼 정답'
   freeze_tag: eval-freeze-2026-12b
   engine_commit: 0d151c2d3235367011260345adb8f09a4862854b
   versions:
@@ -695,7 +697,9 @@ captures:
     - block: 1
       first_line: 개인 정보 수집 및 이용 동의
       y: 0~560
-      split_issue: 개인정보의 마케팅 이용과 개인 맞춤형 광고 전송이 하나의 선택 동의 블록·한 선택 단위에 결합됨 → 마케팅 처리 동의와 광고 수신 동의를 분리해야 함.
+      adjudicated: true
+      blind_split_issue: 개인정보의 마케팅 이용과 개인 맞춤형 광고 전송이 하나의 선택 동의 블록·한 선택 단위에 결합됨 → 마케팅 처리 동의와 광고 수신 동의를 분리해야 함.
+      adjudication_note: '2026-12-19 사용자 결정(세트 5 확인 항목 4) — ChatGPT 표시는 동의 묶음 의견(분할 오류 지적 아님)이라 분할 이상을 표시한 초안은 하나뿐(제미나이). 두 초안 이상 규칙에 못 미쳐 보정 정답에서 뺌. 첫 측정 기록은 그대로'
     - block: 2
       first_line: 개인정보의 수집 및 이용에 대한 동의를 거부하시더라도서비스의 이용은 가능합니다.
       y: 399~560
