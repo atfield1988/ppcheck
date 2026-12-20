@@ -246,7 +246,7 @@ def _main_sentence(view: BlockView, key: str, regions: list[Region]) -> list[Reg
     """중요한 내용 한 종류의 주 문장 영역(CMN-04-01, 2026-12-13 사용자 결정 — 시행령 제17조제3항이 요구하는 것은 중요한 내용 자체의 강조).
 
     판정에 넣지 않는 줄: 표 라벨 칸과 그 열에 줄바꿈으로 갈린 라벨 조각, 단서('(단, …)' — 닫는 괄호까지 다음 줄 포함)·참고('※')·별표 각주,
-    본문 각주 문단(앞 줄 끝에 붙은 각주 표시 '①'·'1)'·'*'로 시작하는 줄), 문구로 찾는 종류(홍보 연락·민감/고유식별 항목)에서 한 줄 안에서도,
+    본문 각주 문단(앞 줄 끝에 붙은 각주 표시 '①'·'1)'·'*'로 시작하는 줄) — 단 그 종류가 각주·참고 문단에만 있으면 그 각주가 주 문장(FOOTNOTE-MAIN), 문구로 찾는 종류(홍보 연락·민감/고유식별 항목)에서 한 줄 안에서도,
     같은 칸·같은 문단의 이웃 줄과 이어서도 그 문구가 되지 않는 줄(다른 칸까지 이어 찾아 묶인 재언급)."""
     from app.services.slot_detector import label_of
 
@@ -268,7 +268,7 @@ def _main_sentence(view: BlockView, key: str, regions: list[Region]) -> list[Reg
     def footnote(text: str) -> bool:
         return any(text.lstrip("-·•").startswith(mark) for mark in marks)
 
-    kept, open_proviso, note = [], False, None
+    kept, notes, open_proviso, note = [], [], False, None
     for region in sorted(regions, key=lambda item: (item["vy1"], item["bbox"][0])):
         text = compact(region["text"])
         if open_proviso:
@@ -279,19 +279,23 @@ def _main_sentence(view: BlockView, key: str, regions: list[Region]) -> list[Reg
             height = note["vy2"] - note["vy1"]
             if owner.get(region["id"]) == owner.get(note["id"]) and region["vy1"] - note["vy2"] <= height * 0.8 and not NOT_MAIN_HEAD.search(text) and not footnote(text):
                 note = region
+                notes.append(region)
                 continue
             note = None
         if NOT_MAIN_HEAD.search(text) or footnote(text):
             open_proviso = text.lstrip("-·•").startswith("(단") and ")" not in text
             note = None if text.lstrip("-·•").startswith("(단") else region
+            if note is not None and not label_piece(region):
+                notes.append(region)
             continue
         opened = text.rfind("(단")
         open_proviso = opened > 0 and ")" not in text[opened:]   # 줄 가운데서 연 단서는 닫는 괄호까지 다음 줄도 단서
         if label_piece(region):
             continue
         kept.append(region)
+    # 그 종류가 각주·참고 문단에만 있으면 그 각주가 주 문장이다(FOOTNOTE-MAIN, 2026-12-19 사용자 결정 — 위 '각주는 넣지 않음'은 본문에 주 문장이 따로 있을 때)
     if key not in config.patterns()["important_content"]["phrases"]:
-        return kept
+        return kept or notes
     pattern = phrase(key)
     index = {region["id"]: position for position, (region, _) in enumerate(lines)}
 
@@ -308,7 +312,14 @@ def _main_sentence(view: BlockView, key: str, regions: list[Region]) -> list[Reg
             return True
         return (position > 0 and joins(position - 1, position)) or (position + 1 < len(lines) and joins(position, position + 1))
 
-    return [region for region in kept if stated(region)]
+    main = [region for region in kept if stated(region)]
+    if main:
+        return main
+    # 각주만 주 문장으로 삼는 것은 그 내용이 블록의 다른 본문 줄(다른 칸 값으로 묶인 줄 포함)에 없을 때뿐이다
+    elsewhere = {region["id"] for region in regions}
+    if any(pattern.search(text) for region, text in lines if region["id"] not in elsewhere and not NOT_MAIN_HEAD.search(text) and not footnote(text)):
+        return []
+    return [region for region in notes if stated(region)]
 
 
 def important_main_groups(view: BlockView, keys: set[str] | None = None) -> list[tuple[str, list[Region]]]:
@@ -1617,6 +1628,30 @@ def _marketing_in_statements(view: BlockView) -> bool:
     return bool(phrase("marketing_use").search(text))
 
 
+def _purpose_ad_transmission(view: BlockView) -> list[Region]:
+    """처리(수집·이용) 동의 목적 칸의 광고 전송 문구가 있는 값 영역(PURPOSE-AD-TRANSMIT, 2026-12-19 사용자 결정 — C5-01 보완·C5-02 목적 칸).
+    처리 동의 = 목적 칸과 항목·보유기간 칸 중 하나 이상이 있는 동의. 표가 둘 이상이면 표마다 본다."""
+    if not any(name in view.slots for name in ("items", "retention_period")):
+        return []
+    found: list[Region] = []
+    for _, slot in _table_slots(view, "purpose"):
+        if phrase("ad_transmission").search(compact(slot.get("value", ""))):
+            regions = _regions_of(view, slot)
+            found.extend(regions if slot.get("layout") == "sentence" or len(regions) < 2 else regions[1:])
+    return found
+
+
+def _reception_separate(view: BlockView) -> bool:
+    """광고 수신 동의를 이 동의와 따로 받는가: 같은 화면의 다른 광고 수신 동의 블록, 이 블록 안 동의 단위가 둘 이상이고 그중 수신 동의 라벨이 있음,
+    또는 '수신 동의는 아래에서 따로 받습니다' 같은 안내 문장(배치 4 — 본문 설명은 묶음의 근거로 쓰지 않음이 남는 범위)."""
+    if any(is_ad_reception(other) for other in _screen_views() if other is not view and not other.is_master):
+        return True
+    units = _consent_units(view)
+    if len(units) >= 2 and any(_ad_label("ad_reception", label) for label in units):
+        return True
+    return any(phrase("reception_elsewhere").search(text) for _, text in view.lines)
+
+
 def _check_bundled_marketing(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     """개인정보 마케팅 활용 동의(법 제22조제1항제7호)와 광고성 정보 수신 동의(정보통신망법 제50조제1항)를 한 동의로 묶었는가(배치 4 Q1·Q2)."""
     if check.get("night_header"):
@@ -1626,12 +1661,17 @@ def _check_bundled_marketing(view: BlockView, check: dict[str, Any]) -> list[dic
     joined = "".join(text for _, text in lines)
     # 광고 수신 판정은 C5-02(is_ad_reception)와 같은 표지로 — '마케팅 정보 수신' 같은 넓은 표지 포함(외부 감사 S4-02, C5-01-TITLE)
     received = phrase("ad_reception").search(joined) or (phrase("ad_reception_broad").search(joined) and not phrase("ad_reception_exclude").search(joined))
-    if not lines or not received:
-        return []
     regions = [region for region, _ in lines]
     single = bool(_uncovered(view, ["marketing_use", "ad_reception"], _hits_of(["marketing_use", "ad_reception"], _ad_label)))   # 각각 그것만 가리키는 단위(CONSENT-COVER, 재감사 R-02·NEW-03)
-    if _marketing_in_statements(view):
+    if lines and received and _marketing_in_statements(view):
         return [_issue(check["status"], check["reason"], regions)] if single else []
+    # C5-01 보완(PURPOSE-AD-TRANSMIT, 2026-12-19 사용자 결정): 처리 동의 목적 칸의 광고 전송 + 광고 수신 동의를 따로 받지 않음 → 한 동의로 받음
+    transmit = _purpose_ad_transmission(view)
+    if transmit and check.get("purpose_reason") and not _reception_separate(view):
+        quote = " / ".join(normalize(region["text"]) for region in transmit)[:60]
+        return [_issue(check["status"], check["purpose_reason"].format(quote=quote), transmit, check.get("purpose_question"), code="bundled_marketing_purpose")]
+    if not lines or not received:
+        return []
     if phrase("personalized_recommendation").search(joined):
         if not single:
             return []
@@ -1814,8 +1854,18 @@ def _check_ad_display(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
     regions = [region for region, _ in statements] or ([view.header] if view.header else [])
     if not is_ad_reception(view):
         # 처리(마케팅 활용) 동의만 있고 수신 동의 블록이 화면에 없으면 미흡 + 질의(위반은 단정하지 않음)
-        if _marketing_in_statements(view) and not any(is_ad_reception(other) for other in _screen_views()):
+        if any(is_ad_reception(other) for other in _screen_views()):
+            return []
+        if _marketing_in_statements(view):
             return [_issue("deficient", reasons["processing_only"], regions, check["processing_question"])]
+        # 목적 칸은 상세다(PURPOSE-AD-TRANSMIT, 2026-12-19 사용자 결정): 목적 칸에 광고 전송이 적힌 처리 동의는 광고 수신 사실을 담은 동의 —
+        # 체크하는 줄·제목에 '광고'가 없고 상세에만 있으면 미흡(기준 1), 화면 어디에도 없으면 처리 동의만 있는 화면 미흡. 위반은 단정하지 않는다.
+        if _purpose_ad_transmission(view) and not _reception_separate(view):
+            word = phrase("ad_word")
+            if not word.search(_statement_text(view)) and any(word.search(compact(text)) for _, text in view.lines):
+                quote = " / ".join(normalize(region["text"]) for region, _ in statements)[:60] or view.header_text[:60]
+                return [_issue("deficient", reasons["detail_only"].format(quote=quote), regions, check["processing_question"], code="ad_display_purpose")]
+            return [_issue("deficient", reasons["processing_only"], regions, check["processing_question"], code="ad_display_purpose")]
         return []
     word = phrase("ad_word")
     # 사유 인용은 동의 문구 줄(수신 동의 표지·동의 문장)과 팝업 제목만(상태바 글자 등 블록 제목으로 잡힌 잡음 제외, 2026-11-22)
@@ -1901,13 +1951,16 @@ def _check_refusal_disadvantage(view: BlockView, check: dict[str, Any]) -> list[
         return []  # 목록 항목: 상세가 다른 화면에 있다
     if view.type == "C" and any(_find_restriction(view, name) for name in ("coercion_hard", "coercion_soft_core")):
         return []  # 본래 서비스 제한(강제 문구)은 C1-02·C5-08 등 Case 규칙과 CMN-02-01 이 본다
+    regions = [*_slot_regions(view, "refusal_right"), *_slot_regions(view, "disadvantage")] or ([view.header] if view.header else [])
+    reasons = cfg["reasons"]
+    no_disadvantage = _no_disadvantage_clause(view)
+    if no_disadvantage:   # 거부권 + '거부해도 불이익이 없다'(NO-DISADVANTAGE, 2026-12-19 사용자 결정)
+        return [_issue("conforming", reasons["no_disadvantage"].format(target=no_disadvantage), regions, cfg["question"], code="refusal_no_disadvantage")]
     found = _refusal_clause(view)
     if found is None:
         return []
     result, target, quoted = found[:3]
-    regions = [*_slot_regions(view, "refusal_right"), *_slot_regions(view, "disadvantage")] or ([view.header] if view.header else [])
     shown = quoted.rstrip(". ")[:50]  # 인용은 원문(R4-1)
-    reasons = cfg["reasons"]
     own_clause = _own_purpose_clause(view)
     if own_clause:
         return [_issue("conforming", reasons["own_purpose"].format(target=own_clause), regions, cfg["question"], code="refusal_own_purpose")]
@@ -1944,6 +1997,40 @@ def _refusal_sentences(view: BlockView) -> tuple[list[str], list[str]]:
             sentences.append(value)
             originals.append(slot.get("value", ""))
     return sentences, originals
+
+
+def _no_disadvantage_clause(view: BlockView) -> str | None:
+    """거부권 문장 + '거부해도 불이익이 없다' 고지의 원문 인용(NO-DISADVANTAGE, 2026-12-19 사용자 결정). 아니면 None.
+
+    거부권·불이익 문장(이어 붙임)에 거부권 문장(slots.refusal_right.sentence)이 있고, refusal_disadvantage.no_disadvantage(거부 조건 + 부정된 불이익)가 있으며,
+    그 뒤에 부정되지 않은 불이익 서술어가 없고, 그 앞에 거부 조건 뒤 대상이 있는 불이익('거부하시면 사은품을 받으실 수 없으며')이 없을 때.
+    '거부 시 불이익:' 같은 라벨(조건 바로 뒤 '불이익', 대상 없음)은 불이익 문장이 아니다."""
+    cfg = config.patterns()["refusal_disadvantage"]
+    sentences, originals = _refusal_sentences(view)
+    text, original = ".".join(sentences), " ".join(originals)
+    if not text or not rx(config.patterns()["slots"]["refusal_right"]["sentence"]).search(text):
+        return None
+    found = rx(cfg["no_disadvantage"]).search(text)
+    if found is None:
+        return None
+    # 부정 범위는 부정 서술어('없'·'않') 뒤 어미까지만 — 'negation' 의 [가-힣]* 꼬리가 '없으나 … 받으실 수 없습니다'의 뒤 불이익까지 삼키지 않게
+    negated = []
+    for item in rx(cfg["negation"]).finditer(text):
+        core = min((index for index in (item.group().find("없"), item.group().find("않")) if index >= 0), default=len(item.group()))
+        negated.append((item.start(), min(item.end(), item.start() + core + 4)))
+    conditions = list(rx(cfg["condition"]).finditer(text))
+    label_ends = {condition.end() for condition in conditions}
+    real = [item for item in rx(cfg["consequence"]).finditer(text)
+            if not any(start <= item.start() < end for start, end in negated) and item.start() not in label_ends]   # '거부 시 불이익:' 라벨(조건 바로 뒤, 대상 없음)은 빼고
+    if any(item.start() >= found.end() for item in real):
+        return None   # 불이익 없음 뒤에 다른 불이익
+    for item in real:
+        if item.start() >= found.start():
+            continue
+        before = [condition for condition in conditions if condition.end() <= item.start()]
+        if before and text[before[-1].end(): item.start()].strip(",") and "." not in text[before[-1].end(): item.start()]:
+            return None   # 앞에 대상이 있는 실제 불이익
+    return original_span(original, found.start(), len(text)).rstrip(". ")[:50] if len(sentences) == 1 else normalize(original)[:50]
 
 
 def _refusal_clause(view: BlockView) -> tuple[str, str, str, int, int] | None:
