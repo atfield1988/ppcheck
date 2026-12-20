@@ -135,7 +135,7 @@ def test_B_OK_MARKETING_no_legitimate_notice_conforming(variant):
 
 
 def test_B_OK_MARKETING_counterexample_plain_mandatory_conforming():
-    f = _find(["[필수] 개인정보 수집·이용 동의", "수집 목적: 주문 상품 배송", "수집 항목: 이름, 휴대전화번호", "보유 기간: 배송 완료 후 3개월", "동의를 거부할 권리가 있으며, 거부 시 상품 주문이 제한됩니다."], "CMN-02-02")
+    f = _find(["[필수] 개인정보 수집·이용 동의", "수집 목적: 서비스 이용 통계 작성", "수집 항목: 이름, 휴대전화번호", "보유 기간: 수집일로부터 3개월", "동의를 거부할 권리가 있으며, 거부 시 상품 주문이 제한됩니다."], "CMN-02-02")
     assert f["status"] == "conforming", f["reason"]
 
 

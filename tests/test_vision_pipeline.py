@@ -230,7 +230,7 @@ def _assess(lines):
 
 
 def test_glyph_choice_satisfies_cmn_05_01_and_leaves_cmn_05_02_for_review():
-    body = [TITLE, "수집 목적: 상담 예약 확인", "수집 항목: 이름, 연락처", "보유 및 이용 기간: 상담 완료일로부터 1년", "동의를 거부할 권리가 있으며 거부 시 상담 예약이 제한됩니다.", CONSENT_QUESTION]
+    body = [TITLE, "수집 목적: 상담 서비스 품질 분석", "수집 항목: 이름, 연락처", "보유 및 이용 기간: 수집일로부터 1년", "동의를 거부할 권리가 있으며 거부 시 상담 예약이 제한됩니다.", CONSENT_QUESTION]
     findings = _assess([*body, "예아니오"])
     assert findings["CMN-05-01"]["status"] == "conforming"
     # 선택 상태는 글자로 알 수 없다(null) → 사전 선택 점검은 확인필요(체크 상태 null 은 capture_state 와 무관하게 unknown_status).

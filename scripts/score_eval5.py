@@ -11,8 +11,11 @@
 --adjudicated: 첫 측정 뒤 검수자가 바꾼 정답(adjudicated: true — 판정은 status, 블록 분할은 split_issue)으로 센다. 없으면 처음 정답
   (blind_status·blind_split_issue)으로 센다 — 기본값은 첫 측정 고정 기록(measurement.*)을 그대로 재현한다.
 --current: 저장된(동결) 분석 대신 지금 엔진으로 다시 분석한 판정으로 센다(회귀 세트 성격, 일반화 지표 아님 — 2026-12-20 세트 5 analysed).
-  블록 구조(번호·첫 줄·위치·제목·제외 코드)가 동결 분석과 같아야 한다(다르면 실패 — 행 대응이 필요해짐). 동결 판정 대비 바뀐 행과
+  레이아웃 블록(번호·첫 줄·제목)이 동결 분석과 같아야 한다(다르면 실패 — 행 대응이 필요해짐). 제외 코드·판정 단위 병합이 바뀐 블록은
+  structure_changes 로 나열하고, 다른 판정 단위에 합쳐진 블록의 행은 그 판정 단위의 판정으로 센다. 그러면 같은 사실이 두 번 셀 수 있어
+  (캡처, 판정 단위, 규칙, 정답)이 같은 행은 한 번만 센다(세트 4 채점 방식 보정과 같음, 2026-12-14 사용자 지시). 동결 판정 대비 바뀐 행과
   판정 목록 밖 새 위반을 함께 낸다.
+보정 정답에 추가한 행(missed 의 added: true, 첫 측정에 없던 행)은 --adjudicated 에서만 센다.
 """
 from __future__ import annotations
 
@@ -58,14 +61,16 @@ def current_analysis(image: Path) -> dict:
         members = [*view.texts, *view.controls]
         first = min(view.texts, key=lambda r: (r["bbox"][1], r["bbox"][0]))["text"] if view.texts else ""
         y = f"{round(min(r['bbox'][1] for r in members))}~{round(max(r['bbox'][3] for r in members))}" if members else "~"
-        blocks.append({"block": view.index + 1, "first_line": first, "y": y, "header": view.header_text, "skip_code": view.skip_code})
+        blocks.append({"block": view.index + 1, "first_line": first, "y": y, "header": view.header_text, "skip_code": view.skip_code,
+                       "unit": next((other.index + 1 for other in result["blocks"] if other.id == view.merged_into), view.index + 1)})
     rename = {view.id: f"b{view.index}" for view in result["blocks"]}
     findings = [{**finding, "consent_block_id": rename.get(finding.get("consent_block_id"))} for finding in result["findings"]]
     return {"blocks": blocks, "findings": findings}
 
 
 def signature(analysis: dict) -> list[tuple]:
-    return [(b["block"], b["first_line"], b["y"], b["header"], b["skip_code"]) for b in analysis["blocks"]]
+    """레이아웃 블록 대조 키(번호·첫 줄·제목). 위치(y)는 판정 단위에 합친 조각 글자까지 넣어 잰 값이라 병합이 바뀌면 달라져 쓰지 않는다."""
+    return [(b["block"], b["first_line"], b["header"]) for b in analysis["blocks"]]
 
 
 def summary(items: list[dict]) -> dict:
@@ -93,7 +98,7 @@ def main() -> None:
     args = parser.parse_args()
     truth = yaml.safe_load((EVAL5 / "judgments.yaml").read_text(encoding="utf-8"))
     sha = {i["file"]: i["sha256"] for i in truth["meta"]["images"]}
-    rows, extras, blocks, reanalysis, changed, new_violations = [], [], [], {}, [], []
+    rows, extras, blocks, reanalysis, changed, new_violations, structure, duplicates = [], [], [], {}, [], [], [], []
     for name, cap in truth["captures"].items():
         image = args.workdir / "images" / name
         if hashlib.sha256(image.read_bytes()).hexdigest() != sha[name]:
@@ -113,11 +118,24 @@ def main() -> None:
             analysis = current_analysis(image)
             if signature(analysis) != signature(frozen):
                 raise SystemExit(f"블록 구조가 동결 분석과 다름(행 대응 필요): {name}\n{signature(frozen)}\n{signature(analysis)}")
+            unit = {b["block"]: b["unit"] for b in analysis["blocks"]}
+            for old, new in zip(frozen["blocks"], analysis["blocks"]):
+                if old["skip_code"] != new["skip_code"] or new["unit"] != new["block"]:
+                    structure.append({"capture": name, "block": new["block"], "header": new["header"], "before_skip": old["skip_code"], "after_skip": new["skip_code"], "unit": new["unit"]})
             found = findings_by_key(analysis)
-        judged_keys = {(i["block"], i["rule"]) for i in cap["expect"]}
+        else:
+            unit = {}
+        judged_keys = {(unit.get(i["block"], i["block"]), i["rule"]) for i in cap["expect"]}
+        seen = set()
         for item in cap["expect"]:
             expected = truth_status(item, args.adjudicated)
-            f = found.get((item["block"], item["rule"]))
+            target = unit.get(item["block"], item["block"])
+            group = (name, target, item["rule"], expected)
+            if group in seen:
+                duplicates.append({"capture": name, "block": item["block"], "unit": target, "rule": item["rule"], "expected": expected})
+                continue
+            seen.add(group)
+            f = found.get((target, item["rule"]))
             got = (f["status"] if f else None) or "not_applicable"
             rows.append({"capture": name, "company": cap["company_group"], "block": item["block"], "rule": item["rule"], "expected": expected, "got": got,
                          "category": accuracy.classify(expected, got), "wrong_violation": accuracy.is_wrong_violation(expected, got),
@@ -137,9 +155,11 @@ def main() -> None:
                 if f["status"] == "violation" and was != "violation" and key not in judged_keys:
                     new_violations.append({"capture": name, "block": key[0], "rule": key[1], "before": was or "not_applicable", "reason": f.get("reason", "")})
         for item in cap["missed"]:
-            f = found.get((item["block"], item["rule"]))
+            if item.get("added") and not args.adjudicated:
+                continue   # 보정 정답에 추가한 행은 첫 측정 재현에서 세지 않는다
+            f = found.get((unit.get(item["block"], item["block"]), item["rule"]))
             got = (f["status"] if f else None) or "not_evaluated"
-            in_sheet = (item["block"], item["rule"]) in judged_keys
+            in_sheet = (unit.get(item["block"], item["block"]), item["rule"]) in judged_keys
             listed = bool(f) and f["status"] in LISTED and not accuracy.is_default_review(f)
             caught = got == item["status"] and listed
             extras.append({"capture": name, "block": item["block"], "rule": item["rule"], "expected": item["status"], "got": got,
@@ -170,6 +190,8 @@ def main() -> None:
         out["engine"] = "current" if args.current else "frozen"
     if args.current:
         out["changed_rows"] = changed
+        out["structure_changes"] = structure
+        out["duplicate_rows"] = duplicates
         out["new_violations_outside_sheet"] = new_violations
         out["extras_caught"] = sum(1 for e in extras if e["caught"])
     text = json.dumps(out, ensure_ascii=False, indent=1, sort_keys=True)
@@ -178,6 +200,9 @@ def main() -> None:
     for key in ("main", "agree3", "decided", "company_mean", "blocks"):
         print(key, json.dumps(out[key], ensure_ascii=False, sort_keys=True))
     if args.current:
+        for item in structure:
+            print(" STRUCTURE", json.dumps(item, ensure_ascii=False, sort_keys=True))
+        print("duplicate_rows", len(duplicates))
         print("changed_rows", len(changed), "worsened", sum(1 for c in changed if c["before_match"] and not c["after_match"]),
               "improved", sum(1 for c in changed if not c["before_match"] and c["after_match"]), "new_violations_outside_sheet", len(new_violations))
         for c in changed:

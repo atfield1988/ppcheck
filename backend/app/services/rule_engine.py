@@ -1178,6 +1178,8 @@ def _nonconsent_basis_issues(view: BlockView, check: dict[str, Any]) -> list[dic
     # 정보주체가 먼저 요청한 문의·건의·민원·상담·A/S 의 접수·처리·회신은 법 제15조제1항제4호 후단의 처리다(2026-11-19 사용자 결정).
     agreement, request = hits("contract_basis", ["purpose"]), hits("request_basis", ["purpose"])
     agreement += [region for region in hits("negotiation_basis", ["purpose"], is_subject_negotiation) if not any(region is other for other in agreement)]
+    # 정보주체의 거래·신청 + 이행 행위가 한 구절 안에 있음('주문/결제 시 상품 배송', '신청 처리 및 결과 회신' — CONVERT-SUBJECT-TRANSACTION, 2026-12-20)
+    agreement += [region for region in hits("subject_transaction", ["purpose"]) if not any(region is other for other in agreement)]
     contract = [*agreement, *(region for region in request if not any(region is other for other in agreement))]
     # 안내문으로 바꿀 때의 권고: 제목, 법적 근거 열(구체적 법률명), 동의 거부권 문구 삭제
     advice = " 문서 제목을 '동의'가 아닌 '안내'로 바꾸고, 법적 근거 열을 추가해 근거 조항과 구체적인 법률명을 함께 적는 것을 권고합니다."
@@ -1641,6 +1643,15 @@ def _purpose_ad_transmission(view: BlockView) -> list[Region]:
     return found
 
 
+def _reception_only_items(view: BlockView) -> str:
+    """항목 칸의 항목이 모두 광고 수신 동의 기록이면 그 값(원문), 아니면 ''(ITEMS-RECEPTION-ONLY, 2026-12-20 사용자 결정 A3).
+    괄호 안 매체('(이메일)'·'(SMS/MMS, push)')와 항목 표지('(선택)')는 지우고 쉼표로 나눈 항목마다 광고 수신 표지(_ad_label)를 본다."""
+    value = view.slots.get("items", {}).get("value", "")
+    packed = re.sub(r"\([^)]*\)|\[[^\]]*\]", "", compact(value))
+    parts = [part for part in re.split(r"[,·/]", packed) if part]
+    return normalize(value) if parts and all(_ad_label("ad_reception", part) for part in parts) else ""
+
+
 def _reception_separate(view: BlockView) -> bool:
     """광고 수신 동의를 이 동의와 따로 받는가: 같은 화면의 다른 광고 수신 동의 블록, 이 블록 안 동의 단위가 둘 이상이고 그중 수신 동의 라벨이 있음,
     또는 '수신 동의는 아래에서 따로 받습니다' 같은 안내 문장(배치 4 — 본문 설명은 묶음의 근거로 쓰지 않음이 남는 범위)."""
@@ -1669,6 +1680,9 @@ def _check_bundled_marketing(view: BlockView, check: dict[str, Any]) -> list[dic
     transmit = _purpose_ad_transmission(view)
     if transmit and check.get("purpose_reason") and not _reception_separate(view):
         quote = " / ".join(normalize(region["text"]) for region in transmit)[:60]
+        items = _reception_only_items(view)
+        if items:   # 항목 칸이 수신 동의 기록뿐 — 수신 동의를 따로 받는지 캡처로 알 수 없다(ITEMS-RECEPTION-ONLY, 2026-12-20 사용자 결정 A3)
+            return [_issue("needs_review", check["items_reception_reason"].format(quote=quote, items=items[:40]), transmit, check.get("items_reception_question"), code="bundled_marketing_items_reception")]
         return [_issue(check["status"], check["purpose_reason"].format(quote=quote), transmit, check.get("purpose_question"), code="bundled_marketing_purpose")]
     if not lines or not received:
         return []

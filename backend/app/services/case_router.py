@@ -166,8 +166,11 @@ def detect_type(view: BlockView) -> tuple[str, str]:
     has_consent = bool(view.controls) or has_agree or in_body or bool(marker("consent_word").search(header))
     # 항목마다 [필수]/[선택] 표시가 붙은 상세 표는 동의 문서의 상세다(회원가입 시 받는 필수 동의의 상세 등).
     tagged = sum(1 for _, text in view.lines if re.fullmatch(r"[\[\(]?(필수|선택)[\]\)]?", text))
-    if tagged >= 2 and not view.controls and not (marker("optional").search(header) or marker("mandatory").search(header)):
-        mandatory = sum(1 for _, text in view.lines if re.fullmatch(r"[\[\(]?필수[\]\)]?", text))
+    mandatory = sum(1 for _, text in view.lines if re.fullmatch(r"[\[\(]?필수[\]\)]?", text))
+    # 항목 표지가 '선택' 하나뿐이어도 거부권 문장이 있으면 선택 동의의 상세다(ITEM-TAG-SINGLE-OPTIONAL, 2026-12-20 세트 5 후속 3단계 B4 — s5_07·08)
+    # 제목이 '…안내'이면 2026-11-19 결정대로 아래 안내문(A형) 판정을 따른다
+    single_optional = tagged == 1 and mandatory == 0 and any(refusal.search(text) for _, text in view.lines) and not marker("notice_title").search(header)
+    if (tagged >= 2 or single_optional) and not view.controls and not (marker("optional").search(header) or marker("mandatory").search(header)):
         return ("B" if mandatory >= tagged - mandatory else "C"), "item_tags"
     # 제목이 '…안내'이고 제목에 '동의'가 없으며 동의 수단(라벨 붙은 컨트롤·글자 선택지·동의 문장·'…동의' 소제목)이 없으면,
     # 거부권·불이익 문장이 있어도 안내문(A형)이다(2026-11-19 사용자 결정). 제목·본문의 '[필수]'·'(필수)' 표시가 있어도 같다 —

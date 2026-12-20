@@ -214,8 +214,13 @@ def is_judgment_unit(view: BlockView) -> bool:
     refusal = re.compile(config.patterns()["slots"]["refusal_right"]["sentence"])
     continuation = re.compile(spec["continuation"])
     statement = re.compile(spec["consent_statement"])
-    for _, text in view.lines:
-        if refusal.search(text) or continuation.search(text):
+    # 맨 아래 줄이 단어 하나짜리 동의 버튼('동의'·'동의하기')이면 위 동의의 제출 버튼이다 — 이 조각의 동의 수단으로 세지 않는다(ATTACH-REFUSAL-BUTTON, 2026-12-20)
+    bottom = max(view.texts, key=lambda region: (region["vy1"], region["bbox"][0])) if len(view.texts) > 1 else None
+    if bottom is not None and (not re.search(spec["agree_button"], compact(bottom["text"]))
+                               or any(other is not bottom and other["vy1"] < bottom["vy2"] and other["vy2"] > bottom["vy1"] for other in view.texts)):
+        bottom = None   # 버튼 꼴이 아니거나 같은 줄에 다른 글자가 있음(선택지 쌍 등)
+    for region, text in view.lines:
+        if region is bottom or refusal.search(text) or continuation.search(text):
             continue
         if statement.search(text) or marker("agree_statement").search(text) or marker("consent_title").search(text):
             return True
