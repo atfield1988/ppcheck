@@ -108,12 +108,15 @@ def build_views(regions: Sequence[dict[str, Any]], block_defs: Sequence[dict[str
 
 def baseline_prose(view: BlockView) -> list[dict[str, Any]]:
     """강조 기준선 표본 — 판정 단위의 본문 문장 행(구조 개선 5단계 A, 2026-11-24 사용자 승인). 빼는 것:
-    제목 줄, 버튼 줄(rule_engine.button_kinds), 강조 판정 대상 줄(rule_engine._important_groups), 컨트롤과 같은 줄(컨트롤 라벨·링크),
+    제목 줄, 버튼 줄(rule_engine.button_kinds), 강조 판정 대상 줄(rule_engine._important_groups), 강조가 허용되는 목적 칸
+    (rule_engine.purpose_may_be_emphasized, 2026-12-21), 컨트롤과 같은 줄(컨트롤 라벨·링크),
     한글 4자 미만 행(아이콘·기호·OCR 조각), 내용 범위 밖의 행(푸터·상태바 — 문구가 아니라 위치로 판별).
     내용 범위 = 슬롯 영역과 컨트롤의 첫 줄부터 마지막 줄까지, 그리고 마지막 줄에 줄 간격(행 높이 이하)으로 이어지는 문단 줄."""
     excluded = {view.header["id"]} if view.header is not None else set()
     excluded |= {region["id"] for region, _ in rule_engine.button_kinds(view)}
     excluded |= {region["id"] for _, _, members in rule_engine._important_groups(view) for region in members}
+    if rule_engine.purpose_may_be_emphasized(view):   # 강조가 허용되는 목적 칸(홍보·판매 권유 목적)은 보통 글씨 표본이 아니다(BASELINE-MARKETING-PURPOSE)
+        excluded |= {region["id"] for region in rule_engine._slot_regions(view, "purpose")}
     controls = [control for control in view.controls if control.get("kind") == "control"]
     by_id = {region["id"]: region for region in view.texts}
     content = [by_id[region_id] for slot in view.slots.values() for region_id in slot.get("region_ids", []) if region_id in by_id] + controls

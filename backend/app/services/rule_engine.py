@@ -1570,11 +1570,16 @@ def _small_bold_only(region: Region) -> bool:
     return scale is not None and scale <= limit and not (features.get("has_underline") or features.get("color_highlight") or features.get("is_larger"))
 
 
+def purpose_may_be_emphasized(view: BlockView) -> bool:
+    """목적 칸이 강조가 허용되는 칸인가: 홍보·판매 권유 목적(시행령 제17조제3항제1호), 제공받는 자의 이용 목적(제4호).
+    과잉 강조 점검(over_emphasis)과 강조 기준선 표본(pipeline.baseline_prose, BASELINE-MARKETING-PURPOSE 2026-12-21)이 같은 판단을 쓴다."""
+    return "marketing" in view.areas or bool(PURPOSE_ALIAS_AREAS & set(view.areas))
+
+
 def _check_over_emphasis(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     """강조 대상(시행령 제17조제3항)이 아닌 내용을 강조하면 중요한 내용이 구분되지 않는다."""
-    areas = set(view.areas)
     candidates = []
-    if "marketing" not in areas and not areas & PURPOSE_ALIAS_AREAS:
+    if not purpose_may_be_emphasized(view):
         candidates.append(("purpose", "수집·이용 목적"))
     items = view.slots.get("items")
     if items and not phrase("important_identifiers").search(compact(items.get("value", ""))):
@@ -1913,7 +1918,8 @@ def _check_ad_display(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
 
 def _check_unsubscribe_ease(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     """C5-05 기준 2(R2-c): 수신거부·철회 방법이 쉽고 무료인가."""
-    lines = [(region, text) for region, text in view.lines if phrase("unsubscribe").search(compact(text))]
+    # 철회의 결과만 적은 절('동의를 철회하시면 …')은 방법이 아니다 — 그 절을 지우고도 방법 표지가 남는 줄만 본다(UNSUB-FACT, 2026-12-21)
+    lines = [(region, text) for region, text in view.lines if phrase("unsubscribe").search(phrase("unsubscribe_result").sub("", compact(text)))]
     if not lines:
         return [_issue("needs_review", check["missing_reason"], [view.header] if view.header else [], missing=True, code="unsubscribe_missing")]
     issues = []

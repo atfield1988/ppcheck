@@ -555,6 +555,54 @@ def item_marker_regions(texts: Sequence[Region], beside_control=None, cuts: Sequ
     return items
 
 
+def table_label_cells(texts: Sequence[Region]) -> set[int]:
+    """표 라벨·머리글 칸인 글자 영역의 id() — 머리글 행 표의 머리글 행(라벨 칸이 둘 이상인 행의 라벨 칸과 라벨 아닌 짧은 칸),
+    라벨 열 표의 라벨 칸(값이 오른쪽에 있는 라벨이 둘 이상 세로로 겹치는 열, 그 사이의 라벨 아닌 칸·두 줄로 갈린 조각 포함).
+    강조 기준선 표본에서 바탕색이 다른 칸을 빼는 데 쓴다(BASELINE-TINTED-LABEL, 2026-12-21). 라벨 어휘(label_of)와 위치만 본다."""
+    from app.services.slot_detector import label_of, merge_split_labels  # 순환 import 방지
+
+    source = {str(index): region for index, region in enumerate(texts)}
+    cells = merge_split_labels([{**region, "id": key} for key, region in source.items()])   # 블록을 나눈 직후에는 영역 id 가 없어 순번을 쓴다
+    found: set[str] = set()
+
+    def add(cell: Region) -> None:
+        found.update([cell["id"], *cell.get("merged_region_ids", [])])
+
+    for row in cluster_rows(cells, 0.0):
+        if sum(1 for cell in row if label_of(cell["text"])) >= 2:
+            for cell in row:
+                if label_of(cell["text"]) or len(compact(cell["text"])) <= HEADER_CELL_MAX:
+                    add(cell)
+
+    def beside(label: Region) -> list[Region]:
+        return [cell for cell in cells if cell is not label and cell["bbox"][0] >= label["bbox"][2] - 2 and cell["vy1"] < label["vy2"] and cell["vy2"] > label["vy1"]]
+
+    labels = [(cell, values) for cell in cells if cell["id"] not in found and label_of(cell["text"]) for values in [beside(cell)] if values]
+    for label, _ in labels:
+        column = [(cell, values) for cell, values in labels if cell["bbox"][0] < label["bbox"][2] and cell["bbox"][2] > label["bbox"][0]]
+        if len(column) < 2:
+            continue
+        left, right = min(cell["bbox"][0] for cell, _ in column), max(cell["bbox"][2] for cell, _ in column)
+        top, bottom = min(cell["vy1"] for cell, _ in column), max(cell["vy2"] for cell, _ in column)
+        value_x = min(value["bbox"][0] for _, values in column for value in values)
+        for cell in cells:
+            if cell["bbox"][2] <= value_x + 2 and cell["bbox"][0] < right and cell["bbox"][2] > left and top <= (cell["vy1"] + cell["vy2"]) / 2 <= bottom:
+                add(cell)
+    return {id(source[key]) for key in found}
+
+
+def _without_tinted_labels(sample: Sequence[Region], texts: Sequence[Region], cfg: dict[str, Any]) -> list[Region]:
+    """기준선 표본에서 바탕색이 다른 표 라벨·머리글 칸을 뺀다(BASELINE-TINTED-LABEL, 2026-12-21). 나머지 표본의 배경 중앙값과
+    background_contrast_min 이상 다른 칸만 — 배경이 같은 머리글 칸은 그대로 둔다(사용자 결정 대기)."""
+    cells = table_label_cells(texts)
+    plain = [region for region in sample if id(region) not in cells and region["_metrics"].font_height_px > 0]
+    if not cells or not plain:
+        return list(sample)
+    background = features.baseline_of([region["_metrics"] for region in plain])["background_lab"]
+    return [region for region in sample if id(region) not in cells
+            or features.delta_e(region["_metrics"].background_lab, background) / 100.0 < cfg["background_contrast_min"]]
+
+
 def _header_row_only(texts: Sequence[Region]) -> bool:
     """표 머리글 행만 있는 조각인가: 한 행에 칸 2개 이상, 라벨 칸 2개 이상, 나머지 칸은 짧은 머리글(구분·서비스 등)."""
     from app.services.slot_detector import label_of  # 순환 import 방지
@@ -834,8 +882,10 @@ def mark_glyph_choices(members: Sequence[Region], total_height: float) -> list[R
     선택지 줄(또는 줄 안에서 이어진 칸들)의 텍스트 전체가 markers.glyph_choice 와 일치해야 하고, 같은 블록에서 '동의'가 든 다른 줄이
     같은 줄이거나 위로 glyph_choice_near_rows 줄 이내에 있어야 한다. 픽셀로 찾은 컨트롤이 같은 줄에 있거나 글자 체크 기호('√동의')로
     이미 상태를 기록한 칸은 건드리지 않는다. 기록한 칸(선택지의 첫 칸)을 돌려준다.
+    동의 문장 끝에 선택지 쌍이 이어진 줄('…에 □ 동의합니다. □ 동의하지 않습니다.', markers.glyph_choice_tail)도 같다 — 그 줄 자체가 동의 문장이라
+    근처의 '동의' 줄은 보지 않는다(GLYPH-CHOICE-SENTENCE, 2026-12-21 세트 5 후속 4단계).
     """
-    pattern = marker("glyph_choice")
+    pattern, tail = marker("glyph_choice"), marker("glyph_choice_tail")
     near = int(config.patterns()["markers"].get("glyph_choice_near_rows", 2))
     texts = [region for region in members if region["kind"] == "text"]
     controls = [region for region in members if region["kind"] == "control"]
@@ -843,13 +893,16 @@ def mark_glyph_choices(members: Sequence[Region], total_height: float) -> list[R
     marked: list[Region] = []
     for row_index, row in enumerate(rows):
         run = next((row[start:end] for start in range(len(row)) for end in range(len(row), start, -1) if pattern.search(_choice_text(row[start:end]))), None)
+        in_sentence = run is None
+        if in_sentence:
+            run = next((row[start:] for start in range(len(row) - 1, -1, -1) if tail.search(_choice_text(row[start:]))), None)
         if run is None or any("checked" in region["visual_features"] or region.get("_controls") for region in run):
             continue
         top, bottom = min(region["vy1"] for region in run), max(region["vy2"] for region in run)
         if any(min(bottom, control["vy2"]) - max(top, control["vy1"]) > 0 for control in controls):
             continue  # 선택지 옆 체크박스를 픽셀로 찾았다(그 컨트롤이 동의 수단)
         nearby = [region for other in rows[max(0, row_index - near):row_index + 1] for region in other if not any(region is item for item in run)]
-        if not any(marker("consent_word").search(compact(region["text"])) for region in nearby):
+        if not in_sentence and not any(marker("consent_word").search(compact(region["text"])) for region in nearby):
             continue
         run[0]["visual_features"].update({"checked": None, "control_type": "glyph_choice"})
         marked.append(run[0])
@@ -864,7 +917,7 @@ def apply_emphasis(regions: Sequence[Region], blocks: Sequence[dict[str, Any]]) 
     assigned: set[int] = set()
     for block in blocks:
         block_texts = [region for region in block["regions"] if region["kind"] == "text"]
-        body = [region for region in block_texts if region is not block["header"]]
+        body = _without_tinted_labels([region for region in block_texts if region is not block["header"]], block_texts, cfg)
         baseline = features.baseline_of([region["_metrics"] for region in body]) if len(body) >= cfg["baseline_min_rows"] else page_baseline
         for region in block_texts:
             _update_emphasis(region, baseline, cfg)
@@ -890,7 +943,7 @@ def apply_unit_emphasis(regions: Sequence[Region], units: Sequence[tuple[Sequenc
     cfg = config.thresholds()["emphasis"]
     by_id = {region["id"]: region for region in regions if region["kind"] == "text"}
     for ids, sample in units:
-        body = [by_id[region_id] for region_id in sample if region_id in by_id]
+        body = _without_tinted_labels([by_id[region_id] for region_id in sample if region_id in by_id], [by_id[region_id] for region_id in ids if region_id in by_id], cfg)
         if len(body) < cfg["baseline_prose_min_rows"]:
             continue
         baseline = features.baseline_of([region["_metrics"] for region in body])

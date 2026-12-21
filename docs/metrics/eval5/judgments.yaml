@@ -1330,7 +1330,11 @@ captures:
       memo: '[상] 본문 글씨 판독 가능 [다수결]'
     - block: 1
       rule: CMN-04-01
-      status: not_applicable
+      status: deficient
+      adjudicated: true
+      blind_status: not_applicable
+      adjudication_note: '2026-12-20 사용자 결정(세트 5 후속 4단계 A1) — 기존 확정 기준 적용 — AI 초안이 모르던 기준: 안내문 전환 대상이어도 강조 과다(일반 항목 강조)는 미흡. 첫 측정 기록은 그대로'
+      recheck_note: '2026-12-21 확인(사용자 재확인 필요) — 도구가 낸 과잉 강조 미흡의 근거는 닫기 버튼 ×를 항목 값으로 읽은 것이다. 캡처의 항목·목적 본문은 보통 글씨이고 소제목만 굵다. 기준(강조 과다 = 미흡)은 그대로여도 이 캡처에는 강조 과다가 없어 보인다'
       basis: 다수결
       draft_agreement: 2
       drafts:

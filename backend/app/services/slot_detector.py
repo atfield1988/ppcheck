@@ -163,12 +163,15 @@ def merge_split_labels(texts: Sequence[Region]) -> list[Region]:
     조건(5단계 C-2 와 같은 원리): 위아래로 붙은 두 줄(사이 간격이 글자 높이 이하, 왼쪽 끝 또는 가운데가 글자 높이 2배 안에서 맞음)이
     각각은 라벨이 아니고, 합친 결과가 기존 슬롯 라벨 어휘와 정확히 일치할 때만. 합친 영역은 윗줄의 id 를 쓰고 두 줄을 덮는다.
     문구 목록이 아니라 라벨 어휘(label_of)와 위치로만 판별한다.
+    윗줄이 '의'로 끝나면('제공받는 자의' / '보유·이용 기간') 이어지는 말이 있는 조각이므로 조각마다 라벨로 읽혀도 합친다
+    (SPLIT-LABEL-GENITIVE, 2026-12-21 세트 5 후속 4단계).
     """
     ordered = sorted(texts, key=lambda region: (_center_y(region), region["bbox"][0]))
     consumed: set[str] = set()
     merged: dict[str, Region] = {}
     for upper in ordered:
-        if upper["id"] in consumed or label_of(upper["text"]) or re.fullmatch(r"[가-힣]", compact(upper["text"])):
+        genitive = compact(upper["text"]).endswith("의")
+        if upper["id"] in consumed or (label_of(upper["text"]) and not genitive) or re.fullmatch(r"[가-힣]", compact(upper["text"])):
             continue  # 첫 음절만 떨어진 줄('보' / '유기간: …')은 3-0 단계(C-2)가 읽는다(떨어진 글자 줄은 슬롯 영역에 넣지 않음)
         height = upper["vy2"] - upper["vy1"]
         best = None
@@ -177,7 +180,7 @@ def merge_split_labels(texts: Sequence[Region]) -> list[Region]:
                 continue
             gap = lower["vy1"] - upper["vy2"]
             aligned = abs(lower["bbox"][0] - upper["bbox"][0]) <= height * 2 or abs(_center_x(lower) - _center_x(upper)) <= height * 2
-            if gap > height or not aligned or label_of(lower["text"]) or not label_of(upper["text"] + lower["text"]):
+            if gap > height or not aligned or (label_of(lower["text"]) and not genitive) or not label_of(upper["text"] + lower["text"]):
                 continue
             if best is None or lower["vy1"] < best["vy1"]:
                 best = lower
@@ -367,8 +370,11 @@ def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str,
     stacked = sorted((region for region in texts if region["id"] not in used and label_of(region["text"])), key=lambda region: (round(region["bbox"][0] / LABEL_COLUMN_TOLERANCE), _center_y(region)))
     groups: list[list[Region]] = []
     for region in stacked:
-        if groups and abs(groups[-1][-1]["bbox"][0] - region["bbox"][0]) <= LABEL_COLUMN_TOLERANCE:
-            groups[-1].append(region)
+        # 왼쪽 끝이나 가운데가 맞는 라벨은 한 라벨 열이다(가운데 정렬 라벨 칸, LABEL-COLUMN-CENTER 2026-12-21 — 머리글 행 표의 열 배정과 같은 기준)
+        column = next((group for group in groups if any(abs(other["bbox"][0] - region["bbox"][0]) <= LABEL_COLUMN_TOLERANCE
+                                                        or abs(_center_x(other) - _center_x(region)) <= LABEL_COLUMN_TOLERANCE for other in group)), None)
+        if column is not None:
+            column.append(region)
         else:
             groups.append([region])
     for group in groups:
@@ -513,7 +519,8 @@ def table_group_slots(texts: Sequence[Region]) -> list[list[dict[str, Any]]]:
 
     이미 나온 슬롯의 라벨(줄 전체가 라벨 또는 '라벨: 값')이 다시 나오면 새 표다. 경계는 앞 표의 마지막 라벨 줄과 새 라벨 줄 사이 줄 간격 중
     가장 큰 곳(값 첫 줄이 라벨보다 위에 있는 표 대응, 같으면 앞쪽). 반환: 표마다 detect_slots 결과."""
-    lines = sorted(texts, key=lambda region: (region["vy1"], region["bbox"][0], region["id"]))
+    # 갈린 라벨 조각('제공받는 자의')을 다른 라벨의 재등장으로 읽지 않게 합쳐서 본다(detect_slots 와 같은 라벨, SPLIT-LABEL-GENITIVE)
+    lines = sorted(merge_split_labels(texts), key=lambda region: (region["vy1"], region["bbox"][0], region["id"]))
     if not lines:
         return []
 
