@@ -693,8 +693,29 @@ def _check_consent_control(view: BlockView, check: dict[str, Any]) -> list[dict[
     return [_issue(check["status"], check["reason"], [*view.area_regions.get("rrn", []), *view.controls])]
 
 
+def agree_button(view: BlockView) -> Region | None:
+    """'[동의]' 라벨 버튼(AGREE-BUTTON, 2026-12-21 사용자 결정 A3 ①, 통합 안내서 121쪽): 라벨 전체가 동의 버튼 글자(fragments.agree_button)이고, 같은 줄과 아래에는
+    버튼(보기 종료·동의)만 있으며, 바로 윗줄과 줄 높이보다 많이 떨어진 줄. 줄바꿈으로 홀로 남은 '동의' 낱말은 윗줄에 붙어 있어 버튼이 아니다.
+    컨트롤 없는 동의가 같은 화면에 둘 이상이면 어느 동의의 버튼인지 알 수 없어 인정하지 않는다."""
+    agree, dismiss = re.compile(config.patterns()["fragments"]["agree_button"]), re.compile(config.patterns()["buttons"]["dismiss"])
+    if any(other is not view and other.type in ("B", "C") and not (other.is_master or other.skip_reason or other.controls) for other in _screen_views()):
+        return None
+
+    def is_button(text: str) -> bool:
+        return bool(agree.fullmatch(text) or dismiss.fullmatch(text))
+
+    body = [region for region, text in view.lines if not is_button(text)]
+    for region, text in view.lines:
+        if region is view.header or not agree.fullmatch(text):
+            continue
+        height = region["vy2"] - region["vy1"]
+        if body and all(region["vy1"] - other["vy2"] > height for other in body):
+            return region
+    return None
+
+
 def _check_no_control(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
-    if view.controls or _blocked(view, check):
+    if view.controls or _blocked(view, check) or agree_button(view) is not None:
         return []
     dismiss = check.get("dismiss_only")
     if dismiss:
@@ -956,13 +977,67 @@ def _check_both(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     return []
 
 
+def _check_item_choice(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    """한 동의 안의 [필수]·[선택] 항목 섞임(ITEM-CHOICE-MIXED, 2026-12-21 사용자 결정 A3 ④, 법 제22조제1항·제5항 취지).
+    항목 줄(항목 칸 값, '수집 항목: …' 줄, 표 칸·목록의 항목 표지)에 두 표지가 다 있고 선택 항목만 가리키는 동의 단위가 없으면 미흡이다."""
+    from app.services.layout_cluster import item_marker_regions
+    from app.services.slot_detector import _split_inline, slot_names
+
+    beside = {region["id"] for region in view.texts for control in view.controls if region["vy1"] < control["vy2"] and region["vy2"] > control["vy1"]}
+    marked = item_marker_regions(view.texts)
+    ids = {region["id"] for region in view.texts if id(region) in marked} | {region["id"] for region in _slot_value_regions(view, "items")}
+    for region in view.texts:
+        inline = _split_inline(region["text"])
+        if inline and "items" in slot_names(inline[0]):
+            ids.add(region["id"])
+    lines = [(region, text) for region, text in view.lines if region["id"] in ids and region["id"] not in beside and region is not view.header]
+    tag = re.compile(r"[\[(<](필수|선택)[\])>]")
+    tagged = [(region, set(tag.findall(text))) for region, text in lines]
+    if {name for _, names in tagged for name in names} != {"필수", "선택"}:
+        return []
+    units = _consent_units(view)
+    if (len(units) >= 2 and any("선택" in label for label in units)) or view.find(phrase("optional_items_blank")):
+        return []
+    regions = [region for region, names in tagged if names]
+    unseen = check["unseen"]
+    if view.type_source == "assumed" and not view.controls and agree_button(view) is None:
+        return [_issue(unseen["status"], unseen["reason"], regions, unseen["question"])]
+    return [_issue(check["status"], check["reason"], regions)]
+
+
+def _media_found(view: BlockView) -> list[tuple[str, list[Region]]]:
+    """화면에 적힌 전송매체(이름, 영역). 항목 칸의 '이메일 주소'·'휴대전화번호'는 수집 항목이지 매체 고지가 아니다 — 항목 칸에서는 수신 동의를 적은 값만,
+    연락처 항목 이름을 지우고 본다(MEDIA-NONE-RECEPTION, 2026-12-21)."""
+    values = {region["id"]: compact(region["text"]) for region in _slot_value_regions(view, "items")}
+    records = bool(phrase("reception_record").search(compact((view.slots.get("items") or {}).get("value", ""))))
+
+    def notice(name: str, region: Region) -> bool:
+        if region["id"] not in values:
+            return True
+        return records and bool(phrase(name).search(phrase("contact_item").sub("", values[region["id"]])))
+
+    found = [(name, [region for region in view.find(phrase(name)) if notice(name, region)]) for name in MEDIA]
+    return [(name, regions) for name, regions in found if regions]
+
+
 def _check_multi_media(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    if not _media_found(view) and check.get("none") and not context_of(view)["list_item"]:
+        # 광고 수신 동의(수신 동의 문구 또는 목적 칸의 광고 전송)에 매체가 하나도 없으면 확인필요 + C5-02 기준 5와 같은 질의(2026-12-21 사용자 결정 A3 ⑤).
+        # 광고 전송을 말하지 않는 처리 동의는 매체별 선택을 볼 대상이 없다 — 적합 그대로, 사유만 사실대로(2026-12-11 결정 ②). 목록 항목은 list_item_pass
+        none = check["none"]
+        outcome = {**none, **none["reception"]} if is_ad_reception(view) or _purpose_ad_transmission(view) else none
+        return [_issue(outcome["status"], outcome["reason"], [view.header] if view.header else [], outcome.get("question"), code=none.get("code"))]
     found = [(name, regions) for name, regions in ((name, view.find(phrase(name))) for name in MEDIA) if regions]
-    if not found and check.get("none") and not context_of(view)["list_item"]:
-        # 매체 어휘가 없으면 매체별 선택을 볼 대상이 없다 — 상태는 적합 그대로, 사유만 사실대로(재감사 ENG-F02 좁힌 대안, 2026-12-11 결정 ②). 목록 항목은 list_item_pass
-        return [_issue(check["none"]["status"], check["none"]["reason"], [view.header] if view.header else [], code=check["none"].get("code"))]
-    if _uncovered(view, [name for name, _ in found], _hits_of(MEDIA, _phrase_label)):   # 매체마다 그 매체만 가리키는 단위(CONSENT-COVER, 재감사 R-03)
+    hits = _hits_of(MEDIA, _phrase_label)
+    left = set(_uncovered(view, [name for name, _ in found], hits))   # 매체마다 그 매체만 가리키는 단위(CONSENT-COVER, 재감사 R-03)
+    message = {"media_sms", "media_messenger"}
+    units = [hits(label) for label in _consent_units(view)] if left and left <= message else []
+    if message in units and any(len(unit) == 1 and not unit & message for unit in units):
+        left = set()   # 매체별 줄이 따로 있는 화면에서 '문자, 카카오톡' 한 줄은 매체별 선택이다(CHECK-ICON-MEDIA-CHILD c)
+    if left:
         return [_issue(check["status"], check["reason"], [region for _, group in found for region in group])]
+    if len(found) >= 2 and context_of(view)["list_item"]:   # 목록 항목이어도 매체별 선택 줄이 이 화면에 보인다 — '상세에 있어 볼 수 없음'(list_item_pass)이 아니다
+        return [_issue(check["separate"]["status"], check["separate"]["reason"], [region for _, group in found for region in group], code=check["separate"]["code"])]
     return []
 
 
@@ -1390,6 +1465,33 @@ def purpose_achieved_kinds(value: str) -> list[tuple[str, str]]:
 def purpose_achieved_parts(value: str) -> list[str]:
     """목적 달성을 파기 시점으로 삼는 부분(purpose_achieved_kinds 의 부분 텍스트). 'undetermined' 부분은 2026-12-12부터 양호다."""
     return [segment for segment, _ in purpose_achieved_kinds(value)]
+
+
+def _check_provision_unclear(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    """개인정보의 '제공' 표현이 있는데 제공받는 자가 없음(PROVISION-NO-RECIPIENT, 2026-12-21 사용자 결정 A3 ⑥). 고지 칸 값·라벨 밖의 줄을 이어 본다."""
+    from app.services.slot_detector import label_of
+
+    if "recipient" in view.slots:
+        return []
+    values = _notice_value_ids(view)
+    joined, spans = "", []
+    for region, text in view.lines:
+        text = "." if region["id"] in values or label_of(region["text"]) else text   # 건너뛴 칸은 문장 경계로 둔다
+        spans.append((len(joined), len(joined) + len(text), region))
+        joined += text
+    hits = [match.span() for match in phrase("provision_act").finditer(joined)]
+    regions = [region for begin, end, region in spans if any(begin < stop and end > start for start, stop in hits)]
+    return [_issue(check["status"], check["reason"], regions, check["question"])] if hits else []
+
+
+def _check_items_reference(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    """항목 칸이 다른 동의의 개인정보를 가리키기만 함(ITEMS-REFERENCE-ONLY, 2026-12-21 사용자 결정 A3 ⑦): 모든 절이 가리키는 말이거나 '추가 항목 없음'."""
+    value = (view.slots.get("items") or {}).get("value", "")
+    clauses = [clause for clause in re.split(r"[,.;()]", compact(value)) if clause]
+    refers = [clause for clause in clauses if phrase("items_reference").search(clause)]
+    if not refers or any(clause not in refers and not phrase("items_none").search(clause) for clause in clauses):
+        return []
+    return [_issue(check["status"], check["reason"].format(value=_clip(normalize(value))), _slot_value_regions(view, "items"), check["question"])]
 
 
 def _check_law_retention(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
@@ -2162,6 +2264,9 @@ CHECKS: dict[str, Callable[[BlockView, dict[str, Any]], list[dict[str, Any]]]] =
     "transfer_notice": _check_transfer_notice,
     "emphasis_dup_note": _check_emphasis_dup_note,
     "multi_area_dup_note": _check_multi_area_dup_note,
+    "item_choice": _check_item_choice,
+    "provision_unclear": _check_provision_unclear,
+    "items_reference": _check_items_reference,
     "mandatory_type": _check_mandatory_type,
     "both": _check_both,
     "multi_media": _check_multi_media,

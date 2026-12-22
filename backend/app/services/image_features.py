@@ -409,11 +409,11 @@ def _check_icon_shape(lab: np.ndarray, box: tuple[int, int, int, int], cfg: dict
 
 
 def detect_check_icons(image: np.ndarray, lab_image: np.ndarray, edges: np.ndarray, text_boxes: Sequence[BBox], texts: Sequence[str] | None,
-                       line_height: float, cfg: dict[str, Any], existing: Sequence[Control], label_ok: Callable[[str], bool] | None) -> list[Control]:
+                       line_height: float, cfg: dict[str, Any], existing: Sequence[Control], label_ok: Callable[[int], bool] | None) -> list[Control]:
     """테두리 없는 ✓ 아이콘 컨트롤(control_type check_icon, 상태 null — 판정 신뢰가 낮으면 null 원칙, 2026-12-13 사용자 결정 A).
 
     조건: OCR 글자 영역 밖, 이미 찾은 테두리 컨트롤 밖, 크기는 글자 높이 근처, ✓ 한 획 모양(_check_icon_shape), 같은 행 오른쪽 가까이의
-    라벨이 동의 표지([필수]·[선택]·동의)를 가질 것(label_ok — 장식용 ✓ 글머리 방지). 라벨 판정 함수가 없으면 찾지 않는다.
+    라벨이 동의 표지([필수]·[선택]·동의)를 갖거나 수신 동의 줄 아래 매체 하위 줄일 것(label_ok(글자 영역 순번) — 장식용 ✓ 글머리 방지). 라벨 판정 함수가 없으면 찾지 않는다.
     """
     if label_ok is None or texts is None:
         return []
@@ -433,9 +433,9 @@ def detect_check_icons(image: np.ndarray, lab_image: np.ndarray, edges: np.ndarr
         if tight is None:
             continue
         tight_h = tight[3] - tight[1]
-        labels = [text for box, text in zip(text_boxes, texts)
+        labels = [index for index, box in enumerate(text_boxes)
                   if min(tight[3], box[3]) - max(tight[1], box[1]) >= tight_h * 0.4 and 0 <= box[0] - tight[2] <= line_height * icon["label_gap_ratio_max"]]
-        if not any(label_ok(text) for text in labels):
+        if not any(label_ok(index) for index in labels):
             continue
         if any(_contains(other.bbox, tight) or _contains(tight, other.bbox) for other in found):
             continue
@@ -536,7 +536,7 @@ def _row_chevron(image: np.ndarray, window: tuple[int, int, int, int], size: flo
 
 
 def detect_controls(image: np.ndarray, text_boxes: Sequence[BBox], line_height: float, cfg: dict[str, Any], texts: Sequence[str] | None = None,
-                    label_ok: Callable[[str], bool] | None = None) -> list[Control]:
+                    label_ok: Callable[[int], bool] | None = None) -> list[Control]:
     """사각 체크박스·원형 체크·토글 후보를 윤곽선으로 찾고 상태를 판정한다. label_ok 를 주면 테두리 없는 ✓ 아이콘(check_icon)도 찾는다."""
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
     lab_image = to_lab(image)

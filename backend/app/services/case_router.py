@@ -246,6 +246,17 @@ def detail_marked(view: BlockView) -> bool:
     return any(marker("detail_link").search(text) or (region.get("visual_features") or {}).get("detail_chevron") for region, text in view.lines)
 
 
+def _media_child_count(view: BlockView) -> int:
+    """수신 동의 줄 아래 매체 하위 줄('이메일'·'앱 푸시')의 수 — 선택 줄이지 고지 내용이 아니라 목록 항목 줄 수에서 뺀다(CHECK-ICON-MEDIA-CHILD b).
+    동의 수단이 붙은 하위 줄이 있을 때만."""
+    from app.services.layout_cluster import media_child_rows  # 순환 import 방지
+    if len(view.controls) < 2:
+        return 0
+    rows = media_child_rows([(region["text"], region["bbox"][0], region["vy1"], region["bbox"][2], region["vy2"]) for region in view.texts])
+    beside = {index for index, region in enumerate(view.texts) for control in view.controls if region["vy1"] < control["vy2"] and region["vy2"] > control["vy1"]}
+    return sum(len(children) for _, children in rows if set(children) & beside)
+
+
 def route(view: BlockView, project: dict[str, Any] | None = None) -> BlockView:
     cfg = config.patterns()
     project = project or {}
@@ -255,7 +266,7 @@ def route(view: BlockView, project: dict[str, Any] | None = None) -> BlockView:
         view.routing_notes.append("광고 메시지('(광고)' 표기)로 보여 개인정보 처리 규칙은 평가하지 않고 광고 전송 규칙(SPAM-OUT)만 평가합니다.")
     # 상세 내용이 다른 화면에 있다는 표시('>'·'보기' 글자 또는 행 끝 셰브런 모양 — detail_marked), 또는 제목과 한두 줄 설명뿐인 목록 항목
     # 광고 메시지에는 상세 화면이 없다 — 줄 수 휴리스틱을 쓰지 않는다(재감사 R-11, AD-NO-LIST-HEURISTIC). 상세 표지('>'·'보기')는 그대로 본다
-    view.has_detail_link = detail_marked(view) or (not view.slots and len(view.texts) <= 3 and not view.is_ad_message)
+    view.has_detail_link = detail_marked(view) or (not view.slots and len(view.texts) - _media_child_count(view) <= 3 and not view.is_ad_message)
 
     matched: dict[str, list[Region]] = {}
     own_lines = without_other_consent(view.lines)  # 다른 동의를 가리키는 구절 속 정보 유형은 이 블록의 항목이 아니다(4(e))

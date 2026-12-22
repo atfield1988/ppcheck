@@ -21,6 +21,8 @@ PARTICLE = re.compile(r"^(은|는|이|가|을|를|에|의|으로|로|과|와|달
 STRONG_PREFIX = {"purpose", "items", "retention_period", "recipient", "provision_purpose", "overseas_country", "overseas_method"}
 MAX_CONTINUATION = 3
 LABEL_COLUMN_TOLERANCE = 18.0
+# 값이 될 수 없는 기호 영역(CLOSE-GLYPH-VALUE): 글자·숫자가 없는 기호('×'·'√' 등)와 닫기 x 한 글자. 해당 없음을 뜻하는 '-'는 값이다.
+CLOSE_GLYPH = re.compile(r"(?!\s*[-–—]+\s*$)[^0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ]+|\s*[xX]\s*")
 SENTENCE_END = re.compile(r"[.?!。]$")
 SENTENCE_CLOSE = re.compile(r"([.?!。]|다)\s*$")  # 문장이 끝난 줄: 문장부호 또는 종결 어미 '다'(마침표 없는 '…없습니다')
 TITLE_MAX = 30  # 문장 절 탐색에서 맨 앞 제목 줄로 보는 최대 글자 수(압축)
@@ -234,7 +236,8 @@ def _footnotes(rows: Sequence[Sequence[Region]]) -> tuple[set[str], set[str]]:
 
 def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str, Any]]:
     """블록의 텍스트 영역에서 슬롯을 찾는다. 같은 슬롯은 먼저 나온 것 하나만 채택한다."""
-    texts = merge_split_labels(texts)
+    # 닫기 '×' 같은 기호는 고지 칸의 값이 아니다 — 라벨 오른쪽 위의 기호가 값이 되면 아래 줄의 진짜 값을 놓친다(CLOSE-GLYPH-VALUE, 2026-12-21)
+    texts = merge_split_labels([region for region in texts if not CLOSE_GLYPH.fullmatch(region["text"] or "")])
     rows = cluster_rows(texts, total_height)
     found: dict[str, dict[str, Any]] = {}
     used: set[str] = set()

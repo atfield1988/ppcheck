@@ -11,7 +11,8 @@
 --adjudicated: 첫 측정 뒤 검수자가 바꾼 정답(adjudicated: true — 판정은 status, 블록 분할은 split_issue)으로 센다. 없으면 처음 정답
   (blind_status·blind_split_issue)으로 센다 — 기본값은 첫 측정 고정 기록(measurement.*)을 그대로 재현한다.
 --current: 저장된(동결) 분석 대신 지금 엔진으로 다시 분석한 판정으로 센다(회귀 세트 성격, 일반화 지표 아님 — 2026-12-20 세트 5 analysed).
-  레이아웃 블록(번호·첫 줄·제목)이 동결 분석과 같아야 한다(다르면 실패 — 행 대응이 필요해짐). 제외 코드·판정 단위 병합이 바뀐 블록은
+  레이아웃 블록(번호·첫 줄·제목)이 동결 분석과 같아야 한다(다르면 실패 — 행 대응이 필요해짐). 단 정답이 분할 이상(split_issue)으로 표시한 블록이
+  바로 앞 블록에 합쳐진 것은 그 앞 블록에 대응시키고 structure_changes 에 absorbed 로 적는다(2026-12-22, s5_12 블록 7 → 6). 제외 코드·판정 단위 병합이 바뀐 블록은
   structure_changes 로 나열하고, 다른 판정 단위에 합쳐진 블록의 행은 그 판정 단위의 판정으로 센다. 그러면 같은 사실이 두 번 셀 수 있어
   (캡처, 판정 단위, 규칙, 정답)이 같은 행은 한 번만 센다(세트 4 채점 방식 보정과 같음, 2026-12-14 사용자 지시). 동결 판정 대비 바뀐 행과
   판정 목록 밖 새 위반을 함께 낸다.
@@ -73,6 +74,20 @@ def signature(analysis: dict) -> list[tuple]:
     return [(b["block"], b["first_line"], b["header"]) for b in analysis["blocks"]]
 
 
+def match_blocks(frozen: dict, analysis: dict, split_blocks: set[int]) -> dict[int, int] | None:
+    """동결 블록 번호 → 지금 블록 번호. 지금 없는 동결 블록은 정답이 분할 이상으로 표시한 것일 때만 바로 앞 블록에 대응시킨다. 그 밖의 차이는 None."""
+    now = [(b["first_line"], b["header"]) for b in analysis["blocks"]]
+    mapping: dict[int, int] = {}
+    position = 0
+    for block in frozen["blocks"]:
+        if position < len(now) and (block["first_line"], block["header"]) == now[position]:
+            position += 1
+        elif position == 0 or block["block"] not in split_blocks:
+            return None
+        mapping[block["block"]] = position
+    return mapping if position == len(now) else None
+
+
 def summary(items: list[dict]) -> dict:
     s = accuracy.summarise(items)
     return {**{key: s[key] for key in KEYS}, "match_rate": s["match_rate"], "substantive_match_rate": s["substantive_match_rate"],
@@ -116,10 +131,15 @@ def main() -> None:
                 raise SystemExit(f"다시 분석한 판정이 저장된 분석과 다름: {name}")
         if args.current:
             analysis = current_analysis(image)
-            if signature(analysis) != signature(frozen):
+            same = match_blocks(frozen, analysis, {b["block"] for b in cap["blocks"] if truth_split(b, args.adjudicated)})
+            if same is None:
                 raise SystemExit(f"블록 구조가 동결 분석과 다름(행 대응 필요): {name}\n{signature(frozen)}\n{signature(analysis)}")
-            unit = {b["block"]: b["unit"] for b in analysis["blocks"]}
-            for old, new in zip(frozen["blocks"], analysis["blocks"]):
+            current = {b["block"]: b for b in analysis["blocks"]}
+            unit = {old: current[new]["unit"] for old, new in same.items()}
+            absorbed = [old for old, new in same.items() if old - 1 in same and same[old - 1] == new]
+            structure += [{"capture": name, "block": old, "absorbed_into": same[old]} for old in absorbed]
+            origin = {new: old for old, new in same.items() if old not in absorbed}
+            for old, new in ((b, current[same[b["block"]]]) for b in frozen["blocks"] if b["block"] not in absorbed):
                 if old["skip_code"] != new["skip_code"] or new["unit"] != new["block"]:
                     structure.append({"capture": name, "block": new["block"], "header": new["header"], "before_skip": old["skip_code"], "after_skip": new["skip_code"], "unit": new["unit"]})
             found = findings_by_key(analysis)
@@ -151,7 +171,7 @@ def main() -> None:
                                     "after_reason": (f or {}).get("reason", "")})
         if args.current:
             for key, f in sorted(found.items()):
-                was = (saved.get(key) or {}).get("status")
+                was = (saved.get((origin[key[0]], key[1])) or {}).get("status")
                 if f["status"] == "violation" and was != "violation" and key not in judged_keys:
                     new_violations.append({"capture": name, "block": key[0], "rule": key[1], "before": was or "not_applicable", "reason": f.get("reason", "")})
         for item in cap["missed"]:

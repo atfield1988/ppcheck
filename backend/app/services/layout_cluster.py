@@ -19,6 +19,8 @@ CHOICE_OPTION = re.compile(r"(동의)?거부")  # 압축 텍스트(□○● 제
 # 헤더 표지('필수'·'선택')의 구조 위치(구조 개선 1단계, 2026-11-23): 줄 앞쪽(번호·기호 뒤 포함) 또는 줄 끝에 있을 때만 헤더다.
 # 문장 중간의 '필수 동의'·'(필수)'·'[선택]'은 헤더가 아니다. 압축 텍스트(공백 제거)에 적용한다.
 GLYPH_ONLY = re.compile(r"[^0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ]+")  # 글자·숫자·한글이 하나도 없는 줄(닫기 버튼 '×'·화살표 등)
+CHECK_GLYPH = re.compile(r"[√✓✔]")
+MEDIA_CHILD_GAP = 2.5  # 수신 동의 줄과 매체 하위 줄, 하위 줄끼리의 최대 간격(부모 글자 높이의 배수)
 MARKER_HEAD = re.compile(r"[\d①-⑳\W_]*")  # 표지 앞에 올 수 있는 것: 번호('1.')·기호('·')·괄호뿐
 MARKER_TAIL = re.compile(r"[\W_]*")  # 표지 뒤에 올 수 있는 것: 문장부호·괄호뿐
 TITLE_MARKER = re.compile(r"[\[\(<]?(필수|선택)[\]\)>]?")
@@ -105,11 +107,18 @@ def extract_page(image: np.ndarray, lines: Sequence[OcrLine], asset_id: str, pag
     # 테두리 없는 ✓ 아이콘(check_icon)은 라벨에 동의 표지([필수]·[선택]·동의)가 있을 때만 동의 수단으로 인정한다 — 장식용 ✓ 글머리 방지(2026-12-13 사용자 결정 A c)
     consent_label = [marker(name) for name in ("mandatory", "optional", "consent_word")]
 
-    def label_ok(text: str) -> bool:
-        packed = compact(text)
-        return any(pattern.search(packed) for pattern in consent_label)
+    # '…수신 동의' 줄 바로 아래 매체 하위 줄('이메일'·'앱 푸시')도 ✓ 아이콘의 라벨이다(CHECK-ICON-MEDIA-CHILD, 2026-12-21 사용자 결정 A3 ③)
+    media_children = {child for _, children in media_child_rows([(region["text"], *region["bbox"]) for region in regions]) for child in children}
+
+    def label_ok(index: int) -> bool:
+        packed = compact(regions[index]["text"])
+        return index in media_children or any(pattern.search(packed) for pattern in consent_label)
 
     controls = features.detect_controls(image, text_boxes, line_height, cfg["checkbox"], [region["text"] for region in regions], label_ok)
+    # OCR 이 매체 하위 줄의 ✓ 아이콘을 글자('√')로 읽은 영역은 글자가 아니라 같은 아이콘이다(상태 null)
+    ticks = _media_ticks(regions, media_children, line_height * cfg["checkbox"]["check_icon"]["label_gap_ratio_max"])
+    controls = sorted([*controls, *(features.Control(tuple(regions[index]["bbox"]), "check_icon", None, 0.0, 0.0) for index in ticks)], key=lambda item: (item.bbox[1], item.bbox[0]))
+    regions = [region for index, region in enumerate(regions) if index not in ticks]
     controls = [control for control in controls if not in_band(control.bbox)]  # 시스템 띠의 아이콘(배터리·홈 버튼)은 컨트롤이 아니다
     # 표 머리글 라벨 앞의 장식 기호('□ 수집 항목', '■ 이용 목적')는 OCR 영역 안에서 기호로 읽혀 컨트롤 후보가 된다. 라벨만 있는 칸의 기호는 동의 수단이 아니다.
     from app.services.slot_detector import label_of  # 순환 import 방지
@@ -390,6 +399,47 @@ def cluster_rows(regions: Sequence[Region], image_height: float) -> list[list[Re
     return rows
 
 
+def media_child_rows(items: Sequence[tuple[str, float, float, float, float]]) -> list[tuple[int, list[int]]]:
+    """수신 동의 줄과 그 아래 매체 하위 줄(CHECK-ICON-MEDIA-CHILD): [(부모 줄 순번, [하위 줄 순번, …])]. items: (글자, x1, y1, x2, y2).
+
+    부모 = '…수신 동의'로 끝나는 줄(markers.media_parent). 하위 줄 = 부모 바로 아래로 끊기지 않고 이어지는 줄(간격이 부모 글자 높이의 MEDIA_CHILD_GAP 배 이하,
+    부모보다 왼쪽에서 시작하지 않음) 중 맨 앞 글자 영역이 매체 이름뿐인 줄(markers.media_name). 그렇지 않은 줄이 나오면 멈춘다."""
+    parent, media = marker("media_parent"), marker("media_name")
+    lines: list[list[int]] = []
+    for index in sorted((i for i, item in enumerate(items) if not GLYPH_ONLY.fullmatch(item[0] or " ")), key=lambda i: (items[i][2] + items[i][4], items[i][1])):
+        middle = (items[index][2] + items[index][4]) / 2
+        if lines and items[lines[-1][0]][2] <= middle <= items[lines[-1][0]][4]:
+            lines[-1].append(index)
+        else:
+            lines.append([index])
+    heads = [min(line, key=lambda i: items[i][1]) for line in lines]
+    found: list[tuple[int, list[int]]] = []
+    for position, head in enumerate(heads):
+        if not parent.search(compact(items[head][0])):
+            continue
+        height, bottom, children = items[head][4] - items[head][2], items[head][4], []
+        for child in heads[position + 1:]:
+            if items[child][2] - bottom > height * MEDIA_CHILD_GAP or items[child][1] < items[head][1] - height * 0.5 or not media.fullmatch(compact(items[child][0])):
+                break
+            children.append(child)
+            bottom = items[child][4]
+        if children:
+            found.append((head, children))
+    return found
+
+
+def _media_ticks(regions: Sequence[Region], children: set[int], max_gap: float) -> set[int]:
+    """매체 하위 줄 바로 왼쪽에 체크 기호만 읽힌 글자 영역의 순번."""
+    ticks = set()
+    for index, region in enumerate(regions):
+        if not CHECK_GLYPH.fullmatch(region["text"].strip()):
+            continue
+        x1, y1, x2, y2 = region["bbox"]
+        if any(regions[child]["bbox"][1] <= (y1 + y2) / 2 <= regions[child]["bbox"][3] and -2 <= regions[child]["bbox"][0] - x2 <= max_gap for child in children):
+            ticks.add(index)
+    return ticks
+
+
 def control_label(control: Region, texts: Sequence[Region], padding: float) -> Region | None:
     """컨트롤의 라벨: 같은 행(세로 40% 이상 겹침)에서 가장 가까운 텍스트(오른쪽 라벨 우선). 가까운 텍스트가 없으면 None."""
     cx1, _, cx2, _ = control["bbox"]
@@ -425,12 +475,13 @@ def attach_controls(regions: Sequence[Region]) -> None:
             best.setdefault("_controls", []).append(control)
 
 
-def _flags(region: Region, item: bool = False) -> dict[str, bool]:
+def _flags(region: Region, item: bool = False, media_parent: bool = False) -> dict[str, bool]:
     """item: 이 줄의 '필수'·'선택' 표지가 항목 표지(item_marker_regions)면 그 표지로는 헤더가 되지 않는다(2단계 원리 1).
     거부권·간주 문장 줄은 표지로 시작해도 헤더가 아니다(2단계 원리 2 — '필수 개인정보 … 동의하지 않을 수 있으나')."""
     text = compact(region["text"])
     has_control = bool(region.get("_controls"))
-    master = bool(marker("master_toggle").search(text))
+    # 매체 하위 줄이 딸린 수신 동의 줄의 '모두 동의'는 매체별 일괄 선택이지 화면 전체 동의가 아니다(CHECK-ICON-MEDIA-CHILD b)
+    master = bool(marker("master_toggle").search(text)) and not media_parent
     agree = bool(marker("agree_statement").search(text))
     labelled = (not item and (_edge_marker(text, "mandatory") or _edge_marker(text, "optional"))) or bool(marker("notice_label").search(text))
     # 표 셀 안의 '[필수]'·'[선택]'(항목 구분 표시)만 있는 셀은 동의 블록 제목이 아니다. 제목이 되려면 표시 말고도 내용이 있어야 한다.
@@ -758,10 +809,12 @@ def build_blocks(regions: list[Region], separators: Sequence[float], total_heigh
     rows = cluster_rows(texts, total_height)
     cuts: list[float] = [float(value) for value in separators] + [float(value) for value in page_starts if value > 0]
     items = item_marker_regions(texts, lambda region: bool(region.get("_controls")), cuts)
+    media_parents = {id(texts[parent]) for parent, children in media_child_rows([(text["text"], text["bbox"][0], text["vy1"], text["bbox"][2], text["vy2"]) for text in texts])
+                     if any(texts[child].get("_controls") for child in children)}
     for row in rows:
         row_regions = row + [control for text in row for control in text.get("_controls", [])]
         top, bottom = min(r["vy1"] for r in row_regions), max(r["vy2"] for r in row_regions)
-        flags = [_flags(text, id(text) in items) for text in row]
+        flags = [_flags(text, id(text) in items, id(text) in media_parents) for text in row]
         for text, flag in zip(row, flags):
             text["_flags"] = flag
         if any(flag["header"] or flag["master"] for flag in flags):
