@@ -45,15 +45,29 @@ def test_non_ad_blocks_are_not_reception_consents(lines):
     assert not [f for f in findings if f["rule_id"] in ("C5-02", "A7-01", "C5-04") and f["status"] == "violation"]
 
 
+MEDIA_ONLY = ("needs_review", ["media_missing"])   # 2026-12-22 사용자 결정: 항목 칸의 휴대폰 번호는 전송매체 고지가 아니다 → 매체 누락(기준 5) 확인필요.
+# 아래 합성 화면은 항목 칸에만 '휴대폰 번호'가 있어 기대값을 적합에서 바꿨다. 이 테스트가 보는 기준 1·4('광고' 표시·전송자)의 지적은 여전히 없어야 하므로
+# 사유 코드가 매체 누락 하나뿐인지까지 확인한다.
+
+
+def _c5_02(findings, view):
+    result = next(f for f in findings if f["rule_id"] == "C5-02" and f["consent_block_id"] == view.id)
+    return result["status"], result["reason_codes"]
+
+
 # ---------------------------------------------------------------- 기준 1: '광고' 표시 3단계
 def test_ad_in_title_is_conforming():
     views, findings = _eval((["[선택] 광고성 정보 수신 동의", "목적: 신상품·이벤트 혜택 알림 발송", "항목: 휴대폰 번호", "보유 기간: 동의 철회 시까지"], CONSENT))  # F4
-    assert _status(findings, "C5-02", views[0]) == "conforming"
+    assert _c5_02(findings, views[0]) == MEDIA_ONLY
+    views, findings = _eval((["[선택] 광고성 정보 수신 동의", "목적: 신상품·이벤트 혜택 알림 문자 발송", "항목: 휴대폰 번호", "보유 기간: 동의 철회 시까지"], CONSENT))
+    assert _status(findings, "C5-02", views[0]) == "conforming"   # 매체까지 적으면 적합
 
 
 @pytest.mark.parametrize("title", ["[선택] 마케팅·광고 정보 수신", "[선택] 이벤트·혜택 정보 수신(광고)", "광고성정보수신동의(선택)"])   # F5·F16·F12
 def test_ad_word_variants_conforming(title):
     views, findings = _eval(([title, "목적: 행사 안내", "항목: 휴대폰 번호", "보유 기간: 동의 철회 시까지"], CONSENT))
+    assert _c5_02(findings, views[0]) == MEDIA_ONLY
+    views, findings = _eval(([title, "목적: 행사 안내 이메일 발송", "항목: 이메일 주소", "보유 기간: 동의 철회 시까지"], CONSENT))
     assert _status(findings, "C5-02", views[0]) == "conforming"
 
 
@@ -111,7 +125,7 @@ def test_processing_and_reception_both_present_no_processing_only_issue():
     # F14
     views, findings = _eval((["[선택] 개인정보 마케팅 활용 동의", "목적: 행사 안내", "항목: 휴대폰 번호", "보유 기간: 동의 철회 시까지"], CONSENT),
                             (["[선택] 광고성 정보 수신 동의", "목적: 행사 안내", "항목: 휴대폰 번호", "보유 기간: 동의 철회 시까지"], CONSENT))
-    assert _status(findings, "C5-02", views[0]) != "deficient" and _status(findings, "C5-02", views[1]) == "conforming"
+    assert _status(findings, "C5-02", views[0]) != "deficient" and _c5_02(findings, views[1]) == MEDIA_ONLY
 
 
 def test_ad_message_block_is_not_reception_consent():
@@ -129,7 +143,7 @@ def test_affiliate_sender_missing_is_deficient():
 def test_affiliate_sender_named_or_own_service_is_fine():
     views, findings = _eval((["[선택] 광고성 정보 수신 동의", "목적: 주식회사 가나다호텔의 행사 안내(제휴사)", "항목: 휴대폰 번호", "보유 기간: 동의 철회 시까지"], CONSENT),
                             (["[선택] 광고성 정보 수신 동의", "목적: 행사 안내", "항목: 휴대폰 번호", "보유 기간: 동의 철회 시까지"], CONSENT))   # U6
-    assert _status(findings, "C5-02", views[0]) == "conforming" and _status(findings, "C5-02", views[1]) == "conforming"
+    assert _c5_02(findings, views[0]) == MEDIA_ONLY and _c5_02(findings, views[1]) == MEDIA_ONLY
 
 
 # ---------------------------------------------------------------- C5-04 야간(R1~R3)

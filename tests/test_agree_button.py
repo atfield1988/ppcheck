@@ -3,7 +3,8 @@
 원리: 본문과 떨어져 블록 맨 아래에 있는 버튼의 라벨 전체가 '동의'·'동의함'·'동의하기'이면 누르는 행위가 그 동의의 적극적 의사표시다(통합 안내서 2025.7. 121쪽).
 닫기 버튼 옆에 있어도 같다. '확인'·'닫기'만 있거나 다른 처리를 실행하는 버튼('신청하기')은 동의 수단이 아니다(기존 기준).
 구조 조건: 버튼 아래에는 버튼만 있고, 버튼은 윗줄과 줄 높이보다 많이 떨어져 있다 — 문장이 줄바꿈돼 홀로 남은 '동의' 낱말은 버튼이 아니다.
-컨트롤 없는 동의가 같은 화면에 둘 이상이면 버튼 하나가 어느 동의의 것인지 알 수 없어 인정하지 않는다(확인필요 그대로).
+컨트롤 없는 동의가 같은 화면에 둘 이상이면 버튼 하나가 어느 동의의 것인지 알 수 없어 인정하지 않고, 그 동의들 모두 확인필요 + 질의 "동의를 각각 받는지"다
+(2026-12-22 사용자 확정 — 제3자 제공도 같음).
 """
 from __future__ import annotations
 
@@ -59,6 +60,25 @@ def test_AGREE_BUTTON_counterexamples_need_review(name):
     blocks, gap = NEGATIVES[name]
     views, findings = assess(blocks, gap)
     assert status(findings, "CMN-05-01", views[0]) == "needs_review"
+
+
+def shared(findings, view):
+    result = next(f for f in findings if f["rule_id"] == "CMN-05-01" and f["consent_block_id"] == view.id)
+    return result["status"] == "needs_review" and any("동의를 각각 받는지" in question for question in result["audit_questions"])
+
+
+SHARED = {
+    "two_plus_third_party": [BODY, [*THIRD, [("동의", 420.0)]]],
+    "third_party_first": [THIRD, [*BODY, [("닫기", 120.0), ("동의함", 640.0)]]],
+    "same_kind": [["[선택] 식단 기록 분석 정보 수집·이용 동의", "수집 목적: 식단 통계 작성", "수집 항목: 섭취 시간", "보유 기간: 동의일로부터 1년",
+                   "동의를 거부할 권리가 있으며, 거부하시면 식단 통계를 받아보실 수 없습니다."], [*BODY, [("[동의하기]", 420.0)]]],
+}
+
+
+@pytest.mark.parametrize("name", sorted(SHARED))
+def test_AGREE_BUTTON_shared_asks_whether_each_consent_is_taken(name):
+    views, findings = assess(SHARED[name])
+    assert len(views) == 2 and all(shared(findings, view) for view in views), [(f["status"], f["reason"], f["audit_questions"]) for f in findings if f["rule_id"] == "CMN-05-01"]
 
 
 def test_AGREE_BUTTON_shared_by_two_consents_is_not_counted():

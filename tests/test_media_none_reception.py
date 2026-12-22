@@ -26,7 +26,7 @@ def test_MEDIA_NONE_RECEPTION_needs_review_with_same_question(name):
     result = finding(view, "C5-03")
     assert result["status"] == "needs_review" and result["reason_codes"] == ["media_none"], result
     assert any(QUESTION in question for question in result["audit_questions"]) and "권고" in result["reason"]
-    if name == "reception_title":   # C5-02 기준 5의 매체 판단(항목 칸 연락처도 매체 어휘로 봄, tests/test_r2c.py)은 이 결정으로 바꾸지 않는다
+    if name != "purpose_transmission":   # 목적 칸에만 광고 전송이 있는 처리 동의는 C5-02 가 '광고' 표시 누락(미흡)으로 본다
         assert "media_missing" in finding(view, "C5-02")["reason_codes"]
 
 
@@ -46,3 +46,20 @@ def test_MEDIA_NONE_RECEPTION_does_not_loosen_bundled_media(line):
     """매체가 하나라도 적혀 있으면 묶음 판단은 기존대로다 — 항목 칸의 연락처를 뺀다고 여러 매체 묶음(확인필요)이 적합으로 바뀌지 않는다."""
     result = finding(build(["[선택] 광고성 정보 수신 동의", line, "수집 항목: 이름, 휴대전화번호", *END], [(0, [40.0], "checkbox")]), "C5-03")
     assert result["status"] == "needs_review" and result["reason_codes"] == ["multi_media"], result
+
+
+# ---- MEDIA-ITEMS-NOT-NOTICE(2026-12-22 사용자 결정 A3): C5-02 기준 5도 C5-03 과 같은 매체 판단을 쓴다 ----------------------------------------
+@pytest.mark.parametrize("items", ["수집 항목: 이름, 이메일 주소", "수집 항목: 휴대폰 번호, 생년월일", "수집 항목: 전자우편 주소, 전화번호, 관심 분야"])
+def test_MEDIA_ITEMS_NOT_NOTICE_contact_items_are_not_media(items):
+    view = build(["[선택] 광고성 정보 수신 동의", "이용 목적: 계절 상품 소식 안내", items, *END], [(0, [40.0], "checkbox")])
+    result = finding(view, "C5-02")
+    assert result["status"] == "needs_review" and result["reason_codes"] == ["media_missing"], result
+    assert any(QUESTION in question for question in result["audit_questions"])
+    assert finding(view, "C5-03")["status"] == "needs_review"
+
+
+@pytest.mark.parametrize("lines", [["이용 목적: 계절 상품 소식을 문자로 안내", "수집 항목: 휴대전화번호"], ["이용 목적: 계절 상품 소식 안내", "수집 항목: 이메일 주소, 이메일 수신 동의 여부"],
+                                   ["이용 목적: 계절 상품 소식 안내", "수집 항목: 이름", "소식은 앱 푸시로 보내드립니다."]])
+def test_MEDIA_ITEMS_NOT_NOTICE_counterexample_media_told(lines):
+    view = build(["[선택] 광고성 정보 수신 동의", *lines, *END], [(0, [40.0], "checkbox")])
+    assert finding(view, "C5-02")["status"] == "conforming", finding(view, "C5-02")

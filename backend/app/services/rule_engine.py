@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import copy
 import re
+import statistics
 import unicodedata
 from contextvars import ContextVar
 from dataclasses import dataclass
@@ -61,6 +62,7 @@ def _capture_state(page_index: int) -> str:
     return _eval_context().capture_states.get(page_index, "unknown")
 
 
+VALUE_CELL_SIZE_TOLERANCE = 0.10  # 값 칸끼리 굵기를 견줄 때 글자 높이 차이 허용 비율(획 비율은 글자 크기에 따라 달라짐)
 PURPOSE_ALIAS_AREAS = {"third_party", "overseas"}
 MEDIA = ["media_sms", "media_email", "media_push", "media_phone", "media_messenger"]
 
@@ -695,11 +697,8 @@ def _check_consent_control(view: BlockView, check: dict[str, Any]) -> list[dict[
 
 def agree_button(view: BlockView) -> Region | None:
     """'[동의]' 라벨 버튼(AGREE-BUTTON, 2026-12-21 사용자 결정 A3 ①, 통합 안내서 121쪽): 라벨 전체가 동의 버튼 글자(fragments.agree_button)이고, 같은 줄과 아래에는
-    버튼(보기 종료·동의)만 있으며, 바로 윗줄과 줄 높이보다 많이 떨어진 줄. 줄바꿈으로 홀로 남은 '동의' 낱말은 윗줄에 붙어 있어 버튼이 아니다.
-    컨트롤 없는 동의가 같은 화면에 둘 이상이면 어느 동의의 버튼인지 알 수 없어 인정하지 않는다."""
+    버튼(보기 종료·동의)만 있으며, 바로 윗줄과 줄 높이보다 많이 떨어진 줄. 줄바꿈으로 홀로 남은 '동의' 낱말은 윗줄에 붙어 있어 버튼이 아니다."""
     agree, dismiss = re.compile(config.patterns()["fragments"]["agree_button"]), re.compile(config.patterns()["buttons"]["dismiss"])
-    if any(other is not view and other.type in ("B", "C") and not (other.is_master or other.skip_reason or other.controls) for other in _screen_views()):
-        return None
 
     def is_button(text: str) -> bool:
         return bool(agree.fullmatch(text) or dismiss.fullmatch(text))
@@ -714,9 +713,23 @@ def agree_button(view: BlockView) -> Region | None:
     return None
 
 
+def _agree_button_shared(view: BlockView) -> bool:
+    """이 동의(컨트롤 없음)가 같은 화면의 컨트롤 없는 다른 동의와 [동의] 버튼을 함께 쓰는가. 어느 동의의 버튼인지 알 수 없다(2026-12-22 사용자 확정)."""
+    bare = [other for other in _screen_views() if other.type in ("B", "C") and not (other.is_master or other.skip_reason or other.controls)]
+    return len(bare) >= 2 and any(other is view for other in bare) and any(agree_button(other) is not None for other in bare)
+
+
+def _own_agree_button(view: BlockView) -> bool:
+    """이 동의만의 [동의] 버튼이 있는가."""
+    return agree_button(view) is not None and not _agree_button_shared(view)
+
+
 def _check_no_control(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
-    if view.controls or _blocked(view, check) or agree_button(view) is not None:
+    if view.controls or _blocked(view, check) or _own_agree_button(view):
         return []
+    if _agree_button_shared(view):
+        shared = config.patterns()["agree_button_shared"]
+        return [_issue(shared["status"], shared["reason"], [view.header] if view.header else [], shared["question"], code="agree_button_shared")]
     dismiss = check.get("dismiss_only")
     if dismiss:
         # 버튼 성격(2026-11-23 결정 4): 화면만 닫는 버튼(보기 종료)만 있는 상세 팝업이면 동의 수단이 앞 화면에 있을 수 있다.
@@ -1000,7 +1013,7 @@ def _check_item_choice(view: BlockView, check: dict[str, Any]) -> list[dict[str,
         return []
     regions = [region for region, names in tagged if names]
     unseen = check["unseen"]
-    if view.type_source == "assumed" and not view.controls and agree_button(view) is None:
+    if view.type_source == "assumed" and not view.controls and not _own_agree_button(view):
         return [_issue(unseen["status"], unseen["reason"], regions, unseen["question"])]
     return [_issue(check["status"], check["reason"], regions)]
 
@@ -1014,7 +1027,9 @@ def _media_found(view: BlockView) -> list[tuple[str, list[Region]]]:
     def notice(name: str, region: Region) -> bool:
         if region["id"] not in values:
             return True
-        return records and bool(phrase(name).search(phrase("contact_item").sub("", values[region["id"]])))
+        # 항목 칸은 명사 나열이다. 항목 줄 아래로 이어져 값에 묶인 문장('소식은 앱 푸시로 보내드립니다.')은 고지 문장이라 매체 고지로 본다
+        text = values[region["id"]]
+        return (records or bool(re.search(r"다\.?$", text))) and bool(phrase(name).search(phrase("contact_item").sub("", text)))
 
     found = [(name, [region for region in view.find(phrase(name)) if notice(name, region)]) for name in MEDIA]
     return [(name, regions) for name, regions in found if regions]
@@ -1678,6 +1693,29 @@ def purpose_may_be_emphasized(view: BlockView) -> bool:
     return "marketing" in view.areas or bool(PURPOSE_ALIAS_AREAS & set(view.areas))
 
 
+def _bold_beside_items(view: BlockView) -> list[Region]:
+    """표에서 항목 칸은 보통 글씨인데 일반 목적 칸의 모든 줄이 항목 칸보다 굵으면 그 목적 칸 줄(VALUE-CELL-COMPARE, 2026-12-22).
+    값이 한두 줄뿐인 표는 굵은 칸이 본문 기준선을 차지하므로 같은 표의 값 칸끼리 견준다. 글자 크기가 다르거나 계측할 수 없으면 보지 않는다."""
+    from app.services.slot_detector import label_of
+
+    cells = {}
+    for name in ("purpose", "items"):
+        members = _slot_regions(view, name)
+        if len(members) < 2 or view.slots[name].get("layout") == "sentence" or view.slots[name].get("source") != "automatic" or not label_of(members[0]["text"]):
+            return []   # 라벨 칸과 값 칸이 따로 있는 표만
+        cells[name] = _slot_value_regions(view, name)
+        if any(region.get("corrected") or not emphasis_measurable(region) or not region.get("visual_features", {}).get("stroke_density") for region in cells[name]):
+            return []
+    if any(value_emphasized([region]) for region in cells["items"]):
+        return []
+    height = statistics.median(region["visual_features"]["font_height_px"] for region in cells["items"])
+    stroke = max(region["visual_features"]["stroke_density"] for region in cells["items"])
+    limit = config.thresholds()["emphasis"]["stroke_density_ratio_min"]
+    same_size = all(abs(region["visual_features"]["font_height_px"] - height) <= height * VALUE_CELL_SIZE_TOLERANCE for region in cells["purpose"])
+    bold = all(round(region["visual_features"]["stroke_density"] / stroke, 4) >= limit for region in cells["purpose"])
+    return cells["purpose"] if same_size and bold else []
+
+
 def _check_over_emphasis(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     """강조 대상(시행령 제17조제3항)이 아닌 내용을 강조하면 중요한 내용이 구분되지 않는다."""
     candidates = []
@@ -1691,6 +1729,10 @@ def _check_over_emphasis(view: BlockView, check: dict[str, Any]) -> list[dict[st
         regions = _slot_value_regions(view, name)
         if regions and all(value_emphasized([region]) and not _small_bold_only(region) for region in regions):
             flagged.append((label, regions))
+    if not flagged and not purpose_may_be_emphasized(view):
+        bold = _bold_beside_items(view)
+        if bold:
+            flagged.append(("수집·이용 목적(표의 항목 값 칸과 비교해 굵음)", bold))
     if not flagged:
         return []
     return [_issue(check["status"], "강조 대상이 아닌 내용이 강조 표시되어 있습니다: " + ", ".join(label for label, _ in flagged) + ". 일반 내용까지 강조하면 중요한 내용이 구분되지 않을 수 있어, 법정 중요 내용(보유기간, 제공받는 자와 그 이용 목적, 민감·고유식별정보 항목, 홍보·판매 권유 연락) 위주로 강조할 것을 권고합니다.", [region for _, regions in flagged for region in regions])]
@@ -2012,7 +2054,7 @@ def _check_ad_display(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
         issues.append(_issue("deficient", reasons["sender"], regions))
     # 8차 안내서 14쪽·Q&A 02-08: 전송매체 유형도 알린 뒤 동의(2026-12-02 결정 D3 (a)). 매체 어휘가 하나도 없으면 확인필요 + 질의.
     media = check.get("media")
-    if media and not any(view.find(phrase(name)) for name in MEDIA):
+    if media and not _media_found(view):   # 항목 칸의 연락처는 매체 고지가 아니다(2026-12-22 사용자 결정, C5-03 과 같은 판단)
         unseen = view.has_detail_link and not view.slots
         issues.append(_issue("needs_review", media["unseen_reason" if unseen else "reason"], regions, media["question"], code="media_missing"))
     return issues

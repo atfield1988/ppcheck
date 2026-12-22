@@ -1860,7 +1860,10 @@ captures:
       memo: '[중] 거부권 상자 글씨가 회색이나 판독 가능 [다수결]'
     - block: 2
       rule: CMN-04-01
-      status: not_applicable
+      status: deficient
+      adjudicated: true
+      blind_status: not_applicable
+      adjudication_note: '2026-12-22 사용자 결정(세트 5 마무리 A2) — 캡처 확인 — 일반 목적 칸이 굵고 항목 칸은 보통 글씨, 기존 과잉 강조 기준. 첫 측정 기록은 그대로'
       basis: 다수결
       draft_agreement: 3
       drafts:
