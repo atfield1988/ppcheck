@@ -83,6 +83,9 @@ export function IsmsMatrixTable() {
   const rows = hideEmpty ? summary.filter((item) => item.status !== 'not_applicable') : summary
   const interview = findings.filter((finding) => finding.status === 'needs_review' || finding.status === 'violation' || finding.status === 'deficient')
 
+  const notices = analysis?.notices ?? []
+  const unassessed = notices.some((notice) => notice.code === 'no_assessed_block')  // 평가한 블록 0개: 빈 목록이 '이상 없음'으로 읽히지 않게 한다
+
   if (findings.length === 0) return <div className="panel p-8 text-center text-neutral-500">분석 결과가 없습니다.</div>
 
   return (
@@ -96,6 +99,7 @@ export function IsmsMatrixTable() {
         <label className="ml-auto flex items-center gap-1.5 text-xs"><input type="checkbox" checked={hideEmpty} onChange={(event) => setHideEmpty(event.target.checked)} />해당없음 숨기기</label>
         {view === 'interview' && <button className="btn" onClick={() => window.print()}>인쇄</button>}
       </div>
+      {notices.map((notice) => <p key={`${notice.code}-${notice.page_index}`} className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900" data-testid="analysis-notice">{notice.page_index === null ? '' : `${notice.page_index + 1}장: `}{notice.message}</p>)}
       {meta && isAwaitingAuditor(meta.isms_p_mapping.status) && <p className="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">규칙과 ISMS-P 세부점검항목의 연결은 {meta.isms_p_mapping.status_label || '인증심사원 검토 전'}입니다. 매핑 {meta.isms_p_mapping.version} / {meta.isms_p_mapping.status} · 카탈로그 상태: {meta.catalog_status}</p>}
       {meta && !isAwaitingAuditor(meta.isms_p_mapping.status) && meta.isms_p_mapping.version && <p className="text-xs text-neutral-500">ISMS-P 매핑 {meta.isms_p_mapping.version} / {meta.isms_p_mapping.status_label || meta.isms_p_mapping.status}</p>}
 
@@ -107,6 +111,7 @@ export function IsmsMatrixTable() {
               <table className="w-full border-collapse text-left">
                 <thead className="sticky top-0 bg-paper text-xs text-neutral-600"><tr><th className="px-3 py-2">항목</th><th className="px-3 py-2">주요 확인사항</th><th className="px-3 py-2">상태</th><th className="px-3 py-2">상태를 결정한 판정</th></tr></thead>
                 <tbody>
+                  {rows.length === 0 && <tr><td colSpan={4} className="p-6 text-center text-neutral-500">{unassessed ? '점검한 동의가 없어 항목 상태를 정하지 못했습니다.' : '표시할 항목이 없습니다.'}</td></tr>}
                   {rows.map((item) => (
                     <tr key={item.control_id} className={`cursor-pointer border-t border-line align-top ${control === item.control_id ? 'bg-blue-50' : 'hover:bg-neutral-50'}`} onClick={() => setControl(control === item.control_id ? null : item.control_id)}>
                       <td className="whitespace-nowrap px-3 py-2 font-mono text-xs">{item.control_id}</td>
@@ -158,7 +163,7 @@ export function IsmsMatrixTable() {
               {FILTERS.map((item) => <button key={item} className={`rounded border px-2 py-0.5 text-xs ${status === item ? 'border-ink bg-ink text-white' : 'border-line'}`} onClick={() => setStatus(item)}>{item === 'all' ? '전체' : STATUS_LABEL[item]} {item === 'all' ? '' : findings.filter((finding) => finding.status === item).length}</button>)}
             </div>
             <ul className="max-h-[64vh] divide-y divide-line overflow-auto">
-              {filtered.length === 0 && <li className="p-6 text-center text-neutral-500">조건에 맞는 판정이 없습니다.</li>}
+              {filtered.length === 0 && <li className="p-6 text-center text-neutral-500">{unassessed ? '점검한 동의가 없어 판정이 없습니다. 적합하다는 뜻이 아닙니다.' : '조건에 맞는 판정이 없습니다.'}</li>}
               {filtered.map((finding) => <FindingCard key={finding.id} finding={finding} blockLabel={blockLabel(finding.consent_block_id)} review={reviewOf(finding)} />)}
             </ul>
           </section>
@@ -166,6 +171,7 @@ export function IsmsMatrixTable() {
       ) : (
         <section className="panel">
           <div className="panel-head"><div><p className="kicker">Interview sheet</p><h3 className="font-semibold">현장 확인 질의와 요청 증빙</h3></div></div>
+          {interview.length === 0 && <p className="p-6 text-center text-neutral-500">{unassessed ? '점검한 동의가 없어 질의를 만들지 못했습니다.' : '확인필요 사항이 없습니다.'}</p>}
           <ol className="divide-y divide-line">
             {interview.map((finding, index) => (
               <li key={finding.id} className="grid gap-2 px-4 py-3 md:grid-cols-[220px_1fr_1fr]">

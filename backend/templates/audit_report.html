@@ -112,7 +112,7 @@ footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-si
 {% if finding.review and audience != "client" %}<tr><th>검수 판정</th><td><span class="s {{ finding.review.expected }}">{{ labels[finding.review.expected] }}</span>{% if not finding.review.agrees %} (도구와 다름){% endif %}{% if finding.review.stale %} (검수 후 도구 판정 바뀜 — 검수 전으로 셈){% endif %}{% if finding.review.note %} — {{ finding.review.note }}{% endif %}</td></tr>{% endif %}
 </tbody></table>
 {% else %}
-<p>위반·미흡으로 판정된 사항이 없습니다.</p>
+<p>{{ "위반·미흡으로 판정된 사항이 없습니다." if assessed_count else unassessed_issues }}</p>
 {% endfor %}
 
 {% if disagreements and audience != "client" %}
@@ -133,7 +133,7 @@ footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-si
 <td><ul>{% for item in row.evidence_required %}<li>{{ item }}</li>{% endfor %}</ul></td>
 <td>{{ row.reasons | join(" / ") }}</td></tr>
 {% else %}
-<tr><td colspan="5">확인필요 사항이 없습니다.</td></tr>
+<tr><td colspan="5">{{ "확인필요 사항이 없습니다." if assessed_count else unassessed_reviews }}</td></tr>
 {% endfor %}
 </tbody></table>
 

@@ -41,7 +41,7 @@ async def lifespan(_: FastAPI):
 
 
 init_db()
-app = FastAPI(title="Privacy Consent Audit API", version="0.4.13", lifespan=lifespan)
+app = FastAPI(title="Privacy Consent Audit API", version="0.4.14", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
 app.mount("/uploads", StaticFiles(directory=str(config.UPLOAD_DIR)), name="uploads")
 
@@ -89,7 +89,7 @@ def analysis_out(session: Session, row: m.Analysis) -> dict[str, Any]:
         "finished_at": row.finished_at, "result_hash": row.result_hash, "ocr_model_version": row.ocr_model_version, "mapping_version": row.mapping_version,
         "engine_version": row.engine_version, "runtime_versions": row.runtime_versions,
         "pages": [{**page, "capture_state": page.get("capture_state", "unknown")} for page in row.pages or []],
-        "notices": pipeline.analysis_notices(row.pages or [], row.runtime_versions),
+        "notices": pipeline.load_notices(session, row),
         "finding_counts": {status: counts.get(status, 0) for status in rule_engine.STATUS_PRIORITY},
     }
 

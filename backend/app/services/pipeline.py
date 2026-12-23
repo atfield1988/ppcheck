@@ -31,16 +31,68 @@ EMPHASIS_FLAGS = ("is_bold", "is_larger", "has_underline", "color_highlight")
 EXCLUDED_FROM_HASH = {"created_at", "finished_at", "result_hash", "duration_ms", "engine_version", "runtime_versions"}
 DARK_MODE_NOTICE = "지원 범위 밖(다크 모드) — 라이트 테마로 다시 캡처하세요"
 MODEL_MISMATCH_NOTICE = "OCR 모델 파일이 manifest와 다름 — 결정론 보장 안 됨"
+# 점검하지 않은 화면 안내(UNASSESSED-SCREEN, 2026-12-23 사용자 결정 Q4). 안내와 상태는 result_hash 에 들어가지 않는다.
+NO_ASSESSED_NOTICE = "점검한 동의 없음 — 개인정보 동의·고지로 점검한 블록이 없습니다. 적합하다는 뜻이 아닙니다."
+NO_TEXT_NOTICE = "읽은 글자가 없어 이 장은 점검하지 못했습니다."
+NO_NEW_TEXT_NOTICE = "읽은 글자가 없어(글자를 인식하지 못했거나 앞 장과 겹치는 내용뿐) 이 장에서 따로 점검한 내용이 없습니다."
+EXCLUDED_FIELDS_NOTICE = "점검에서 제외된 블록에 개인정보 고지 칸(목적·항목·보유기간 등)이 있습니다. 이 장의 동의 내용을 직접 확인하세요."
+ASSESSED_TYPES = {"A": "안내·고지", "B": "필수 동의", "C": "선택 동의"}   # 규칙을 평가한 블록의 document_type
+MERGED_TYPE = "조각(앞 블록에 합쳐 평가)"
 
 
-def analysis_notices(pages: Sequence[dict[str, Any]], runtime: dict[str, Any] | None = None) -> list[dict[str, Any]]:
-    """분석 단위 안내(판정 아님). 어두운 배경으로 감지된 페이지마다 하나, OCR 모델 파일이 manifest 와 다르면 분석 전체에 하나(page_index·asset_id 없음).
-    라이트 화면·모델 일치면 빈 목록이다."""
-    notices = [{"code": "dark_mode_unsupported", "page_index": page["page_index"], "asset_id": page["asset_id"], "message": DARK_MODE_NOTICE}
-               for page in sorted(pages, key=lambda item: item["page_index"]) if page.get("dark_background")]
+def is_assessed(block: dict[str, Any]) -> bool:
+    """규칙을 평가한 블록인가(저장된 블록: is_master·data). 전체 동의, 제외된 블록, 앞 블록에 합친 조각, 영역이 남지 않은 블록은 아니다."""
+    data = block.get("data") or {}
+    return not block["is_master"] and data.get("document_type") in ASSESSED_TYPES.values() and bool(data.get("region_ids"))
+
+
+def _excluded_notice_pages(blocks: Sequence[dict[str, Any]], regions: Sequence[dict[str, Any]]) -> set[int]:
+    """규칙 평가에서 빠진 블록(합쳐 평가한 조각은 제외)에 값이 있는 고지 칸(fragments.substantive_slots)이 있는 장."""
+    names = config.patterns()["fragments"]["substantive_slots"]
+    pages: set[int] = set()
+    for block in blocks:
+        if is_assessed(block) or (block.get("data") or {}).get("document_type") == MERGED_TYPE:
+            continue
+        texts = sorted((region for region in regions if region["kind"] == "text" and region.get("consent_block_id") == block["id"]), key=_order)
+        page_of = {region["id"]: region["page_index"] for region in texts}
+        for slot in slot_detector.detect_slots(texts, max((region["vy2"] for region in texts), default=0.0)) if texts else []:
+            if slot["slot_type"] in names and compact(slot.get("value", "")):
+                pages |= {page_of[region_id] for region_id in slot["region_ids"] if region_id in page_of}
+    return pages
+
+
+def analysis_notices(pages: Sequence[dict[str, Any]], runtime: dict[str, Any] | None = None, blocks: Sequence[dict[str, Any]] | None = None,
+                     regions: Sequence[dict[str, Any]] = ()) -> list[dict[str, Any]]:
+    """분석 단위 안내(판정 아님). 장마다: 어두운 배경, 글자 0줄, 제외된 블록의 개인정보 고지 칸. 분석 전체(page_index·asset_id 없음): 평가한 블록 없음,
+    OCR 모델 파일이 manifest 와 다름. 모두 읽고 평가한 라이트 화면이면 빈 목록이다.
+
+    blocks(저장된 블록 id·is_master·data)·regions 는 끝난 분석에서만 준다(None 이면 점검 여부 안내를 만들지 않는다)."""
+    ordered = sorted(pages, key=lambda item: item["page_index"])
+
+    def at(page: dict[str, Any], code: str, message: str) -> dict[str, Any]:
+        return {"code": code, "page_index": page["page_index"], "asset_id": page["asset_id"], "message": message}
+
+    notices = [at(page, "dark_mode_unsupported", DARK_MODE_NOTICE) for page in ordered if page.get("dark_background")]
+    if blocks is not None:
+        read = {region["page_index"] for region in regions if region["kind"] == "text"}
+        notices += [at(page, "page_without_text", NO_NEW_TEXT_NOTICE if page.get("overlap") else NO_TEXT_NOTICE) for page in ordered if page["page_index"] not in read]
+        excluded = _excluded_notice_pages(blocks, regions)
+        notices += [at(page, "excluded_notice_fields", EXCLUDED_FIELDS_NOTICE) for page in ordered if page["page_index"] in excluded]
+        if not any(is_assessed(block) for block in blocks):
+            notices.append({"code": "no_assessed_block", "page_index": None, "asset_id": None, "message": NO_ASSESSED_NOTICE})
     if (runtime or {}).get("model_files") == "mismatch":
         notices.append({"code": "ocr_model_mismatch", "page_index": None, "asset_id": None, "message": MODEL_MISMATCH_NOTICE})
     return notices
+
+
+def load_notices(session: Session, analysis: m.Analysis) -> list[dict[str, Any]]:
+    """저장된 분석의 안내. 끝나지 않았거나 실패한 분석은 블록이 없으므로 점검 여부 안내를 만들지 않는다."""
+    if analysis.status not in ("needs_review", "completed"):
+        return analysis_notices(analysis.pages or [], analysis.runtime_versions)
+    blocks = [{"id": row.id, "is_master": row.is_master, "data": row.data or {}}
+              for row in session.scalars(select(m.ConsentBlock).where(m.ConsentBlock.analysis_id == analysis.id).order_by(m.ConsentBlock.order_index)).all()]
+    regions = [region_dict(row) for row in session.scalars(select(m.Region).where(m.Region.analysis_id == analysis.id, m.Region.kind == "text")).all()]
+    return analysis_notices(analysis.pages or [], analysis.runtime_versions, blocks, regions)
 
 
 def new_id(analysis_id: str, kind: str, index: int) -> str:
@@ -381,10 +433,9 @@ def _controls_near_header(view: BlockView) -> list[dict[str, Any]]:
 
 
 def block_payload(view: BlockView) -> dict[str, Any]:
-    labels = {"A": "안내·고지", "B": "필수 동의", "C": "선택 동의"}
-    skipped = "조각(앞 블록에 합쳐 평가)" if view.merged_into else "이용약관(개인정보 동의 아님)" if view.skip_code == "terms" else "규칙 평가 제외"
+    skipped = MERGED_TYPE if view.merged_into else "이용약관(개인정보 동의 아님)" if view.skip_code == "terms" else "규칙 평가 제외"
     return {
-        "document_type": "master_toggle" if view.is_master else skipped if view.skip_reason else labels[view.type],
+        "document_type": "master_toggle" if view.is_master else skipped if view.skip_reason else ASSESSED_TYPES[view.type],
         "block_type": view.type, "type_source": view.type_source, "header_text": view.header_text,
         "areas": view.areas, "case_ids": view.case_ids, "primary_case": view.primary_case, "routing_notes": view.routing_notes,
         "region_ids": [region["id"] for region in sorted([*view.texts, *[c for c in view.controls if c["kind"] == "control"], *view.unlabeled_controls], key=lambda region: (region["vy1"], region["bbox"][0], region["kind"]))],
@@ -429,7 +480,9 @@ def _store_assessment(session: Session, analysis: m.Analysis, regions: Sequence[
 
     low_confidence = any(region["kind"] == "text" and region["confidence"] < config.thresholds()["ocr"]["minimum_confidence_for_auto_pattern"] and not region.get("corrected") for region in regions)
     open_items = any(finding["status"] in ("violation", "deficient", "needs_review") for finding in findings)
-    analysis.status = "needs_review" if open_items or low_confidence or not views else "completed"
+    # 평가한 블록이 0개면 판정이 없는 것이지 적합이 아니다(UNASSESSED-SCREEN, 2026-12-23 사용자 결정 Q4)
+    assessed = any(not view.is_master and not view.skip_reason for view in views)
+    analysis.status = "needs_review" if open_items or low_confidence or not assessed else "completed"
     analysis.error_code = None
     analysis.finished_at = m.utcnow()
     ordered_ids = [page["asset_id"] for page in analysis.pages] + [region["id"] for region in regions] + [definition["id"] for definition in block_defs]

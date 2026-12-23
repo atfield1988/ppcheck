@@ -42,6 +42,10 @@ CLIENT_SCOPE = "본 결과는 자동 점검 도구의 결과를 컨설턴트가 
 # 2026-12-11 사용자 결정 ②(프로젝트 전체 감사 전 수정): 제출용 판정은 검수 판정을 따르고, 검수 전 판정이 남아 있으면 머리말을 상태에 맞게 바꾼다.
 CLIENT_SCOPE_PARTIAL = "본 결과는 자동 점검 도구의 결과에 컨설턴트 검토를 반영한 것으로, 검수 전 도구 판정 {count}건이 포함되어 있습니다. " + CLIENT_SCOPE_BODY
 CLIENT_SCOPE_NONE = "본 결과는 자동 점검 도구의 결과로, 컨설턴트 검토 전입니다(검수 전 도구 판정 {count}건). " + CLIENT_SCOPE_BODY
+# 평가한 블록이 0개인 화면(2026-12-23 사용자 결정 Q4): 검수할 판정이 없는 것을 '모두 검토함'·'이상 없음'으로 읽히게 쓰지 않는다
+CLIENT_SCOPE_UNASSESSED = "화면 캡처에서 점검할 개인정보 동의·고지 내용을 찾지 못해 이 화면을 점검하지 못했습니다. 적합하다는 뜻이 아니며, 동의 문구가 보이는 화면으로 다시 확인해야 합니다."
+UNASSESSED_ISSUES = "점검한 동의가 없어 위반·미흡 여부를 판정하지 못했습니다."
+UNASSESSED_REVIEWS = "점검한 동의가 없어 확인필요 사항을 정하지 못했습니다."
 REVIEW_DECIDED = "컨설턴트 검토 결과 {label}{particle} 판정했습니다."
 PENDING_MARK = "검수 전"
 PENDING_SUMMARY = "검수 전 도구 판정 {count}건 포함 — {breakdown}."
@@ -195,12 +199,15 @@ def review_coverage(final: list[dict[str, Any]]) -> dict[str, Any]:
             "breakdown": " · ".join(f"{LABELS[status]} {count}" for status, count in by_status.items())}
 
 
-def client_scope(coverage: dict[str, Any]) -> str:
-    """제출용 머리말: 모두 검수 → 기존 문장, 일부 검수 → 검수 전 건수 포함, 검수 0건 → 검토 전."""
-    if not coverage["pending"]:
-        return CLIENT_SCOPE
+def client_scope(coverage: dict[str, Any], assessed: int) -> str:
+    """제출용 머리말: 평가한 블록(assessed)이 0개 → 점검하지 못함, 검수 0건 → 검토 전, 모두 검수 → 기존 문장, 일부 검수 → 검수 전 건수 포함.
+    검수 건수를 먼저 본다 — 검수할 판정이 0건인 것은 '모두 검수함'이 아니다."""
+    if not assessed:
+        return CLIENT_SCOPE_UNASSESSED
     if not coverage["reviewed"]:
         return CLIENT_SCOPE_NONE.format(count=coverage["pending"])
+    if not coverage["pending"]:
+        return CLIENT_SCOPE
     return CLIENT_SCOPE_PARTIAL.format(count=coverage["pending"])
 
 
@@ -285,6 +292,7 @@ def _collect(session: Session, analysis: m.Analysis, audience: str = "internal")
         block_rows = [{**row, "worst": rule_engine.worst(statuses) if (statuses := [item["status"] for item in final if item.get("consent_block_id") == block.id]) else None}
                       for row, block in zip(block_rows, blocks)]
     order = rule_engine.STATUS_PRIORITY
+    assessed = sum(1 for block in blocks if pipeline.is_assessed({"is_master": block.is_master, "data": block.data}))
     index = block_index(list(blocks))
     basis = final if audience == "client" else findings
     summary = [item for item in rule_engine.rollup(basis, index) if item["status"] != "not_applicable"]
@@ -305,9 +313,10 @@ def _collect(session: Session, analysis: m.Analysis, audience: str = "internal")
         "final_counts": {status: sum(1 for finding in final if finding["status"] == status) for status in order} if reviews and audience != "client" else None,
         "final_summary": final_summary,
         "coverage": coverage,
-        "client_scope": client_scope(coverage),
+        "client_scope": client_scope(coverage, assessed),
+        "assessed_count": assessed,
         # OCR 모델 파일 불일치 안내는 도구 실행 환경 문제라 내부 보고서에만(S6-02, 2026-12-11 결정 ④)
-        "notices": [{**notice, "message": convert_text(notice["message"], audience)} for notice in pipeline.analysis_notices(analysis.pages or [], analysis.runtime_versions)
+        "notices": [{**notice, "message": convert_text(notice["message"], audience)} for notice in pipeline.load_notices(session, analysis)
                     if audience != "client" or notice["code"] != "ocr_model_mismatch"],
         "runtime_label": " · ".join(f"{name} {value}" for name, value in (analysis.runtime_versions or {}).items() if value is not None),
         "audience": audience,
@@ -413,6 +422,8 @@ def render_html(session: Session, analysis: m.Analysis, audience: str = "interna
         pending_mark=PENDING_MARK,
         pending_summary=PENDING_SUMMARY.format(count=data["coverage"]["pending"], breakdown=data["coverage"]["breakdown"]),
         client_reason_missing=CLIENT_REASON_MISSING,
+        unassessed_issues=UNASSESSED_ISSUES,
+        unassessed_reviews=UNASSESSED_REVIEWS,
         client_scope_list=CLIENT_SCOPE_LIST.format(count=len(unchecked_items())),
     )
 
