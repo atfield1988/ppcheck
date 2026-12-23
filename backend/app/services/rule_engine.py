@@ -15,6 +15,7 @@ from types import MappingProxyType
 from typing import Any, Callable, Mapping, Sequence
 
 from app import config
+from app.services import case_router
 from app.services.case_router import AREA_LABELS, BlockView, coupon_notice_kind, strip_carrier, without_other_consent
 from app.services.textnorm import DAYTIME_RANGES, NIGHT_RANGES, compact, marker, night_mention, normalize, original_of, original_span, phrase, rx
 
@@ -929,6 +930,17 @@ def _check_multi_area(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
             return [_issue(check["status"], f"같은 화면에 민감정보·고유식별정보 별도 동의(블록 {separate[0].index + 1})가 있으나 일반 수집·이용 항목에도 같은 정보가 들어 있습니다. 고유식별정보·민감정보는 일반 항목에서 빼고 별도로 분리해 동의받거나 안내해야 합니다.{cite}", sensitive_regions)]
         return [_issue(check["status"], "민감정보·고유식별정보 항목이 일반 개인정보 수집·이용 동의 안에 포함되어 별도 동의로 구분되지 않습니다. 민감정보·고유식별정보는 일반 항목에서 빼고 별도로 동의받거나 안내할 것을 권고합니다.", sensitive_regions)]
     return []
+
+
+def _check_terms_bundle(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    """이용약관과 개인정보 처리(방침)를 한 줄로 묶은 동의(TERMS-PRIVACY-BUNDLE, 2026-12-23 사용자 결정 Q6). 개인정보 처리만 가리키는 동의 단위가
+    블록에 따로 있으면 묶음이 아니다."""
+    text = case_router.consent_line(view)
+    if not marker("terms").search(text) or not case_router.privacy_matters(text):
+        return []
+    if any(case_router.privacy_matters(label) and not marker("terms").search(label) for label in _consent_units(view)):
+        return []
+    return [_issue(check["status"], check["reason"], [view.header] if view.header else [], check["question"])]
 
 
 def _outside_masked(view: BlockView, region: Region, pattern: re.Pattern[str]) -> bool:
@@ -2306,6 +2318,7 @@ CHECKS: dict[str, Callable[[BlockView, dict[str, Any]], list[dict[str, Any]]]] =
     "transfer_notice": _check_transfer_notice,
     "emphasis_dup_note": _check_emphasis_dup_note,
     "multi_area_dup_note": _check_multi_area_dup_note,
+    "terms_bundle": _check_terms_bundle,
     "item_choice": _check_item_choice,
     "provision_unclear": _check_provision_unclear,
     "items_reference": _check_items_reference,

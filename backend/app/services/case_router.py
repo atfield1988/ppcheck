@@ -141,6 +141,42 @@ def _area_hits(view: BlockView, spec: dict[str, Any], lines: Sequence[tuple[Regi
     return hits
 
 
+def privacy_matters(text: str) -> set[str]:
+    """줄(압축 텍스트)이 가리키는 개인정보 처리 사항: 처리 영역(areas) 이름. 처리방침은 일반 수집·이용으로 본다(Q6).
+    아동 영역은 빼고 '만 14세 미만은 …' 뒤의 설명도 보지 않는다 — 연령 확인 줄의 조건이지 그 줄이 받는 처리 사항이 아니다."""
+    text = re.split(r"만?14세미만(?!이아님)", text)[0]
+    found = {name for name, spec in config.patterns()["areas"].items() if name != "child"
+             and any(rx(pattern).search(_strip_excluded(text, spec.get("exclude", []))) for pattern in spec["patterns"])}
+    return found | ({"general"} if marker("privacy_policy").search(text) else set())
+
+
+def consent_line(view: BlockView) -> str:
+    """제목 줄(압축 텍스트). 이어지는 글('…만 14세 이상이며,')로 끝나면 바로 다음 줄까지 붙인다."""
+    text = compact(view.header_text)
+    if view.header is not None and marker("line_continues").search(text):
+        following = next((region for region in view.texts if region["vy1"] >= (view.header["vy1"] + view.header["vy2"]) / 2), None)
+        text += compact(following["text"]) if following is not None else ""
+    return text
+
+
+def notice_fields(slots: dict[str, dict[str, Any]]) -> set[str]:
+    """값이 있는 개인정보 고지 칸(fragments.substantive_slots). '목적' 하나뿐이면 약관 조문의 제목('1. 목적: 이 약관은 …')과 구분할 수 없어 세지 않는다."""
+    found = {name for name in config.patterns()["fragments"]["substantive_slots"] if compact(slots.get(name, {}).get("value", ""))}
+    return found if found - {"purpose"} else set()
+
+
+def takes_privacy_consent(view: BlockView) -> bool:
+    """제외 표지(연령 확인·이용약관)가 있는 블록이 개인정보 처리 동의도 받는가(EXCLUDE-JOINT, 2026-12-23 사용자 지시).
+    블록에 고지 칸이 있거나, 제목 줄이 개인정보 처리 사항을 가리키면서 동의를 받는다(동의 수단이 붙었거나 '…동의'·'…동의합니다'로 끝남).
+    동의 간주 문장('…동의한 것으로 봅니다')·바닥글 링크('이용약관 | 개인정보처리방침')는 동의를 받는 줄이 아니다."""
+    if notice_fields(view.slots):
+        return True
+    text = consent_line(view)
+    if not privacy_matters(text) or (marker("age_check").search(text) and not marker("consent_word").search(text)):
+        return False
+    return bool(view.controls) or bool(rx(config.patterns()["fragments"]["consent_statement"]).search(text) or marker("consent_title").search(text))
+
+
 def item_marker_ids(view: BlockView) -> set[int]:
     """블록 안에서 '필수'·'선택' 표지가 항목 표지(표 칸·목록 줄 중간)인 글자 영역의 id() — 유형 판정에 쓰지 않는다(2단계 원리 1).
     컨트롤 옆 줄의 표지는 헤더 표지다(layout_cluster.item_marker_regions)."""
@@ -292,11 +328,15 @@ def route(view: BlockView, project: dict[str, Any] | None = None) -> BlockView:
             matched["marketing"] = [view.header, *sending]
             view.routing_notes.append("제목이 광고 수신이고 본문에 광고 발송 문장이 있어 마케팅(광고성 정보) 영역으로 심사합니다.")
     view.header_text_areas = [name for name, hits in matched.items() if view.header is not None and any(region is view.header for region in hits)]
-    if marker("age_check").search(compact(view.header_text)):
+    aged, terms = bool(marker("age_check").search(compact(view.header_text))), not matched and bool(marker("terms").search(compact(view.header_text)))
+    joint = (aged or terms) and takes_privacy_consent(view)
+    if joint:
+        view.routing_notes.append(f"{'만 14세 이상 확인' if aged else '이용약관 동의'} 표지가 있으나 개인정보 처리 동의를 함께 받거나 고지 칸이 있어 규칙을 평가합니다.")
+    if aged and not joint:
         view.skip_reason, view.skip_code = "만 14세 이상 여부를 확인하는 항목으로 개인정보 처리 동의가 아닙니다. 규칙 평가에서 제외했습니다.", "age_check"
         view.routing_notes.append(view.skip_reason)
         return view
-    if not matched and marker("terms").search(compact(view.header_text)):
+    if terms and not joint:
         view.skip_reason, view.skip_code = "이용약관 동의로 보이며 개인정보 처리 동의가 아닙니다. 규칙 평가에서 제외했습니다.", "terms"
         view.routing_notes.append(view.skip_reason)
         return view

@@ -48,16 +48,14 @@ def is_assessed(block: dict[str, Any]) -> bool:
 
 def _excluded_notice_pages(blocks: Sequence[dict[str, Any]], regions: Sequence[dict[str, Any]]) -> set[int]:
     """규칙 평가에서 빠진 블록(합쳐 평가한 조각은 제외)에 값이 있는 고지 칸(fragments.substantive_slots)이 있는 장."""
-    names = config.patterns()["fragments"]["substantive_slots"]
     pages: set[int] = set()
     for block in blocks:
         if is_assessed(block) or (block.get("data") or {}).get("document_type") == MERGED_TYPE:
             continue
         texts = sorted((region for region in regions if region["kind"] == "text" and region.get("consent_block_id") == block["id"]), key=_order)
         page_of = {region["id"]: region["page_index"] for region in texts}
-        for slot in slot_detector.detect_slots(texts, max((region["vy2"] for region in texts), default=0.0)) if texts else []:
-            if slot["slot_type"] in names and compact(slot.get("value", "")):
-                pages |= {page_of[region_id] for region_id in slot["region_ids"] if region_id in page_of}
+        slots = {slot["slot_type"]: slot for slot in slot_detector.detect_slots(texts, max(region["vy2"] for region in texts))} if texts else {}
+        pages |= {page_of[region_id] for name in case_router.notice_fields(slots) for region_id in slots[name]["region_ids"] if region_id in page_of}
     return pages
 
 
@@ -264,7 +262,7 @@ def is_judgment_unit(view: BlockView) -> bool:
     spec = config.patterns()["fragments"]
     if any(compact(view.slots.get(name, {}).get("value", "")) for name in spec["substantive_slots"]):
         return True
-    if view.controls:
+    if view.controls or view.is_ad_only:   # 광고 메시지는 개인정보 처리 규칙이 아니라 SPAM-OUT 으로만 본다(RULED-NOTICE-UNIT, 2026-12-23)
         return True
     refusal = re.compile(config.patterns()["slots"]["refusal_right"]["sentence"])
     continuation = re.compile(spec["continuation"])
@@ -284,6 +282,14 @@ def is_judgment_unit(view: BlockView) -> bool:
         return False  # '필수 개인정보 … 동의하신 것으로 / 간주됩니다' 처럼 표지로 시작하는 간주·거부 문단
     typed = layout._edge_marker(header, "mandatory") or layout._edge_marker(header, "optional") or bool(marker("notice_label").search(header))
     return typed and bool(view.header_text_areas)
+
+
+def is_ruled_notice(view: BlockView) -> bool:
+    """동의도 고지 칸도 없지만 전용 규칙이 있는 안내인가(RULED-NOTICE-UNIT, 2026-12-23 사용자 지시): 광고성 정보 수신동의 처리결과·여부 확인 안내(A-8),
+    수탁자와 위탁 업무를 적은 처리위탁 공개(A-6). 앞에 판정 단위가 없을 때 앞머리 조각으로 빼지 않는 데만 쓴다(앞 단위가 있으면 지금처럼 합친다)."""
+    if "A-8" in view.case_ids:
+        return True
+    return "A-6" in view.case_ids and all(view.find(re.compile(config.patterns()["phrases"][name])) for name in ("consignee", "consign_task"))
 
 
 def resolve_units(views: Sequence[BlockView], project: dict[str, Any] | None = None, total_height: float | None = None, manual_slots: Sequence[dict[str, Any]] = ()) -> None:
@@ -309,7 +315,7 @@ def resolve_units(views: Sequence[BlockView], project: dict[str, Any] | None = N
         if view.is_master or view.skip_reason:
             target = None
             continue
-        if is_judgment_unit(view):
+        if is_judgment_unit(view) or (target is None and is_ruled_notice(view)):
             if pending_title:
                 view.context_titles.append(pending_title)
                 pending_title = ""

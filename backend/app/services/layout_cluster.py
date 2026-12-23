@@ -475,13 +475,44 @@ def attach_controls(regions: Sequence[Region]) -> None:
             best.setdefault("_controls", []).append(control)
 
 
-def _flags(region: Region, item: bool = False, media_parent: bool = False) -> dict[str, bool]:
+def own_consent_toggles(texts: Sequence[Region]) -> set[int]:
+    """'모두·전체 동의' 표지가 있지만 화면 전체 동의가 아니라 그 줄 자체가 동의인 줄의 id()(TOGGLE-OWN-CONSENT, 2026-12-23 사용자 지시).
+
+    전체 동의는 따로 고르는 동의들을 한 번에 고르는 줄이다. 그래서
+    - 처리 사항을 적은 줄은 그 사항마다 따로 고르는 줄(컨트롤이 붙었거나 '[필수]'·'[선택]' 표지가 있는 다른 줄)이 있을 때만 전체 동의다.
+    - 처리 사항을 적지 않은 줄('위 내용에 모두 동의합니다')은 화면의 유일한 동의 수단이고 고지 칸이 있으면 그 고지에 대한 동의다. 따로 있는
+      동의 제목('[필수]'·'[선택]' 표지 또는 '…동의')이 하나면 고지 칸 아래에 있을 때만이다(위에 있으면 그 제목이 개별 동의이고 이 줄은 전체 동의다)."""
+    from app.services.case_router import notice_fields, privacy_matters  # 순환 import 방지
+    from app.services.slot_detector import detect_slots
+    toggles = [text for text in texts if marker("master_toggle").search(compact(text["text"]))]
+    if not toggles:
+        return set()
+    others = [text for text in texts if not any(text is toggle for toggle in toggles)]
+    controlled = [text for text in others if text.get("_controls")]
+    tagged = [text for text in others if _edge_marker(compact(text["text"]), "mandatory") or _edge_marker(compact(text["text"]), "optional")]
+    titled = [text for text in others if any(text is tag for tag in tagged) or _consent_name(compact(text["text"]))]
+    offered = {matter for text in [*controlled, *tagged] for matter in privacy_matters(compact(text["text"]))}
+    own: set[int] = set()
+    for toggle in toggles:
+        matters = privacy_matters(compact(toggle["text"]))
+        if matters:
+            if not matters <= offered:
+                own.add(id(toggle))
+        elif len(toggles) == 1 and toggle.get("_controls") and not controlled and len(titled) <= 1:
+            around = [text for text in others if not titled or text["vy1"] < toggle["vy1"]]
+            slots = {slot["slot_type"]: slot for slot in detect_slots([{"id": str(index), **text} for index, text in enumerate(around)], max((text["vy2"] for text in texts), default=0.0))}
+            if notice_fields(slots):
+                own.add(id(toggle))
+    return own
+
+
+def _flags(region: Region, item: bool = False, media_parent: bool = False, own_consent: bool = False) -> dict[str, bool]:
     """item: 이 줄의 '필수'·'선택' 표지가 항목 표지(item_marker_regions)면 그 표지로는 헤더가 되지 않는다(2단계 원리 1).
     거부권·간주 문장 줄은 표지로 시작해도 헤더가 아니다(2단계 원리 2 — '필수 개인정보 … 동의하지 않을 수 있으나')."""
     text = compact(region["text"])
     has_control = bool(region.get("_controls"))
     # 매체 하위 줄이 딸린 수신 동의 줄의 '모두 동의'는 매체별 일괄 선택이지 화면 전체 동의가 아니다(CHECK-ICON-MEDIA-CHILD b)
-    master = bool(marker("master_toggle").search(text)) and not media_parent
+    master = bool(marker("master_toggle").search(text)) and not media_parent and not own_consent
     agree = bool(marker("agree_statement").search(text))
     labelled = (not item and (_edge_marker(text, "mandatory") or _edge_marker(text, "optional"))) or bool(marker("notice_label").search(text))
     # 표 셀 안의 '[필수]'·'[선택]'(항목 구분 표시)만 있는 셀은 동의 블록 제목이 아니다. 제목이 되려면 표시 말고도 내용이 있어야 한다.
@@ -811,10 +842,11 @@ def build_blocks(regions: list[Region], separators: Sequence[float], total_heigh
     items = item_marker_regions(texts, lambda region: bool(region.get("_controls")), cuts)
     media_parents = {id(texts[parent]) for parent, children in media_child_rows([(text["text"], text["bbox"][0], text["vy1"], text["bbox"][2], text["vy2"]) for text in texts])
                      if any(texts[child].get("_controls") for child in children)}
+    own_toggles = own_consent_toggles(texts)
     for row in rows:
         row_regions = row + [control for text in row for control in text.get("_controls", [])]
         top, bottom = min(r["vy1"] for r in row_regions), max(r["vy2"] for r in row_regions)
-        flags = [_flags(text, id(text) in items, id(text) in media_parents) for text in row]
+        flags = [_flags(text, id(text) in items, id(text) in media_parents, id(text) in own_toggles) for text in row]
         for text, flag in zip(row, flags):
             text["_flags"] = flag
         if any(flag["header"] or flag["master"] for flag in flags):
