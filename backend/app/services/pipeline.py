@@ -105,10 +105,15 @@ def new_id(analysis_id: str, kind: str, index: int) -> str:
 
 
 def load_image(path) -> np.ndarray:
-    """EXIF 회전을 적용한 BGR 배열. 모든 좌표는 이 배열의 픽셀 기준이다."""
+    """EXIF 회전을 적용한 BGR 배열. 모든 좌표는 이 배열의 픽셀 기준이다. 투명한 곳은 흰 바탕에 합친다 — 색이 없는 화소를 그대로 RGB 로 바꾸면
+    숨은 값(보통 검정)이 바탕이 되어 검은 글씨가 사라진다(TRANSPARENT-BACKGROUND, 외부 감사 검증 IA-34). 불투명한 캡처는 그대로다."""
     Image.MAX_IMAGE_PIXELS = config.MAX_IMAGE_PIXELS
     with Image.open(path) as image:
-        rgb = ImageOps.exif_transpose(image).convert("RGB")
+        upright = ImageOps.exif_transpose(image)
+        if upright.has_transparency_data:
+            clear = upright.convert("RGBA")
+            upright = Image.alpha_composite(Image.new("RGBA", clear.size, (255, 255, 255, 255)), clear)
+        rgb = upright.convert("RGB")
     return np.ascontiguousarray(np.asarray(rgb)[:, :, ::-1])
 
 
