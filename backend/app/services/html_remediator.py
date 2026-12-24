@@ -27,6 +27,7 @@ AREA_FIELDS = {
 # 슬롯이 아닌 보완 필드의 라벨(화면에서 탐지하지 않으므로 값이 없으면 [입력 필요] 로 남는다).
 EXTRA_LABELS = {"overseas_contact": "이전받는 자의 연락처(법인인 경우)", "overseas_refusal": "이전을 거부하는 방법, 절차 및 거부의 효과",
                 "ad_media": "전송 매체", "ad_unsubscribe": "수신거부·동의 철회 방법", "recipient_contact": "제공받는 자의 연락처"}
+USE_ONLY_TITLE = "목적 외 이용"
 OVERSEAS_LABELS = {"recipient": "이전받는 자", "provision_purpose": "이전받는 자의 이용 목적"}
 # 근거 법률이 다른 동의는 컨트롤을 나눈다(C5-01: 마케팅 활용 동의와 광고성 정보 수신 동의를 하나로 묶으면 미흡 — 실사용 점검 의견 11, 2026-11-27).
 SPLIT_CONTROLS = {
@@ -100,6 +101,7 @@ class Source:
     checks: dict[str, list[str]] = field(default_factory=dict)
     reviews: dict[str, Review] = field(default_factory=dict)
     rows: list["Source"] = field(default_factory=list)
+    provides: bool | None = None   # 목적 외 이용·제공 동의에 '제공'이 있는가(rule_engine.provides_out_of_purpose). None 이면 모름
 
 
 def aliased(case_id: str, source: Source) -> Source:
@@ -108,7 +110,7 @@ def aliased(case_id: str, source: Source) -> Source:
     reviews = dict(source.reviews)
     if not source.detected.get("provision_purpose") and detected.get("provision_purpose") and "purpose" in reviews:
         reviews.setdefault("provision_purpose", reviews["purpose"])
-    return Source(detected, alias_checks(source.detected, detected, source.checks), reviews, source.rows)
+    return Source(detected, alias_checks(source.detected, detected, source.checks), reviews, source.rows, source.provides)
 
 
 def case_profile(case_id: str) -> dict[str, Any]:
@@ -124,6 +126,17 @@ def case_profile(case_id: str) -> dict[str, Any]:
         fields = ["recipient", "provision_purpose", "items", "retention_period", "legal_basis"]
     emphasized = set() if kind == "A" else ALWAYS_EMPHASIZED | EMPHASIZED_BY_AREA.get(area, set())
     return {"case_id": case_id, "type": kind, "area": area, "title": case["expected_exposure"].split("/")[0].strip(), "fields": list(fields), "emphasized": emphasized}
+
+
+def form_profile(case_id: str, source: Source) -> dict[str, Any]:
+    """case_profile 을 이 화면에 맞춘 것. 목적 외 이용만 받는 동의는 제목이 '목적 외 이용'이고, 제공이 있으면(또는 모르면) 제공받는 자 칸을 둔다(OUT-OF-PURPOSE-USE)."""
+    profile = case_profile(case_id)
+    if profile["area"] == "out_of_purpose":
+        if source.provides is False and not source.detected.get("recipient"):
+            profile["title"] = USE_ONLY_TITLE
+        else:
+            profile["fields"].insert(0, "recipient")
+    return profile
 
 
 def field_label(profile: dict[str, Any], key: str) -> str:
@@ -444,7 +457,7 @@ def _refusal(source: Source, fields: Mapping[str, str], default: str = "") -> di
 
 def _layout(case_id: str, source: Source, fields: Mapping[str, str], header_text: str = "", combined: bool = False) -> dict[str, Any]:
     """문서의 칸들: groups(목적별 행), rows(항목 이름과 값), refusal(동의문만)."""
-    profile = case_profile(case_id)
+    profile = form_profile(case_id, source)
     night = is_night_consent(case_id, header_text)
     keys = [key for key in profile["fields"] if key in NIGHT_FIELDS] if night else list(profile["fields"])
     groups: list[list[dict[str, Any]]] = []

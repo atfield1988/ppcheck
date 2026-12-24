@@ -1,6 +1,7 @@
 # 패턴 사전. 모든 정규식은 "압축 텍스트"(NFC, 기호 통일, 공백 제거)에 적용한다.
 # 증거의 quote 는 정규화 전 원문을 보존한다.
-version: "1.0.123"
+version: "1.0.124"
+# 1.0.124(2026-12-24): 목적 외 이용만 받는 동의(OUT-OF-PURPOSE-USE, 2026-12-24 사용자 결정 A-2, 법 제18조제3항제1호, tests/test_out_of_purpose_recipient.py) — C4-01 의 제공받는 자는 목적 외 '제공'이 함께 있을 때만 요구한다(rule_engine.provides_out_of_purpose): 제공하지 않는다는 절·다른 동의를 가리키는 문장·법문의 조건('제공 시에는 …')·정보주체에게 보내 주는 것은 제공이 아니고, '○○ 기관에게 제공합니다'·제공 목적 칸은 제공이다. provision_to·subject_receiver·provision_not_here. 양호 HTML 의 C-4 양식도 이용만이면 제목 '목적 외 이용', 제공이 있으면 제공받는 자 칸을 둔다
 # 1.0.123(2026-12-24): 국외 이전에서 받는 자는 '이전받는 자'(OVERSEAS-TRANSFEREE, 2026-12-24 사용자 지시 A-1, 법 제28조의8제2항, tests/test_overseas_recipient_label.py) — '이전받는 자' 라벨의 칸은 제3자 제공을 가리키는 칸(case_router.provision_slots)이 아니다: 영역 판정·블록 맥락·CMN-05-03 본문 칸. 양호 HTML 국외 이전 양식의 라벨도 '이전받는 자'(템플릿 consent-v4)
 # 1.0.122(2026-12-24): 광고를 보내지 않는다는 문장(DENIED-CONTACT, 2026-12-24 사용자 결정, 외부 감사 검증 IA-131의 남은 부분, tests/test_denied_promotion_contact.py) — CMN-04-01 의 '홍보·판매 권유 목적의 연락'에서 하지 않는다는 절을 뺀다(services/denial.py). '마케팅 목적 외로는 보내지 않습니다'는 연락이 있는 것(processing_denial.purpose_words)
 # 1.0.121(2026-12-24): 선이 없는 표의 행 경계(UNRULED-ROWS, 2026-12-24 사용자 결정, 외부 감사 검증 IA-27·133의 남은 부분, tests/test_table_unruled_rows.py) — ① 보유기간 값이 둘 이상이고 이어 읽을 때와 줄마다 볼 때의 판정이 다른데 행 경계를 모르면 CMN-03-01 확인필요(두 값을 적음, unruled_rows, phrases.retention_value_end·retention_value_continues) ② 빈 칸인지 합쳐진 칸인지 모르면 판정은 그대로 두고 사유와 질의만(blank_cell.unseen_reason·unseen_question)
@@ -672,8 +673,12 @@ phrases:
   consign_task: '위탁(하는)?(업무|내용|사항)|위탁:.{0,20}업무'   # '개인정보 처리 위탁: 배송 업무(택배사)'(배치 4 Q5)
   # 홍보·판매 권유 업무의 위탁(법 제26조제3항: 서면등의 방법으로 정보주체에게 알려야 함, 배치 4 Q5). 마케팅 영역 블록의 위탁도 같은 것으로 본다.
   consign_promotion: '(홍보|판매권유|마케팅|광고|이벤트안내).{0,20}(위탁|수탁)|(위탁|수탁).{0,30}(홍보|판매권유|마케팅|광고)'
-  # 목적 외 '제공' 표지(외부 감사 S4-12, C4-RECIPIENT): 목적 외 이용만이면 제공받는 자를 요구하지 않는다
-  out_of_purpose_provision: '목적(외|이외)(의)?(이용[·및/,]?)?제공|제3자(에게)?(의)?제공|에제공(하여|하고|하며|합니다|됩니다)|제공받는'
+  # 목적 외 '제공' 표지(외부 감사 S4-12, C4-RECIPIENT): 목적 외 이용만이면 제공받는 자를 요구하지 않는다(OUT-OF-PURPOSE-USE, rule_engine.provides_out_of_purpose)
+  out_of_purpose_provision: '목적(외|이외)(의)?(용도(로)?(의)?)?((이용|활용|처리)[·및/,]?)?제공|제3자(에게)?(의)?제공|제공받는(자|기관|업체|곳|회사)'
+  provision_to: '(에|에게|께)제공(하여|하고|하며|합니다|됩니다|할수)'   # 받는 쪽이 정보주체(subject_receiver)면 개인정보의 제공이 아니다
+  subject_receiver: '(회원|고객|이용자|가입자|신청자|신청인|참여자|응모자|구매자|정보주체|본인|귀하|여러분)(님|분|들|분들)?(본인|각자|모두)?$'
+  # 이 동의의 제공이 아닌 말: 다른 동의를 가리킴('제3자 제공 동의는 따로 받습니다'), 법 제18조제3항의 괄호를 옮긴 조건('제공 시에는 제공받는 자의 이용 목적')
+  provision_not_here: '(제3자(에게)?(의)?|목적(외|이외)(의)?)?제공(에대한|할때|하는경우|하려면|시)?(에는|에|의)?(동의)?(는|은|를|을)?(별도(로|의)?|따로)[^.\n]{0,12}?받[^.\n]{0,12}|제공(시|하는경우|할경우)(에는|에)?[,]?(개인정보를)?제공받는자의[^):：.\n]*'
   # 개인정보 보호법 외 법률명 + 조항(A3-02 법령상 근거, 외부 감사 S3-07). 엔진이 법률명이 개인정보 보호법이면 뺀다
   legal_basis_line: '^[^:：]{0,12}(근거|근거법령|관련법령|근거규정)[:：]'   # '법적 근거: …', '근거 법령: …', '처리 근거: …' 줄(재감사 R-15)
   same_law: '(같은|동|이|위|본|해당)(법률|법)$'   # 앞에 적은 법률을 가리키는 말('같은 법 시행령', SAME-LAW-DECREE, 2026-12-24)
@@ -1267,7 +1272,7 @@ rule_checks:
     checks:
       # 법 제18조제3항: 목적 칸 이름은 '이용 목적(제공 시에는 제공받는 자의 이용 목적)'(제2호, 외부 감사 S4-11). '제공'이면 제공받는 자(제1호, S4-12)
       - {type: require_slots, slots: [purpose, items, retention_period, refusal_right], status: deficient, labels: {purpose: "이용 목적(제공 시에는 제공받는 자의 이용 목적)"}, cite: "법 제18조제3항"}
-      - {type: require_slots, slots: [recipient], if_phrase: out_of_purpose_provision, status: deficient, cite: "법 제18조제3항제1호"}
+      - {type: require_slots, slots: [recipient], if_provided: true, status: deficient, cite: "법 제18조제3항제1호"}
   C4-04:
     pass: needs_review
     checks:

@@ -305,6 +305,7 @@ def source_of(view: BlockView, slots: Sequence[Mapping[str, Any]], saved: Sequen
 
     out = material({key: key for key in spans if isinstance(key, str)})
     out.rows = [material({name: (number, name) for name in columns}) for number in range(1, len(rows) + 1)] if columns else []
+    out.provides = rule_engine.provides_out_of_purpose(view)
     return out
 
 

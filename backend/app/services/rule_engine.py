@@ -462,6 +462,17 @@ def _context_matches(view: BlockView, condition: Mapping[str, Any] | None) -> bo
     return all(context.get(key) in value if isinstance(value, list) else context.get(key) == value for key, value in (condition or {}).items())
 
 
+def provides_out_of_purpose(view: BlockView) -> bool:
+    """목적 외 이용·제공 동의에 '제공'이 있는가(OUT-OF-PURPOSE-USE, 2026-12-24 사용자 결정, 법 제18조제3항제1호). 제공 칸이 있거나 다른 곳에 제공한다고 적었을 때다.
+    제공하지 않는다는 절, 다른 동의를 가리키는 문장, 법문을 옮긴 조건('제공 시에는 제공받는 자의 …'), 정보주체에게 보내 주는 것은 제공이 아니다."""
+    if case_router.provision_slots(view):
+        return True
+    lines = without_denied(without_denied(view.lines, "third_party", view.wrapped_cells), "out_of_purpose", view.wrapped_cells)
+    text = "\n".join(phrase("provision_not_here").sub("\n", line) for _, line in lines)
+    receivers = (text[max(0, match.start() - 20):match.start()] for match in phrase("provision_to").finditer(text))
+    return bool(phrase("out_of_purpose_provision").search(text)) or any(not phrase("subject_receiver").search(receiver) for receiver in receivers)
+
+
 def _check_require_slots(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     if check.get("third_party_note") and context_of(view)["third_party"]:
         return [_note(check["third_party_note"])]   # B1-02: 제3자 제공 블록은 B2-01 이 점검(외부 감사 AB-F05 (가))
@@ -475,8 +486,8 @@ def _check_require_slots(view: BlockView, check: dict[str, Any]) -> list[dict[st
         # 지정한 슬롯만 건너뛰고 나머지는 그대로 본다(B1-02). 건너뛴 슬롯은 사유를 남긴다(B1-02·CMN-02-02, 2026-11-19 사용자 결정).
         notes = [_skipped(view, reasons[name]) for name in slots if name in skip]
         slots = [name for name in slots if name not in skip]
-    if check.get("if_phrase") and not view.find(phrase(check["if_phrase"])):
-        return notes   # 표지가 있는 블록에만(C4-01 목적 외 제공의 제공받는 자 — 외부 감사 S4-12)
+    if check.get("if_provided") and not provides_out_of_purpose(view):
+        return notes   # C4-01: 제공받는 자는 목적 외 '제공'이 있을 때만(외부 감사 S4-12, OUT-OF-PURPOSE-USE)
     labels = {**config.patterns()["slot_labels"], **check.get("labels", {})}   # 규칙별 칸 이름(C4-01 이용 목적 — S4-11)
     absent = [name for name in slots if not has_slot(view, name)]
     missing = [labels[name] for name in absent]
