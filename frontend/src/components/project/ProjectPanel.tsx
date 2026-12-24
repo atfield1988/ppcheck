@@ -9,6 +9,11 @@ const DOCUMENT_TYPES: [DocumentType, string][] = [['auto', '자동 판별'], ['c
 const CAPTURE_STATES: [CaptureState, string][] = [['initial', '최초 진입 화면(조작 전)'], ['unknown', '모름(기본)'], ['after_interaction', '조작 후 화면']]
 const CAPTURE_BADGE: Record<CaptureState, [string, string]> = { initial: ['최초 진입', 'bg-blue-50 text-blue-800'], unknown: ['상태 모름', 'bg-neutral-100 text-neutral-600'], after_interaction: ['조작 후', 'bg-amber-50 text-amber-900'] }
 
+const deleteQuestion = (name: string) => `'${name}' 프로젝트와 업로드한 이미지·생성 HTML을 모두 삭제합니다.
+
+예전 DB 백업에는 내용이 남을 수 있습니다. 백업까지 지우려면 도구를 끈 뒤 저장소 폴더에서 아래 명령을 실행하세요(먼저 목록을 보이고 확인을 받습니다).
+.venv\\Scripts\\python scripts\\clean_storage.py --delete-backups`
+
 export function ProjectPanel() {
   const { meta, projects, project, assets, analysis, busy, createProject, openProject, deleteProject, uploadFiles, startAnalysis, setTab } = useAuditStore()
   const [form, setForm] = useState<Pick<Project, 'name' | 'service_name' | 'document_type' | 'age_group'>>({ name: '', service_name: '', document_type: 'auto', age_group: 'unknown' })
@@ -54,7 +59,7 @@ export function ProjectPanel() {
                 <FolderOpen size={15} className="shrink-0 text-neutral-500" />
                 <span className="min-w-0"><span className="block truncate font-medium">{item.name}</span><span className="block truncate text-xs text-neutral-500">{item.service_name || '서비스명 없음'} · {new Date(item.created_at).toLocaleDateString('ko-KR')}</span></span>
               </button>
-              <button className="rounded p-1 text-neutral-400 hover:bg-red-50 hover:text-red-600" title="프로젝트와 업로드 이미지 삭제" onClick={() => { if (window.confirm(`'${item.name}' 프로젝트와 업로드한 이미지·생성 HTML을 모두 삭제합니다.`)) void deleteProject(item) }}><Trash2 size={15} /></button>
+              <button className="rounded p-1 text-neutral-400 hover:bg-red-50 hover:text-red-600" title="프로젝트와 업로드 이미지 삭제" onClick={() => { if (window.confirm(deleteQuestion(item.name))) void deleteProject(item) }}><Trash2 size={15} /></button>
             </li>
           ))}
         </ul>

@@ -23,7 +23,7 @@ from starlette.datastructures import Headers
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app import config
-from app.database import SessionLocal, get_db, init_db
+from app.database import SessionLocal, empty_wal, get_db, init_db
 from app.files import clean_up_at_start, delete_noted, removed_unless_saved
 from app.models import domain as m
 from app.schemas.dto import AnalysisCreate, CaptureState, CorrectionCreate, FindingStatus, HtmlCreate, ProjectCreate, ReviewSave, SlotCreate
@@ -244,6 +244,7 @@ def delete_project(project_id: UUID, session: Session = Depends(get_db)) -> Resp
     session.execute(delete(m.Project).where(m.Project.id == project.id))
     session.commit()
     remaining = delete_noted(session, files)
+    empty_wal()
     return JSONResponse({"remaining_files": remaining}) if remaining else Response(status_code=204)
 
 

@@ -40,7 +40,14 @@ def _pragmas(connection, _record) -> None:
     cursor = connection.cursor()
     cursor.execute("PRAGMA journal_mode=WAL")
     cursor.execute("PRAGMA foreign_keys=ON")
+    cursor.execute("PRAGMA secure_delete=ON")   # 지운 행의 자리를 0 으로 덮어쓴다(IA-48): 삭제한 화면의 글자가 DB 파일에 남지 않는다
     cursor.close()
+
+
+def empty_wal() -> None:
+    """WAL 파일의 내용을 DB 에 옮기고 비운다. 지우기 전의 페이지가 WAL 에 남아 있기 때문이다. 다른 연결이 읽는 중이면 다음 정리(서버 종료 포함)로 미룬다."""
+    with engine.connect() as connection:
+        connection.exec_driver_sql("PRAGMA wal_checkpoint(TRUNCATE)")
 
 
 SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)

@@ -37,6 +37,18 @@ python run.py
 
 화면을 고치는 중이라면 백엔드(`cd backend; ..\.venv\Scripts\python -m uvicorn app.main:app --host 127.0.0.1 --port 8000`)와 Vite 개발 서버(`cd frontend; npm run dev`, http://127.0.0.1:5173)를 따로 띄운다. 개발 서버는 `/api`·`/uploads`를 8000번으로 넘긴다. 5173번 화면에서 8000번을 직접 부르려면 백엔드를 띄우는 창에 `$env:PPCHECK_DEV_CORS = "1"`을 정한다(일반 실행에서는 허용하지 않는다).
 
+## 저장된 내용 지우기
+
+캡처와 판정은 이 PC의 `backend\storage` 폴더에만 있다. 화면에서 프로젝트를 삭제하면 캡처, 생성 HTML, 읽은 글자와 판정을 지운다. 다른 프로그램이 열어 둔 파일은 지우지 못할 수 있는데, 몇 개인지 화면에 알리고 다음에 도구를 시작할 때 다시 지운다. 분석 중인 프로젝트는 분석이 끝난 뒤에 지울 수 있다.
+
+예전 DB 백업(`backend\storage\backups`)에는 지운 프로젝트의 내용이 남아 있을 수 있다. 백업은 도구가 DB의 구조를 바꾸기 전에 만든다. 도구를 끈 뒤 저장소 폴더에서 정리한다.
+
+```powershell
+.venv\Scripts\python scripts\clean_storage.py                    # 백업 목록만 보기
+.venv\Scripts\python scripts\clean_storage.py --delete-backups   # 백업 지우기(확인을 받음)
+.venv\Scripts\python scripts\clean_storage.py --vacuum           # DB의 빈 공간과 예전에 지운 글자의 흔적 정리(확인을 받음)
+```
+
 ## 결과 내보내기
 
 검수 화면의 'ISMS-P 결과' 탭에서 **점검 보고서(HTML)** 와 **판정표(CSV)** 를 내려받는다. 보고서는 분석 정보(버전·결과 해시), 판정 요약, ISMS-P 항목별 상태, 위반·미흡 지적 사항(근거 좌표와 문구), 현장 확인 질의서를 담고 인쇄용 서식을 포함한다. CSV는 엑셀에서 한글이 깨지지 않도록 UTF-8 BOM으로 저장한다. 검수 판정을 기록했다면 보고서의 각 지적 사항과 CSV의 '검수 판정'·'검수 메모' 열에 함께 나오고, 도구 판정과 다른 항목은 보고서 4-1절에 따로 모인다.

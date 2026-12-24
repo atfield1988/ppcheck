@@ -118,7 +118,8 @@
 
 ## 5. 코딩 및 검증 규칙
 - 모든 파일 입출력은 `encoding="utf-8"`을 명시한다 (Windows CP949 인코딩 오류 방지). 경로는 `pathlib.Path`로 다루고 저장소 루트 기준 상대 경로를 쓴다(작업 디렉터리 의존 금지).
-- **실제 저장 폴더는 앱 서버만 쓴다(2026-12-24 사용자 지시, `app/database.py`의 `require_storage_dir`, `tests/test_storage_guard.py`):** 디버그·측정 스크립트는 `PPCHECK_STORAGE_DIR`로 다른 폴더를 정하지 않으면 실행을 거부한다. `run.py`·`start.cmd`(uvicorn)는 그대로 `backend/storage`를 연다.
+- **지운 내용의 정리(2026-12-24 사용자 지시 묶음 10-3, `scripts/clean_storage.py`, `tests/test_storage_cleanup.py`):** DB는 `secure_delete`를 켜고, 프로젝트를 지운 뒤 WAL을 비운다. 예전 DB 백업 목록·삭제와 VACUUM은 `scripts/clean_storage.py`로 한다 — 기본은 목록만, 바꾸려면 yes를 입력, 서버가 켜져 있으면 거부. 삭제 확인 창에 예전 백업에는 내용이 남을 수 있다는 것과 이 명령을 적는다.
+- **실제 저장 폴더는 앱 서버만 쓴다(2026-12-24 사용자 지시, `app/database.py`의 `require_storage_dir`, `tests/test_storage_guard.py`):** 디버그·측정 스크립트는 `PPCHECK_STORAGE_DIR`로 다른 폴더를 정하지 않으면 실행을 거부한다. `run.py`·`start.cmd`(uvicorn)는 그대로 `backend/storage`를 연다. 사용자가 직접 돌리는 정리 명령 `scripts/clean_storage.py`도 `backend/storage`가 대상이다(시험·개발 작업에서는 임시 폴더로만 돌린다).
 - 테스트는 저장소 루트의 `tests/`에 두고 루트 `pyproject.toml`에 `[tool.pytest.ini_options] pythonpath = ["backend"]`, `testpaths = ["tests"]`를 설정한다. 루트에서 `pytest` 한 번으로 전체가 돈다.
 - 단위 테스트는 `FakeOcrProvider`(고정 결과 반환)를 써서 OCR 모델 없이도 통과해야 한다. 실제 모델을 쓰는 테스트는 `@pytest.mark.ocr`로 표시하고, 모델 파일이 없으면 skip이 아니라 **실패**시킨다(조용히 건너뛰어 통과한 것으로 보이면 안 됨).
 - 합성 테스트 이미지는 저장소에 포함한 한글 글꼴(`tests/fixtures/fonts/NanumGothic-Regular.ttf`, OFL)로 그린다. 시스템 글꼴(`malgun.ttf` 등)에 의존하지 않는다.

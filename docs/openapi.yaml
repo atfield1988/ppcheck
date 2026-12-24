@@ -580,6 +580,7 @@ components:
         threshold_version: { type: string }
         error_code:
           type: [string, 'null']
+          description: "Why the analysis failed: an exception class name, interrupted (the server stopped), or asset_hash_mismatch (the stored capture changed after upload, 0.4.21). Recorded only; not part of result_hash."
         created_at: { type: string, format: date-time }
         finished_at: { type: [string, 'null'], format: date-time }
         stitch_images: { type: boolean }
