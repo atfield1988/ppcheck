@@ -17,6 +17,7 @@ from typing import Any, Callable, Mapping, Sequence
 from app import config
 from app.services import case_router
 from app.services.case_router import AREA_LABELS, BlockView, coupon_notice_kind, strip_carrier, without_other_consent
+from app.services.denial import without_denied
 from app.services.textnorm import DAYTIME_RANGES, NIGHT_RANGES, compact, marker, night_mention, normalize, original_of, original_span, phrase, rx
 
 Region = dict[str, Any]
@@ -822,7 +823,14 @@ def _check_consent_control(view: BlockView, check: dict[str, Any]) -> list[dict[
         slot = view.slots.get("legal_basis") or {}
         field = {region["id"] for region in _slot_regions(view, "legal_basis")} if slot.get("layout") != "sentence" else set()
         lines = [(region, text) for region, text in view.lines if region["id"] in field or phrase("legal_basis_line").search(text)]
-        laws = [(region, match.group(0)) for region, text in lines for match in pattern.finditer(text) if not match.group(1).endswith("개인정보보호법")]
+        laws, named = [], ""
+        for region, text in lines:
+            for match in pattern.finditer(text):
+                if not phrase("same_law").search(match.group(1)):
+                    named = match.group(1)
+                # '같은 법 시행령'은 앞에 적은 법률의 시행령이다(SAME-LAW-DECREE, 2026-12-24). 앞에 적은 법률이 없으면 다른 법률 근거로 세지 않는다
+                if named and not named.endswith("개인정보보호법"):
+                    laws.append((region, match.group(0)))
         if laws:
             return [_issue(basis["status"], basis["reason"].format(law=", ".join(dict.fromkeys(law for _, law in laws))), [region for region, _ in laws], basis.get("question"))]
     return [_issue(check["status"], check["reason"], [*view.area_regions.get("rrn", []), *view.controls])]
@@ -1006,10 +1014,15 @@ def _phrase_label(name: str, label: str) -> bool:
     return bool(phrase(name).search(label))
 
 
+def _transaction_words_only(text: str) -> bool:
+    """거래 낱말(주문·배송·재입고 등)이 있고 광고 내용(할인·신상품·혜택 등)은 없는가. 둘이 함께 있으면 광고 수신 표지다(TRANSACTION-NOTICE)."""
+    return bool(phrase("ad_reception_exclude").search(text)) and not phrase("ad_promotion").search(text)
+
+
 def _ad_label(name: str, label: str) -> bool:
     """C5-01 마케팅 활용/광고 수신 라벨. 광고 수신은 블록 판정(received)과 같은 표지 — 넓은 표지 포함(재감사 NEW-03)."""
     if name == "ad_reception":
-        return bool(phrase("ad_reception").search(label) or (phrase("ad_reception_broad").search(label) and not phrase("ad_reception_exclude").search(label)))
+        return bool(phrase("ad_reception").search(label) or (phrase("ad_reception_broad").search(label) and not _transaction_words_only(label)))
     return _phrase_label(name, label)
 
 
@@ -1287,8 +1300,8 @@ def _check_night_ad(view: BlockView, check: dict[str, Any]) -> list[dict[str, An
     negated = {region["id"] for region in view.find(phrase(check["negation"]))}
     if all(region["id"] in negated for region in hits):
         return [_issue("not_applicable", check["negated"]["reason"], hits, check["negated"].get("question"))]
-    others = [name for name in check.get("other_media", []) if view.find(phrase(name))]
-    if view.find(phrase(check["email"])) and not others:
+    media = {name for name, _ in _media_found(view)}   # 항목 칸의 연락처는 매체 고지가 아니다(NIGHT-ITEMS, C5-02·C5-03 과 같은 판단)
+    if check["email"] in media and not media & set(check.get("other_media", [])):
         return [_issue("not_applicable", check["email_only"]["reason"], hits, check["email_only"].get("question"))]
     bundled_cfg = check.get("bundled") or {}
     bundled_pattern = phrase(bundled_cfg["pattern"]) if bundled_cfg else None
@@ -2029,7 +2042,7 @@ def _check_bundled_marketing(view: BlockView, check: dict[str, Any]) -> list[dic
     lines = _statement_lines(view)
     joined = "".join(text for _, text in lines)
     # 광고 수신 판정은 C5-02(is_ad_reception)와 같은 표지로 — '마케팅 정보 수신' 같은 넓은 표지 포함(외부 감사 S4-02, C5-01-TITLE)
-    received = phrase("ad_reception").search(joined) or (phrase("ad_reception_broad").search(joined) and not phrase("ad_reception_exclude").search(joined))
+    received = phrase("ad_reception").search(joined) or (phrase("ad_reception_broad").search(joined) and not _transaction_words_only(joined))
     regions = [region for region, _ in lines]
     single = bool(_uncovered(view, ["marketing_use", "ad_reception"], _hits_of(["marketing_use", "ad_reception"], _ad_label)))   # 각각 그것만 가리키는 단위(CONSENT-COVER, 재감사 R-02·NEW-03)
     if lines and received and _marketing_in_statements(view):
@@ -2144,7 +2157,8 @@ def _recipient_specificity(view: BlockView, check: dict[str, Any]) -> list[dict[
                            "제공받는 자가 정보주체가 선택한 대상에 한정되는지('등'에 다른 수령자가 포함되는지)")]
         return []
     vague = phrase("vague_recipient").search(stripped)
-    type_only = phrase("recipient_type_only").search(stripped)
+    parts = [part for part in re.split(r"[,·/()]|및|와|과|또는", stripped) if part]   # 유형 여러 개만 적은 것도 유형만 적은 것이다(RECIPIENT-TYPES, 2026-12-24)
+    type_only = phrase("recipient_type_only").search(stripped) or (bool(parts) and all(phrase("recipient_type_only").search(part) for part in parts))
     if vague or type_only or (has_link and not stripped):
         if has_link:
             return [_issue("needs_review", "제공받는 자를 링크·목록으로 안내하고 있습니다(통합 안내서: 제공받는 제3자를 확인할 수 있는 홈페이지 링크 등을 안내하는 것도 가능).",
@@ -2206,7 +2220,19 @@ def is_ad_reception(view: BlockView) -> bool:
     text = _statement_text(view)
     if not (phrase("ad_reception").search(text) or phrase("ad_reception_broad").search(text)):
         return False
-    return not phrase("ad_reception_exclude").search(text)
+    return not _transaction_words_only(text)
+
+
+def _transaction_notice_only(view: BlockView) -> bool:
+    """받는 것이 거래·이용 알림뿐인 수신 동의인가(TRANSACTION-NOTICE, 2026-12-24 사용자 지시). 동의 문구에서 거래 알림을 지우고 남은 글과 화면의 다른 줄에
+    광고 표지가 없어야 한다. '정보'·'소식' 같은 모호한 표현이 남으면 기존 기준(R2-c 기준 1)으로 본다."""
+    text = _statement_text(view)
+    if view.is_master or view.skip_reason or view.is_ad_only or not (phrase("ad_reception").search(text) and phrase("transaction_notice").search(text)):
+        return False
+    if phrase("ad_vague").search(phrase("transaction_notice").sub("", text)):
+        return False
+    lines = without_denied([(region, compact(line)) for region, line in view.lines], "marketing", view.wrapped_cells)   # 광고를 하지 않는다는 절은 광고 표지가 아니다(B-1)
+    return not any(phrase("ad_promotion").search(line) for _, line in lines)
 
 
 def _ad_reception_only(view: BlockView) -> bool:
@@ -2227,6 +2253,9 @@ def _check_ad_display(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
     reasons = check["reasons"]
     statements = _statement_lines(view)
     regions = [region for region, _ in statements] or ([view.header] if view.header else [])
+    if check.get("transaction") and _transaction_notice_only(view):
+        quote = " / ".join(normalize(region["text"]) for region, _ in statements)[:60] or view.header_text[:60]
+        return [_issue("needs_review", check["transaction"]["reason"].format(quote=quote), regions, check["transaction"]["question"], code="transaction_notice")]
     if not is_ad_reception(view):
         # 처리(마케팅 활용) 동의만 있고 수신 동의 블록이 화면에 없으면 미흡 + 질의(위반은 단정하지 않음)
         if any(is_ad_reception(other) for other in _screen_views()):
@@ -2272,10 +2301,38 @@ def _check_ad_display(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
     return issues
 
 
+def _unsubscribe_method(view: BlockView, index: int, text: str) -> bool:
+    """index 번째 줄이 수신거부·철회 방법을 말하는가. '언제든지 철회할 수 있습니다'처럼 할 수 있다는 사실만 말하는 절은 같은 문장에 수단(경로·연락처·버튼)이
+    있을 때만 방법이다(WITHDRAW-FACT, 2026-12-24 사용자 지시). 문장은 고지 칸·라벨이 아닌 앞뒤 두 줄까지 이어 본다."""
+    from app.services.slot_detector import _split_inline, label_of
+    fact, unsubscribe = phrase("unsubscribe_fact"), phrase("unsubscribe")
+    if not unsubscribe.search(text):
+        return False
+    if unsubscribe.search(fact.sub("", text)):
+        return True
+    fields = _notice_value_ids(view)
+
+    def prose(position: int) -> bool:
+        region = view.lines[position][0]
+        if region is view.header or label_of(region["text"]) or _split_inline(region["text"]):
+            return False
+        # 고지 칸 값의 이어짐으로 묶인 줄이라도 뒤로 이어지는 글('…링크를 누르면', '…누리집에서')이면 값이 아니라 문장의 앞부분이다
+        return region["id"] not in fields or bool(re.search(r"(면|에서|으로|통해|하여)$", compact(region["text"])))
+
+    ended = re.compile(r"([.?!。]|[다요음함])$")
+    first = last = index
+    while index - first < 2 and first > 0 and prose(first - 1) and not ended.search(compact(view.lines[first - 1][1])):
+        first -= 1
+    while last - index < 2 and last + 1 < len(view.lines) and prose(last + 1) and not ended.search(compact(view.lines[last][1])):
+        last += 1
+    joined = "".join(text if position == index else compact(view.lines[position][1]) for position in range(first, last + 1))
+    return any(fact.search(sentence) and phrase("unsubscribe_means").search(sentence) for sentence in re.split(r"(?<!\d)[.?!。]", joined))
+
+
 def _check_unsubscribe_ease(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     """C5-05 기준 2(R2-c): 수신거부·철회 방법이 쉽고 무료인가."""
     # 철회의 결과만 적은 절('동의를 철회하시면 …')은 방법이 아니다 — 그 절을 지우고도 방법 표지가 남는 줄만 본다(UNSUB-FACT, 2026-12-21)
-    lines = [(region, text) for region, text in view.lines if phrase("unsubscribe").search(phrase("unsubscribe_result").sub("", compact(text)))]
+    lines = [(region, text) for index, (region, text) in enumerate(view.lines) if _unsubscribe_method(view, index, phrase("unsubscribe_result").sub("", compact(text)))]
     if not lines:
         return [_issue("needs_review", check["missing_reason"], [view.header] if view.header else [], missing=True, code="unsubscribe_missing")]
     issues = []

@@ -47,6 +47,8 @@ def verdicts(result) -> list[tuple[str, str]]:
 DENIED = {
     "marketing-use": "받은 정보는 홍보 목적으로 활용하지 않습니다.",
     "marketing-send": "할인 쿠폰 안내는 발송하지 않습니다.",
+    "marketing-send-to-you": "할인 쿠폰 안내를 보내지 않습니다.",
+    "marketing-send-polite": "홍보 메일은 보내 드리지 않습니다.",
     "marketing-none": "마케팅 목적의 이용은 없습니다.",
     "third-party": "회원의 동의 없이 제3자에게 제공하지 않으며, 안전하게 관리합니다.",
     "third-party-passive": "이 정보는 제3자에게 제공되지 않습니다.",
