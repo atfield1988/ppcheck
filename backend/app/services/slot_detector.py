@@ -661,9 +661,7 @@ def _blank_cells(headers: Sequence[Region], columns: dict[int, list[Region]], in
     if not own:
         if any(merged(cell) and any(inside(cell, region) for region in body) for cell in cells[index]):
             return {}
-        joined = any(region["bbox"][0] <= centers[index] <= region["bbox"][2] for region in body)
-        # 머리글이 갈릴 만큼 좁은 열에서 값이 모두 옆 칸 글자에 붙어 읽혔으면 이 열의 값은 읽지 못한 것이다(NARROW-CELL)
-        return {} if joined and not headers[index].get("merged_region_ids") else {"blank": True}
+        return {"blank": True}   # 비어 있든 옆 칸 글자에 붙어 읽혔든 이 열의 값은 읽지 못한 것이다(UNREAD-COLUMN, 2026-12-24 사용자 지시)
     tops = _row_tops(cells, _height(headers[index]) / 2)
     rows = []
     for cell in cells[index]:
