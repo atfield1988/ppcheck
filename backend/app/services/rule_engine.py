@@ -2562,6 +2562,29 @@ def _rule_parent(rule_id: str) -> str | None:
     return next((rule["parent_id"] for rule in config.catalog_rules() if rule["rule_id"] == rule_id), None)
 
 
+def _run_check(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    """점검 하나. 보유기간 값만 보는 점검(law_retention, in_slots 가 보유기간뿐인 점검)은 표의 행이 나뉘어 있으면 행마다 본다(RETENTION-ROWS, 2026-12-24 사용자 지시).
+    같은 문제가 여러 행에 있으면 한 번만 쓰고 그 행들의 값을 함께 적는다."""
+    run = CHECKS[check["type"]]
+    slot = view.slots.get("retention_period") or {}
+    if not slot.get("rows") or not (check["type"] == "law_retention" or check.get("in_slots") == ["retention_period"]):
+        return run(view, check)
+    merged: dict[tuple[str, str], dict[str, Any]] = {}
+    where: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for row in slot["rows"]:
+        sub_view = copy.copy(view)
+        sub_view.slots = {**view.slots, "retention_period": {**slot, "rows": [], "value": row["value"], "region_ids": [*slot["region_ids"][:1], *row["region_ids"]]}}
+        for issue in run(sub_view, check):
+            key = (issue["status"], issue["reason"])
+            if key in merged:
+                merged[key]["regions"].extend(issue["regions"])
+            else:
+                merged[key] = {**issue, "regions": list(issue["regions"])}
+            where.setdefault(key, []).append(row)
+    label = TABLE_SLOT_LABELS["retention_period"]
+    return [{**issue, "by_row": True, "reason": ", ".join(f"{row['row']}번째 행 {label}('{_clip(row['value'])}')" for row in where[key]) + f": {issue['reason']}"} for key, issue in merged.items()]
+
+
 def _table_issues(view: BlockView, checks: Sequence[dict[str, Any]]) -> list[tuple[dict[str, Any], dict[str, Any]]]:
     """블록 안 표마다 점검한다(table_rules 의 규칙, 2차 의견 1). 표의 목적·항목·보유기간은 그 표의 값으로, 표에 없는 슬롯은 블록 슬롯으로 본다.
     모든 표에 같은 결과(상태·사유)는 한 번만 쓰고(근거 영역은 합침), 일부 표에만 나온 결과는 사유 앞에 '표 N 보유 기간('…'): '처럼 표 번호와 값을 붙인다."""
@@ -2569,7 +2592,7 @@ def _table_issues(view: BlockView, checks: Sequence[dict[str, Any]]) -> list[tup
     for number, table in enumerate(view.tables, start=1):
         sub_view = copy.copy(view)
         sub_view.slots = {**view.slots, **table}
-        per_table.append((number, sub_view, [(check, issue) for check in checks for issue in CHECKS[check["type"]](sub_view, check)]))
+        per_table.append((number, sub_view, [(check, issue) for check in checks for issue in _run_check(sub_view, check)]))
 
     def signature(check: dict[str, Any], issue: dict[str, Any]) -> tuple[str, str, str]:
         return (check["type"], issue["status"], issue["reason"])
@@ -2586,7 +2609,7 @@ def _table_issues(view: BlockView, checks: Sequence[dict[str, Any]]) -> list[tup
                 continue
             slot_name = (check.get("in_slots") or [None])[0] or ("retention_period" if check["type"] == "law_retention" else None)
             value = normalize((sub_view.slots.get(slot_name) or {}).get("value", "")) if slot_name else ""
-            label = f" {TABLE_SLOT_LABELS.get(slot_name, slot_name)}('{_clip(value)}')" if value else ""
+            label = f" {TABLE_SLOT_LABELS.get(slot_name, slot_name)}('{_clip(value)}')" if value and not issue.get("by_row") else ""   # 행마다 본 결과는 그 행의 값을 이미 적었다
             out.append((check, {**issue, "reason": f"표 {number}{label}: {issue['reason']}"}))
     return out
 
@@ -2654,7 +2677,7 @@ def _evaluate(views: Sequence[BlockView]) -> list[dict[str, Any]]:
                 # 맥락상 이 규칙을 점검하지 않는 블록(안내문 전환 대상의 동의 수단): 해당없음 + 사유만 남긴다(2026-11-24 사용자 결정 2).
                 issues = [_skipped(view, config.patterns()["notice_bound"][skip["reason"]])]
             else:
-                pairs = _table_issues(view, checks) if view.tables and rule["rule_id"] in config.patterns().get("table_rules", []) else [(check, issue) for check in checks for issue in CHECKS[check["type"]](view, check)]
+                pairs = _table_issues(view, checks) if view.tables and rule["rule_id"] in config.patterns().get("table_rules", []) else [(check, issue) for check in checks for issue in _run_check(view, check)]
                 issues = [_cited(view, check, _settled(view, rule["rule_id"], {**issue, "code": issue.get("code") or check.get("code") or check["type"], **({"type_independent": True} if check.get("type_independent") else {}), **({"fallback": True} if check.get("fallback") else {})}))
                           for check, issue in pairs]
             # 기본 경로 점검(fallback: true)은 같은 규칙의 다른 점검이 더 높은 판정을 내면 뺀다(앞은 단정, 뒤는 확인 필요로 충돌 — 실사용 점검 의견 1, REASON-FALLBACK).

@@ -368,7 +368,7 @@ def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str,
         bottom = min((region["vy1"] for region in rows[cursor]), default=math.inf) if cursor < len(rows) else math.inf
         for index, (cell, name) in enumerate(headers):
             if name:
-                add(name, columns[index], label=cell, extra=_blank_cells([header for header, _ in headers], columns, index, body, bottom))
+                add(name, columns[index], label=cell, extra={**_blank_cells([header for header, _ in headers], columns, index, body, bottom), **(_value_rows([header for header, _ in headers], columns, index, bottom, referenced) if "retention_period" in slot_names(name) else {})})
         used.update(cell["id"] for cell, _ in headers)
         row_index = cursor
 
@@ -582,10 +582,7 @@ def _blank_cells(headers: Sequence[Region], columns: dict[int, list[Region]], in
     if not own:
         joined = any(region["bbox"][0] <= centers[index] <= region["bbox"][2] for region in body) or any(merged(cell) and any(inside(cell, region) for region in body) for cell in cells[index])
         return {} if joined else {"blank": True}
-    tops: list[float] = []
-    for top in sorted(cell[1] for column in cells for cell in column):
-        if not tops or top - tops[-1] > _height(headers[index]) / 2:
-            tops.append(top)
+    tops = _row_tops(cells, _height(headers[index]) / 2)
     rows = []
     for cell in cells[index]:
         beside = [region for region in body if inside(cell, region)]
@@ -596,8 +593,75 @@ def _blank_cells(headers: Sequence[Region], columns: dict[int, list[Region]], in
         if len(filled) < (1 if bounded(cell) else 2):
             continue
         label = " ".join(region["text"] for region in sorted((region for region in beside if any(region is other for other in columns[filled[0]])), key=lambda region: (_center_y(region), region["bbox"][0])))
-        rows.append({"row": max(position for position, top in enumerate(tops, start=1) if top <= cell[1]), "label": normalize(label)})
+        rows.append({"row": _row_number(tops, cell), "label": normalize(label)})
     return {"blank_rows": rows} if rows else {}
+
+
+def _value_rows(headers: Sequence[Region], columns: dict[int, list[Region]], index: int, bottom: float, referenced: set[str]) -> dict[str, Any]:
+    """머리글 행 표의 한 열을 행으로 나눈 값 {"rows": [{"row": 몇 번째 행, "value": 값, "region_ids": [...]}]}(RETENTION-ROWS, 2026-12-24 사용자 지시).
+    행 경계를 확실히 알 때만 넣는다 — ① 표 선으로 나뉜 칸마다 값이 있고 칸 밖의 값이 없음 ② 표 선이 없으면 첫 열의 칸과 이 열의 칸이 하나씩 짝을 이룸."""
+    own = sorted(columns[index], key=lambda region: (_center_y(region), region["bbox"][0]))
+    cells = [_table_cells(header, bottom) for header in headers]
+    centers = [_center_x(header) for header in headers]
+    groups: list[tuple[int, list[Region]]] = []
+    if cells[index]:
+        tops = _row_tops(cells, _height(headers[index]) / 2)
+        placed = 0
+        for cell in cells[index]:
+            members = [region for region in own if cell[1] <= _center_y(region) <= cell[3]]
+            if members and cell[0] > -math.inf and cell[2] < math.inf and sum(cell[0] <= center <= cell[2] for center in centers) >= 2:
+                return {}   # 옆 칸과 합쳐진 칸의 글자가 섞여 있다
+            if members:
+                placed += len(members)
+                groups.append((_row_number(tops, cell), members))
+        if placed != len(own):
+            return {}
+    elif index > 0 and not any(cells):
+        first, second = _spaced_cells(columns[0]), _spaced_cells(own)
+        if not first or not second or len(first) != len(second) or any(ROW_CONTINUES.match(normalize(cell[0]["text"])) for cell in second[1:]):
+            return {}
+        spans = [[(min(region["vy1"] for region in cell), max(region["vy2"] for region in cell)) for cell in column] for column in (first, second)]
+        if any((left[0] < right[1] and right[0] < left[1]) != (row == other) for row, left in enumerate(spans[0]) for other, right in enumerate(spans[1])):
+            return {}
+        groups = list(enumerate(second, start=1))
+    if len(groups) < 2:
+        return {}
+    return {"rows": [{"row": row, "value": normalize(" ".join(_strip_mark(region["text"], referenced) for region in members)), "region_ids": [region["id"] for region in members]} for row, members in groups]}
+
+
+# 앞 줄에 딸린 줄의 머리: 단서·참고·각주·괄호 설명. 표 선이 없는 표에서 새 행으로 보지 않는다.
+ROW_CONTINUES = re.compile(r"[-·•\s]*(\(|단[,\s]|다만|※|\*)")
+LINE_GAP_MAX, ROW_GAP_MIN = 0.5, 0.8   # 글자 높이 대비 간격: 이하면 한 칸의 이어진 줄, 이상이면 다른 칸(그 사이는 알 수 없음)
+
+
+def _spaced_cells(values: Sequence[Region]) -> list[list[Region]]:
+    """세로 간격으로 나눈 칸. 간격이 줄 간격인지 행 간격인지 분명하지 않은 곳이 하나라도 있으면 빈 목록."""
+    cells: list[list[Region]] = []
+    for region in sorted(values, key=lambda region: (_center_y(region), region["bbox"][0])):
+        if not cells:
+            cells.append([region])
+            continue
+        gap = (region["vy1"] - max(item["vy2"] for item in cells[-1])) / min(_height(region), _height(cells[-1][-1]))
+        if gap <= LINE_GAP_MAX:
+            cells[-1].append(region)
+        elif gap >= ROW_GAP_MIN:
+            cells.append([region])
+        else:
+            return []
+    return cells
+
+
+def _row_tops(cells: Sequence[Sequence[tuple[float, float, float, float]]], tolerance: float) -> list[float]:
+    """표의 행마다 위 끝(모든 열의 칸에서 모은다)."""
+    tops: list[float] = []
+    for top in sorted(cell[1] for column in cells for cell in column):
+        if not tops or top - tops[-1] > tolerance:
+            tops.append(top)
+    return tops
+
+
+def _row_number(tops: Sequence[float], cell: tuple[float, float, float, float]) -> int:
+    return max(position for position, top in enumerate(tops, start=1) if top <= cell[1])
 
 
 def _table_cells(header: Region, bottom: float) -> list[tuple[float, float, float, float]]:
