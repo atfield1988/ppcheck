@@ -41,7 +41,7 @@ def ocr():
 
 @pytest.fixture()
 def client(ocr):
-    with TestClient(main.app, raise_server_exceptions=False) as test_client:
+    with TestClient(main.app, base_url="http://127.0.0.1", raise_server_exceptions=False) as test_client:
         yield test_client
 
 

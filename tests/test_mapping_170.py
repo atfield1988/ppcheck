@@ -62,7 +62,7 @@ def test_UNCHECKED_NOTES_INTERNAL_only_in_internal_report():
     provider = ScreenOcr()
     ocr_provider.set_provider(provider)
     try:
-        with TestClient(main.app, raise_server_exceptions=False) as client:
+        with TestClient(main.app, base_url="http://127.0.0.1", raise_server_exceptions=False) as client:
             _, analysis_id = analyse(client, provider, [standard_screen()])
             base = f"/api/v1/analyses/{analysis_id}/report"
             internal_html, internal_csv = client.get(base).text, client.get(base, params={"format": "csv"}).content.decode("utf-8-sig")

@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import io
 import logging
+import re
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, NamedTuple
@@ -18,6 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from PIL import Image, ImageOps, UnidentifiedImageError
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
+from starlette.datastructures import Headers
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app import config
@@ -42,8 +44,7 @@ async def lifespan(_: FastAPI):
 
 
 init_db()
-app = FastAPI(title="Privacy Consent Audit API", version="0.4.19", lifespan=lifespan)
-app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
+app = FastAPI(title="Privacy Consent Audit API", version="0.4.20", lifespan=lifespan, docs_url=None, redoc_url=None)   # /docs·/redoc 은 외부 사이트의 스크립트를 부른다(IA-24)
 app.mount("/uploads", StaticFiles(directory=str(config.UPLOAD_DIR)), name="uploads")
 
 
@@ -54,6 +55,30 @@ def problem(status: int, title: str, detail: str | None = None, errors: list[dic
     if errors:
         body["errors"] = errors
     return JSONResponse(body, status_code=status, media_type="application/problem+json")
+
+
+LOCAL_HOST = re.compile(r"(?:127\.0\.0\.1|localhost)(?::\d{1,5})?", re.IGNORECASE)
+
+
+class LocalHostOnly:
+    """Host 가 이 PC(127.0.0.1·localhost)일 때만 받는다(IA-04). 인증이 없는 도구라, 다른 이름을 이 PC 의 주소로 바꿔치기한 웹페이지가
+    캡처와 판정을 읽지 못하게 모든 경로에서 막는다."""
+
+    def __init__(self, inner: Any) -> None:
+        self.inner = inner
+
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        if scope["type"] == "http":
+            hosts = Headers(scope=scope).getlist("host")
+            if len(hosts) != 1 or not LOCAL_HOST.fullmatch(hosts[0]):
+                await problem(400, "invalid_host", "이 도구는 http://127.0.0.1 또는 http://localhost 주소로만 열 수 있습니다.")(scope, receive, send)
+                return
+        await self.inner(scope, receive, send)
+
+
+if config.CORS_ORIGINS:
+    app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(LocalHostOnly)   # 나중에 넣은 것이 바깥이다: Host 를 가장 먼저 본다
 
 
 @app.exception_handler(StarletteHTTPException)
@@ -573,7 +598,8 @@ def download_html(artifact_id: UUID, session: Session = Depends(get_db)) -> File
 # ---- 빌드한 화면 제공(실행 시 Node.js 불필요) --------------------------------------------------------
 # frontend/dist 가 있으면 http://127.0.0.1:8000 에서 검수 화면을 바로 연다. 개발 중에는 Vite(5173)를 그대로 쓴다.
 def mount_frontend(target: FastAPI, dist: Path) -> None:
-    """빌드된 프론트엔드(frontend/dist)를 같은 프로세스에서 제공한다. /api·/uploads 경로는 건드리지 않는다."""
+    """빌드된 프론트엔드(frontend/dist)를 같은 프로세스에서 제공한다. /api·/uploads 경로는 건드리지 않는다.
+    역슬래시·콜론·'/' 시작은 경로 계산(resolve) 전에 거른다 — Windows 에서는 '\\\\호스트\\공유'의 경로를 계산하기만 해도 그 호스트에 접속한다(IA-41)."""
     if not (dist / "index.html").is_file():
         return
     root = dist.resolve()
@@ -582,7 +608,7 @@ def mount_frontend(target: FastAPI, dist: Path) -> None:
 
     @target.get("/{full_path:path}", include_in_schema=False)
     def frontend(full_path: str) -> FileResponse:
-        if full_path.startswith(("api/", "uploads/")):
+        if full_path.startswith(("api/", "uploads/", "/")) or "\\" in full_path or ":" in full_path or full_path.split("/")[0] in ("docs", "redoc"):
             raise HTTPException(404, "not_found")
         candidate = (root / full_path).resolve()
         if full_path and candidate.is_file() and root in candidate.parents:

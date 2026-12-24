@@ -63,7 +63,7 @@ def main() -> int:
 
     from app.main import app
 
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1") as client:   # 앱은 이 PC 의 주소만 받는다
         def call(method: str, path: str, **kwargs):
             response = client.request(method, "/api/v1" + path, **kwargs)
             response.raise_for_status()

@@ -25,7 +25,8 @@ CATALOG_PATH = DATA_DIR / "privacy_compliance_rule_catalog_v1.1.json"
 
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 MAX_IMAGE_PIXELS = 60_000_000
-CORS_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
+# 화면 개발 서버(Vite, 5173)의 요청은 개발용 환경 변수 PPCHECK_DEV_CORS=1 을 켰을 때만 허용한다(IA-53). 일반 실행은 화면과 API 가 같은 주소라 필요 없다.
+CORS_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"] if os.environ.get("PPCHECK_DEV_CORS") == "1" else []
 
 
 @lru_cache(maxsize=None)

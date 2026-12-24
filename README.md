@@ -35,7 +35,7 @@ python run.py
 
 ### 화면 개발
 
-화면을 고치는 중이라면 백엔드(`cd backend; ..\.venv\Scripts\python -m uvicorn app.main:app --host 127.0.0.1 --port 8000`)와 Vite 개발 서버(`cd frontend; npm run dev`, http://127.0.0.1:5173)를 따로 띄운다. 개발 서버는 `/api`·`/uploads`를 8000번으로 넘긴다.
+화면을 고치는 중이라면 백엔드(`cd backend; ..\.venv\Scripts\python -m uvicorn app.main:app --host 127.0.0.1 --port 8000`)와 Vite 개발 서버(`cd frontend; npm run dev`, http://127.0.0.1:5173)를 따로 띄운다. 개발 서버는 `/api`·`/uploads`를 8000번으로 넘긴다. 5173번 화면에서 8000번을 직접 부르려면 백엔드를 띄우는 창에 `$env:PPCHECK_DEV_CORS = "1"`을 정한다(일반 실행에서는 허용하지 않는다).
 
 ## 결과 내보내기
 
