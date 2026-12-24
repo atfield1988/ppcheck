@@ -154,6 +154,7 @@ def extract_page(image: np.ndarray, lines: Sequence[OcrLine], asset_id: str, pag
             region["bbox"] = [round(float(x1), 1), y1, round(float(x2), 1), y2]
             mx1, my1, mx2, my2 = region["_measure_box"]
             region["_metrics"] = features.measure_line(image, (max(mx1, x1), my1, min(mx2, x2), my2), cfg["emphasis"])
+    controls = _without_bullets(controls, regions)   # 계측 범위에서 글머리를 뺀 뒤에 지운다
     # '라벨: 값' 한 줄은 값 부분을 따로 잰다(강조는 값으로 판단, 2026-11-24 결정 5). 글자 폭 비율로 값이 시작하는 x를 어림한다.
     for region in regions:
         split = inline_value_start(region["text"], label_of)
@@ -192,6 +193,54 @@ def extract_page(image: np.ndarray, lines: Sequence[OcrLine], asset_id: str, pag
         raw_lines.extend(separator_lines)
     texts = [region["bbox"] for region in regions if region["kind"] == "text"]
     return regions, block_separators(separator_lines, texts, image.shape[1], image.shape[0], cfg["consent_block"])
+
+
+def _without_bullets(controls: Sequence[features.Control], texts: Sequence[Region]) -> list[features.Control]:
+    """제목·목록의 채운 글머리('■'·'●')를 뺀 컨트롤(FILLED-BULLET, 2026-12-24 사용자 지시). 채운 기호는 같은 줄이 동의 문구이거나, 동의 이름 등에
+    [필수]·[선택] 표지가 붙었거나, 같은 줄에 비어 있는 '□'·'○'가 있을 때만 동의 수단이다. 같은 줄에 글이 없는 것은 그대로 둔다(라벨 없는 컨트롤)."""
+    if not any(control.extra.get("solid") for control in controls):
+        return list(controls)
+    items = [{**region, "vy1": region["bbox"][1], "vy2": region["bbox"][3]} for region in texts]
+    marked = item_marker_regions(items)
+
+    def same_row(control: features.Control, box: Sequence[float]) -> bool:
+        return control.bbox[1] < (box[1] + box[3]) / 2 < control.bbox[3] or box[1] < (control.bbox[1] + control.bbox[3]) / 2 < box[3]
+
+    def is_bullet(control: features.Control) -> bool:
+        row = sorted((item for item in items if same_row(control, item["bbox"])), key=lambda item: item["bbox"][0])
+        others = [other for other in controls if other is not control and same_row(control, other.bbox)]
+        if not row or any(other.checked is False for other in others) or any(EMPTY_BOX.search(item["text"]) for item in row):
+            return False
+        x1, x2, side = control.bbox[0], control.bbox[2], control.bbox[3] - control.bbox[1]
+        limit = min((other.bbox[0] for other in others if other.bbox[0] >= x2), default=float("inf"))
+        beside: list[Region] = []
+        for item in row:   # 기호 오른쪽으로 이어진 글(다음 컨트롤 전까지)
+            if item["bbox"][2] > x2 and item["bbox"][0] < limit and item["bbox"][0] - (beside[-1]["bbox"][2] if beside else x2) <= side * BULLET_GAP:
+                beside.append(item)
+        beside = beside or [item for item in row if item["bbox"][2] <= x1 + side][-1:]   # 글 뒤에 붙은 기호
+        return bool(beside) and not _marks_consent("".join(compact(item["text"]) for item in beside), beside[0]["text"], any(id(item) in marked for item in beside))
+
+    return [control for control in controls if not (control.extra.get("solid") and is_bullet(control))]
+
+
+EMPTY_BOX = re.compile(r"[□☐○◯]")
+BULLET_GAP = 4   # 기호와 글, 글과 글 사이가 기호 높이의 이 배수 이하면 이어진 줄이다(control_label 과 같은 값)
+
+
+def _marks_consent(text: str, head: str, item_marker: bool) -> bool:
+    """채운 기호 옆 글(압축 텍스트)이 동의 문구(동의 문장·선택지 낱말)이거나 [필수]·[선택] 표지가 붙은 동의인가. 고지 라벨('수집 항목: 이름(필수)'),
+    항목 목록의 표지, '…안내' 제목의 표지는 동의의 표지가 아니다."""
+    from app.services.slot_detector import _split_inline, label_of  # 순환 import 방지
+    words = text.strip(".:·")
+    if marker("choice_option").fullmatch(words) or rx(config.patterns()["fragments"]["consent_statement"]).search(text) or any(match.end() >= len(words) for match in marker("agree_statement").finditer(text)):
+        return True
+    if not (_edge_marker(text, "mandatory") or _edge_marker(text, "optional")):
+        return False
+    if _consent_name(text):
+        return True
+    head = re.sub(r"^[^\w(]+", "", TITLE_MARKER.sub("", head))
+    notice = marker("notice_title_end").search(text) and not marker("consent_word").search(text)
+    return not (item_marker or notice or label_of(head) or _split_inline(head) or LIST_SEPARATOR.search(text))
 
 
 def _mark_column_cells(image: np.ndarray, texts: Sequence[Region], label_of: Any, line_height: float, cfg: dict[str, Any]) -> None:

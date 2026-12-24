@@ -356,7 +356,24 @@ def classify_control(image: np.ndarray, bbox: BBox, control_type: str, cfg: dict
         checked = True  # 무채색 진한 체크 표시
     else:
         checked = None  # 옅은 회색 채움 등: 선택/비활성 구분 불가
-    return Control(bbox, control_type, checked, density, saturation, {"contrast": contrast})
+    return Control(bbox, control_type, checked, density, saturation, {"contrast": contrast, "solid": control_type != "toggle" and _is_solid(to_lab(image[y1:y2, x1:x2]), lab, reference)})
+
+
+def _is_solid(body: np.ndarray, interior: np.ndarray, reference: np.ndarray) -> bool:
+    """속까지 한 색으로 채운 사각형·원('■'·'●')인가(FILLED-BULLET). body: 후보 전체, interior: 안쪽 영역, reference: 바탕색.
+
+    채운 색 = 안쪽 색의 중앙값. 가운데 가로줄·세로줄의 잉크 양 끝 사이와 안쪽 영역에 채운 색보다 바탕색에 가까운 화소가 없어야 한다
+    — 흰 ✓, 라디오의 테두리와 점 사이 틈, 빈 칸은 모두 여기서 빠진다."""
+    fill = np.median(interior.reshape(-1, 3), axis=0)
+    limit = float(np.sqrt(((fill - reference) ** 2).sum())) / 2
+    if limit <= 5.0:
+        return False   # 안쪽이 바탕색이다(빈 칸)
+    away = np.sqrt(((body - fill) ** 2).sum(axis=2)) > limit
+    for line in (away[away.shape[0] // 2], away[:, away.shape[1] // 2]):
+        ink = np.flatnonzero(~line)
+        if ink.size == 0 or line[ink[0]:ink[-1] + 1].any():
+            return False
+    return not (np.sqrt(((interior - fill) ** 2).sum(axis=2)) > limit).any()
 
 
 def _frame_shape(lab: np.ndarray, box: tuple[int, int, int, int], cfg: dict[str, Any]) -> str | None:
