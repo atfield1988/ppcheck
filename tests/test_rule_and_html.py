@@ -748,11 +748,15 @@ def test_notice_bound_blocks_do_not_require_emphasis():
     b102 = next(f for f in emphasised if f["rule_id"] == "B1-02")
     assert b102["status"] == "conforming" and b102["reason"] == NOTICE_SKIPPED_REFUSAL + " " + NOTICE_IDENTIFIER_EMPHASIS_OK
     # 민감·고유식별 항목 문구가 없는 안내문 대상 B-1 블록: 거부권 점검도 강조 점검도 건너뛰어 해당없음 + 두 사유.
-    disability = make_block(["[필수] 민감정보 수집·이용 동의", "수집 목적: 관계법령상 의무 준수", "수집 항목: 장애 여부", "보유 및 이용 기간: 수집일로부터 1년"], checked=False)
+    # 입력 변경(2026-12-24, 사용자 지시 A-4 SENSITIVE-VOCABULARY): 항목이 '장애 여부'였는데 이제 강조 대상 어휘에도 민감정보라 이 원리의 예가 아니다. '장애 여부'의 판정은 바로 아래에서 본다.
+    disability = make_block(["[필수] 민감정보 수집·이용 동의", "수집 목적: 관계법령상 의무 준수", "수집 항목: 신체 특이사항", "보유 및 이용 기간: 수집일로부터 1년"], checked=False)
     assert "B-1" in disability.case_ids
     skipped = next(f for f in rule_engine.evaluate([disability]) if f["rule_id"] == "B1-02")
     assert skipped["status"] == "not_applicable" and skipped["reason"] == NOTICE_SKIPPED_REFUSAL + " " + NOTICE_SKIPPED_EMPHASIS and skipped["recommendation"] == ""
     assert skipped["consent_block_id"] == disability.id and skipped["evidence"]
+    named = make_block(["[필수] 민감정보 수집·이용 동의", "수집 목적: 관계법령상 의무 준수", "수집 항목: 장애 여부", "보유 및 이용 기간: 수집일로부터 1년"], checked=False)
+    named_finding = next(f for f in rule_engine.evaluate([named]) if f["rule_id"] == "B1-02")
+    assert named_finding["status"] == "deficient" and NOTICE_IDENTIFIER_EMPHASIS.format(labels="민감정보·고유식별정보 항목") in named_finding["reason"], named_finding["reason"]
     # 안내문 대상이 아닌 필수 동의의 강조 누락은 그대로 미흡이다.
     survey = make_block(["[필수] 개인정보 수집·이용 동의", "수집 목적: 고객 만족도 조사", "수집 항목: 이름", "보유 및 이용 기간: 수집일로부터 1년"], checked=False)
     assert status_of(rule_engine.evaluate([survey]), "CMN-04-01") == "deficient"

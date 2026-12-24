@@ -17,7 +17,7 @@ from typing import Any, Callable, Mapping, Sequence
 from app import config
 from app.services import case_router
 from app.services.case_router import AREA_LABELS, BlockView, coupon_notice_kind, strip_carrier, without_other_consent
-from app.services.denial import reserved, without_denied, without_denied_purpose
+from app.services.denial import erase, reserved, without_denied, without_denied_purpose
 from app.services.textnorm import DAYTIME_RANGES, NIGHT_RANGES, compact, marker, night_mention, normalize, original_of, original_span, phrase, rx
 
 Region = dict[str, Any]
@@ -241,11 +241,25 @@ def _important_groups(view: BlockView) -> list[tuple[str, str, list[Region]]]:
     for key in cfg["important_content"]["phrases"]:
         if key == "important_marketing" and transaction_notice_only(view):
             continue   # 거래 알림뿐인 동의의 '광고'는 하지 않는다는 문장에만 있다(TRANSACTION-ONLY)
-        hits = _promotion_contacts(view) if key == "important_marketing" else view.find(phrase(key), exclude_header=True)
+        hits = _promotion_contacts(view) if key == "important_marketing" else _special_items(view)
         regions = [region for region in hits if region["id"] not in used]
         if regions:
             groups.append((key, names[key], regions))
     return groups
+
+
+def _special_text(text: str) -> str:
+    """민감정보·고유식별정보를 찾을 글(압축): 처리 영역 판정처럼 제외어와 받지 않는다고 적은 절을 뺀다(SENSITIVE-VOCABULARY)."""
+    return case_router._strip_excluded(erase(text, "sensitive"), config.patterns()["areas"]["sensitive"].get("exclude", []))
+
+
+def _special_items(view: BlockView) -> list[Region]:
+    """민감정보·고유식별정보·주민등록번호 항목이 적힌 줄(SENSITIVE-VOCABULARY, 2026-12-24 사용자 지시 A-4). 어휘는 처리 영역 판정과 같다. 강조 대상은 항목이라
+    목적 칸에만 적힌 말('질병 예방 강좌 안내')은 세지 않는다."""
+    excludes = config.patterns()["areas"]["sensitive"].get("exclude", [])
+    texts = {id(region): case_router._strip_excluded(text, excludes) for region, text in without_denied(view.lines, "sensitive", view.wrapped_cells)}
+    purposes = {region["id"] for region in _slot_regions(view, "purpose")} - {region["id"] for region in _slot_regions(view, "items")}
+    return [region for region in view.find(phrase("important_identifiers"), exclude_header=True, texts=texts) if region["id"] not in purposes]
 
 
 def _promotion_contacts(view: BlockView) -> list[Region]:
@@ -2088,7 +2102,7 @@ def general_items(view: BlockView) -> list[Region]:
     """강조 대상이 아닌 일반 항목 칸의 영역. 민감정보·고유식별정보가 적힌 항목 칸은 강조 대상이라 빈 목록이다.
     과잉 강조 점검과 짧은 화면의 기준 색(layout_cluster.apply_unit_emphasis)이 같은 판단을 쓴다."""
     items = view.slots.get("items")
-    if not items or phrase("important_identifiers").search(compact(items.get("value", ""))):
+    if not items or phrase("important_identifiers").search(_special_text(compact(items.get("value", "")))):
         return []
     return _slot_value_regions(view, "items")
 
