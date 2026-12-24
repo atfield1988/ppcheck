@@ -612,11 +612,12 @@ def _clause(sentence: str, name: str, clauses: dict[str, Any]) -> tuple[int, int
 TABLE_SLOTS = ("purpose", "items", "retention_period")
 
 
-def table_group_slots(texts: Sequence[Region]) -> list[list[dict[str, Any]]]:
+def table_group_slots(texts: Sequence[Region], tables: list[list[tuple[list[Region], list[list[Region]]]]] | None = None) -> list[list[dict[str, Any]]]:
     """블록 글줄을 표 단위로 나눠 표마다 슬롯을 찾는다(실사용 점검 의견 8 양호 HTML 합치기, 2차 의견 1 판정·사유).
 
     이미 나온 슬롯의 라벨(줄 전체가 라벨 또는 '라벨: 값')이 다시 나오면 새 표다. 경계는 앞 표의 마지막 라벨 줄과 새 라벨 줄 사이 줄 간격 중
-    가장 큰 곳(값 첫 줄이 라벨보다 위에 있는 표 대응, 같으면 앞쪽). 반환: 표마다 detect_slots 결과."""
+    가장 큰 곳(값 첫 줄이 라벨보다 위에 있는 표 대응, 같으면 앞쪽). 반환: 표마다 detect_slots 결과.
+    tables: 주면 조각마다 detect_slots 가 찾은 표의 목록을 넣는다(양호 HTML 의 목적별 행)."""
     # 갈린 라벨 조각('제공받는 자의')을 다른 라벨의 재등장으로 읽지 않게 합쳐서 본다(detect_slots 와 같은 라벨, SPLIT-LABEL-GENITIVE)
     lines = sorted(merge_split_labels(texts), key=lambda region: (region["vy1"], region["bbox"][0], region["id"]))
     if not lines:
@@ -644,7 +645,14 @@ def table_group_slots(texts: Sequence[Region]) -> list[list[dict[str, Any]]]:
         last = index
     bounds = [*starts, len(lines)]
     height = max(region["vy2"] for region in lines)
-    return [detect_slots(lines[start:end], height) for start, end in zip(bounds, bounds[1:]) if end > start]
+    out = []
+    for start, end in zip(bounds, bounds[1:]):
+        if end > start:
+            found: list[tuple[list[Region], list[list[Region]]]] = []
+            out.append(detect_slots(lines[start:end], height, tables=found))
+            if tables is not None:
+                tables.append(found)
+    return out
 
 
 def _blank_cells(headers: Sequence[Region], columns: dict[int, list[Region]], index: int, body: Sequence[Region], bottom: float) -> dict[str, Any]:

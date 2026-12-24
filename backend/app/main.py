@@ -24,7 +24,8 @@ from app import config
 from app.database import SessionLocal, get_db, init_db
 from app.models import domain as m
 from app.schemas.dto import AnalysisCreate, CaptureState, CorrectionCreate, FindingStatus, HtmlCreate, ProjectCreate, ReviewSave, SlotCreate
-from app.services import html_remediator, pipeline, report, rule_engine
+from app.services import html_remediator, html_review, pipeline, report, rule_engine
+from app.services.html_remediator import Source
 
 logger = logging.getLogger(__name__)
 IMAGE_FORMATS = {"PNG": ("image/png", ".png"), "JPEG": ("image/jpeg", ".jpg")}
@@ -41,7 +42,7 @@ async def lifespan(_: FastAPI):
 
 
 init_db()
-app = FastAPI(title="Privacy Consent Audit API", version="0.4.16", lifespan=lifespan)
+app = FastAPI(title="Privacy Consent Audit API", version="0.4.17", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
 app.mount("/uploads", StaticFiles(directory=str(config.UPLOAD_DIR)), name="uploads")
 
@@ -57,7 +58,7 @@ def problem(status: int, title: str, detail: str | None = None, errors: list[dic
 
 @app.exception_handler(StarletteHTTPException)
 async def http_error_handler(_: Request, exc: StarletteHTTPException) -> JSONResponse:
-    return problem(exc.status_code, str(exc.detail))
+    return problem(exc.status_code, str(exc.detail), getattr(exc, "explanation", None))
 
 
 @app.exception_handler(RequestValidationError)
@@ -349,18 +350,55 @@ def save_correction(analysis_id: UUID, payload: CorrectionCreate, session: Sessi
 
 # ---- 양호 HTML ----------------------------------------------------------------------------------
 
+class NothingAssessed(HTTPException):
+    """점검한 동의가 없는 분석: 양호 HTML 을 만들지 않고 이유를 알린다(묶음 4-7)."""
+
+    def __init__(self) -> None:
+        super().__init__(409, "no_assessed_block")
+        self.explanation = pipeline.NO_ASSESSED_NOTICE + " 그래서 양호 HTML 을 만들지 않습니다."
+
+
 class HtmlTarget(NamedTuple):
     case_id: str
-    detected: dict[str, str]
-    block_id: str | None
-    header_text: str  # 원래 블록 제목(야간 전용 동의 양식, 의견 13)
-    checks: dict[str, list[str]]  # 탐지 값의 확인 표시(줄바꿈 이음·띄어쓰기, 의견 2·16)
-    list_item: bool  # 목록 항목(상세가 다른 화면, 의견 17)
+    source: Source  # 화면에서 읽은 값과 그 값에 걸린 판정(합치면 rows 가 표의 행들)
+    block_id: str | None = None
+    header_text: str = ""  # 원래 블록 제목(야간 전용 동의 양식, 의견 13)
+    list_item: bool = False  # 목록 항목(상세가 다른 화면, 의견 17)
     attach_night: bool = False  # 일반 광고 수신 양식 아래에 야간 수신 동의 절을 붙인다(2차 의견 15)
+    combined: bool = False
 
 
-def _html_target(session: Session, analysis: m.Analysis, consent_block_id: UUID | None, target_case_id: str | None) -> HtmlTarget:
-    blocks = session.scalars(select(m.ConsentBlock).where(m.ConsentBlock.analysis_id == analysis.id, m.ConsentBlock.is_master.is_(False)).order_by(m.ConsentBlock.order_index)).all()
+class HtmlMaterial:
+    """양호 HTML 을 만들 분석 하나: 블록, 저장된 판정·슬롯, 다시 계산한 블록(판정과 값을 잇는 데만 쓴다)."""
+
+    def __init__(self, session: Session, analysis: m.Analysis) -> None:
+        self.blocks = list(session.scalars(select(m.ConsentBlock).where(m.ConsentBlock.analysis_id == analysis.id, m.ConsentBlock.is_master.is_(False)).order_by(m.ConsentBlock.order_index)))
+        if not any(pipeline.is_assessed({"is_master": block.is_master, "data": block.data}) for block in self.blocks):
+            raise NothingAssessed()
+        self.saved = [{**(row.data or {}), "rule_id": row.rule_id, "consent_block_id": row.consent_block_id, "status": row.status}
+                      for row in session.scalars(select(m.Finding).where(m.Finding.analysis_id == analysis.id).order_by(m.Finding.order_index))]
+        self.slots = list(session.scalars(select(m.Slot).where(m.Slot.analysis_id == analysis.id).order_by(m.Slot.source, m.Slot.order_index)))
+        views, self.fresh = pipeline.reassess(session, analysis)
+        self.views = {view.id: view for view in views}
+
+    def is_notice(self, block: m.ConsentBlock) -> bool:
+        """동의문인데 안내문으로 제공해야 한다고 판정된 블록(사유 코드 notice_conversion, R4-1)."""
+        return any(finding["consent_block_id"] == block.id and rule_engine.suggests_notice_document(finding) for finding in self.saved)
+
+    def combinable(self) -> list[str]:
+        """안내문 한 장으로 합칠 수 있는 블록: 안내문(A형)과 안내문 전환 대상(의견 8)."""
+        return [block.id for block in self.blocks if pipeline.is_assessed({"is_master": block.is_master, "data": block.data}) and ((block.data or {}).get("block_type") == "A" or self.is_notice(block))]
+
+    def source(self, block: m.ConsentBlock, case_id: str) -> Source:
+        view = self.views.get(block.id)
+        if view is None:
+            return Source()
+        slots = [{"slot_type": row.slot_type, "value": row.value, "region_ids": list(row.region_ids), "source": row.source} for row in self.slots if row.consent_block_id == block.id]
+        return html_review.source_of(view, slots, self.saved, self.fresh, case_id)
+
+
+def _html_target(material: HtmlMaterial, consent_block_id: UUID | None, target_case_id: str | None) -> HtmlTarget:
+    blocks = material.blocks
     block = next((item for item in blocks if item.id == str(consent_block_id)), None) if consent_block_id else next((item for item in blocks if (item.data or {}).get("primary_case")), None)
     if consent_block_id and block is None:
         raise HTTPException(404, "consent_block_not_found")
@@ -374,110 +412,71 @@ def _html_target(session: Session, analysis: m.Analysis, consent_block_id: UUID 
             block, attach_night = blocks[host], True
         elif html_remediator.night_partner(summary, index) is not None:
             attach_night = True
-    case_id = target_case_id or ((block.data or {}).get("primary_case") if block else None)
-    if not target_case_id and block is not None:
-        # 동의문인데 안내문으로 제공해야 한다고 판정된 블록은 A형(안내) 문서를 기본으로 제안한다.
-        basis = session.scalar(select(m.Finding).where(m.Finding.analysis_id == analysis.id, m.Finding.consent_block_id == block.id, m.Finding.rule_id == "CMN-01-01", m.Finding.status == "deficient"))
-        if basis is not None and rule_engine.suggests_notice_document(basis.data):  # 사유 코드 notice_conversion(R4-1)
-            case_id = html_remediator.notice_case_for((block.data or {}).get("areas", []))
+    data = (block.data or {}) if block else {}
+    case_id = target_case_id or data.get("primary_case")
+    if not target_case_id and block is not None and material.is_notice(block):
+        case_id = html_remediator.notice_case_for(data.get("areas", []))   # 안내문으로 제공해야 하는 블록은 A형(안내) 문서를 기본으로 제안한다
     if not case_id:
         raise HTTPException(409, "target_case_required")
-    detected: dict[str, str] = {}
-    checks: dict[str, list[str]] = {}
-    if block is not None:
-        rows = session.scalars(select(m.Slot).where(m.Slot.analysis_id == analysis.id, m.Slot.consent_block_id == block.id).order_by(m.Slot.source, m.Slot.order_index)).all()
-        chosen: dict[str, m.Slot] = {}
-        for row in rows:  # automatic 먼저, manual 이 덮어쓴다
-            if row.value:
-                detected[row.slot_type] = row.value
-                chosen[row.slot_type] = row
-        # 셀 안 줄바꿈 이음 중 위치로 정할 수 없는 것에 확인 표시(의견 2). 수동 지정 슬롯은 사람이 정한 값이라 보지 않는다.
-        # 블록 글줄 = 이 블록의 영역 + 이 블록 슬롯이 쓴 영역(판정 단위가 앞뒤 조각을 합친 경우)
-        slot_ids = {rid for row in rows for rid in row.region_ids}
-        texts = session.scalars(select(m.Region).where(m.Region.analysis_id == analysis.id, m.Region.kind == "text",
-                                                      (m.Region.consent_block_id == block.id) | m.Region.id.in_(slot_ids)).order_by(m.Region.order_index)).all()
-        by_id = {region.id: {"id": region.id, "text": region.text, "bbox": list(region.bbox), "kind": region.kind} for region in texts}
-        automatic = {name: row for name, row in chosen.items() if row.source == "automatic"}
-        checks = html_remediator.line_join_checks({name: [by_id[rid] for rid in row.region_ids if rid in by_id] for name, row in automatic.items()}, list(by_id.values()))
-        # OCR 띄어쓰기 누락 가능성 표시(의견 16)는 render 가 최종 값으로 계산한다
+    source = material.source(block, case_id) if block is not None else Source()
+    return HtmlTarget(case_id, source, block.id if block else None, data.get("header_text") or "", bool(data.get("list_item")), attach_night)
+
+
+def _combined_target(material: HtmlMaterial, block_ids: list[UUID], target_case_id: str | None) -> HtmlTarget:
+    """consent_block_ids: 안내문(A형)·안내문 전환 대상 블록들을 표의 행 단위로(의견 8). 동의가 필요한 블록이 섞이면 409."""
+    wanted = {str(block_id) for block_id in block_ids}
+    blocks = [block for block in material.blocks if block.id in wanted]
+    if len(blocks) != len(wanted):
+        raise HTTPException(404, "consent_block_not_found")
+    if any((block.data or {}).get("block_type") != "A" and not material.is_notice(block) for block in blocks):
+        raise HTTPException(409, "blocks_not_notice")
+    case_id = target_case_id or html_remediator.notice_case_for([area for block in blocks for area in (block.data or {}).get("areas", [])])
+    return HtmlTarget(case_id, html_remediator.combined_source([row for block in blocks for row in html_review.as_rows(material.source(block, case_id))]), combined=True)
+
+
+def html_target(session: Session, analysis: m.Analysis, consent_block_id: UUID | None, consent_block_ids: list[UUID] | None, target_case_id: str | None) -> tuple[HtmlMaterial, HtmlTarget]:
+    material = HtmlMaterial(session, analysis)
     try:
-        original = detected
-        detected = html_remediator.with_aliases(case_id, detected)  # 제3자 제공·국외 이전의 '목적' = 제공받는 자의 이용 목적(의견 15)
-        checks = html_remediator.alias_checks(original, detected, checks)
-        if html_remediator.case_profile(case_id)["type"] == "A" and not detected.get("legal_basis"):
-            suggestion = html_remediator.suggest_legal_basis(case_id, detected)
-            if suggestion:
-                detected["legal_basis"] = suggestion
+        return material, _combined_target(material, consent_block_ids, target_case_id) if consent_block_ids else _html_target(material, consent_block_id, target_case_id)
     except html_remediator.UnknownCaseError:
         raise HTTPException(400, "unknown_case_id") from None
-    data = (block.data or {}) if block else {}
-    return HtmlTarget(case_id, detected, block.id if block else None, data.get("header_text") or "", checks, bool(data.get("list_item")), attach_night)
 
 
 @app.get("/api/v1/analyses/{analysis_id}/html-fields")
-def html_fields(analysis_id: UUID, consent_block_id: UUID | None = None, target_case_id: str | None = None, session: Session = Depends(get_db)) -> dict[str, Any]:
-    """보완 입력 폼용: 대상 Case 의 필드 목록과 화면에서 탐지한 값."""
+def html_fields(analysis_id: UUID, consent_block_id: UUID | None = None, consent_block_ids: list[UUID] | None = Query(None), target_case_id: str | None = None,
+                session: Session = Depends(get_db)) -> dict[str, Any]:
+    """보완 입력 폼용: 대상 Case 의 필드 목록, 화면에서 읽은 값, 미리 채울 값과 그 값에 걸린 판정."""
     analysis = require_analysis(session, analysis_id)
     require_finished(analysis)
-    target = _html_target(session, analysis, consent_block_id, target_case_id)
-    case_id, detected, block_id = target.case_id, target.detected, target.block_id
+    material, target = html_target(session, analysis, consent_block_id, consent_block_ids, target_case_id)
     try:
-        fields = html_remediator.field_plan(case_id)
+        fields = html_remediator.form_fields(target.case_id, target.source, target.header_text, target.combined)
     except html_remediator.UnknownCaseError:
         raise HTTPException(400, "unknown_case_id") from None
-    return {"case_id": case_id, "consent_block_id": block_id, "template_version": config.TEMPLATE_VERSION, "fields": [{**field, "detected_value": detected.get(field["key"], "")} for field in fields]}
-
-
-def _combined_target(session: Session, analysis: m.Analysis, block_ids: list[UUID], target_case_id: str | None) -> tuple[str, list[dict[str, str]], list[dict[str, list[str]]]]:
-    """consent_block_ids: 안내문(A형)·안내문 전환 대상 블록들을 표 단위 행으로(의견 8). 동의가 필요한 블록이 섞이면 409."""
-    wanted = [str(block_id) for block_id in block_ids]
-    blocks = session.scalars(select(m.ConsentBlock).where(m.ConsentBlock.analysis_id == analysis.id, m.ConsentBlock.id.in_(wanted))).all()
-    if len({block.id for block in blocks}) != len(set(wanted)):
-        raise HTTPException(404, "consent_block_not_found")
-    areas: list[str] = []
-    groups: list[dict[str, str]] = []
-    checks: list[dict[str, list[str]]] = []
-    for block in sorted(blocks, key=lambda item: item.order_index):
-        data = block.data or {}
-        basis = session.scalar(select(m.Finding).where(m.Finding.analysis_id == analysis.id, m.Finding.consent_block_id == block.id, m.Finding.rule_id == "CMN-01-01", m.Finding.status == "deficient"))
-        if data.get("block_type") != "A" and not (basis is not None and rule_engine.suggests_notice_document(basis.data)):
-            raise HTTPException(409, "blocks_not_notice")
-        areas += [area for area in data.get("areas", []) if area not in areas]
-        rows = session.scalars(select(m.Region).where(m.Region.analysis_id == analysis.id, m.Region.kind == "text", m.Region.id.in_(data.get("region_ids", [])))).all()
-        texts = [{"id": row.id, "asset_id": row.asset_id, "page_index": row.page_index, "kind": row.kind, "text": row.text, "confidence": row.confidence, "bbox": list(row.bbox),
-                  "vy1": row.virtual_y1, "vy2": row.virtual_y2, "visual_features": row.visual_features or {}} for row in rows]
-        by_id = {text["id"]: text for text in texts}
-        for slots in html_remediator.table_group_slots(texts):
-            values = {slot["slot_type"]: slot["value"] for slot in slots if slot.get("value")}
-            if not any(values.get(key) for key in ("purpose", "items", "retention_period")):
-                continue
-            groups.append(values)
-            checks.append(html_remediator.line_join_checks({slot["slot_type"]: [by_id[rid] for rid in slot.get("region_ids", []) if rid in by_id] for slot in slots}, texts))
-    case_id = target_case_id or html_remediator.notice_case_for(areas)
-    return case_id, groups, checks
+    return {"case_id": target.case_id, "consent_block_id": target.block_id, "template_version": config.TEMPLATE_VERSION, "combinable_block_ids": material.combinable(),
+            "attach_night": target.attach_night, "fields": fields}
 
 
 @app.post("/api/v1/analyses/{analysis_id}/html", status_code=201)
 def generate_html(analysis_id: UUID, payload: HtmlCreate, session: Session = Depends(get_db)) -> dict[str, Any]:
     analysis = require_analysis(session, analysis_id)
     require_finished(analysis)
+    _, target = html_target(session, analysis, payload.consent_block_id, payload.consent_block_ids, payload.target_case_id)
+    result_hash = analysis.result_hash or ""
     try:
-        if payload.consent_block_ids:
-            case_id, groups, checks = _combined_target(session, analysis, payload.consent_block_ids, payload.target_case_id)
-            result = html_remediator.render_combined(case_id, groups, checks, payload.template_version)
+        if target.combined:
+            result = html_remediator.render_combined(target.case_id, target.source.rows, template_version=payload.template_version, fields=payload.fields, result_hash=result_hash)
         else:
-            target = _html_target(session, analysis, payload.consent_block_id, payload.target_case_id)
-            case_id = target.case_id
-            result = html_remediator.render(case_id, payload.fields, target.detected, payload.template_version, header_text=target.header_text, checks=target.checks, list_item=target.list_item,
-                                             attach_night=target.attach_night)
+            result = html_remediator.render(target.case_id, payload.fields, target.source, payload.template_version, header_text=target.header_text, list_item=target.list_item,
+                                             attach_night=target.attach_night, result_hash=result_hash)
     except html_remediator.UnknownCaseError:
         raise HTTPException(400, "unknown_case_id") from None
     artifact_id = str(uuid4())
     (config.GENERATED_DIR / f"{artifact_id}.html").write_text(result["html"], encoding="utf-8", newline="\n")
-    row = m.HtmlArtifact(id=artifact_id, analysis_id=analysis.id, template_version=payload.template_version, case_id=case_id, placeholders=result["placeholders"], stored_name=f"{artifact_id}.html")
+    row = m.HtmlArtifact(id=artifact_id, analysis_id=analysis.id, template_version=payload.template_version, case_id=target.case_id, placeholders=result["placeholders"], stored_name=f"{artifact_id}.html")
     session.add(row)
     session.commit()
-    return {"id": row.id, "analysis_id": analysis.id, "template_version": row.template_version, "case_id": case_id, "template": result["template"], "download_url": f"/api/v1/html/{row.id}/download", "placeholders": row.placeholders}
+    return {"id": row.id, "analysis_id": analysis.id, "template_version": row.template_version, "case_id": target.case_id, "template": result["template"], "download_url": f"/api/v1/html/{row.id}/download", "placeholders": row.placeholders}
 
 
 def review_out(row: m.Review, findings: dict[tuple[str, str | None], m.Finding]) -> dict[str, Any]:

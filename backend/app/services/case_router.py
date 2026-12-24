@@ -47,6 +47,7 @@ class BlockView:
     detected_slots: list[dict[str, Any]] = field(default_factory=list)  # 자동 탐지 슬롯(저장용)
     header_text_areas: list[str] = field(default_factory=list)  # 제목 줄 문구로 찾은 영역(기본값·프로젝트 힌트 제외)
     context: dict[str, Any] | None = None  # 블록 맥락(rule_engine.block_context, 평가마다 한 번 계산)
+    issues: dict[str, list[dict[str, Any]]] = field(default_factory=dict)  # 규칙마다 찾은 문제(저장·해시에 넣지 않는다). 양호 HTML 이 판정과 값을 잇는 데 쓴다(html_review)
     known_cells: tuple[Any, set[str]] | None = None  # table_cells 의 계산 결과(글자가 바뀌면 다시 계산)
 
     @property

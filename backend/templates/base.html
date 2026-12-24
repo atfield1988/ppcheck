@@ -1,3 +1,4 @@
+{% from "cells.html" import value_of, marks_of %}
 <!doctype html>
 <html lang="ko">
 <head>
@@ -18,7 +19,8 @@ td { white-space: pre-wrap; }
 {% if review_items %}.review-box { margin: 12px 0; padding: 8px 10px; border: 1px solid #b54708; color: #7a2e0e; background: #fffaeb; }
 .review-box ul { margin: 6px 0 0; padding-left: 18px; }
 {% endif %}
-{% if night_section is defined and night_section %}.night-consent h2 { font-size: 1.1em; margin: 24px 0 8px; }
+{% if night_section is defined and night_section %}.night-consent { margin-top: 24px; border-top: 1px solid #c7c7c7; }
+.night-consent h2 { font-size: 1.1em; margin: 16px 0 8px; }
 {% endif %}.notice { margin: 12px 0; }
 .consent-control { display: block; margin: 16px 0; font-weight: 600; }
 .badge { display: inline-block; padding: 0 6px; border: 1px solid currentColor; border-radius: 3px; font-size: 0.85em; margin-right: 6px; }
@@ -28,21 +30,31 @@ footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-si
 <body>
 <h1>{% block badge %}{% endblock %}{{ title }}</h1>
 {% if detail_notice %}<p class="detail-notice">{{ detail_notice }}</p>{% endif %}
-{% if review_items %}<div class="review-box"><strong>검토 사항</strong> — 운영 화면에 옮기기 전에 원문과 대조해 고치고, 이 상자와 표 안의 [확인 N] 표시를 지우세요.
+{% if review_items %}<div class="review-box"><strong>검토 사항</strong> — 운영 화면에 옮기기 전에 원문과 대조해 고치고, 이 상자와 문서 안의 [확인 N] 표시를 지우세요.
 <ul>{% for item in review_items %}<li>[확인 {{ item.number }}] {{ item.label }}: {{ item.text }}</li>{% endfor %}</ul></div>{% endif %}
 {% block intro %}{% endblock %}
-{% block table %}<table>
+{% block table %}{% if groups %}<table class="combined">
+<thead>
+<tr>{% for column in columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr>
+</thead>
+<tbody>
+{% for group in groups %}
+<tr class="purpose-row">{% for cell in group %}<td>{{ value_of(cell) }}</td>{% endfor %}</tr>
+{% endfor %}
+</tbody>
+</table>
+{% endif %}{% if rows or not groups %}<table>
 <tbody>
 {% for row in rows %}
 <tr>
 <th scope="row">{{ row.label }}</th>
-<td>{% if row.value %}<span{% if row.emphasis %} class="legal-emphasis"{% endif %}>{{ row.value }}</span>{% for number in row.check_refs %}<span class="review-check">[확인 {{ number }}]</span>{% endfor %}{% else %}<span class="placeholder{% if row.emphasis %} legal-emphasis{% endif %}">[입력 필요: {{ row.label }}]</span>{% endif %}</td>
+<td>{{ value_of(row) }}</td>
 </tr>
 {% endfor %}
 </tbody>
-</table>{% endblock %}
+</table>{% endif %}{% endblock %}
 {% block refusal %}{% endblock %}
 {% block control %}{% endblock %}
-<footer>검토 후 사용 · 이 문서는 규칙 기반 도구가 만든 초안이며 법무·개인정보 보호책임자의 검토 전에는 운영 화면에 쓰지 않는다. · Case {{ case_id }} · template {{ template_version }} · rule {{ rule_version }} · pattern {{ pattern_version }} · threshold {{ threshold_version }}</footer>
+<footer>검토 후 사용 · 이 문서는 규칙 기반 도구가 만든 초안이며 법무·개인정보 보호책임자의 검토 전에는 운영 화면에 쓰지 않는다. · Case {{ case_id }} · template {{ template_version }} · rule {{ rule_version }} · pattern {{ pattern_version }} · threshold {{ threshold_version }}{% if result_hash %} · 분석 결과 {{ result_hash }}{% endif %}</footer>
 </body>
 </html>

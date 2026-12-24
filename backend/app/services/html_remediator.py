@@ -1,7 +1,9 @@
 """표준 양호 HTML 생성기. Jinja2(autoescape) 템플릿만 사용하며 같은 입력이면 같은 바이트를 낸다."""
 from __future__ import annotations
 
-from typing import Any, Callable
+import re
+from dataclasses import dataclass, field
+from typing import Any, Callable, Mapping, Sequence
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
 
@@ -50,6 +52,62 @@ _env = Environment(loader=FileSystemLoader(str(config.TEMPLATE_DIR), encoding="u
 
 class UnknownCaseError(ValueError):
     pass
+
+
+FLAGGED = ("violation", "deficient")   # 이 판정에 쓰인 값은 문서에 그대로 채우지 않는다
+LEFT_OPEN = ("unsure_rows", "form_purpose")   # 판정이 아니어도 채우지 않는 사유: 어느 행의 값인지 모름, 이 양식에 적으면 위반·미흡이 되는 목적
+STATUS_LABELS = {"violation": "위반", "deficient": "미흡", "needs_review": "확인필요"}
+
+
+@dataclass(frozen=True)
+class Reason:
+    """값 하나에 걸린 사유. rule_id 가 None 이면 규칙이 아니라 읽은 결과의 사유다(표의 행, OCR 신뢰도)."""
+    rule_id: str | None
+    status: str
+    reason: str
+    code: str = ""
+
+
+@dataclass
+class Review:
+    """값 하나를 문서에 옮기기 전에 볼 것. original: 화면의 원래 문구."""
+    original: str
+    reasons: list[Reason] = field(default_factory=list)
+
+    @property
+    def flagged(self) -> list[Reason]:
+        """값을 그대로 채우지 않을 사유: 위반·미흡과 LEFT_OPEN."""
+        return [reason for reason in self.reasons if reason.status in FLAGGED or reason.code in LEFT_OPEN]
+
+    @property
+    def status(self) -> str:
+        return next(name for name in STATUS_LABELS if any(reason.status == name for reason in self.reasons))
+
+    def text(self) -> str:
+        ordered = sorted(self.reasons, key=lambda reason: list(STATUS_LABELS).index(reason.status))
+        parts = [f"{STATUS_LABELS[reason.status]}({reason.rule_id}): {reason.reason}" if reason.rule_id else reason.reason for reason in ordered]
+        return (f"원래 문구 '{self.original}' — " if self.flagged else "") + " / ".join(parts)
+
+    def public(self, value: str) -> dict[str, Any]:
+        return {"status": self.status, "original": self.original, "filled": bool(value), "reasons": [{"rule_id": reason.rule_id, "status": reason.status, "reason": reason.reason} for reason in self.reasons]}
+
+
+@dataclass
+class Source:
+    """양호 HTML 의 재료: 화면에서 읽은 값, 확인 표시(줄바꿈 이음), 그 값에 걸린 판정. rows 는 표의 목적별 행(둘 이상일 때)이다."""
+    detected: dict[str, str] = field(default_factory=dict)
+    checks: dict[str, list[str]] = field(default_factory=dict)
+    reviews: dict[str, Review] = field(default_factory=dict)
+    rows: list["Source"] = field(default_factory=list)
+
+
+def aliased(case_id: str, source: Source) -> Source:
+    """with_aliases 로 옮긴 값에는 그 값의 확인 표시와 사유도 옮긴다."""
+    detected = with_aliases(case_id, source.detected)
+    reviews = dict(source.reviews)
+    if not source.detected.get("provision_purpose") and detected.get("provision_purpose") and "purpose" in reviews:
+        reviews.setdefault("provision_purpose", reviews["purpose"])
+    return Source(detected, alias_checks(source.detected, detected, source.checks), reviews, source.rows)
 
 
 def case_profile(case_id: str) -> dict[str, Any]:
@@ -168,8 +226,6 @@ def line_join_checks(slot_regions: dict[str, list[dict[str, Any]]], block_texts:
 
 def _mark_applies(mark: str, value: str) -> bool:
     """표시가 가리키는 글자(따옴표 안, 말줄임 제외)가 최종 값에 모두 남아 있는가. 보유기간 보완(remedy_retention)으로 바뀐 부분의 표시는 뺀다."""
-    import re
-
     from app.services.textnorm import compact
 
     packed = compact(value)
@@ -181,8 +237,6 @@ SPACING_MARK = "띄어쓰기 확인"
 
 def spacing_checks(detected: dict[str, str]) -> dict[str, list[str]]:
     """OCR 이 띄어쓰기를 빠뜨렸을 가능성이 큰 곳(patterns html_hints.spacing, 실사용 점검 의견 16). 값은 고치지 않고 표시 문구만 낸다."""
-    import re
-
     spec = config.patterns()["html_hints"]["spacing"]
     run, glued, particles = re.compile(spec["run"]), re.compile(spec["glued_paren"]), set(spec["particles"])
     out: dict[str, list[str]] = {}
@@ -220,8 +274,6 @@ def remedy_retention(value: str) -> str:
     - 다른 문서 지시뿐('처리방침에서 정한 기간')·만료 시점 없는 추상 기간('서비스 이용 기간 동안') 부분(retention_unspecified_parts,
       2026-12-12 결정 D): 원문을 두고 뒤에 빠진 요소(보존 기간, 기산점)를 붙인다 — CMN-03-01 판정과 생성 HTML 을 맞춘다(2026-12-13 결정).
     단서형('…시까지(단, 관계법령에 … 따라 보관)')·구체적 보유기간은 retention_gaps 가 비어 그대로다."""
-    import re
-
     from app.services.rule_engine import GAP_LABELS, is_law_only, retention_gaps, retention_unspecified_parts, without_law_proviso
     from app.services.textnorm import compact, original_span, phrase
 
@@ -247,6 +299,16 @@ def remedy_retention(value: str) -> str:
     return result
 
 
+def complete_retention(value: str) -> str:
+    """사용자가 직접 적은 보유기간: 적은 문구는 바꾸지 않고 빠진 요소만 뒤에 붙인다(2026-12-24 사용자 지시 묶음 4-2 '직접 입력한 값은 유지')."""
+    from app.services.rule_engine import GAP_LABELS, retention_gaps, retention_unspecified_parts
+
+    if "[입력 필요:" in value:
+        return value
+    missing = [*retention_gaps(value), *(["기간", "기산점"] if retention_unspecified_parts(value) else [])]
+    return value + " [입력 필요: " + ", ".join(GAP_LABELS[name] for name in GAP_LABELS if name in missing) + "]" if missing else value
+
+
 def table_group_slots(texts: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
     """블록 글줄을 표 단위로 나눠 표마다 슬롯을 찾는다(slot_detector.table_group_slots — 판정의 표 단위와 같은 기준, 2차 의견 1)."""
     from app.services.slot_detector import table_group_slots as split
@@ -265,9 +327,13 @@ def table_groups(texts: list[dict[str, Any]]) -> list[dict[str, str]]:
 
 
 COMBINED_FIELDS = ["purpose", "items", "retention_period", "legal_basis"]
+# 보유기간의 지적 중 빠진 요소를 [입력 필요] 로 밝히면 풀리는 것(의견 7, 2026-11-27·2026-12-13 결정). 그 밖의 지적('영구 보관' 등)은 문구를 남기지 않는다
+COMPLETED_BY_REMEDY = {"law_retention", "document_reference", "abstract_period"}
+REFUSAL_LABEL = "동의 거부권 및 거부 시 불이익"
+SAME_AS_FLAGGED = "직접 입력한 값이 지적된 문구와 같습니다"
 
 
-def number_checks(cells: list[tuple[str, dict[str, Any]]]) -> list[dict[str, Any]]:
+def number_checks(cells: Sequence[tuple[str, dict[str, Any]]]) -> list[dict[str, Any]]:
     """확인 표시(줄바꿈 이음·띄어쓰기 확인)에 문서 전체에서 1부터 번호를 매긴다. 칸에는 '[확인 N]'만 남기고(check_refs), 내용은 표 밖 '검토 사항'
     상자로 모은다 — 긴 확인 문구가 칸 안에 있으면 운영 화면에 그대로 복사될 수 있다(2차 의견 14). cells: (항목명, 칸) 목록, 칸의 checks 를 읽는다."""
     items: list[dict[str, Any]] = []
@@ -279,44 +345,177 @@ def number_checks(cells: list[tuple[str, dict[str, Any]]]) -> list[dict[str, Any
     return items
 
 
-def render_combined(case_id: str, groups: list[dict[str, str]], checks: list[dict[str, list[str]]] | None = None, template_version: str = config.TEMPLATE_VERSION) -> dict[str, Any]:
-    """안내문 전환 대상 블록들(과 블록 안의 표들)을 A형 안내 한 장으로 합친다 — 표의 행마다 목적·항목·보유 및 이용 기간·처리의 법적 근거(의견 8).
-    법적 근거(의견 4 A안)·보유기간 보완(의견 7)·확인 표시(의견 2·16)는 행마다 계산한다."""
+def _same(one: str, other: str) -> bool:
+    from app.services.textnorm import compact
+
+    return compact(one) == compact(other)
+
+
+def proposal(key: str, found: str, review: Review | None) -> str:
+    """입력칸에 미리 채울 값(그대로 두면 문서에 나갈 값). 지적된 값은 비운다. 보유기간은 빠진 요소를 [입력 필요] 로 밝힌다."""
+    if not found:
+        return ""
+    if key == "retention_period" and "[입력 필요:" not in found:
+        remedied = remedy_retention(found)
+        if review is None or not review.flagged:
+            return remedied
+        return remedied if remedied != found and all(reason.code in COMPLETED_BY_REMEDY for reason in review.flagged) else ""
+    return "" if review is not None and review.flagged else found
+
+
+def _given(fields: Mapping[str, str], key: str, name: str) -> str | None:
+    """요청에 그 칸이 있으면 그 값(빈 값도 사용자의 뜻이다), 없으면 None. 목적별 행은 '칸#행' 이 먼저이고, 행 번호 없는 칸은 모든 행에 쓴다."""
+    value = fields.get(name, fields.get(key))
+    return None if value is None else value.strip()
+
+
+def _cell(case_id: str, key: str, source: Source, fields: Mapping[str, str], number: int | None = None, prefix: str = "") -> dict[str, Any]:
+    """문서의 칸 하나. 화면은 미리 채운 값을 그대로 보내므로, 보낸 값이 제안과 같으면 화면에서 읽은 값으로 보고 확인 표시를 단다(IA-58)."""
     profile = case_profile(case_id)
-    if profile["type"] != "A":
-        raise UnknownCaseError(case_id)
-    labels = {key: field_label(profile, key) for key in COMBINED_FIELDS}
-    rows, placeholders = [], []
-    for number, group in enumerate(groups, start=1):
-        values = dict(group)
-        if not values.get("legal_basis"):
-            values["legal_basis"] = suggest_legal_basis(case_id, values)
-        if values.get("retention_period") and "[입력 필요:" not in values["retention_period"]:
-            values["retention_period"] = remedy_retention(values["retention_period"])
-        marks = (checks or [{}] * len(groups))[number - 1] if checks else {}
-        cells = []
-        for key in COMBINED_FIELDS:
-            value = (values.get(key) or "").strip()
-            cell_marks = [mark for mark in dict.fromkeys([*marks.get(key, []), *(spacing_checks({key: value}).get(key, []) if value and key != "legal_basis" else [])]) if _mark_applies(mark, value)] if value else []
-            cells.append({"key": key, "label": labels[key], "value": value, "checks": cell_marks})
-            if not value or "[입력 필요:" in value:
-                placeholders.append(f"{key}#{number}")
-        rows.append({"number": number, "cells": cells})
-    review_items = number_checks([(f"{group['number']}행 {cell['label']}" if len(rows) > 1 else cell["label"], cell) for group in rows for cell in group["cells"]])
-    html = _env.get_template("type_a_combined.html").render(
-        title=profile["title"], rows=[], groups=rows, columns=[labels[key] for key in COMBINED_FIELDS], controls=[], refusal="", detail_notice="", review_items=review_items,
-        case_id=case_id, template_version=template_version, rule_version=config.RULE_VERSION, pattern_version=config.PATTERN_VERSION, threshold_version=config.THRESHOLD_VERSION,
+    label, name = field_label(profile, key), f"{key}#{number}" if number else key
+    found = (source.detected.get(key) or "").strip()
+    review, suggested = source.reviews.get(key), key == "legal_basis" and not found
+    if suggested:
+        found = suggest_legal_basis(case_id, source.detected) if profile["type"] == "A" else ""
+    offered = proposal(key, found, review)
+    if number and key == "recipient" and offered and "recipient_contact" in profile["fields"] and not omitted_fields(lambda name: offered if name == "recipient" else ""):
+        offered += f" [입력 필요: {EXTRA_LABELS['recipient_contact']}]"   # 행으로 나눈 표에는 연락처 행을 따로 두지 않는다
+    given = _given(fields, key, name)
+    value, checks = offered, []
+    if given is None or _same(given, offered):
+        marks = [*source.checks.get(key, []), *(spacing_checks({key: offered}).get(key, []) if not suggested else [])]
+        checks = [mark for mark in dict.fromkeys(marks) if _mark_applies(mark, offered)] if offered else []
+        checks += [review.text()] if review else []
+    else:
+        value = complete_retention(given) if key == "retention_period" and given else given
+        if review and review.flagged and _same(given, review.original):
+            checks = [f"{SAME_AS_FLAGGED} — {review.text()}"]
+    return {"key": name, "label": label, "name": f"{prefix}{label}", "value": value, "offered": offered, "detected": found, "review": review, "emphasis": key in profile["emphasized"], "checks": checks}
+
+
+def _refusal(source: Source, fields: Mapping[str, str], default: str = "") -> dict[str, Any]:
+    """동의 거부권 문장. 화면의 거부권과 불이익을 한 글로 보여 주고, 지적된 부분만 비운다. 사용자가 거부권 칸을 보내면 그 글이 전부다(불이익을 다시 붙이지 않는다).
+    text 가 비었을 때 open 이면 [입력 필요] 만, 아니면 양식의 기본 문장을 쓴다. default: 화면에서 읽은 것이 없을 때 쓰는 문장(야간 수신 동의)."""
+    labels = config.patterns()["slot_labels"]
+    parts: list[tuple[tuple[str, ...], str]] = []
+    # 거부권과 불이익이 한 문장이면 두 슬롯 값이 같은 문장이다(문장 범위, 1.0.31). 다른 값에 이미 들어 있는 값은 다시 붙이지 않는다.
+    for key in ("refusal_right", "disadvantage"):
+        text = (source.detected.get(key) or "").strip()
+        packed = "".join(text.split())
+        if not text:
+            continue
+        holder = next((index for index, (_, other) in enumerate(parts) if packed in "".join(other.split())), None)
+        if holder is not None:
+            parts[holder] = ((*parts[holder][0], key), parts[holder][1])
+            continue
+        inside = [index for index, (_, other) in enumerate(parts) if "".join(other.split()) in packed]
+        parts = [part for index, part in enumerate(parts) if index not in inside] + [((*(name for index in inside for name in parts[index][0]), key), text)]
+    original = " ".join(text for _, text in parts)
+    review = Review(original)
+    offered, kept = [], False
+    for names, text in parts:
+        found = [source.reviews[name] for name in names if name in source.reviews]
+        review.reasons += [reason for item in found for reason in item.reasons if reason not in review.reasons]
+        if any(item.flagged for item in found):
+            offered.append(f"[입력 필요: {labels[names[0]]}]")
+        else:
+            offered.append(text)
+            kept = True
+    if kept and not any("refusal_right" in names for names, _ in parts):
+        offered.insert(0, f"[입력 필요: {labels['refusal_right']}]")   # 화면에 불이익만 있고 거부권 문장이 없다(HTML-REFUSAL-MISSING)
+    suggestion = " ".join(offered) if kept else ""
+    given, extra = _given(fields, "refusal_right", "refusal_right"), _given(fields, "disadvantage", "disadvantage")
+    checks: list[str] = []
+    if extra is None and (given is None or _same(given, suggestion)):
+        text = suggestion
+        checks = [review.text()] if review.reasons else []
+    else:
+        text = " ".join(part for part in (suggestion if given is None and not any("disadvantage" in names for names, _ in parts) else parts[0][1] if given is None and parts else given or "", extra or "") if part)
+        if review.flagged and any(_same(text, one) for one in [original, *(part for _, part in parts)]):
+            checks = [f"{SAME_AS_FLAGGED} — {review.text()}"]
+    if not text and not original:
+        text = default
+    return {"key": "refusal_right", "label": REFUSAL_LABEL, "name": REFUSAL_LABEL, "value": text, "offered": suggestion, "detected": original, "review": review if review.reasons else None, "emphasis": False, "checks": checks, "open": bool(original)}
+
+
+def _layout(case_id: str, source: Source, fields: Mapping[str, str], header_text: str = "", combined: bool = False) -> dict[str, Any]:
+    """문서의 칸들: groups(목적별 행), rows(항목 이름과 값), refusal(동의문만)."""
+    profile = case_profile(case_id)
+    night = is_night_consent(case_id, header_text)
+    keys = [key for key in profile["fields"] if key in NIGHT_FIELDS] if night else list(profile["fields"])
+    groups: list[list[dict[str, Any]]] = []
+    if source.rows and not night:
+        order = [*COMBINED_FIELDS, *(key for key in keys if key not in COMBINED_FIELDS)] if profile["type"] == "A" else keys
+        columns = [key for key in order if key in keys and (any(key in row.detected for row in source.rows) or (key == "legal_basis" and not source.detected.get(key)) or (combined and key in COMBINED_FIELDS))]
+        groups = [[_cell(case_id, key, row, fields, number, f"{number}행 " if len(source.rows) > 1 else "") for key in columns] for number, row in enumerate(source.rows, start=1)]
+        keys = [key for key in keys if key not in columns and not (key == "recipient_contact" and "recipient" in columns)] if not combined else []
+    cells = {key: _cell(case_id, key, source, fields) for key in keys}
+    omitted = omitted_fields(lambda key: cells[key]["value"] if key in cells else "")
+    rows = [cell for key, cell in cells.items() if key not in omitted]
+    refusal = _refusal(source, fields, NIGHT_REFUSAL if night else "") if profile["type"] != "A" else None
+    return {"profile": profile, "night": night, "groups": groups, "rows": rows, "refusal": refusal}
+
+
+def form_fields(case_id: str, source: Source, header_text: str = "", combined: bool = False) -> list[dict[str, Any]]:
+    """보완 입력칸: 화면에서 읽은 값(detected_value), 미리 채울 값(value), 그 값에 걸린 판정(review)."""
+    layout = _layout(case_id, source, {}, header_text, combined)
+    cells = [cell for group in layout["groups"] for cell in group] + layout["rows"] + ([layout["refusal"]] if layout["refusal"] else [])
+    return [{"key": cell["key"], "label": cell["name"], "emphasis": cell["emphasis"], "detected_value": cell["detected"], "value": cell["offered"], "review": cell["review"].public(cell["offered"]) if cell["review"] else None} for cell in cells]
+
+
+def _draw(case_id: str, template: str, layout: dict[str, Any], fields: Mapping[str, str], template_version: str, result_hash: str, detail_notice: str = "", attach_night: bool = False) -> dict[str, Any]:
+    profile, night, refusal = layout["profile"], layout["night"], layout["refusal"]
+    cells = [cell for group in layout["groups"] for cell in group] + layout["rows"]
+    placeholders = [cell["key"] for cell in cells if not cell["value"] or "[입력 필요:" in cell["value"]]
+    if refusal and (not refusal["value"] or "[입력 필요:" in refusal["value"]):
+        placeholders.append("refusal_right")
+    title = (fields.get("title") or (NIGHT_TITLE if night else profile["title"])).strip()
+    slug = case_id.lower().replace("-", "_")
+    tag = {"B": "[필수]", "C": "[선택]"}.get(profile["type"], "")
+    split = [NIGHT_CONTROL] if night else SPLIT_CONTROLS.get(case_id, [])
+    review_items = number_checks([(cell["name"], cell) for cell in [*cells, *([refusal] if refusal else [])]])
+    html = _env.get_template(template).render(
+        title=title,
+        rows=layout["rows"],
+        groups=layout["groups"],
+        columns=[cell["label"] for cell in layout["groups"][0]] if layout["groups"] else [],
+        review_items=review_items,
+        controls=[{"name": f"consent_{slug}_{key}", "label": label} for key, label in split] or [{"name": f"consent_{slug}", "label": f"{tag} {title}에 동의합니다."}],
+        refusal=refusal,
+        detail_notice=detail_notice,
+        night_section={"title": NIGHT_TITLE, "note": NIGHT_ATTACHED_NOTE, "refusal": NIGHT_REFUSAL, "name": f"consent_{slug}_{NIGHT_CONTROL[0]}", "label": NIGHT_CONTROL[1]}
+        if attach_night and not night and profile["area"] == "marketing" and profile["type"] == "C" else None,
+        case_id=case_id,
+        template_version=template_version,
+        rule_version=config.RULE_VERSION,
+        pattern_version=config.PATTERN_VERSION,
+        threshold_version=config.THRESHOLD_VERSION,
+        result_hash=result_hash[:12],
     )
-    return {"html": html, "placeholders": placeholders, "case_id": case_id, "template": "type_a_combined.html", "fields": field_plan(case_id)}
+    return {"html": html, "placeholders": placeholders, "case_id": case_id, "template": template, "fields": field_plan(case_id)}
+
+
+def render_combined(case_id: str, groups: Sequence[dict[str, str] | Source], checks: list[dict[str, list[str]]] | None = None, template_version: str = config.TEMPLATE_VERSION,
+                    fields: Mapping[str, str] | None = None, result_hash: str = "") -> dict[str, Any]:
+    """안내문 전환 대상 블록들(과 블록 안의 표들)을 A형 안내 한 장으로 합친다 — 표의 행마다 목적·항목·보유 및 이용 기간·처리의 법적 근거(의견 8).
+    법적 근거(의견 4 A안)·보유기간 보완(의견 7)·확인 표시(의견 2·16)·지적된 값(묶음 4)은 행마다 계산한다. 요청 필드는 '칸#행' 이다."""
+    if case_profile(case_id)["type"] != "A":
+        raise UnknownCaseError(case_id)
+    layout = _layout(case_id, combined_source(groups, checks), fields or {}, combined=True)
+    return _draw(case_id, "type_a_combined.html", layout, fields or {}, template_version, result_hash)
+
+
+def combined_source(groups: Sequence[dict[str, str] | Source], checks: list[dict[str, list[str]]] | None = None) -> Source:
+    marks = checks or [{}] * len(groups)
+    return Source(rows=[group if isinstance(group, Source) else Source(dict(group), dict(mark)) for group, mark in zip(groups, marks)])
 
 
 def field_plan(case_id: str) -> list[dict[str, Any]]:
     """프론트엔드 보완 입력 폼에 쓰는 필드 목록."""
     profile = case_profile(case_id)
-    labels = config.patterns()["slot_labels"]
     plan = [{"key": key, "label": field_label(profile, key), "emphasis": key in profile["emphasized"]} for key in profile["fields"]]
     if profile["type"] != "A":
-        plan.append({"key": "refusal_right", "label": "동의 거부권 및 거부 시 불이익", "emphasis": False})
+        plan.append({"key": "refusal_right", "label": REFUSAL_LABEL, "emphasis": False})
     return plan
 
 
@@ -365,68 +564,13 @@ def night_partner(blocks: list[dict[str, Any]], index: int) -> int | None:
 DETAIL_NOTICE = "상세 화면 캡처 필요 — 이 항목은 상세 내용이 별도 화면('>'·'보기')에 있어 이 캡처로는 고지 내용을 확인할 수 없습니다. 상세 화면을 캡처해 함께 점검한 뒤 아래 빈 양식을 채우세요."
 
 
-def render(case_id: str, fields: dict[str, str], detected: dict[str, str] | None = None, template_version: str = config.TEMPLATE_VERSION, header_text: str = "",
-           checks: dict[str, list[str]] | None = None, list_item: bool = False, attach_night: bool = False) -> dict[str, Any]:
-    """HTML 을 만든다. 요청 필드가 우선이고, 없으면 화면에서 탐지한 슬롯 값을 쓰며, 그래도 없으면 플레이스홀더를 남긴다.
-    header_text 는 원래 블록의 제목이다(야간 전용 동의 양식 선택에만 쓴다). checks 는 탐지 값에 붙일 확인 표시(line_join_checks)다.
-    list_item 이면(목록 항목, 상세가 다른 화면) 맨 위에 상세 화면 캡처가 필요하다는 안내를 넣는다(의견 17).
-    야간 전용 동의 블록은 단독 양식(전송 매체·수신거부 방법 행 + 별도 동의 1개), attach_night 이면 일반 광고 수신 양식 아래에 야간 동의 절을 붙인다(2차 의견 15)."""
-    profile = case_profile(case_id)
-    night = is_night_consent(case_id, header_text)
-    labels = config.patterns()["slot_labels"]
-    original = dict(detected or {})
-    detected = with_aliases(case_id, original)
-    checks = alias_checks(original, detected, checks)
-
-    def value_of(key: str) -> str:
-        return (fields.get(key) or detected.get(key) or "").strip()
-
-    keys = [key for key in profile["fields"] if key in NIGHT_FIELDS] if night else profile["fields"]
-    rows = [{"key": key, "label": field_label(profile, key), "value": value_of(key), "emphasis": key in profile["emphasized"]} for key in keys if key not in omitted_fields(value_of)]
-    for row in rows:
-        if row["key"] == "retention_period" and row["value"] and "[입력 필요:" not in row["value"]:
-            row["value"] = remedy_retention(row["value"])
-    for row in rows:
-        # 확인 표시는 화면에서 탐지한 값을 그대로 쓴 칸에만 단다(요청으로 받은 값에는 달지 않는다). 보완하며 바뀐 글자를 가리키는 표시는 뺀다.
-        # 띄어쓰기 확인은 최종 값으로 계산한다(의견 16).
-        if row["value"] and not (fields.get(row["key"]) or "").strip():
-            marks = [*checks.get(row["key"], []), *spacing_checks({row["key"]: row["value"]}).get(row["key"], [])]
-            row["checks"] = [mark for mark in dict.fromkeys(marks) if _mark_applies(mark, row["value"])]
-        else:
-            row["checks"] = []
-    placeholders = [row["key"] for row in rows if not row["value"] or "[입력 필요:" in row["value"]]
-    # 거부권과 불이익이 한 문장이면 두 슬롯 값이 같은 문장이다(문장 범위, 1.0.31). 다른 값에 이미 들어 있는 값은 다시 붙이지 않는다.
-    parts = [part for part in (value_of("refusal_right"), value_of("disadvantage")) if part]
-    kept: list[str] = []
-    for part in parts:
-        key = "".join(part.split())
-        if any(key in "".join(other.split()) for other in kept):
-            continue  # 앞 값에 이미 들어 있다
-        kept = [other for other in kept if "".join(other.split()) not in key] + [part]  # 이 값에 들어 있는 앞 값은 뺀다
-    refusal = " ".join(kept)
-    if night and not refusal:
-        refusal = NIGHT_REFUSAL
-    if profile["type"] != "A" and not refusal:
-        placeholders.append("refusal_right")
-    title = (fields.get("title") or (NIGHT_TITLE if night else profile["title"])).strip()
-    slug = case_id.lower().replace("-", "_")
-    tag = {"B": "[필수]", "C": "[선택]"}.get(profile["type"], "")
-    split = [NIGHT_CONTROL] if night else SPLIT_CONTROLS.get(case_id, [])
-    controls = [{"name": f"consent_{slug}_{key}", "label": label} for key, label in split] or [{"name": f"consent_{slug}", "label": f"{tag} {title}에 동의합니다."}]
-    review_items = number_checks([(row["label"], row) for row in rows])
-    html = _env.get_template(TEMPLATES[profile["type"]]).render(
-        title=title,
-        rows=rows,
-        review_items=review_items,
-        controls=controls,
-        refusal=refusal,
-        detail_notice=DETAIL_NOTICE if list_item else "",
-        night_section={"title": NIGHT_TITLE, "note": NIGHT_ATTACHED_NOTE, "refusal": NIGHT_REFUSAL, "name": f"consent_{slug}_{NIGHT_CONTROL[0]}", "label": NIGHT_CONTROL[1]}
-        if attach_night and not night and profile["area"] == "marketing" and profile["type"] == "C" else None,
-        case_id=case_id,
-        template_version=template_version,
-        rule_version=config.RULE_VERSION,
-        pattern_version=config.PATTERN_VERSION,
-        threshold_version=config.THRESHOLD_VERSION,
-    )
-    return {"html": html, "placeholders": placeholders, "case_id": case_id, "template": TEMPLATES[profile["type"]], "fields": field_plan(case_id)}
+def render(case_id: str, fields: dict[str, str], detected: dict[str, str] | Source | None = None, template_version: str = config.TEMPLATE_VERSION, header_text: str = "",
+           checks: dict[str, list[str]] | None = None, list_item: bool = False, attach_night: bool = False, result_hash: str = "") -> dict[str, Any]:
+    """HTML 을 만든다. 요청에 있는 칸은 빈 값도 그대로 쓰고, 없으면 화면에서 읽은 값(지적된 값은 비움)을 쓰며, 그래도 없으면 플레이스홀더를 남긴다.
+    detected 는 화면에서 읽은 값이거나 판정까지 이은 재료(Source)다. header_text 는 원래 블록의 제목이다(야간 전용 동의 양식 선택에만 쓴다).
+    checks 는 탐지 값에 붙일 확인 표시(line_join_checks)다. list_item 이면(목록 항목, 상세가 다른 화면) 맨 위에 상세 화면 캡처가 필요하다는 안내를 넣는다(의견 17).
+    야간 전용 동의 블록은 단독 양식(전송 매체·수신거부 방법 행 + 별도 동의 1개), attach_night 이면 일반 광고 수신 양식 아래에 야간 동의 절을 붙인다(2차 의견 15).
+    result_hash 는 어느 분석으로 만들었는지 바닥글에 앞 12자리만 적는다(IA-89)."""
+    source = detected if isinstance(detected, Source) else aliased(case_id, Source(dict(detected or {}), dict(checks or {})))
+    layout = _layout(case_id, source, fields, header_text)
+    return _draw(case_id, TEMPLATES[layout["profile"]["type"]], layout, fields, template_version, result_hash, DETAIL_NOTICE if list_item else "", attach_night)

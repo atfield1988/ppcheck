@@ -491,10 +491,7 @@ def canonical_hash(payload: dict[str, Any], ids: Sequence[str]) -> str:
 
 
 def _store_assessment(session: Session, analysis: m.Analysis, regions: Sequence[dict[str, Any]], block_defs: Sequence[dict[str, Any]], project: dict[str, Any]) -> None:
-    manual_rows = session.scalars(select(m.Slot).where(m.Slot.analysis_id == analysis.id, m.Slot.source == "manual").order_by(m.Slot.order_index)).all()
-    manual = [{"slot_type": row.slot_type, "value": row.value, "region_ids": list(row.region_ids), "source": "manual", "consent_block_id": row.consent_block_id} for row in manual_rows]
-    total_height = max((region["vy2"] for region in regions), default=0.0)
-    views, automatic, findings = assess(regions, block_defs, manual, project, total_height, page_capture_states(analysis.pages or []))
+    views, automatic, findings, manual = _assess_stored(session, analysis, regions, block_defs, project)
 
     payloads = {view.id: block_payload(view) for view in views}
     for row in session.scalars(select(m.ConsentBlock).where(m.ConsentBlock.analysis_id == analysis.id)).all():
@@ -613,16 +610,34 @@ def run_full_analysis(analysis_id: str) -> None:
             session.commit()
 
 
+def _stored(session: Session, analysis: m.Analysis) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, Any]]:
+    """저장된 영역(수정 반영), 블록 구성, 프로젝트."""
+    rows = session.scalars(select(m.Region).where(m.Region.analysis_id == analysis.id).order_by(m.Region.order_index)).all()
+    blocks = session.scalars(select(m.ConsentBlock).where(m.ConsentBlock.analysis_id == analysis.id).order_by(m.ConsentBlock.order_index)).all()
+    block_defs = [{"id": block.id, "index": block.order_index, "header_region_id": block.header_region_id, "is_master": block.is_master} for block in blocks]
+    return [region_dict(row) for row in rows], block_defs, _project_dict(session.get(m.Project, analysis.project_id))
+
+
+def _assess_stored(session: Session, analysis: m.Analysis, regions: Sequence[dict[str, Any]], block_defs: Sequence[dict[str, Any]], project: dict[str, Any]) -> tuple[list[BlockView], list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
+    """(블록, 자동 슬롯, 판정, 수동 슬롯)."""
+    manual_rows = session.scalars(select(m.Slot).where(m.Slot.analysis_id == analysis.id, m.Slot.source == "manual").order_by(m.Slot.order_index)).all()
+    manual = [{"slot_type": row.slot_type, "value": row.value, "region_ids": list(row.region_ids), "source": "manual", "consent_block_id": row.consent_block_id} for row in manual_rows]
+    total_height = max((region["vy2"] for region in regions), default=0.0)
+    return (*assess(regions, block_defs, manual, project, total_height, page_capture_states(analysis.pages or [])), manual)
+
+
+def reassess(session: Session, analysis: m.Analysis) -> tuple[list[BlockView], list[dict[str, Any]]]:
+    """저장된 영역으로 (블록, 판정)을 다시 계산만 한다. 아무것도 저장하지 않는다 — 양호 HTML 이 판정마다 어느 값의 문제인지와 표의 행을 아는 데 쓴다."""
+    views, _, findings, _ = _assess_stored(session, analysis, *_stored(session, analysis))
+    return views, findings
+
+
 def rerun_rules_only(session: Session, analysis: m.Analysis) -> None:
     """OCR·픽셀 계측을 다시 하지 않고, 저장된(수정 반영된) 영역으로 슬롯·Case·규칙만 다시 평가한다.
     버전 칸은 실제 계산에 쓴 이 서버의 버전으로 바꾼다(S6-02, 2026-12-11 사용자 결정 ④). OCR 을 다시 하지 않으므로 ocr_model_version·runtime_versions 는 그대로."""
     analysis.rule_version, analysis.pattern_version, analysis.threshold_version = config.RULE_VERSION, config.PATTERN_VERSION, config.THRESHOLD_VERSION
     analysis.mapping_version, analysis.engine_version = config.MAPPING_VERSION, config.ENGINE_VERSION
-    project = session.get(m.Project, analysis.project_id)
-    rows = session.scalars(select(m.Region).where(m.Region.analysis_id == analysis.id).order_by(m.Region.order_index)).all()
-    blocks = session.scalars(select(m.ConsentBlock).where(m.ConsentBlock.analysis_id == analysis.id).order_by(m.ConsentBlock.order_index)).all()
-    block_defs = [{"id": block.id, "index": block.order_index, "header_region_id": block.header_region_id, "is_master": block.is_master} for block in blocks]
-    _store_assessment(session, analysis, [region_dict(row) for row in rows], block_defs, _project_dict(project))
+    _store_assessment(session, analysis, *_stored(session, analysis))
 
 
 def apply_correction(session: Session, analysis: m.Analysis, region: m.Region, patch: dict[str, Any]) -> None:

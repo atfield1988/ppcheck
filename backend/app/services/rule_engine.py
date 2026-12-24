@@ -1980,6 +1980,20 @@ def _check_mandatory_marketing(view: BlockView, check: dict[str, Any]) -> list[d
     return []
 
 
+def names_marketing(text: str) -> bool:
+    """문구가 홍보·판매 권유(마케팅) 영역을 가리키는가. 블록의 처리 영역(C-5)을 정하는 표지와 같다."""
+    return _area_label("marketing", compact(text))
+
+
+def marketing_and_others(text: str, check: Mapping[str, Any]) -> tuple[str | None, list[str]]:
+    """목적 문구에서 (홍보·판매 권유 표현, 그 밖의 목적들). check: optional_marketing 점검의 어휘(CMN-05-03). 문구는 압축 텍스트의 일부다."""
+    packed = compact(text)
+    rest = phrase("personalized_recommendation").sub(" ", packed)
+    marketing = next((match.group(0) for name in check["marketing"] for match in [phrase(name).search(rest)] if match), None)
+    rest = phrase("marketing_support").sub(" ", packed)
+    return marketing, [match.group(0) for name in check["others"] for match in phrase(name).finditer(rest) if not phrase("purpose_means").match(rest, match.end())]
+
+
 def _check_optional_marketing(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     """선택(C형) 동의 하나에 홍보·판매 권유 목적과 다른 처리 목적이 섞였는가(OPT-MKT-BUNDLE, 2026-12-13 사용자 결정 — 법 제22조제1항제7호).
 
@@ -1991,16 +2005,12 @@ def _check_optional_marketing(view: BlockView, check: dict[str, Any]) -> list[di
         return []
     slots = [slot for name in ("purpose", "provision_purpose") for _, slot in _table_slots(view, name)]
     original = " ".join(slot["value"] for slot in slots)
-    personal, support, means = (phrase(name) for name in ("personalized_recommendation", "marketing_support", "purpose_means"))
-    marketing_patterns = [phrase(name) for name in check["marketing"]]  # 필수 동의 속 마케팅(mandatory_marketing)과 같은 패턴 — '이벤트 안내' 단독은 홍보·판매 권유로 단정하지 않는다
 
-    def marketing_in(text: str) -> str | None:
-        rest = personal.sub(" ", compact(text))
-        return next((match.group(0) for pattern in marketing_patterns for match in [pattern.search(rest)] if match), None)
+    def marketing_in(text: str) -> str | None:   # 필수 동의 속 마케팅(mandatory_marketing)과 같은 패턴 — '이벤트 안내' 단독은 홍보·판매 권유로 단정하지 않는다
+        return marketing_and_others(text, check)[0]
 
     def others_in(text: str) -> list[str]:
-        rest = support.sub(" ", compact(text))
-        return [match.group(0) for name in check["others"] for match in phrase(name).finditer(rest) if not means.match(rest, match.end())]
+        return marketing_and_others(text, check)[1]
 
     source = next((text for text in (original, view.header_text) if marketing_in(text)), None)
     others = others_in(original)
@@ -3054,7 +3064,7 @@ def _evaluate(views: Sequence[BlockView]) -> list[dict[str, Any]]:
                 issues = [_skipped(view, config.patterns()["notice_bound"][skip["reason"]])]
             else:
                 pairs = _table_issues(view, checks) if view.tables and rule["rule_id"] in config.patterns().get("table_rules", []) else [(check, issue) for check in checks for issue in _run_check(view, check)]
-                issues = [_cited(view, check, _settled(view, rule["rule_id"], {**issue, "code": issue.get("code") or check.get("code") or check["type"], **({"type_independent": True} if check.get("type_independent") else {}), **({"fallback": True} if check.get("fallback") else {})}))
+                issues = [_cited(view, check, _settled(view, rule["rule_id"], {**issue, "code": issue.get("code") or check.get("code") or check["type"], "in_slots": check.get("in_slots") or [], "patterns": check.get("patterns") or [], **({"type_independent": True} if check.get("type_independent") else {}), **({"fallback": True} if check.get("fallback") else {})}))
                           for check, issue in pairs]
             # 기본 경로 점검(fallback: true)은 같은 규칙의 다른 점검이 더 높은 판정을 내면 뺀다(앞은 단정, 뒤는 확인 필요로 충돌 — 실사용 점검 의견 1, REASON-FALLBACK).
             decided = [issue["status"] for issue in issues if not issue.get("fallback") and not issue.get("note") and not issue.get("skipped")]
@@ -3068,6 +3078,7 @@ def _evaluate(views: Sequence[BlockView]) -> list[dict[str, Any]]:
             # 안내문 전환 대상이라 건너뛴 점검(skipped)은 사유만 남긴다. 다른 문제가 없으면 해당없음이다(2026-11-19 사용자 결정).
             # 일부만 점검해 문제가 없던 기록(민감·고유식별 항목 강조 확인)은 적합으로 둔다.
             found = [issue for issue in issues if not issue.get("skipped")]
+            view.issues[rule["rule_id"]] = found
             if issues:
                 status = worst([issue["status"] for issue in (found or issues)])
                 reason = " ".join(issue["reason"] for issue in [*found, *(issue for issue in issues if issue.get("skipped"))])
