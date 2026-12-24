@@ -88,10 +88,10 @@ def evidence_of(regions: Sequence[Region]) -> list[dict[str, Any]]:
     return items
 
 
-def search_areas(view: BlockView) -> list[dict[str, Any]]:
-    """'찾지 못함' 판정의 탐색 범위: 블록이 차지한 영역(페이지마다 하나). 캡처가 화면 전체를 담지 못했을 수 있어 범위를 남긴다."""
+def search_areas(views: Sequence[BlockView]) -> list[dict[str, Any]]:
+    """'찾지 못함' 판정의 탐색 범위: 찾아본 블록들이 차지한 영역(페이지마다 하나). 캡처가 화면 전체를 담지 못했을 수 있어 범위를 남긴다."""
     by_page: dict[tuple[int, str], list[float]] = {}
-    for region in [*view.texts, *view.controls]:
+    for region in [region for view in views for region in [*view.texts, *view.controls]]:
         key = (region["page_index"], region["asset_id"])
         x1, y1, x2, y2 = region["bbox"]
         box = by_page.setdefault(key, [x1, y1, x2, y2])
@@ -159,9 +159,11 @@ def _blank_issues(view: BlockView, names: Sequence[str], labels: Mapping[str, st
     return issues
 
 
-def _issue(status: str, reason: str, regions: Sequence[Region] = (), question: str | Sequence[str] | None = None, missing: bool = False, evidence_required: Sequence[str] = (), code: str | None = None) -> dict[str, Any]:
-    """code: 사유 코드(R4-1). 판정표 제외·안내문 제안 같은 판단은 사유 문구가 아니라 이 코드로 한다. 없으면 evaluate 가 점검 종류(check type)로 채운다."""
-    return {"status": status, "reason": reason, "regions": list(regions), "question": question, "missing": missing, "evidence_required": list(evidence_required), "code": code}
+def _issue(status: str, reason: str, regions: Sequence[Region] = (), question: str | Sequence[str] | None = None, missing: bool = False, evidence_required: Sequence[str] = (), code: str | None = None, searched: str | None = None) -> dict[str, Any]:
+    """missing: 필수 표시가 없다는 판정(탐색 범위를 남기고, 목록 항목에서는 확인필요로 낮춘다). searched: 등급은 그대로 두고 탐색 범위만 남긴다
+    — "block"(이 블록에서 찾음) | "screen"(화면 전체에서 찾음)(SEARCH-AREA, 2026-12-24).
+    code: 사유 코드(R4-1). 판정표 제외·안내문 제안 같은 판단은 사유 문구가 아니라 이 코드로 한다. 없으면 evaluate 가 점검 종류(check type)로 채운다."""
+    return {"status": status, "reason": reason, "regions": list(regions), "question": question, "missing": missing, "evidence_required": list(evidence_required), "code": code, "searched": searched}
 
 
 def _note(reason: str) -> dict[str, Any]:
@@ -643,28 +645,40 @@ def _emphasis_issues(view: BlockView, check: dict[str, Any], groups: list[tuple[
     # 판정 가능 여부는 값 셀로 본다(라벨 셀 '보유기간'이 커도 값 '2년'을 잴 수 없으면 판정 불가).
     labels = {slot["region_ids"][0] for slot in view.slots.values() if len(slot.get("region_ids", [])) > 1 and slot.get("layout") != "sentence"}
 
-    def can_measure(regions: list[Region]) -> bool:
-        values = [region for region in regions if region["id"] not in labels] or regions
-        return any(emphasis_measurable(region) for region in values)
+    def values_of(regions: list[Region]) -> list[Region]:
+        return [region for region in regions if region["id"] not in labels] or regions
 
-    measurable = [(label, regions) for label, regions in plain if can_measure(regions)]
-    unmeasurable = [(label, regions) for label, regions in plain if not can_measure(regions)]
+    # 재지 못한 줄이 하나라도 있으면 그 줄이 강조돼 있는지 모른다 — 미흡이 아니라 확인필요(UNMEASURED-LINE, 2026-12-24 사용자 지시, 외부 감사 검증 IA-36)
+    failed = [(label, regions) for label, regions in plain if any(unmeasured(region) for region in values_of(regions))]
+    rest = [group for group in plain if group not in failed]
+    measurable = [(label, regions) for label, regions in rest if any(emphasis_measurable(region) for region in values_of(regions))]
+    unmeasurable = [group for group in rest if group not in measurable]
     issues = []
     if measurable:
         issues.append({**_issue(check["status"], reason_of(", ".join(label for label, _ in measurable)),[region for _, regions in measurable for region in regions]), "emphasis": True})
     if unmeasurable:
         issues.append(_issue("needs_review", "글자가 너무 작고 짧아(저해상도) 강조 여부를 픽셀로 판정할 수 없습니다: " + ", ".join(label for label, _ in unmeasurable) + ". 원본 해상도 캡처로 다시 분석하거나 검수 화면에서 강조 속성을 직접 지정하세요.", [region for _, regions in unmeasurable for region in regions]))
+    if failed:
+        issues.append(_issue("needs_review", "글자의 크기·굵기·색을 재지 못해 강조 여부를 판정할 수 없습니다: " + ", ".join(label for label, _ in failed) + ". 이 내용이 강조되어 있는지 원본에서 확인이 필요합니다.", [region for _, regions in failed for region in regions]))
     return issues
+
+
+def unmeasured(region: Region) -> bool:
+    """그 자리의 화소로 글자를 재지 못한 영역인가(글자 높이 0, 또는 '라벨: 값' 한 줄의 값 부분이 null). 사람이 고친 영역은 고친 값을 따른다."""
+    measured = region.get("visual_features", {})
+    return not region.get("corrected") and (measured.get("font_height_px") == 0 or measured.get("value_emphasized", False) is None)
 
 
 def emphasis_measurable(region: Region) -> bool:
     """밑줄·굵기를 픽셀로 가릴 수 있을 만큼 글자가 큰가. 사람이 강조 속성을 고친 영역은 항상 판정 가능으로 본다."""
     if region.get("corrected"):
         return True
+    if unmeasured(region):
+        return False
     cfg = config.thresholds()["emphasis"]
-    height = region.get("visual_features", {}).get("font_height_px", 0.0)
-    if not height:
-        return True
+    height = region.get("visual_features", {}).get("font_height_px")
+    if height is None:
+        return True   # 계측값이 없는 영역(잰 적 없음)
     width = region["bbox"][2] - region["bbox"][0]
     return height >= cfg["reliable_min_font_px"] or width >= height * cfg["reliable_min_width_ratio"]
 
@@ -854,7 +868,7 @@ def _check_no_control(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
         # 버튼 성격(2026-11-23 결정 4): 화면만 닫는 버튼(보기 종료)만 있는 상세 팝업이면 동의 수단이 앞 화면에 있을 수 있다.
         buttons = button_kinds(view)
         if buttons and all(kind == "dismiss" for _, kind in buttons):
-            return [_issue(dismiss["status"], dismiss["reason"], [region for region, _ in buttons], dismiss.get("question"))]
+            return [_issue(dismiss["status"], dismiss["reason"], [region for region, _ in buttons], dismiss.get("question"), searched="block")]
         unseen = check.get("no_button")
         # 버튼도 간주 문구도 없고 제목이 '…안내'(동의를 안내로만 처리)가 아니면 동의 수단이 앞 화면이나 캡처 밖에 있을 수 있다(결정 4 보완).
         if unseen and not buttons and not re.search(config.patterns()["markers"]["notice_title_end"], compact(view.header_text)):
@@ -868,7 +882,7 @@ def _check_no_control(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
             reason = variants["button"].format(quote=", ".join(f"'{normalize(region['text'])}'" for region in actions))
         elif "notice" in variants and re.search(config.patterns()["markers"]["notice_title_end"], compact(view.header_text)):
             reason = variants["notice"]
-    return [_issue(check["status"], reason, [view.header] if view.header else [], check.get("question"))]
+    return [_issue(check["status"], reason, [view.header] if view.header else [], check.get("question"), searched="block")]
 
 
 def _placed_chars(texts: Sequence[Region]) -> list[tuple[str, float]]:
@@ -1181,8 +1195,8 @@ def _check_item_choice(view: BlockView, check: dict[str, Any]) -> list[dict[str,
     regions = [region for region, names in tagged if names]
     unseen = check["unseen"]
     if view.type_source == "assumed" and not view.controls and not _own_agree_button(view):
-        return [_issue(unseen["status"], unseen["reason"], regions, unseen["question"])]
-    return [_issue(check["status"], check["reason"], regions)]
+        return [_issue(unseen["status"], unseen["reason"], regions, unseen["question"], searched="block")]
+    return [_issue(check["status"], check["reason"], regions, searched="block")]
 
 
 def _media_found(view: BlockView) -> list[tuple[str, list[Region]]]:
@@ -1208,7 +1222,7 @@ def _check_multi_media(view: BlockView, check: dict[str, Any]) -> list[dict[str,
         # 광고 전송을 말하지 않는 처리 동의는 매체별 선택을 볼 대상이 없다 — 적합 그대로, 사유만 사실대로(2026-12-11 결정 ②). 목록 항목은 list_item_pass
         none = check["none"]
         outcome = {**none, **none["reception"]} if is_ad_reception(view) or _purpose_ad_transmission(view) else none
-        return [_issue(outcome["status"], outcome["reason"], [view.header] if view.header else [], outcome.get("question"), code=none.get("code"))]
+        return [_issue(outcome["status"], outcome["reason"], [view.header] if view.header else [], outcome.get("question"), code=none.get("code"), searched="block" if outcome["status"] != "conforming" else None)]
     found = [(name, regions) for name, regions in ((name, view.find(phrase(name))) for name in MEDIA) if regions]
     hits = _hits_of(MEDIA, _phrase_label)
     left = set(_uncovered(view, [name for name, _ in found], hits))   # 매체마다 그 매체만 가리키는 단위(CONSENT-COVER, 재감사 R-03)
@@ -1292,7 +1306,7 @@ def _check_night_ad(view: BlockView, check: dict[str, Any]) -> list[dict[str, An
     if bundled_labels or (bundled_pattern and any(bundled_pattern.search(compact(title)) for title in titles)):
         quote = (bundled_labels[0] if bundled_labels else next(compact(t) for t in titles if bundled_pattern.search(compact(t))))[:60]
         return [_issue("deficient", bundled_cfg["reason"].format(quote=quote), hits, bundled_cfg.get("question"))]   # 한 수단으로 함께 받음 → 미흡(NIGHT-BUNDLED)
-    return [_issue(check["status"], check["reason"], hits)]
+    return [_issue(check["status"], check["reason"], hits, searched="screen")]
 
 
 OVERSEAS_VAGUE = {
@@ -1664,7 +1678,7 @@ def _check_provision_unclear(view: BlockView, check: dict[str, Any]) -> list[dic
         joined += text
     hits = [match.span() for match in phrase("provision_act").finditer(joined)]
     regions = [region for begin, end, region in spans if any(begin < stop and end > start for start, stop in hits)]
-    return [_issue(check["status"], check["reason"], regions, check["question"])] if hits else []
+    return [_issue(check["status"], check["reason"], regions, check["question"], searched="block")] if hits else []
 
 
 def _check_items_reference(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
@@ -2020,7 +2034,7 @@ def _check_bundled_marketing(view: BlockView, check: dict[str, Any]) -> list[dic
     if any(_marketing_in_statements(other) for other in _screen_views() if other is not view and not other.is_master):
         return []
     return [_issue("needs_review", "광고성 정보 수신 동의만 있고, 화면에서 홍보·판매 권유 목적의 개인정보 이용 동의(법 제22조제1항제7호)를 찾지 못했습니다. 두 동의는 근거 법률이 다른 별개의 동의입니다.",
-                   regions, "홍보 목적의 개인정보 이용 동의(법 제22조제1항제7호)를 다른 곳에서 받는지")]
+                   regions, "홍보 목적의 개인정보 이용 동의(법 제22조제1항제7호)를 다른 곳에서 받는지", searched="screen")]
 
 
 def _check_consignment_disclosure(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
@@ -2100,8 +2114,8 @@ def _recipient_specificity(view: BlockView, check: dict[str, Any]) -> list[dict[
             return []
         if view.has_detail_link:   # 목록 항목: 상세 화면에 있을 수 있다 — '찾지 못함'은 확인필요(목록 항목 원칙)
             return [_issue("needs_review", absent["reason"] + " 상세 내용이 별도 화면('>'·'보기')에 있는 것으로 보입니다. 상세 화면 캡처를 함께 올려 점검하세요.",
-                           [view.header] if view.header else [], absent.get("question"), code="recipient_absent")]
-        return [_issue(absent["status"], absent["reason"], [view.header] if view.header else [], absent.get("question"), code="recipient_absent")]
+                           [view.header] if view.header else [], absent.get("question"), code="recipient_absent", searched="block")]
+        return [_issue(absent["status"], absent["reason"], [view.header] if view.header else [], absent.get("question"), code="recipient_absent", searched="block")]
     link = phrase("recipient_link")
     stripped = _recipient_stripped(value)
     has_link = bool(link.search(value))
@@ -2126,7 +2140,7 @@ def _recipient_specificity(view: BlockView, check: dict[str, Any]) -> list[dict[
     if contact.search(value) or contact_lines:
         return []
     return [_issue("needs_review", "제공받는 자의 연락처가 표시되지 않았습니다(표준 개인정보 보호지침 제7조제3항: \"그 성명(법인 또는 단체인 경우에는 그 명칭)과 연락처를 함께 알려야 한다\". 통합 안내서는 '바람직'으로 안내).",
-                   regions, "제공받는 자의 연락처를 동의 화면 또는 처리방침 등에서 알리는지")]
+                   regions, "제공받는 자의 연락처를 동의 화면 또는 처리방침 등에서 알리는지", searched="block")]
 
 
 def _check_ad_message_labels(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
@@ -2140,7 +2154,7 @@ def _check_ad_message_labels(view: BlockView, check: dict[str, Any]) -> list[dic
         issues.append(_issue(check["status"], "광고 메시지에 " + "·".join(missing) + "이(가) 없습니다(정보통신망법 제50조제4항, 시행령 별표6). 빠진 표기를 광고 메시지에 넣을 것을 권고합니다.", header, missing=True))
     if not view.find(phrase("ad_contact")):
         issues.append(_issue("needs_review", "전송자의 연락처(전화번호 또는 주소)가 보이지 않습니다. 발신번호가 연락처 기능을 하면 따로 적지 않아도 됩니다(불법스팸 방지 안내서 제8차 Q&A 06-04).",
-                             header, "발신번호(회신번호)로 전송자에게 직접 연락이 닿는지"))
+                             header, "발신번호(회신번호)로 전송자에게 직접 연락이 닿는지", searched="block"))
     if unsubscribe:
         lines = [region for region, _ in unsubscribe]
         joined = "".join(text for _, text in unsubscribe)
@@ -2152,7 +2166,7 @@ def _check_ad_message_labels(view: BlockView, check: dict[str, Any]) -> list[dic
         email_only = view.find(phrase("media_email")) and not any(view.find(phrase(name)) for name in MEDIA if name != "media_email")
         if not view.find(phrase("ad_free")) and not email_only:
             issues.append(_issue("needs_review", "수신거부·수신동의 철회 시 수신자가 비용을 부담하지 않는다는 사실(무료)이 표시되지 않았습니다(시행령 별표6).",
-                                 lines, "수신거부 방법이 무료이며 그 사실을 광고에 명시하는지"))
+                                 lines, "수신거부 방법이 무료이며 그 사실을 광고에 명시하는지", searched="block"))
     # 매체별 명시사항(시행령 별표6)은 캡처 한 장으로 제목·본문·끝부분을 모두 볼 수 없어 질의로만 남긴다(외부 감사 C-4-003 — 새 미흡 없음)
     asks = config.patterns().get("ad_media_questions") or {}
     if asks:
@@ -2200,7 +2214,7 @@ def _check_ad_display(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
         if any(is_ad_reception(other) for other in _screen_views()):
             return []
         if _marketing_in_statements(view):
-            return [_issue("deficient", reasons["processing_only"], regions, check["processing_question"])]
+            return [_issue("deficient", reasons["processing_only"], regions, check["processing_question"], searched="screen")]
         # 목적 칸은 상세다(PURPOSE-AD-TRANSMIT, 2026-12-19 사용자 결정): 목적 칸에 광고 전송이 적힌 처리 동의는 광고 수신 사실을 담은 동의 —
         # 체크하는 줄·제목에 '광고'가 없고 상세에만 있으면 미흡(기준 1), 화면 어디에도 없으면 처리 동의만 있는 화면 미흡. 위반은 단정하지 않는다.
         if _purpose_ad_transmission(view) and not _reception_separate(view):
@@ -2208,7 +2222,7 @@ def _check_ad_display(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
             if not word.search(_statement_text(view)) and any(word.search(compact(text)) for _, text in view.lines):
                 quote = " / ".join(normalize(region["text"]) for region, _ in statements)[:60] or view.header_text[:60]
                 return [_issue("deficient", reasons["detail_only"].format(quote=quote), regions, check["processing_question"], code="ad_display_purpose")]
-            return [_issue("deficient", reasons["processing_only"], regions, check["processing_question"], code="ad_display_purpose")]
+            return [_issue("deficient", reasons["processing_only"], regions, check["processing_question"], code="ad_display_purpose", searched="screen")]
         return []
     word = phrase("ad_word")
     # 사유 인용은 동의 문구 줄(수신 동의 표지·동의 문장)과 팝업 제목만(상태바 글자 등 블록 제목으로 잡힌 잡음 제외, 2026-11-22)
@@ -2223,20 +2237,20 @@ def _check_ad_display(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
         on_screen = any(word.search(compact(text)) for other in _screen_views() if not other.is_master for _, text in other.lines)
         unseen = view.has_detail_link and not view.slots  # 목록 항목: 상세가 다른 화면에 있다
         if unseen:  # 목록 항목: 상세가 다른 화면이라 이 캡처로 확인할 수 없다
-            issues.append(_issue("deficient", reasons["unseen_detail"].format(quote=quote), regions))
+            issues.append(_issue("deficient", reasons["unseen_detail"].format(quote=quote), regions, searched="block"))
         elif on_screen:  # 같은 화면의 다른 항목(상세 펼침 등)에 '광고'가 있다
-            issues.append(_issue("deficient", reasons["other_block"].format(quote=quote), regions))
+            issues.append(_issue("deficient", reasons["other_block"].format(quote=quote), regions, searched="block"))
         else:
             issues.append(_issue(check["status"], reasons["violation"].format(quote=quote), regions, missing=True))
     # 기준 4: 제휴사·계열사가 보내는 광고인데 전송자 명칭이 없음(상세가 보일 때만)
     body = compact("".join(text for _, text in view.lines))
     if view.slots and phrase("affiliate_sender").search(body) and not _named_sender(body):
-        issues.append(_issue("deficient", reasons["sender"], regions))
+        issues.append(_issue("deficient", reasons["sender"], regions, searched="block"))
     # 8차 안내서 14쪽·Q&A 02-08: 전송매체 유형도 알린 뒤 동의(2026-12-02 결정 D3 (a)). 매체 어휘가 하나도 없으면 확인필요 + 질의.
     media = check.get("media")
     if media and not _media_found(view):   # 항목 칸의 연락처는 매체 고지가 아니다(2026-12-22 사용자 결정, C5-03 과 같은 판단)
         unseen = view.has_detail_link and not view.slots
-        issues.append(_issue("needs_review", media["unseen_reason" if unseen else "reason"], regions, media["question"], code="media_missing"))
+        issues.append(_issue("needs_review", media["unseen_reason" if unseen else "reason"], regions, media["question"], code="media_missing", searched="block"))
     return issues
 
 
@@ -2789,17 +2803,17 @@ def _evaluate(views: Sequence[BlockView]) -> list[dict[str, Any]]:
                 status = worst([issue["status"] for issue in (found or issues)])
                 reason = " ".join(issue["reason"] for issue in [*found, *(issue for issue in issues if issue.get("skipped"))])
                 regions = [region for issue in issues for region in issue["regions"]]
-                searched = any(issue.get("missing") for issue in issues)
+                searched = list(_screen_views()) if any(issue.get("searched") == "screen" for issue in issues) else [view] if any(issue.get("missing") or issue.get("searched") for issue in issues) else []
                 codes = sorted({issue["code"] for issue in [*found, *(issue for issue in issues if issue.get("skipped"))] if issue.get("code")})
             elif spec.get("list_item_pass") and context_of(view)["list_item"]:
                 # 목록 항목: 점검할 내용이 별도 화면에 있어 적합이 아니라 확인필요(의견 24). 판정표·지표에서 빼는 기본 확인필요(list_item_unseen).
                 unseen = spec["list_item_pass"]
-                status, reason, regions, searched, codes = unseen["status"], unseen["reason"], [view.header] if view.header else [], False, ["list_item_unseen"]
+                status, reason, regions, searched, codes = unseen["status"], unseen["reason"], [view.header] if view.header else [], [], ["list_item_unseen"]
                 issues = [_issue(status, reason, regions, unseen.get("question"))]
             elif spec.get("no_slots_pass") and not any(has_slot(view, name) for name in spec["no_slots_pass"]["slots"]):
                 # 고지 칸이 하나도 없으면 볼 대상이 없어 적합이 아니라 확인필요(외부 감사 S2-03, NO-SLOTS-REVIEW). 목록 항목은 위 list_item_pass
                 unseen = spec["no_slots_pass"]
-                status, reason, regions, searched, codes = unseen["status"], unseen["reason"], [view.header] if view.header else [], True, ["slots_unseen"]
+                status, reason, regions, searched, codes = unseen["status"], unseen["reason"], [view.header] if view.header else [], [view], ["slots_unseen"]
                 issues = [_issue(status, reason, regions, unseen.get("question"))]
             else:
                 status = spec.get("pass", "needs_review")
@@ -2810,7 +2824,7 @@ def _evaluate(views: Sequence[BlockView]) -> list[dict[str, Any]]:
                 if spec.get("list_item_note") and context_of(view)["list_item"]:
                     reason += " " + spec["list_item_note"]  # 목록 항목: 적합 유지 + 상세 확인 덧붙임(의견 24)
                 regions = [view.header] if view.header else []
-                searched = False
+                searched = []
                 codes = ["pass_reason" if spec.get("pass_reason") else "pass" if status == "conforming" else "pass_default"]
             if notes:
                 reason = " ".join(part for part in [reason, *notes] if part)
@@ -2826,7 +2840,7 @@ def _evaluate(views: Sequence[BlockView]) -> list[dict[str, Any]]:
             findings.append({
                 **base, "isms_p_controls": controls_for(rule, view), "audit_questions": questions, "evidence_required": evidence_required, "status": status, "reason": reason, "reason_codes": codes,
                 "recommendation": recommendation if status in ("violation", "deficient", "needs_review") else "",
-                "evidence": evidence_of(regions) + (search_areas(view) if searched else []), "consent_block_id": view.id,
+                "evidence": evidence_of(regions) + search_areas(searched), "consent_block_id": view.id,
                 "case_id": rule["parent_id"] if rule["parent_id"] in case_ids else view.primary_case,
             })
     _distinguish_repeated(views, findings)
@@ -2845,10 +2859,22 @@ def _pass_single_unit(view: BlockView) -> str | None:
 
 
 def _pass_size_only(view: BlockView) -> str | None:
-    """CMN-03-02 적합 사유(외부 감사 S2-04 좁힌 대안, 2026-12-06 결정): 비교한 것만 말한다. 대비·배치는 점검하지 않는다."""
-    if not important_regions(view):
+    """CMN-03-02 적합 사유(외부 감사 S2-04 좁힌 대안, 2026-12-06 결정): 비교한 것만 말한다. 대비·배치는 점검하지 않는다.
+    점검은 한 내용의 줄이 모두 작을 때만 지적하므로(_check_small_text), 작은 줄이나 재지 못한 줄이 있으면 있다고 적는다(SMALL-TEXT-FACT, 2026-12-24)."""
+    groups = important_regions(view)
+    if not groups:
         return "비교할 중요 내용(보유기간·제공받는 자·민감정보 항목 등)이 화면에 없어 글자 크기 비교를 하지 않았습니다. 글자 대비·배치는 점검하지 않습니다(화면 기준 판정)."
-    return "중요 내용의 글자 크기만 확인했습니다(본문보다 작지 않음). 글자 대비·배치는 점검하지 않습니다(화면 기준 판정)."
+    limit = config.thresholds()["readability"]["small_text_ratio_max"]
+    small = [label for label, regions in groups if any(0 < region.get("visual_features", {}).get("font_scale_ratio", 1.0) < limit and not _one_letter(region) for region in regions)]
+    failed = [label for label, regions in groups if any(unmeasured(region) for region in regions)]
+    facts = ["중요 내용의 글자 크기만 확인했습니다."]
+    if small:
+        facts.append("본문보다 작은 글씨로 된 줄이 있으나(" + ", ".join(small) + ") 그 내용의 줄이 모두 작은 것은 아니어서 지적하지 않았습니다.")
+    if failed:
+        facts.append("글자 크기를 재지 못한 줄이 있습니다(" + ", ".join(failed) + ").")
+    if not small:
+        facts.append(("잰 줄 중 " if failed else "") + "본문보다 뚜렷하게 작은 줄은 없습니다.")
+    return " ".join([*facts, "글자 대비·배치는 점검하지 않습니다(화면 기준 판정)."])
 
 
 PASS_REASONS: dict[str, Callable[[BlockView], str | None]] = {"CMN-05-03": _pass_single_unit, "CMN-03-02": _pass_size_only}

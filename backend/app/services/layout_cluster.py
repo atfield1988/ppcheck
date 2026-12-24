@@ -784,7 +784,7 @@ def _without_tinted_labels(sample: Sequence[Region], texts: Sequence[Region], cf
         return list(sample)
     background = features.baseline_of([region["_metrics"] for region in plain])["background_lab"]
     return [region for region in sample if id(region) not in cells
-            or features.delta_e(region["_metrics"].background_lab, background) / 100.0 < cfg["background_contrast_min"]]
+            or features.r4(features.delta_e(region["_metrics"].background_lab, background) / 100.0) < cfg["background_contrast_min"]]
 
 
 def _header_row_only(texts: Sequence[Region]) -> bool:
@@ -1122,7 +1122,10 @@ def _update_emphasis(region: Region, baseline: dict[str, Any], cfg: dict[str, An
     region["_baseline"] = baseline
     region["visual_features"].update(features.emphasis_features(region["_metrics"], baseline, cfg))
     if region.get("_value_metrics") is not None:
-        region["visual_features"]["value_emphasized"] = features.emphasis_features(region["_value_metrics"], baseline, cfg)["is_emphasized"]
+        value = region["_value_metrics"]
+        emphasized = features.emphasis_features(value, baseline, cfg)["is_emphasized"]
+        # 값 부분을 재지 못했으면(글자 높이 0) null — '강조 없음'이 아니다(UNMEASURED-LINE, 2026-12-24)
+        region["visual_features"]["value_emphasized"] = emphasized if emphasized or value.font_height_px else None
 
 
 def apply_unit_emphasis(regions: Sequence[Region], units: Sequence[tuple[Sequence[str], Sequence[str], Sequence[str]]]) -> None:

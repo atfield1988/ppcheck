@@ -180,26 +180,27 @@ def measure_line(image: np.ndarray, bbox: BBox, cfg: dict[str, Any]) -> LineMetr
 
 
 def emphasis_features(metrics: LineMetrics, baseline: dict[str, Any], cfg: dict[str, Any]) -> dict[str, Any]:
-    """블록 본문 기준선(baseline)에 대한 상대값으로 4대 강조 속성을 판정한다."""
-    scale = metrics.font_height_px / baseline["font_height"] if baseline["font_height"] else 1.0
-    stroke = metrics.stroke_ratio / baseline["stroke_ratio"] if baseline["stroke_ratio"] else 1.0
-    color = delta_e(metrics.text_lab, baseline["text_lab"]) if metrics.font_height_px else 0.0
-    background = delta_e(metrics.background_lab, baseline["background_lab"]) / 100.0
+    """블록 본문 기준선(baseline)에 대한 상대값으로 4대 강조 속성을 판정한다. 임계값은 저장하는 값(반올림한 값)과 비교한다(ROUNDED-COMPARE, 2026-12-24)."""
+    scale = r4(metrics.font_height_px / baseline["font_height"]) if baseline["font_height"] else 1.0
+    taller = r4(metrics.font_height_px - baseline["font_height"])
+    stroke = r4(metrics.stroke_ratio / baseline["stroke_ratio"]) if baseline["stroke_ratio"] else 1.0
+    color = r4(delta_e(metrics.text_lab, baseline["text_lab"])) if metrics.font_height_px else 0.0
+    background = r4(delta_e(metrics.background_lab, baseline["background_lab"]) / 100.0) if metrics.font_height_px else 0.0   # 글자를 재지 못한 자리(가림 상자 등)의 색은 강조가 아니다
     # 작은 글씨(저해상도 캡처)에서는 1~2px 계측 오차만으로 비율이 넘으므로 절대 차이도 함께 요구한다.
-    is_larger = scale >= cfg["font_scale_ratio_min"] and metrics.font_height_px - baseline["font_height"] >= cfg["font_scale_min_delta_px"]
+    is_larger = scale >= cfg["font_scale_ratio_min"] and taller >= cfg["font_scale_min_delta_px"]
     is_bold = stroke >= cfg["stroke_density_ratio_min"]
     color_highlight = color >= cfg["color_distance_min"] or background >= cfg["background_contrast_min"]
     has_underline = bool(metrics.has_underline)
     # 하나하나는 약해도 두 가지 이상이 함께 나타나면(조금 크고 + 조금 굵고 + 조금 진함) 사람 눈에는 강조다.
     # 약한 색 신호는 더 진하거나 채도가 높은 쪽만 센다(연한 회색은 강조가 아님, thresholds 1.0.8).
-    stronger = metrics.text_lab[0] <= baseline["text_lab"][0] or _chroma(metrics.text_lab) - _chroma(baseline["text_lab"]) >= cfg.get("soft_color_chroma_min", 0)
-    soft = [scale >= cfg["soft_scale_min"] and metrics.font_height_px - baseline["font_height"] >= cfg["font_scale_min_delta_px"] - 1, stroke >= cfg["soft_stroke_min"], color >= cfg["soft_color_min"] and stronger]
+    stronger = metrics.text_lab[0] <= baseline["text_lab"][0] or r4(_chroma(metrics.text_lab) - _chroma(baseline["text_lab"])) >= cfg.get("soft_color_chroma_min", 0)
+    soft = [scale >= cfg["soft_scale_min"] and taller >= cfg["font_scale_min_delta_px"] - 1, stroke >= cfg["soft_stroke_min"], color >= cfg["soft_color_min"] and stronger]
     combined = sum(soft) >= cfg["soft_min_signals"]
     return {
         "font_height_px": r4(metrics.font_height_px),
-        "font_scale_ratio": r4(scale),
-        "stroke_density": r4(stroke),
-        "color_distance": r4(color),
+        "font_scale_ratio": scale,
+        "stroke_density": stroke,
+        "color_distance": color,
         "has_underline": has_underline,
         "is_larger": bool(is_larger),
         "is_bold": bool(is_bold),
@@ -234,7 +235,7 @@ def with_plain_colour(baseline: dict[str, Any], plain: Sequence[LineMetrics], cf
         if not colours:
             continue
         chosen = min(colours, key=lambda lab: (r4(sum(delta_e(lab, other) for other in colours)), _chroma(lab) // gap, delta_e(lab, baseline[key])))
-        less = _chroma(baseline[key]) - _chroma(chosen)
+        less = r4(_chroma(baseline[key]) - _chroma(chosen))
         if less >= gap or (len(colours) > 1 and less > -gap):
             result[key] = chosen
     return result
@@ -324,28 +325,28 @@ def classify_control(image: np.ndarray, bbox: BBox, control_type: str, cfg: dict
         return Control(bbox, control_type, None, 0.0, 0.0)
     lab = to_lab(interior)
     ink = np.sqrt(((lab - reference) ** 2).sum(axis=2)) > 10.0
-    density = float(ink.mean())
+    density = r4(float(ink.mean()))   # 임계값은 저장하는 값(반올림한 값)과 비교한다(ROUNDED-COMPARE)
     hsv = cv2.cvtColor(np.ascontiguousarray(interior), cv2.COLOR_BGR2HSV)
-    saturation = float(hsv[:, :, 1][ink].mean() / 255.0) if ink.any() else 0.0
-    contrast = float(abs(lab[:, :, 0][ink].mean() - reference[0]) / 100.0) if ink.any() else 0.0
+    saturation = r4(float(hsv[:, :, 1][ink].mean() / 255.0)) if ink.any() else 0.0
+    contrast = r4(float(abs(lab[:, :, 0][ink].mean() - reference[0]) / 100.0)) if ink.any() else 0.0
 
     filled_min, margin = cfg["checked_fill_density_min"], cfg["ambiguous_margin"]
     if control_type == "toggle":
         body = np.ascontiguousarray(image[y1:y2, x1:x2])
         whole = cv2.cvtColor(body, cv2.COLOR_BGR2HSV)
-        saturation = float(whole[:, :, 1].mean() / 255.0)
+        saturation = r4(float(whole[:, :, 1].mean() / 255.0))
         # 색만으로 판정하므로 '꺼짐'은 연한 무채색 트랙일 때만 확정한다(R3 판독 2026-11-24). 진한 무채색(검정·진회색 켜짐 디자인)·
         # 옅은 유채색(흐린 켜짐·옅은 색 꺼짐)은 판정 불가로 둔다. 꺼짐을 잘못 확신하면 사전 선택(CMN-05-02)을 놓친다.
         body_lab = to_lab(body)
         body_ink = np.sqrt(((body_lab - reference) ** 2).sum(axis=2)) > 10.0
-        lightness = float(np.median(body_lab[:, :, 0][body_ink])) if body_ink.any() else float(reference[0])
+        lightness = r4(float(np.median(body_lab[:, :, 0][body_ink])) if body_ink.any() else float(reference[0]))
         if saturation >= cfg["checked_saturation_min"]:
             checked = True
         elif saturation <= cfg["toggle_off_saturation_max"] and lightness >= cfg["toggle_off_lightness_min"]:
             checked = False
         else:
             checked = None
-    elif density < filled_min - margin:
+    elif density < r4(filled_min - margin):
         checked = False
     elif density < filled_min:
         checked = None
@@ -355,7 +356,7 @@ def classify_control(image: np.ndarray, bbox: BBox, control_type: str, cfg: dict
         checked = True  # 무채색 진한 체크 표시
     else:
         checked = None  # 옅은 회색 채움 등: 선택/비활성 구분 불가
-    return Control(bbox, control_type, checked, r4(density), r4(saturation), {"contrast": r4(contrast)})
+    return Control(bbox, control_type, checked, density, saturation, {"contrast": contrast})
 
 
 def _frame_shape(lab: np.ndarray, box: tuple[int, int, int, int], cfg: dict[str, Any]) -> str | None:

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Privacy Consent Audit API
-  version: 0.4.15
+  version: 0.4.16
   license:
     name: Internal Use
     identifier: internal
@@ -14,6 +14,7 @@ info:
     extra response fields (block/case links on findings, asset url, result_hash); bearerAuth removed; limit max 500.
     0.4.9: POST /analyses/{analysis_id}/html accepts consent_block_ids (combine notice blocks into one type A document).
     0.4.10: GET /analyses/{analysis_id}/report accepts audience=internal|client (client: submission wording, internal columns hidden).
+    0.4.16: visual_features.value_emphasized may be null — the value part of a one-line 'label: value' notice could not be measured (emphasis unknown, not absent).
     0.4.15: visual_features.column_cells (header cells of a header-row notice table only): the table cells below that header, read from the table lines — used to tell a blank notice cell from a missing one.
     0.4.14: notices codes no_assessed_block (analysis-wide: no consent block was assessed), page_without_text and excluded_notice_fields (per page).
     An analysis with no assessed block is needs_review, not completed. Notices and status are not part of result_hash.
@@ -633,7 +634,7 @@ components:
             is_bold: { type: boolean }
             color_highlight: { type: boolean }
             is_emphasized: { type: boolean }
-            value_emphasized: { type: boolean, description: "'라벨: 값' 한 줄의 값 부분 강조 여부. 강조 점검은 값으로 판단한다(표는 값 셀, 한 줄은 이 값, 문장은 그 줄). 사람이 강조 속성을 고치면 지워진다. (0.4.7)" }
+            value_emphasized: { type: [boolean, 'null'], description: "'라벨: 값' 한 줄의 값 부분 강조 여부. 값 부분을 재지 못했으면 null(강조 없음이 아님, 0.4.16). 강조 점검은 값으로 판단한다(표는 값 셀, 한 줄은 이 값, 문장은 그 줄). 사람이 강조 속성을 고치면 지워진다. (0.4.7)" }
             checked:
               type: [boolean, 'null']
             control_type:
