@@ -106,7 +106,7 @@ export function IsmsMatrixTable() {
       {view === 'matrix' ? (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
           <section className="panel overflow-hidden">
-            <div className="panel-head"><div><p className="kicker">ISMS-P roll-up · 위반 &gt; 미흡 &gt; 확인필요 &gt; 적합</p><h3 className="font-semibold">세부점검항목별 상태</h3></div>{control && <button className="btn" onClick={() => setControl(null)}>필터 해제</button>}</div>
+            <div className="panel-head"><div><p className="kicker">ISMS-P roll-up · 위반 &gt; 미흡 &gt; 확인필요 &gt; 적합 · 도구 판정 기준</p><h3 className="font-semibold">세부점검항목별 상태</h3></div>{control && <button className="btn" onClick={() => setControl(null)}>필터 해제</button>}</div>
             <div className="max-h-[70vh] overflow-auto">
               <table className="w-full border-collapse text-left">
                 <thead className="sticky top-0 bg-paper text-xs text-neutral-600"><tr><th className="px-3 py-2">항목</th><th className="px-3 py-2">주요 확인사항</th><th className="px-3 py-2">상태</th><th className="px-3 py-2">상태를 결정한 판정</th></tr></thead>
@@ -156,7 +156,7 @@ export function IsmsMatrixTable() {
           </section>
           <section className="panel overflow-hidden">
             <div className="panel-head">
-              <div><p className="kicker">Findings · {filtered.length}</p><h3 className="font-semibold">규칙별 판정{control ? ` — ${control}` : ''}</h3></div>
+              <div><p className="kicker">Findings · {filtered.length} · 개수는 도구 판정 기준(검수 판정은 반영하지 않음)</p><h3 className="font-semibold">규칙별 판정{control ? ` — ${control}` : ''}</h3></div>
               <input className="field max-w-[200px]" placeholder="규칙 ID·제목 검색" value={query} onChange={(event) => setQuery(event.target.value)} />
             </div>
             <div className="flex flex-wrap gap-1 border-b border-line px-4 py-2">
@@ -170,7 +170,7 @@ export function IsmsMatrixTable() {
         </div>
       ) : (
         <section className="panel">
-          <div className="panel-head"><div><p className="kicker">Interview sheet</p><h3 className="font-semibold">현장 확인 질의와 요청 증빙</h3></div></div>
+          <div className="panel-head"><div><p className="kicker">Interview sheet · 도구 판정 기준</p><h3 className="font-semibold">현장 확인 질의와 요청 증빙</h3></div></div>
           {interview.length === 0 && <p className="p-6 text-center text-neutral-500">{unassessed ? '점검한 동의가 없어 질의를 만들지 못했습니다.' : '확인필요 사항이 없습니다.'}</p>}
           <ol className="divide-y divide-line">
             {interview.map((finding, index) => (

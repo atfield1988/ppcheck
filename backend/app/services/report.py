@@ -35,7 +35,15 @@ CLIENT_REF_COLUMN = "참조(내부 사유 문장)"
 CLIENT_REVIEW_COLUMN = "검수"
 # 제출용 보고서 머리 안내(2차 의견 4): 도구 내부 상태(카탈로그·분석·매핑 검토 상태) 대신 이 문장 하나
 # 제출용에서 미점검·대응없음 목록 대신 쓰는 범위 문장(2차 의견 5). {count}: 도구가 점검하지 않는 ISMS-P 3장 확인사항 수(매핑에서 계산)
-CLIENT_SCOPE_LIST = "본 점검은 화면 캡처로 확인할 수 있는 항목에 한정되며, ISMS-P 3장 세부점검항목 중 {count}개는 점검 범위에 포함되지 않습니다. 실제 처리가 화면과 같은지는 점검 범위에 포함되지 않습니다."
+CLIENT_SCOPE_LIST = "본 점검은 화면 캡처로 확인할 수 있는 항목에 한정되며, ISMS-P 3장 세부점검항목 중 {count}개는 점검 범위에 포함되지 않습니다. 실제 처리가 화면과 같은지는 점검 범위에 포함되지 않습니다. ISMS-P 1·2장(관리체계 수립 및 운영, 보호대책 요구사항)은 점검 범위가 아닙니다."
+# 2026-12-24 사용자 지시(묶음 9, IA-08): 카탈로그가 법무·CPO 승인 전이면 제출용 첫머리에 적는다
+CLIENT_DRAFT = "초안: 이 결과는 법무·CPO 승인 전 기준으로 작성되었습니다. 확정된 점검 결과로 사용할 수 없습니다."
+CATALOG_APPROVED = "법무·CPO 승인 완료"   # 카탈로그 status 가 이 값일 때만 승인된 것이다(그 밖의 값과 빈 값은 모두 승인 전)
+INTERNAL_MARK = "내부 검토용"
+INTERNAL_NOTE = "내부 검토용입니다. 고객에게는 제출용을 내려받아 전달하세요."
+UNCOMPARED = "비교하지 않은 적합 {count}건: 비교할 내용이 화면에 없어 비교하지 않고 적합으로 둔 판정입니다({where}). 위 적합 수에 들어 있습니다."
+MAPPING_CHANGED = "이 분석은 ISMS-P 매핑 {then}(으)로 만들었고, 지금 도구의 매핑은 {now}입니다. 점검하지 않는 확인사항 목록은 지금 매핑 기준입니다. 지금 매핑으로 보려면 다시 분석하세요."
+NO_RECORD = "기록 없음(이전 분석)"
 # 2026-12-06(외부 감사 처리안 04 7절): 화면에 적힌 내용만 점검하고 실제 처리가 화면과 같은지는 점검하지 않는다는 뜻을 분명히 한다(판정 불변).
 CLIENT_SCOPE_BODY = ("화면 캡처에 적힌 내용만 점검했습니다. "
                      "실제 개인정보 처리(수집·제공·위탁·광고 전송 등)가 화면에 적힌 내용과 같은지는 점검하지 않았으며, 이는 「현장 확인 항목」의 질의와 증빙으로 확인해야 합니다.")
@@ -150,8 +158,21 @@ def mapping_meta() -> dict[str, str]:
     return {"version": str(meta.get("version", "")), "status": str(meta.get("status", "")), "status_label": str(meta.get("status_label", ""))}
 
 
-def mapping_label() -> str:
-    """보고서 버전 행·CSV 매핑 버전 열 표시: `1.1.0 / 사용자 검토 중(…, 인증심사원 검토 전) [user_review_in_progress]`."""
+def is_draft(analysis: m.Analysis) -> bool:
+    """이 분석의 판정 기준(카탈로그)이 법무·CPO 승인 전인가. 승인된 카탈로그와 다른 버전으로 만든 분석도 승인 전 기준이다."""
+    catalog = config.catalog()
+    return str(catalog.get("status", "")).strip() != CATALOG_APPROVED or analysis.rule_version != catalog["catalog_version"]
+
+
+def mapping_changed(analysis: m.Analysis) -> bool:
+    return analysis.mapping_version != mapping_meta()["version"]
+
+
+def mapping_label(analysis: m.Analysis) -> str:
+    """보고서 버전 행·CSV 매핑 버전 열 표시: `1.1.0 / 사용자 검토 중(…, 인증심사원 검토 전) [user_review_in_progress]`.
+    지금과 다른 매핑으로 만든 분석이면 그 버전만 적는다 — 검토 상태는 지금 매핑의 것이다(IA-67)."""
+    if mapping_changed(analysis):
+        return analysis.mapping_version or NO_RECORD
     meta = mapping_meta()
     if not (meta["version"] or meta["status"]):
         return ""
@@ -319,6 +340,8 @@ def _collect(session: Session, analysis: m.Analysis, audience: str = "internal")
         "final_summary": final_summary,
         "coverage": coverage,
         "client_scope": client_scope(coverage, assessed),
+        "client_draft": CLIENT_DRAFT if audience == "client" and is_draft(analysis) else "",
+        "uncompared": uncompared_text([item for item in basis if rule_engine.compared_nothing(item)], block_label),
         "assessed_count": assessed,
         # OCR 모델 파일 불일치 안내는 도구 실행 환경 문제라 내부 보고서에만(S6-02, 2026-12-11 결정 ④)
         "notices": [{**notice, "message": convert_text(notice["message"], audience)} for notice in pipeline.load_notices(session, analysis)
@@ -330,6 +353,16 @@ def _collect(session: Session, analysis: m.Analysis, audience: str = "internal")
         "correction_count": session.scalar(select(func.count()).select_from(m.Correction).where(m.Correction.analysis_id == analysis.id)) or 0,
         "manual_slot_count": session.scalar(select(func.count()).select_from(m.Slot).where(m.Slot.analysis_id == analysis.id, m.Slot.source == "manual")) or 0,
     }
+
+
+def uncompared_text(findings: list[dict[str, Any]], block_label: dict[str, str]) -> str:
+    """'비교하지 않은 적합 N건'과 그 규칙·블록(없으면 빈 글). 판정과 집계는 바꾸지 않는다(IA-155)."""
+    if not findings:
+        return ""
+    rules: dict[str, list[str]] = {}
+    for finding in findings:
+        rules.setdefault(finding["rule_id"], []).append(block_label.get(finding.get("consent_block_id"), ""))
+    return UNCOMPARED.format(count=len(findings), where=", ".join(" ".join([rule, "·".join(label for label in labels if label)]).strip() for rule, labels in sorted(rules.items())))
 
 
 DETAIL_REQUEST_TITLE = "상세 화면 제출 요청"
@@ -416,8 +449,11 @@ def render_html(session: Session, analysis: m.Analysis, audience: str = "interna
         analysis_status=ANALYSIS_LABELS.get(analysis.status, analysis.status),
         catalog_status=catalog.get("status", ""),
         mapping_status=mapping_meta()["status_label"] or mapping_meta()["status"],
-        mapping_version=mapping_meta()["version"],
-        mapping_label=mapping_label(),
+        mapping_version=analysis.mapping_version or NO_RECORD,
+        mapping_label=mapping_label(analysis),
+        mapping_changed=MAPPING_CHANGED.format(then=analysis.mapping_version or NO_RECORD, now=mapping_meta()["version"]) if mapping_changed(analysis) else "",
+        internal_mark=INTERNAL_MARK,
+        internal_note=INTERNAL_NOTE,
         unchecked=unchecked_items(),
         unchecked_title=UNCHECKED_TITLE,
         unchecked_scope_note=UNCHECKED_SCOPE_NOTE,
@@ -526,9 +562,11 @@ def render_csv(session: Session, analysis: m.Analysis, include_not_applicable: b
     def emit(values: dict[str, str]) -> None:
         writer.writerow([values.get(column, "") for column in columns])
 
-    version = mapping_label()
+    version = mapping_label(analysis)
+    if audience != "client":
+        emit({"판정": "안내", "사유": INTERNAL_NOTE})
     if audience == "client":
-        emit({"판정": "안내", "사유": data["client_scope"]})   # 제출용 머리 안내(2차 의견 4, 검수 상태에 맞게 — 2026-12-11 결정 ②)
+        emit({"판정": "안내", "사유": f"{data['client_draft']} {data['client_scope']}".strip()})   # 제출용 머리 안내(2차 의견 4, 검수 상태에 맞게 — 2026-12-11 결정 ②)
     for notice in data["notices"]:  # 판정이 아닌 안내 행(라이트 화면에는 없음)
         emit({"판정": "안내", "사유": (f"{notice['page_index'] + 1}장: " if notice["page_index"] is not None else "") + notice["message"]})
     for finding in data["findings"]:

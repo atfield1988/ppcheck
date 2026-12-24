@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>개인정보 동의문 점검 보고서 — {{ project.name }}</title>
+<title>{% if audience != "client" %}[{{ internal_mark }}] {% endif %}개인정보 동의문 점검 보고서 — {{ project.name }}</title>
 <style>
 body { font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; font-size: 13px; line-height: 1.55; color: #1a1a1a; max-width: 1080px; margin: 0 auto; padding: 24px; background: #fff; }
 h1 { font-size: 20px; margin: 0 0 4px; }
@@ -20,6 +20,7 @@ th { background: #f3f4f6; font-weight: 600; white-space: nowrap; }
 .needs_review { color: #92400e; border-color: #fcd34d; background: #fffbeb; }
 .conforming { color: #047857; border-color: #6ee7b7; background: #ecfdf5; }
 .not_applicable { color: #6b7280; border-color: #d1d5db; background: #f9fafb; }
+.mark { display: inline-block; padding: 1px 8px; border: 1px solid #1a1a1a; border-radius: 3px; font-size: 12px; vertical-align: middle; }
 .counts td { text-align: center; font-size: 16px; font-weight: 700; }
 {% if audience == "client" or review_count %}
 .pending { display: inline-block; padding: 0 6px; border: 1px dashed #9ca3af; border-radius: 3px; font-size: 11px; color: #4b5563; white-space: nowrap; }
@@ -32,11 +33,14 @@ footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-si
 </style>
 </head>
 <body>
-<h1>개인정보 동의문 점검 보고서</h1>
+{% if client_draft %}
+<div class="note">{{ client_draft }}</div>
+{% endif %}
+<h1>개인정보 동의문 점검 보고서{% if audience != "client" %} <span class="mark">{{ internal_mark }}</span>{% endif %}</h1>
 <div>{{ project.name }}{% if project.service_name %} · {{ project.service_name }}{% endif %}</div>
 
 {% if audience == "client" %}<div class="note">{{ client_scope }}</div>
-{% else %}<div class="note">이 보고서는 화면 캡처를 규칙 기반 도구(OCR·픽셀 계측·정규식)로 분석한 결과입니다. 판정은 검토자의 판단을 돕는 후보이며 최종 판정이 아닙니다. 판정 기준 카탈로그 상태: {{ catalog_status }}{% if mapping_status %} · ISMS-P 매핑: {{ mapping_status }}{% endif %}</div>{% endif %}
+{% else %}<div class="note">{{ internal_note }} 이 보고서는 화면 캡처를 규칙 기반 도구(OCR·픽셀 계측·정규식)로 분석한 결과입니다. 판정은 검토자의 판단을 돕는 후보이며 최종 판정이 아닙니다. 판정 기준 카탈로그 상태: {{ catalog_status }}{% if mapping_status %} · ISMS-P 매핑: {{ mapping_status }}{% endif %}</div>{% endif %}
 
 {% for notice in notices %}
 <div class="note">{% if notice.page_index is not none %}{{ notice.page_index + 1 }}장: {% endif %}{{ notice.message }}</div>
@@ -64,6 +68,8 @@ footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-si
 <tbody><tr>{% for status in status_order %}<td>{{ counts[status] }}</td>{% endfor %}{% if audience == "client" %}<td>{{ field_checks | length }}</td>{% endif %}</tr>{% if final_counts %}
 <tr><td colspan="{{ status_order | length }}" style="font-size:12px;font-weight:400;text-align:left">위: 도구 판정 · 아래: 검수 반영(검수 판정이 있는 행은 검수 판정)</td></tr>
 <tr>{% for status in status_order %}<td>{{ final_counts[status] }}</td>{% endfor %}</tr>{% endif %}</tbody></table>
+{% if uncompared %}<p>{{ uncompared }}</p>
+{% endif %}
 {% if audience == "client" %}<p>확인필요는 화면에서 판정한 항목만 셉니다. 화면 캡처만으로 판단할 수 없는 항목은 「현장 확인 항목」(5-1절)으로 따로 적었습니다.</p>
 {% if coverage.pending %}<p>{{ pending_summary }} 해당 판정은 「{{ pending_mark }}」으로 표시했습니다.</p>{% endif %}{% endif %}
 
@@ -80,7 +86,9 @@ footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-si
 <tr><td class="mono">{{ item.control_id }}</td><td>{{ item.title }}</td><td>{{ item.check_item }}</td><td><span class="s {{ item.status }}">{{ labels[item.status] }}</span>{% if item.status == "conforming" and item.status_counts.get("not_applicable") %}<br><span class="scope-mark">{{ scope_conforming_mark }}</span>{% endif %}{% if item.get("has_pending") %}<br><span class="pending">{{ pending_mark }} 판정 포함</span>{% endif %}</td>{% if final_summary %}<td>{% set fs = final_summary.get(item.control_id, "not_applicable") %}<span class="s {{ fs }}">{{ labels[fs] }}</span></td>{% endif %}<td class="mono">{% if item.status == "conforming" %}적합 판정만 있음: {% endif %}{% for d in item.deciding_findings %}{{ d.rule_id }} ({% if d.block_number %}블록 {{ d.block_number }}{% if d.block_title %} {{ d.block_title }}{% endif %}{% else %}블록 없음{% endif %}{% if d.pages %}, {{ d.pages | join("·") }}장{% endif %}){% if not loop.last %}<br>{% endif %}{% endfor %}</td><td class="mono">{{ item.other_rule_ids | join(", ") }}</td></tr>
 {% endfor %}
 </tbody></table>
-<p>ISMS-P 항목 상태는 연결된 판정 중 가장 나쁜 상태입니다. 「{{ scope_conforming_mark }}」은 연결된 규칙 중 일부가 이 화면에 해당하지 않아(해당없음) 나머지 판정만으로 적합인 항목입니다. 「상태를 결정한 판정」은 그 항목의 상태와 같은 상태인 규칙·블록·페이지입니다. 규칙과 항목의 연결은 매핑 {{ mapping_version }} 기준{% if audience != "client" %}이며 상태는 {{ mapping_status }}{% endif %}입니다.</p>
+<p>ISMS-P 항목 상태는 연결된 판정 중 가장 나쁜 상태입니다. 「{{ scope_conforming_mark }}」은 연결된 규칙 중 일부가 이 화면에 해당하지 않아(해당없음) 나머지 판정만으로 적합인 항목입니다. 「상태를 결정한 판정」은 그 항목의 상태와 같은 상태인 규칙·블록·페이지입니다. 규칙과 항목의 연결은 매핑 {{ mapping_version }} 기준{% if audience != "client" and not mapping_changed %}이며 상태는 {{ mapping_status }}{% endif %}입니다.</p>
+{% if audience != "client" and mapping_changed %}<div class="note">{{ mapping_changed }}</div>{% endif %}
+
 
 {% if audience == "client" %}<p>{{ client_scope_list }}</p>
 {% else %}<h3>{{ unchecked_title }} ({{ unchecked | length }}건)</h3>

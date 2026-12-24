@@ -525,7 +525,8 @@ def test_dark_background_gets_unsupported_notice_only(client, ocr):
     assert f"2장: {pipeline.DARK_MODE_NOTICE}" in client.get(f"/api/v1/analyses/{dark_id}/report").text
     import csv as csv_module
     rows = list(csv_module.reader(client.get(f"/api/v1/analyses/{dark_id}/report", params={"format": "csv"}).content.decode("utf-8-sig").splitlines()))
-    assert rows[1][0] == "안내" and pipeline.DARK_MODE_NOTICE in rows[1][5] and len(rows[1]) == len(rows[0])
+    assert rows[1][0] == "안내" and "내부 검토용" in rows[1][5]   # 2026-12-24 사용자 지시(묶음 9 C-2): 내부용 첫 행
+    assert rows[2][0] == "안내" and pipeline.DARK_MODE_NOTICE in rows[2][5] and len(rows[2]) == len(rows[0])
 
 
 def test_page_theme_detects_dark_background_only():

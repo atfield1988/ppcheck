@@ -3188,12 +3188,20 @@ def _pass_single_unit(view: BlockView) -> str | None:
     return "구분해 받아야 할 동의 사항이 하나라 묶음 문제가 없습니다(화면 기준 판정)."
 
 
+NOTHING_TO_COMPARE = "비교할 중요 내용(보유기간·제공받는 자·민감정보 항목 등)이 화면에 없어 글자 크기 비교를 하지 않았습니다."
+
+
+def compared_nothing(finding: Mapping[str, Any]) -> bool:
+    """비교할 내용이 화면에 없어 비교하지 않고 적합으로 둔 판정인가(CMN-03-02 중요한 내용 없음, C5-03 매체 없음). 보고서에서 세기만 하고 판정은 바꾸지 않는다(2026-12-24 사용자 지시, IA-155)."""
+    return finding["status"] == "conforming" and ("media_none" in finding.get("reason_codes", []) or finding.get("reason", "").startswith(NOTHING_TO_COMPARE))
+
+
 def _pass_size_only(view: BlockView) -> str | None:
     """CMN-03-02 적합 사유(외부 감사 S2-04 좁힌 대안, 2026-12-06 결정): 비교한 것만 말한다. 대비·배치는 점검하지 않는다.
     점검은 한 내용의 줄이 모두 작을 때만 지적하므로(_check_small_text), 작은 줄이나 재지 못한 줄이 있으면 있다고 적는다(SMALL-TEXT-FACT, 2026-12-24)."""
     groups = important_regions(view)
     if not groups:
-        return "비교할 중요 내용(보유기간·제공받는 자·민감정보 항목 등)이 화면에 없어 글자 크기 비교를 하지 않았습니다. 글자 대비·배치는 점검하지 않습니다(화면 기준 판정)."
+        return NOTHING_TO_COMPARE + " 글자 대비·배치는 점검하지 않습니다(화면 기준 판정)."
     limit = config.thresholds()["readability"]["small_text_ratio_max"]
     small = [label for label, regions in groups if any(0 < region.get("visual_features", {}).get("font_scale_ratio", 1.0) < limit and not _one_letter(region) for region in regions)]
     failed = [label for label, regions in groups if any(unmeasured(region) for region in regions)]

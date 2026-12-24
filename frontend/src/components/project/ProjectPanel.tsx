@@ -119,8 +119,9 @@ export function ProjectPanel() {
                 </div>
                 {(analysis.notices ?? []).map((notice) => <p key={`${notice.code}-${notice.page_index}`} className="mt-2 rounded border border-amber-200 bg-amber-50 px-2 py-1 text-xs text-amber-900">{notice.page_index === null ? '' : `${notice.page_index + 1}장: `}{notice.message}</p>)}
                 {analysis.status === 'failed' && <p className="mt-2 text-red-700">분석에 실패했습니다 (오류 코드: {analysis.error_code}). {analysis.error_code === 'OcrModelMissingError' ? 'OCR 모델 파일이 없습니다. `python scripts/fetch_ocr_models.py`를 실행하세요.' : analysis.error_code === 'asset_hash_mismatch' ? '저장된 캡처 파일이 업로드한 때와 다릅니다. 새 프로젝트를 만들어 캡처를 다시 올려 주세요.' : '백엔드 로그를 확인하세요.'}</p>}
+                {finished && <p className="mt-3 text-xs text-neutral-500">도구 판정 기준입니다. 검수 판정은 반영하지 않았습니다.</p>}
                 {finished && (
-                  <dl className="mt-3 grid grid-cols-5 gap-2 text-center">
+                  <dl className="mt-1 grid grid-cols-5 gap-2 text-center">
                     {(meta?.status_priority ?? []).map((status) => <div key={status} className="rounded border border-line py-2"><dt className="text-xs text-neutral-500">{STATUS_LABEL[status]}</dt><dd className="text-lg font-semibold">{analysis.finding_counts[status] ?? 0}</dd></div>)}
                   </dl>
                 )}
