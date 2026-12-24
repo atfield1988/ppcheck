@@ -1013,8 +1013,9 @@ def _uncovered(view: BlockView, matters: Sequence[str], hits: Callable[[str], se
 
 
 def _area_hits(label: str) -> set[str]:
-    """라벨이 가리키는 처리 영역(ACTIVITY_AREAS + sensitive). 제목과 같은 정리: 마케팅·민감정보 목적의 수집·이용은 그 하나다."""
-    found = {name for name in sorted(ACTIVITY_AREAS | {"sensitive"}) if _area_label(name, label)}
+    """라벨이 가리키는 처리 영역(ACTIVITY_AREAS + sensitive + 목적 외 이용·제공). 제목과 같은 정리: 마케팅·민감정보 목적의 수집·이용은 그 하나다."""
+    rest = _without_out_of_purpose(label)
+    found = {name for name in sorted(ACTIVITY_AREAS | {"sensitive"}) if _area_label(name, rest)} | ({"out_of_purpose"} if rest != label else set())
     if found & {"marketing", "sensitive"}:
         found.discard("general")
     return found
@@ -1067,6 +1068,20 @@ def _check_multi_area(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
     return [*_bundled_areas(view, check), *_title_sensitive_bundle(view, check)]
 
 
+def _without_out_of_purpose(text: str) -> str:
+    """동의 문구에서 목적 외 이용·제공을 가리키는 말('수집·이용 목적 외 이용 및 제3자 제공')을 뺀 글 — 나머지에 다른 처리가 적혀 있는지 본다."""
+    return phrase("out_of_purpose_act").sub(" ", text)
+
+
+def _out_of_purpose_lines(view: BlockView) -> list[Region]:
+    """목적 외 이용·제공의 동의를 받는 줄 — 제목과 '…에 동의합니다' 문장(OUT-OF-PURPOSE-BUNDLE, 2026-12-24 사용자 지시 묶음 8-3). 그 사항만 가리키는 동의 단위가
+    바로 아래에 따로 있으면 []."""
+    if any(_area_hits(label) == {"out_of_purpose"} for label in _units_below(view)):
+        return []
+    sentence = re.compile(config.patterns()["fragments"]["consent_statement"])
+    return [region for region, text in _statement_lines(view) if (region is view.header or sentence.search(text)) and phrase("out_of_purpose_act").search(text)]
+
+
 def _joint_sensitive(text: str) -> list[str]:
     """동의 문구(압축 텍스트)가 일반 개인정보와 나란히 적은(또는 포함한다고 적은) 민감·고유식별정보 표현, 나란하지 않으면 []."""
     sensitive = config.patterns()["areas"]["sensitive"]
@@ -1104,21 +1119,24 @@ def _units_below(view: BlockView) -> list[str]:
 
 
 def _bundled_areas(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
-    names = {"general": "수집·이용", "third_party": "제3자 제공", "overseas": "국외 이전", "marketing": "마케팅·광고"}
-    in_title = [name for name in view.header_areas if name in ACTIVITY_AREAS]
+    names = {"general": "수집·이용", "third_party": "제3자 제공", "overseas": "국외 이전", "marketing": "마케팅·광고", "out_of_purpose": "목적 외 이용·제공"}
+    in_title = [name for name in view.header_areas if name in ACTIVITY_AREAS and (name not in ("general", "third_party") or _area_label(name, _without_out_of_purpose(compact(view.header_text))))]
+    outside = _out_of_purpose_lines(view) if in_title != ["marketing"] else []   # '홍보를 위한 목적 외 이용'의 홍보는 그 다른 목적이다
+    in_title += ["out_of_purpose"] if outside else []
     if "marketing" in in_title and "general" in in_title:
         in_title.remove("general")  # '혜택정보 발송을 위한 수집·이용'은 마케팅 목적의 수집·이용 하나다
     # 본문 고지 칸으로 드러난 처리 행위(외부 감사 S2-02, BUNDLE-BODY-SLOTS): 제목에 없어도 제공·국외 이전 칸이 있으면 따로 동의받을 사항이다.
-    in_body = [(name, regions) for name, regions in _body_slot_areas(view) if name not in in_title]
+    in_body = [(name, regions) for name, regions in _body_slot_areas(view) if name not in in_title and not (outside and name == "third_party")]   # 목적 외 제공의 제공받는 자(제18조제3항제1호)
     # 처리 사항마다 그 사항만 가리키는 동의 단위가 있어야 따로 동의받는 것이다(재감사 R-01·NEW-01, CONSENT-COVER). 다른 단위가 있다고 묶음이 사라지지 않는다.
     uncovered = _uncovered(view, [*in_title, *(name for name, _ in in_body)], _area_hits)
     if uncovered:
         matters = [names[name] for name in in_title] + [f"{names[name]}(본문 칸)" for name, _ in in_body]
-        evidence = [view.header] + [region for _, regions in in_body for region in regions if region is not view.header]
+        evidence = [view.header] + [region for regions in ([outside] + [regions for _, regions in in_body]) for region in regions if region is not view.header]
+        cite = f" (근거: {check['out_of_purpose_cite']})" if "out_of_purpose" in uncovered else ""
         if len(uncovered) < len(matters):
             left = ", ".join(names[name] for name in uncovered)
-            return [_issue(check["status"], f"별도로 동의받아야 하는 사항({', '.join(matters)}) 중 {left}은(는) 그 사항만 가리키는 동의 수단이 없어 다른 사항과 하나의 동의로 묶여 있습니다. 각 사항을 구분해 따로 동의받을 것을 권고합니다.", evidence)]
-        return [_issue(check["status"], "별도로 동의받아야 하는 사항이 하나의 동의로 묶여 있습니다: " + ", ".join(matters) + ". 각 사항을 구분해 따로 동의받을 것을 권고합니다.", evidence)]
+            return [_issue(check["status"], f"별도로 동의받아야 하는 사항({', '.join(matters)}) 중 {left}은(는) 그 사항만 가리키는 동의 수단이 없어 다른 사항과 하나의 동의로 묶여 있습니다. 각 사항을 구분해 따로 동의받을 것을 권고합니다." + cite, evidence)]
+        return [_issue(check["status"], "별도로 동의받아야 하는 사항이 하나의 동의로 묶여 있습니다: " + ", ".join(matters) + ". 각 사항을 구분해 따로 동의받을 것을 권고합니다." + cite, evidence)]
     sensitive_regions = _unmasked_sensitive(view)
     units = _consent_units(view)
     if len(units) >= 2 and any(_area_hits(label) == {"sensitive"} for label in units):
@@ -3000,7 +3018,7 @@ def _evaluate(views: Sequence[BlockView]) -> list[dict[str, Any]]:
 def _pass_single_unit(view: BlockView) -> str | None:
     """CMN-05-03 적합 사유(외부 감사 S2-05 좁힌 대안, 2026-12-06 결정): 구분할 처리 행위가 하나이고 민감·고유식별·주민등록번호 항목이 없으면
     '묶음 문제 없음'이라고 사실대로 쓴다(판정은 적합 그대로)."""
-    acts = set(view.areas) & ACTIVITY_AREAS
+    acts = set(view.areas) & (ACTIVITY_AREAS | {"out_of_purpose"})
     if "marketing" in acts:
         acts.discard("general")   # 마케팅 목적의 수집·이용은 하나다(multi_area 와 같은 처리)
     if len(acts) > 1 or {"sensitive", "rrn"} & set(view.areas) or view.info_types:
