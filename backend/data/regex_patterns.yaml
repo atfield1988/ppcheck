@@ -1,6 +1,7 @@
 # 패턴 사전. 모든 정규식은 "압축 텍스트"(NFC, 기호 통일, 공백 제거)에 적용한다.
 # 증거의 quote 는 정규화 전 원문을 보존한다.
-version: "1.0.117"
+version: "1.0.118"
+# 1.0.118(2026-12-24): 법정대리인 동의 문장(GUARDIAN-WORDING, 묶음 8-6, IA-160, 2026-12-24 사용자 지시, tests/test_child_guardian_wording.py) — B4-01 과 C7-01 이 같은 문장(guardian_duty)으로 법 제22조의2제1항의 의무를 적는다. 등급과 동의 외 근거 질의는 그대로
 # 1.0.117(2026-12-24): 계약 이행 목적의 주민등록번호 동의 문장(RRN-CONSENT-WORDING, 묶음 8-5, IA-154, 2026-12-24 사용자 지시, tests/test_rrn_contract_wording.py) — CMN-01-01 이 '동의 형식은 맞습니다'라고 적지 않는다(nonconsent_basis.rrn_contract). 등급은 확인필요 그대로
 # 1.0.116(2026-12-24): 뒷자리를 가린 주민등록번호 증명서(MASKED-RRN-DOCUMENT, 묶음 8-4, IA-130, 2026-12-23 결정 Q1, tests/test_masked_rrn_document.py) — A3-02 의 주민등록번호가 가린 증명서뿐이면 위반 대신 확인필요와 질의(masked_document). phrase_parts.masked_rrn: 가림을 말하는 부분은 뒷자리에 바로 이어져야 하고 '가리지 않고'·'마스킹 불가'는 가린 것이 아니다
 # 1.0.115(2026-12-24): 목적 외 이용·제공 묶음(OUT-OF-PURPOSE-BUNDLE, 묶음 8-3, IA-152, 2026-12-24 사용자 지시, tests/test_out_of_purpose_bundle.py) — 수집·이용 등과 목적 외 이용·제공(법 제18조제2항제1호)을 한 동의로 받으면 CMN-05-03 미흡(제22조제1항제3호). phrases.out_of_purpose_act, out_of_purpose_cite. '수집·이용 목적 외 이용'과 '목적 외 이용 및 제3자 제공'은 한 사항이다
@@ -1174,7 +1175,7 @@ rule_checks:
         patterns: [legal_guardian]
         unless: [child_excluded]
         status: deficient
-        reason: "법정대리인 동의 절차가 화면에 표시되지 않았습니다. 만 14세 미만 아동의 개인정보를 처리하려면 법정대리인의 동의를 받는 절차를 마련해 화면에 안내할 것을 권고합니다."
+        reason: &guardian_duty "법정대리인 동의 절차가 화면에 표시되지 않았습니다. 만 14세 미만 아동의 개인정보를 동의를 받아 처리하려면 법정대리인의 동의를 받아야 하며, 법정대리인이 동의했는지 확인해야 합니다(법 제22조의2제1항)."   # B4-01·C7-01 이 같은 문장을 쓴다(GUARDIAN-WORDING, 2026-12-24 사용자 지시 묶음 8-6)
         if_notice:
           status: needs_review
           reason: "법정대리인 동의 절차가 화면에 표시되지 않았으나, 이 블록은 동의가 아닌 근거(계약 이행 등)로 처리해 안내문으로 바꿔야 하는 대상(CMN-01-01)입니다. 아동 정보를 동의 외 근거로 처리하는지와 법정대리인 관여 절차를 확인해야 합니다."
@@ -1381,7 +1382,7 @@ rule_checks:
     pass: needs_review
     checks:   # 2026-11-20 사용자 결정 배치 3 Q4
       - {type: if_present, patterns: [child_excluded], unless: [legal_guardian], status: not_applicable, reason: "만 14세 미만 아동의 가입·이용을 받지 않는다고 안내합니다. 아동의 개인정보를 처리하지 않으므로 법정대리인 동의(법 제22조의2제1항, '동의를 받아야 할 때')는 해당하지 않습니다. 질의: 연령 확인 절차(생년월일 확인 등)로 아동 가입을 실제로 막는지.", question: "연령 확인 절차(생년월일 확인 등)로 아동 가입을 실제로 막는지"}
-      - {type: require, patterns: [legal_guardian], unless: [child_excluded], status: deficient, reason: "법정대리인 동의 절차가 화면에 표시되지 않았습니다. 만 14세 미만 아동의 개인정보를 처리하려면 법정대리인의 동의를 받는 절차를 마련해 화면에 안내해야 합니다(법 제22조의2제1항)."}
+      - {type: require, patterns: [legal_guardian], unless: [child_excluded], status: deficient, reason: *guardian_duty}
   C7-02:
     pass: needs_review
     checks:
