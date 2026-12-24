@@ -190,6 +190,7 @@
 - [x] 묶음 10-3: 지운 글자를 DB 파일에서 덮어쓰기, 예전 백업·빈 공간 정리 명령, 삭제 확인 창의 백업 안내(IA-6·48) — 2026-12-24, `scripts/clean_storage.py`, `tests/test_storage_cleanup.py`
 - [x] 묶음 10-4: 실패 기록 재시도, DB 오류 로그에 화면 글자를 찍지 않음(IA-85·52) — 2026-12-24, `tests/test_failure_record.py`
 - [x] 묶음 9 C-1·2·3·6: 제출용 초안 표시, '내부 검토용' 표시, 비교하지 않은 적합 건수, 매핑 버전, 1·2장 범위 문장, '도구 판정 기준'(IA-08·155·65·67·109, 결정 Q2·Q3) — 2026-12-24, `tests/test_report_display.py`
+- [x] 묶음 9 C-2·4·7: 화면의 제출용 내려받기와 검수 전 건수, 짝 없는 검수 판정 목록, 다시 분석하기 전 확인(IA-60·62, IA-61 일부) — 2026-12-24, API 0.4.23, `tests/test_review_handover.py`
 - [x] 묶음 5-5: 업로드 화면과 안내서(README)에 원본 PNG를 올리라는 한 줄 — 2026-12-24, `tests/test_capture_guidance.py`
 - [x] 묶음 5-4: 못 읽은 것 알리기(IA-29·30) — 2026-12-24, 패턴 1.0.130, 임계값 1.0.21, API 0.4.19, `tests/test_page_reading.py`
 - [x] 묶음 5-3: 투명 배경 캡처(IA-34) — 2026-12-24, 패턴 1.0.129, `tests/test_transparent_png.py`

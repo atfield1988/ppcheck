@@ -59,7 +59,7 @@ def prepare_storage() -> None:
 
 
 init_db()
-app = FastAPI(title="Privacy Consent Audit API", version="0.4.22", lifespan=lifespan, docs_url=None, redoc_url=None)   # /docs·/redoc 은 외부 사이트의 스크립트를 부른다(IA-24)
+app = FastAPI(title="Privacy Consent Audit API", version="0.4.23", lifespan=lifespan, docs_url=None, redoc_url=None)   # /docs·/redoc 은 외부 사이트의 스크립트를 부른다(IA-24)
 app.mount("/uploads", StaticFiles(directory=str(config.UPLOAD_DIR)), name="uploads")
 
 
@@ -537,7 +537,7 @@ def review_out(row: m.Review, findings: dict[tuple[str, str | None], m.Finding])
     now_status = current.status if current else "not_applicable"
     expected = row.expected_status or row.tool_status
     return {"id": row.id, "analysis_id": row.analysis_id, "rule_id": row.rule_id, "consent_block_id": row.consent_block_id, "expected_status": row.expected_status,
-            "tool_status": row.tool_status, "current_status": now_status, "agrees": expected == now_status, "note": row.note, "updated_at": row.updated_at}
+            "tool_status": row.tool_status, "current_status": now_status, "agrees": expected == now_status, "matched": current is not None, "note": row.note, "updated_at": row.updated_at}
 
 
 def _finding_index(session: Session, analysis: m.Analysis) -> dict[tuple[str, str | None], m.Finding]:
@@ -554,6 +554,14 @@ def list_reviews(analysis_id: UUID, session: Session = Depends(get_db)) -> list[
     index = _finding_index(session, analysis)
     rows = session.scalars(select(m.Review).where(m.Review.analysis_id == analysis.id).order_by(m.Review.rule_id, m.Review.consent_block_id)).all()
     return [review_out(row, index) for row in rows]
+
+
+@app.get("/api/v1/analyses/{analysis_id}/review-summary")
+def get_review_summary(analysis_id: UUID, session: Session = Depends(get_db)) -> dict[str, Any]:
+    """검수 진행: 검수 전 판정 수(제출용 보고서가 적는 수와 같다)와 짝이 되는 판정이 없는 검수 판정 수(0.4.23)."""
+    analysis = require_analysis(session, analysis_id)
+    require_finished(analysis)
+    return {"analysis_id": analysis.id, **report.review_summary(session, analysis)}
 
 
 @app.put("/api/v1/analyses/{analysis_id}/reviews")

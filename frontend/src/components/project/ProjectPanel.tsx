@@ -14,6 +14,10 @@ const deleteQuestion = (name: string) => `'${name}' 프로젝트와 업로드한
 예전 DB 백업에는 내용이 남을 수 있습니다. 백업까지 지우려면 도구를 끈 뒤 저장소 폴더에서 아래 명령을 실행하세요(먼저 목록을 보이고 확인을 받습니다).
 .venv\\Scripts\\python scripts\\clean_storage.py --delete-backups`
 
+const REANALYSE_QUESTION = `다시 분석하면 새 분석이 만들어집니다. 지금 분석의 검수 판정과 수정이 새 분석으로 옮겨지지 않습니다.
+
+필요하면 먼저 보고서와 검수 판정을 내려받으세요. 다시 분석할까요?`
+
 export function ProjectPanel() {
   const { meta, projects, project, assets, analysis, busy, createProject, openProject, deleteProject, uploadFiles, startAnalysis, setTab } = useAuditStore()
   const [form, setForm] = useState<Pick<Project, 'name' | 'service_name' | 'document_type' | 'age_group'>>({ name: '', service_name: '', document_type: 'auto', age_group: 'unknown' })
@@ -68,7 +72,7 @@ export function ProjectPanel() {
       <section className="panel">
         <div className="panel-head">
           <div><p className="kicker">02 / Capture input</p><h3 className="font-semibold">{project ? project.name : '프로젝트를 선택하세요'}</h3></div>
-          {project && <button className="btn-primary" disabled={assets.length === 0 || running || busy !== null} onClick={() => void startAnalysis()}><Play size={15} />{finished ? '다시 분석' : '분석 시작'}</button>}
+          {project && <button className="btn-primary" disabled={assets.length === 0 || running || busy !== null} onClick={() => { if (!finished || window.confirm(REANALYSE_QUESTION)) void startAnalysis() }}><Play size={15} />{finished ? '다시 분석' : '분석 시작'}</button>}
         </div>
         {project && (
           <div className="space-y-4 p-4">

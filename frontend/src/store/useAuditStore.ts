@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { api, errorMessage } from '../api/client'
+import { STATUS_LABEL } from '../components/StatusBadge'
 import type { Analysis, Asset, CaptureState, ConsentBlock, CorrectionPatch, Evidence, Finding, FindingStatus, IsmsItem, IsmsUncheckedItem, IsmsUnmappedRule, Meta, Project, Region, Review, SemanticSlot, SlotType } from '../types/audit'
 
 export type Tab = 'overview' | 'editor' | 'results' | 'html'
@@ -50,7 +51,10 @@ interface AuditState {
   showEvidence: (evidence: Evidence[]) => void
   saveReview: (finding: Finding, expected: FindingStatus | null, note: string) => Promise<void>
   removeReview: (review: Review) => Promise<void>
+  downloadClientReport: (format: 'html' | 'csv') => Promise<void>
 }
+
+const REPORT_ORDER: FindingStatus[] = ['violation', 'deficient', 'needs_review', 'conforming', 'not_applicable']
 
 const emptyResults = { regions: [], blocks: [], slots: [], findings: [], summary: [], unchecked: [] as IsmsUncheckedItem[], uncheckedNote: '', unmapped: [] as IsmsUnmappedRule[], unmappedNote: '', reviews: [] as Review[], selectedBlockId: null, selectedRegionIds: [], highlightRegionIds: [], searchArea: null, pageIndex: 0 }
 
@@ -172,6 +176,23 @@ export const useAuditStore = create<AuditState>((set, get) => {
       if (!analysis) return
       await api.deleteReview(analysis.id, review.id)
       set({ reviews: get().reviews.filter((item) => item.id !== review.id) })
+    }),
+
+    downloadClientReport: (format) => run('제출용 준비', async () => {
+      const analysis = get().analysis
+      if (!analysis) return
+      const summary = await api.reviewSummary(analysis.id)
+      const lines = []
+      if (summary.pending > 0) {
+        const parts = REPORT_ORDER.map((status) => `${STATUS_LABEL[status]} ${summary.pending_by_status[status] ?? 0}`)
+        lines.push(`검수 전 도구 판정 ${summary.pending}건이 들어 있습니다(${parts.join(' · ')}). 제출용에 '검수 전'으로 표시됩니다.`)
+      }
+      if (summary.unmatched > 0) lines.push(`짝이 되는 판정이 없는 검수 판정 ${summary.unmatched}건은 제출용에 들어가지 않습니다.`)
+      if (lines.length > 0 && !window.confirm(`${lines.join('\n')}\n\n그대로 내려받을까요?`)) return
+      const link = document.createElement('a')
+      link.href = api.reportUrl(analysis.id, format, 'client')
+      link.download = ''   // 파일 이름은 서버가 정한다
+      link.click()
     }),
 
     showEvidence: (evidence) => {

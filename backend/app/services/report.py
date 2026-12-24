@@ -225,6 +225,25 @@ def review_coverage(final: list[dict[str, Any]]) -> dict[str, Any]:
             "breakdown": " · ".join(f"{LABELS[status]} {count}" for status, count in by_status.items())}
 
 
+def _saved(session: Session, analysis: m.Analysis) -> tuple[list[dict[str, Any]], list[m.Review]]:
+    findings = [row.data for row in session.scalars(select(m.Finding).where(m.Finding.analysis_id == analysis.id).order_by(m.Finding.order_index)).all()]
+    reviews = session.scalars(select(m.Review).where(m.Review.analysis_id == analysis.id).order_by(m.Review.rule_id, m.Review.consent_block_id)).all()
+    return findings, list(reviews)
+
+
+def unmatched_reviews(findings: list[dict[str, Any]], reviews: list[m.Review]) -> list[m.Review]:
+    """짝이 되는 판정이 없는 검수 판정(글자 수정이나 Case 변경으로 그 규칙이 더 적용되지 않음). 보고서 본문에 나올 곳이 없어 따로 보인다(IA-62)."""
+    keys = {(finding["rule_id"], finding.get("consent_block_id")) for finding in findings}
+    return [row for row in reviews if (row.rule_id, row.consent_block_id) not in keys]
+
+
+def review_summary(session: Session, analysis: m.Analysis) -> dict[str, Any]:
+    """제출용을 받기 전에 알릴 수. 보고서와 같은 계산을 쓴다."""
+    findings, reviews = _saved(session, analysis)
+    coverage = review_coverage(final_findings(findings, {(row.rule_id, row.consent_block_id): row for row in reviews}))
+    return {"pending": coverage["pending"], "reviewed": coverage["reviewed"], "pending_by_status": coverage["by_status"], "unmatched": len(unmatched_reviews(findings, reviews))}
+
+
 def client_scope(coverage: dict[str, Any], assessed: int) -> str:
     """제출용 머리말: 평가한 블록(assessed)이 0개 → 점검하지 못함, 검수 0건 → 검토 전, 모두 검수 → 기존 문장, 일부 검수 → 검수 전 건수 포함.
     검수 건수를 먼저 본다 — 검수할 판정이 0건인 것은 '모두 검수함'이 아니다."""
@@ -275,7 +294,7 @@ def _collect(session: Session, analysis: m.Analysis, audience: str = "internal")
     assets = session.scalars(select(m.Asset).where(m.Asset.project_id == analysis.project_id).order_by(m.Asset.sort_order, m.Asset.created_at, m.Asset.id)).all()
     used = {page["asset_id"] for page in analysis.pages}
     blocks = session.scalars(select(m.ConsentBlock).where(m.ConsentBlock.analysis_id == analysis.id).order_by(m.ConsentBlock.order_index)).all()
-    findings = [row.data for row in session.scalars(select(m.Finding).where(m.Finding.analysis_id == analysis.id).order_by(m.Finding.order_index)).all()]
+    findings, saved_reviews = _saved(session, analysis)
     block_label = {block.id: f"블록 {block.order_index + 1}" for block in blocks}
     block_number = {block.id: block.order_index + 1 for block in blocks}
     block_title = {block.id: ((block.data or {}).get("header_text") or "").strip().rstrip(" >").strip() for block in blocks}
@@ -284,7 +303,7 @@ def _collect(session: Session, analysis: m.Analysis, audience: str = "internal")
         statuses = [finding["status"] for finding in findings if finding.get("consent_block_id") == block.id]
         data = block.data or {}
         block_rows.append({"order_index": block.order_index, "header_text": data.get("header_text", ""), "document_type": data.get("document_type", ""), "case_ids": data.get("case_ids", []), "worst": rule_engine.worst(statuses) if statuses else None})
-    reviews = {(row.rule_id, row.consent_block_id): row for row in session.scalars(select(m.Review).where(m.Review.analysis_id == analysis.id)).all()}
+    reviews = {(row.rule_id, row.consent_block_id): row for row in saved_reviews}
     final = final_findings(findings, reviews)
     coverage = review_coverage(final)
     final_by_key = {(item["rule_id"], item.get("consent_block_id")): item for item in final}
@@ -298,6 +317,7 @@ def _collect(session: Session, analysis: m.Analysis, audience: str = "internal")
         missing = finding["status"] not in ISSUE_STATUSES and expected in ISSUE_STATUSES and row.expected_status is not None
         return {"expected": expected, "corrected": row.expected_status is not None, "agrees": expected == finding["status"], "note": row.note, "stale": stale, "client_reason_missing": missing}
 
+    titles = {rule["rule_id"]: rule["title"] for rule in config.catalog_rules()}
     slot_of = slot_regions(session, analysis.id)
     enriched = [{**finding, "block_label": block_label.get(finding.get("consent_block_id")), "block_number": block_number.get(finding.get("consent_block_id")),
                  "block_title_full": block_title.get(finding.get("consent_block_id"), ""), "review": review_of(finding),
@@ -350,6 +370,8 @@ def _collect(session: Session, analysis: m.Analysis, audience: str = "internal")
         "audience": audience,
         "list_items": {block.id for block in blocks if (block.data or {}).get("list_item")},   # 상세가 다른 화면에 있는 목록 항목(의견 17·24)
         "review_count": len(reviews),
+        "unmatched": [{"rule_id": row.rule_id, "title": titles.get(row.rule_id, ""), "block_label": block_label.get(row.consent_block_id) or "-", "tool": row.tool_status, "expected": row.expected_status or row.tool_status, "note": row.note}
+                      for row in unmatched_reviews(findings, saved_reviews)] if audience != "client" else [],
         "correction_count": session.scalar(select(func.count()).select_from(m.Correction).where(m.Correction.analysis_id == analysis.id)) or 0,
         "manual_slot_count": session.scalar(select(func.count()).select_from(m.Slot).where(m.Slot.analysis_id == analysis.id, m.Slot.source == "manual")) or 0,
     }

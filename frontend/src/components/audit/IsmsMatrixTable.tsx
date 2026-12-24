@@ -69,9 +69,10 @@ function FindingCard({ finding, blockLabel, review }: { finding: Finding; blockL
 }
 
 export function IsmsMatrixTable() {
-  const { summary, unchecked, uncheckedNote, unmapped, unmappedNote, findings, blocks, meta, analysis, reviews } = useAuditStore()
+  const { summary, unchecked, uncheckedNote, unmapped, unmappedNote, findings, blocks, meta, analysis, reviews, busy, removeReview, downloadClientReport } = useAuditStore()
   const reviewOf = (finding: Finding) => reviews.find((review) => review.rule_id === finding.rule_id && review.consent_block_id === finding.consent_block_id)
-  const disagreements = reviews.filter((review) => !review.agrees).length
+  const disagreements = reviews.filter((review) => review.matched && !review.agrees).length
+  const unmatched = reviews.filter((review) => !review.matched)  // 글자·Case 를 고쳐 짝이 되는 판정이 없어진 검수 기록(IA-62)
   const [view, setView] = useState<'matrix' | 'interview'>('matrix')
   const [status, setStatus] = useState<FindingStatus | 'all'>('all')
   const [control, setControl] = useState<string | null>(null)
@@ -93,8 +94,10 @@ export function IsmsMatrixTable() {
       <div className="flex flex-wrap items-center gap-2">
         <button className={view === 'matrix' ? 'btn-primary' : 'btn'} onClick={() => setView('matrix')}><Table2 size={15} />ISMS-P 집계와 규칙별 판정</button>
         <button className={view === 'interview' ? 'btn-primary' : 'btn'} onClick={() => setView('interview')}><ClipboardList size={15} />현장 인터뷰 질의서 ({interview.length})</button>
-        {analysis && <a className="btn" href={api.reportUrl(analysis.id, 'html')} download={`audit_report_${analysis.id.slice(0, 8)}.html`}><FileDown size={15} />점검 보고서(HTML)</a>}
-        {analysis && <a className="btn" href={api.reportUrl(analysis.id, 'csv')} download={`audit_report_${analysis.id.slice(0, 8)}.csv`}><FileDown size={15} />판정표(CSV)</a>}
+        {analysis && <a className="btn" href={api.reportUrl(analysis.id, 'html')} download={`audit_report_${analysis.id.slice(0, 8)}.html`}><FileDown size={15} />내부 검토용 보고서(HTML)</a>}
+        {analysis && <a className="btn" href={api.reportUrl(analysis.id, 'csv')} download={`audit_report_${analysis.id.slice(0, 8)}.csv`}><FileDown size={15} />내부 검토용 판정표(CSV)</a>}
+        {analysis && <button className="btn" disabled={busy !== null} onClick={() => void downloadClientReport('html')} title="고객에게 전달하는 보고서. 검수 전 판정이 남아 있으면 건수를 먼저 알립니다"><FileDown size={15} />제출용 보고서(HTML)</button>}
+        {analysis && <button className="btn" disabled={busy !== null} onClick={() => void downloadClientReport('csv')}><FileDown size={15} />제출용 판정표(CSV)</button>}
         {analysis && reviews.length > 0 && <a className="btn" href={api.reviewExportUrl(analysis.id)} download={`review_${analysis.id.slice(0, 8)}.csv`} title="scripts/import_review_sheet.py 로 회귀 테스트에 넣는 형식"><FileDown size={15} />검수 판정 {reviews.length}건 내보내기{disagreements ? ` (불일치 ${disagreements})` : ''}</a>}
         <label className="ml-auto flex items-center gap-1.5 text-xs"><input type="checkbox" checked={hideEmpty} onChange={(event) => setHideEmpty(event.target.checked)} />해당없음 숨기기</label>
         {view === 'interview' && <button className="btn" onClick={() => window.print()}>인쇄</button>}
@@ -102,6 +105,23 @@ export function IsmsMatrixTable() {
       {notices.map((notice) => <p key={`${notice.code}-${notice.page_index}`} className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900" data-testid="analysis-notice">{notice.page_index === null ? '' : `${notice.page_index + 1}장: `}{notice.message}</p>)}
       {meta && isAwaitingAuditor(meta.isms_p_mapping.status) && <p className="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">규칙과 ISMS-P 세부점검항목의 연결은 {meta.isms_p_mapping.status_label || '인증심사원 검토 전'}입니다. 매핑 {meta.isms_p_mapping.version} / {meta.isms_p_mapping.status} · 카탈로그 상태: {meta.catalog_status}</p>}
       {meta && !isAwaitingAuditor(meta.isms_p_mapping.status) && meta.isms_p_mapping.version && <p className="text-xs text-neutral-500">ISMS-P 매핑 {meta.isms_p_mapping.version} / {meta.isms_p_mapping.status_label || meta.isms_p_mapping.status}</p>}
+
+      {unmatched.length > 0 && (
+        <section className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900" data-testid="unmatched-reviews">
+          <strong>짝이 되는 판정이 없는 검수 판정 {unmatched.length}건</strong>
+          <p className="text-xs">글자나 Case를 고친 뒤 그 규칙이 더 적용되지 않아 짝이 되는 판정이 없어진 기록입니다. 제출용에는 들어가지 않습니다. 필요한 지적이면 지금 판정에 다시 기록하세요.</p>
+          <ul className="mt-1 divide-y divide-amber-200 text-xs">
+            {unmatched.map((review) => (
+              <li key={review.id} className="flex flex-wrap items-center gap-2 py-1">
+                <span className="font-mono">{review.rule_id}</span>
+                {blockLabel(review.consent_block_id) && <span className="chip">{blockLabel(review.consent_block_id)}</span>}
+                <span>검수: {review.expected_status ? STATUS_LABEL[review.expected_status] : `도구 판정(${STATUS_LABEL[review.tool_status]})에 동의`}{review.note ? ` · ${review.note}` : ''}</span>
+                <button className="ml-auto underline" disabled={busy !== null} onClick={() => void removeReview(review)}>기록 삭제</button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {view === 'matrix' ? (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">

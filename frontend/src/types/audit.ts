@@ -213,6 +213,14 @@ export interface DecidingFinding {
   pages: number[]
 }
 
+export interface ReviewSummary {
+  analysis_id: string
+  pending: number
+  reviewed: number
+  pending_by_status: Record<FindingStatus, number>
+  unmatched: number
+}
+
 export interface Review {
   id: string
   analysis_id: string
@@ -222,6 +230,8 @@ export interface Review {
   tool_status: FindingStatus
   current_status: FindingStatus
   agrees: boolean
+  /** 짝이 되는 판정이 지금도 있는가(글자·Case 를 고치면 없어질 수 있다) */
+  matched: boolean
   note: string
   updated_at: string
 }

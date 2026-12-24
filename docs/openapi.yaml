@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Privacy Consent Audit API
-  version: 0.4.22
+  version: 0.4.23
   license:
     name: Internal Use
     identifier: internal
@@ -14,6 +14,8 @@ info:
     extra response fields (block/case links on findings, asset url, result_hash); bearerAuth removed; limit max 500.
     0.4.9: POST /analyses/{analysis_id}/html accepts consent_block_ids (combine notice blocks into one type A document).
     0.4.10: GET /analyses/{analysis_id}/report accepts audience=internal|client (client: submission wording, internal columns hidden).
+    0.4.23: GET /analyses/{analysis_id}/review-summary (verdicts not reviewed yet, by status, as the submission report counts them; reviewer verdicts whose finding is gone)
+    and Review.matched. Reports: the internal one is marked for internal review, the client one starts with a draft sentence until the catalog status says it is approved.
     0.4.22: DELETE /projects/{project_id} answers 200 with remaining_files when some files could not be removed (they are recorded and removed at the next start),
     204 when everything is gone, and 409 analysis_running with the reason in detail while an analysis of the project is queued or running.
     0.4.21: Analysis.error_code asset_hash_mismatch — a stored capture no longer has the SHA-256 recorded at upload; nothing is read or judged.
@@ -428,6 +430,21 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Review' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /analyses/{analysis_id}/review-summary:
+    get:
+      tags: [Findings]
+      summary: Review progress before the submission report is downloaded (0.4.23)
+      operationId: getReviewSummary
+      parameters:
+        - { $ref: '#/components/parameters/AnalysisId' }
+      responses:
+        '200':
+          description: Counts computed on read, as in the reports
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReviewSummary' }
         '404': { $ref: '#/components/responses/Problem' }
         '409': { $ref: '#/components/responses/Problem' }
   /analyses/{analysis_id}/reviews/{review_id}:
@@ -941,8 +958,18 @@ components:
         tool_status: { type: string, description: Tool status when the verdict was recorded }
         current_status: { type: string, description: Tool status now (after corrections and re-runs) }
         agrees: { type: boolean, description: 'expected (or the recorded tool status when agreeing) equals current_status' }
+        matched: { type: boolean, description: 'false when the finding this verdict was recorded for is gone after a correction (it is listed apart, not in the report body). (0.4.23)' }
         note: { type: string }
         updated_at: { type: string, format: date-time }
+    ReviewSummary:
+      type: object
+      required: [analysis_id, pending, reviewed, pending_by_status, unmatched]
+      properties:
+        analysis_id: { type: string, format: uuid }
+        pending: { type: integer, description: Verdicts of the tool that no reviewer has confirmed or changed (on-site checks and rules that do not apply are not counted) }
+        reviewed: { type: integer }
+        pending_by_status: { type: object, additionalProperties: { type: integer } }
+        unmatched: { type: integer, description: Reviewer verdicts with matched = false }
     Meta:
       type: object
       required: [rule_version, pattern_version, threshold_version, template_version]

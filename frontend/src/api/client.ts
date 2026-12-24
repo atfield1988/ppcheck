@@ -1,5 +1,5 @@
 import axios, { AxiosError } from 'axios'
-import type { Analysis, Asset, CaptureState, ConsentBlock, CorrectionPatch, Finding, FindingStatus, HtmlArtifact, HtmlFieldPlan, HtmlTarget, IsmsSummary, Meta, Page, Project, Region, Review, SemanticSlot, SlotType } from '../types/audit'
+import type { Analysis, Asset, CaptureState, ConsentBlock, CorrectionPatch, Finding, FindingStatus, HtmlArtifact, HtmlFieldPlan, HtmlTarget, IsmsSummary, Meta, Page, Project, Region, Review, ReviewSummary, SemanticSlot, SlotType } from '../types/audit'
 
 const http = axios.create({ baseURL: '/api/v1' })
 
@@ -56,6 +56,8 @@ export const api = {
   saveReview: async (analysisId: string, body: { rule_id: string; consent_block_id: string | null; expected_status: FindingStatus | null; note: string }) => (await http.put<Review>(`/analyses/${analysisId}/reviews`, body)).data,
   deleteReview: async (analysisId: string, reviewId: string) => { await http.delete(`/analyses/${analysisId}/reviews/${reviewId}`) },
   reviewExportUrl: (analysisId: string) => `/api/v1/analyses/${analysisId}/reviews/export`,
-  reportUrl: (analysisId: string, format: 'html' | 'csv') => `/api/v1/analyses/${analysisId}/report?format=${format}`,
+  reviewSummary: async (analysisId: string) => (await http.get<ReviewSummary>(`/analyses/${analysisId}/review-summary`)).data,
+  /** audience: internal 은 내부 검토용, client 는 제출용 */
+  reportUrl: (analysisId: string, format: 'html' | 'csv', audience: 'internal' | 'client' = 'internal') => `/api/v1/analyses/${analysisId}/report?format=${format}&audience=${audience}`,
   downloadText: async (url: string) => (await axios.get<string>(url, { responseType: 'text' })).data,
 }
