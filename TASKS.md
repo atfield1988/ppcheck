@@ -174,7 +174,7 @@
 - [x] 묶음 8-5: 주민등록번호 동의의 문장 모순(IA-154) — 2026-12-24, 패턴 1.0.117, `tests/test_rrn_contract_wording.py`
 - [x] (묶음 8-5에서 발견) **표의 가운데 칸을 버튼으로 읽는 결함** — 2026-12-24, 패턴 1.0.119, `tests/test_table_cell_not_button.py`
 - [x] 묶음 8-6: 법정대리인 동의 문장(IA-160) — 2026-12-24, 패턴 1.0.118, `tests/test_child_guardian_wording.py`
-- [x] 판정 수정 마무리: 묶음 1·2·3·6·7·8의 지적 47건의 상태 표 — 2026-12-24, `docs/audit/08_감사165건_판정수정_결과_2026-12-24.md`(판정 보완 A까지 해결 40·일부 해결 4·알려진 한계로 닫음 2·남음 1)
+- [x] 판정 수정 마무리: 묶음 1·2·3·4·6·7·8의 지적 52건의 상태 표 — 2026-12-24, `docs/audit/08_감사165건_판정수정_결과_2026-12-24.md`(묶음 4까지 해결 45·일부 해결 4·알려진 한계로 닫음 2·남음 1)
 - [x] IA-131 나머지: 광고를 보내지 않는다는 문장을 `CMN-04-01`이 홍보 연락으로 세던 것 — 2026-12-24, 패턴 1.0.122, `tests/test_denied_promotion_contact.py`
 - [x] 묶음 4 양호 HTML 1~4·6·7(IA-56·57·58·89): 사용자 입력 존중, 지적된 값 비우기, 확인필요 사유, 목적별 행, 바닥글 해시, 점검한 동의가 없으면 만들지 않음 — 2026-12-24, 템플릿 consent-v3, API 0.4.17, `tests/test_html_{user_input,flagged_values,source,retention_rows,form_purpose,round_trip}.py`
 - [x] 묶음 4 양호 HTML 5(IA-59): 화면에서 야간 수신 동의 절과 안내문 합치기, 지적된 값의 사유 표시 — 2026-12-24, `frontend/src/components/remediation/HtmlRemediationPanel.tsx`, `tests/test_html_from_screen.py`
