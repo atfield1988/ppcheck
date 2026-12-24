@@ -133,8 +133,8 @@ def has_slot(view: BlockView, name: str) -> bool:
     return (name == "provision_purpose" and "purpose" in view.slots) or (name == "purpose" and "provision_purpose" in view.slots)
 
 
-def _blank_slots(view: BlockView, names: Sequence[str], tables: bool = True) -> list[tuple[int | None, str, dict[str, Any]]]:
-    """값이 빈 칸이 있는 고지 슬롯 [(표 번호, 슬롯 이름, 슬롯)](BLANK-CELL). tables: 블록 안 표가 여럿이면 표마다 본다."""
+def _blank_slots(view: BlockView, names: Sequence[str], tables: bool = True, signs: Sequence[str] = ("blank", "blank_rows")) -> list[tuple[int | None, str, dict[str, Any]]]:
+    """값이 빈 칸이 있는(signs 중 하나가 있는) 고지 슬롯 [(표 번호, 슬롯 이름, 슬롯)](BLANK-CELL). tables: 블록 안 표가 여럿이면 표마다 본다."""
     alias = {"provision_purpose": "purpose", "purpose": "provision_purpose"} if PURPOSE_ALIAS_AREAS & set(view.areas) else {}   # has_slot 과 같은 원리
     found, seen = [], set()
     for name in names:
@@ -142,7 +142,7 @@ def _blank_slots(view: BlockView, names: Sequence[str], tables: bool = True) -> 
             return slots.get(name) or slots.get(alias.get(name, ""))
         sources = [(number, of(table)) for number, table in enumerate(view.tables, start=1) if of(table)] if tables else []
         for number, slot in sources or [(None, of(view.slots))]:
-            if slot and (slot.get("blank") or slot.get("blank_rows")) and (number, slot["slot_type"]) not in seen:
+            if slot and any(slot.get(sign) for sign in signs) and (number, slot["slot_type"]) not in seen:
                 seen.add((number, slot["slot_type"]))
                 found.append((number, name, slot))
     return found
@@ -157,6 +157,10 @@ def _blank_issues(view: BlockView, names: Sequence[str], labels: Mapping[str, st
         label = (f"표 {number} " if number else "") + labels[name]
         rows = ", ".join((cfg["row"] if row["label"] else cfg["row_only"]).format(row=row["row"], label=_clip(row["label"])) for row in slot.get("blank_rows", []))
         issues.append(_issue("needs_review", cfg["reason"].format(label=label, where=f"({rows})" if rows else ""), _regions_of(view, slot)[:1], cfg["question"].format(label=label), code="blank_cell"))
+    # 표 선이 없어 빈 칸인지 합쳐진 칸인지 모르는 열은 판정을 바꾸지 않고 사유와 질의만 붙인다(UNRULED-ROWS, 2026-12-24 사용자 결정)
+    unseen = ", ".join((f"표 {number} " if number else "") + labels[name] for number, name, _ in _blank_slots(view, names, tables, signs=("unseen_rows",)))
+    if unseen:
+        issues.append({**_note(cfg["unseen_reason"].format(label=unseen)), "question": cfg["unseen_question"].format(label=unseen)})
     return issues
 
 
@@ -2887,14 +2891,15 @@ def _run_check(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     같은 문제가 여러 행에 있으면 한 번만 쓰고 그 행들의 값을 함께 적는다."""
     run = CHECKS[check["type"]]
     slot = view.slots.get("retention_period") or {}
-    if not slot.get("rows") or not (check["type"] == "law_retention" or check.get("in_slots") == ["retention_period"]):
+    if not (slot.get("rows") or slot.get("loose")) or not (check["type"] == "law_retention" or check.get("in_slots") == ["retention_period"]):
         return run(view, check)
+    if not slot.get("rows"):
+        joined = run(view, check)
+        return [*joined, *_unsure_rows(view, check, joined)]
     merged: dict[tuple[str, str], dict[str, Any]] = {}
     where: dict[tuple[str, str], list[dict[str, Any]]] = {}
     for row in slot["rows"]:
-        sub_view = copy.copy(view)
-        sub_view.slots = {**view.slots, "retention_period": {**slot, "rows": [], "value": row["value"], "region_ids": [*slot["region_ids"][:1], *row["region_ids"]]}}
-        for issue in run(sub_view, check):
+        for issue in run(_with_retention(view, row), check):
             key = (issue["status"], issue["reason"])
             if key in merged:
                 merged[key]["regions"].extend(issue["regions"])
@@ -2903,6 +2908,48 @@ def _run_check(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
             where.setdefault(key, []).append(row)
     label = TABLE_SLOT_LABELS["retention_period"]
     return [{**issue, "by_row": True, "reason": ", ".join(f"{row['row']}번째 행 {label}('{_clip(row['value'])}')" for row in where[key]) + f": {issue['reason']}"} for key, issue in merged.items()]
+
+
+def _with_retention(view: BlockView, row: Mapping[str, Any]) -> BlockView:
+    """보유기간이 그 행(줄)의 값뿐인 블록."""
+    slot = view.slots["retention_period"]
+    sub_view = copy.copy(view)
+    sub_view.slots = {**view.slots, "retention_period": {**slot, "rows": [], "loose": [], "value": row["value"], "region_ids": [*slot["region_ids"][:1], *row["region_ids"]]}}
+    return sub_view
+
+
+def _loose_values(lines: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """행 경계를 모르는 보유기간 칸의 줄들을 값으로 묶은 것. 앞 줄이 끝나지 않았거나, 뒤 줄이 앞 줄에 딸린 글이거나, 혼자서는 기간·사유를 말하지 않는 줄은 한 값이다."""
+    def says_nothing(value: str) -> bool:
+        return any(kind == "no_sign" for _, kind in retention_unspecified_parts(value))
+
+    values: list[dict[str, Any]] = []
+    for line in lines:
+        before = values[-1]["value"] if values else ""
+        if before and (not phrase("retention_value_end").search(compact(before)) or phrase("retention_value_continues").match(compact(line["value"])) or says_nothing(before) or says_nothing(line["value"])):
+            values[-1] = {"value": f"{before} {line['value']}", "region_ids": [*values[-1]["region_ids"], *line["region_ids"]]}
+        else:
+            values.append(dict(line))
+    return values
+
+
+def _unsure_rows(view: BlockView, check: dict[str, Any], joined: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+    """표 선이 없어 행 경계를 모르는 보유기간 값들(UNRULED-ROWS, 2026-12-24 사용자 결정). 값마다 따로 볼 때의 판정이 이어 읽은 판정(joined)보다 나쁘면 행 경계에 따라
+    결과가 달라지므로 확인필요다. 어느 쪽이어도 같으면 []."""
+    values = _loose_values(view.slots["retention_period"]["loose"])
+    if len(values) < 2:
+        return []
+    each = [(value, run_issues) for value in values for run_issues in [CHECKS[check["type"]](_with_retention(view, value), check)]]
+    rank = lambda issues: STATUS_PRIORITY.index(worst([issue["status"] for issue in issues] or ["conforming"]))
+    poor = [(value, issues) for value, issues in each if rank(issues) < rank(joined)]
+    if not poor:
+        return []
+    cfg = config.patterns()["unruled_rows"]
+    quoted = ", ".join(f"'{_clip(value['value'])}'" for value in values)
+    problem = " ".join(f"'{_clip(value['value'])}': {issue['reason']}" for value, issues in poor for issue in issues[:1])
+    by_id = {region["id"]: region for region in view.texts}
+    regions = [by_id[region_id] for value in values for region_id in value["region_ids"] if region_id in by_id]
+    return [_issue("needs_review", cfg["reason"].format(values=quoted, problem=problem), regions, cfg["question"].format(values=quoted), code="unruled_rows")]
 
 
 def _table_issues(view: BlockView, checks: Sequence[dict[str, Any]]) -> list[tuple[dict[str, Any], dict[str, Any]]]:

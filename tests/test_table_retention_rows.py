@@ -99,11 +99,11 @@ def test_RETENTION_ROWS_counterexamples_are_not_split(case, borders, analyse):  
     assert status == "conforming", reason
 
 
-def test_RETENTION_ROWS_uncertain_boundary_keeps_the_joined_reading(analyse):  # noqa: F811
-    """선이 없고 첫 열(목적 하나)과 보유기간(두 덩이)이 짝을 이루지 않으면 행인지 알 수 없어 전처럼 이어서 본다."""
+def test_RETENTION_ROWS_uncertain_boundary_is_needs_review(analyse):  # noqa: F811
+    """선이 없고 첫 열(목적 하나)과 보유기간(두 덩이)이 짝을 이루지 않으면 행인지 알 수 없다. 전에는 이어서 보았으나 2026-12-24 사용자 결정으로 확인필요다(UNRULED-ROWS)."""
     rows = [[*PURPOSES[0], GOOD[0]], [MERGED, "연령대", "5년"]]
     status, reason = found(analyse(consent_table(OPTIONAL, THREE, [HEAD, *rows], [REFUSAL], borders="none")), "CMN-03-01")
-    assert status == "conforming" and "번째 행" not in reason
+    assert status == "needs_review" and "번째 행" not in reason and f"'{GOOD[0]}'" in reason and "'5년'" in reason
 
 
 def test_RETENTION_ROWS_unruled_proviso_is_not_a_new_row(analyse):  # noqa: F811

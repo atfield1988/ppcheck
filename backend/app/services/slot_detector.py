@@ -671,6 +671,8 @@ def _blank_cells(headers: Sequence[Region], columns: dict[int, list[Region]], in
         return cell[0] > -math.inf and cell[2] < math.inf and sum(cell[0] <= center <= cell[2] for center in centers) >= 2   # 옆 칸과 합쳐진 칸
 
     own = {id(region) for region in columns[index]}
+    if own and not any(cells):
+        return _unseen_rows(columns, index)
     if not own:
         if any(merged(cell) and any(inside(cell, region) for region in body) for cell in cells[index]):
             return {}
@@ -690,6 +692,33 @@ def _blank_cells(headers: Sequence[Region], columns: dict[int, list[Region]], in
     return {"blank_rows": rows} if rows else {}
 
 
+def _unseen_rows(columns: dict[int, list[Region]], index: int) -> dict[str, Any]:
+    """표 선이 없는 표에서 다른 열에는 값이 있는데 이 열에는 그 높이에 값이 없는 행이 있으면 {"unseen_rows": True} — 빈 칸인지 위아래로 합쳐진 칸인지 알 수 없다(UNRULED-ROWS,
+    2026-12-24 사용자 결정). 행은 다른 열이 둘 이상(열이 둘뿐인 표는 하나) 차 있을 때만 인정한다 — 표 아래의 다른 글이 한 열로 읽혔을 수 있다."""
+    others = [column for column in sorted(columns) if column != index]
+
+    def filled(column: int, top: float, bottom: float) -> bool:
+        return any(top <= _center_y(region) < bottom for region in columns[column])
+
+    def row_tops(values: Sequence[Region]) -> list[float]:
+        """새 행일 수 있는 곳(앞 줄과 줄 간격보다 더 떨어진 줄)의 위 끝."""
+        tops, bottom = [], -math.inf
+        for region in sorted(values, key=lambda region: (_center_y(region), region["bbox"][0])):
+            if region["vy1"] - bottom > LINE_GAP_MAX * _height(region):
+                tops.append(region["vy1"])
+            bottom = max(bottom, region["vy2"])
+        return tops
+
+    for column in others:
+        tops = row_tops(columns[column])
+        if len(tops) < 2:
+            continue
+        for top, following in zip(tops, [*tops[1:], math.inf]):
+            if not filled(index, top, following) and sum(filled(other, top, following) for other in others) >= min(2, len(others)):
+                return {"unseen_rows": True}
+    return {}
+
+
 def _wrapped_cells(own: Sequence[Region], header: Region, bottom: float) -> dict[str, Any]:
     """머리글 행 표의 한 열에서 여러 줄로 갈린 칸마다 그 줄들의 영역 id {"cells": [[id, …], …]}(NARROW-CELL, 2026-12-24 사용자 지시).
     칸은 표 선으로 나뉜 것, 표 선이 없으면 줄 간격으로 분명히 나뉜 것만. 없으면 {}."""
@@ -702,7 +731,8 @@ def _wrapped_cells(own: Sequence[Region], header: Region, bottom: float) -> dict
 
 def _value_rows(headers: Sequence[Region], columns: dict[int, list[Region]], index: int, bottom: float, referenced: set[str]) -> dict[str, Any]:
     """머리글 행 표의 한 열을 행으로 나눈 값 {"rows": [{"row": 몇 번째 행, "value": 값, "region_ids": [...]}]}(RETENTION-ROWS, 2026-12-24 사용자 지시).
-    행 경계를 확실히 알 때만 넣는다 — ① 표 선으로 나뉜 칸마다 값이 있고 칸 밖의 값이 없음 ② 표 선이 없으면 첫 열의 칸과 이 열의 칸이 하나씩 짝을 이룸."""
+    행 경계를 확실히 알 때만 넣는다 — ① 표 선으로 나뉜 칸마다 값이 있고 칸 밖의 값이 없음 ② 표 선이 없으면 첫 열의 칸과 이 열의 칸이 하나씩 짝을 이룸.
+    표 선이 없고 행 경계를 모르면 줄마다 나눈 {"loose": [{"value": 값, "region_ids": [...]}]}(UNRULED-ROWS, 2026-12-24 사용자 결정)."""
     own = sorted(columns[index], key=lambda region: (_center_y(region), region["bbox"][0]))
     cells = [_table_cells(header, bottom) for header in headers]
     centers = [_center_x(header) for header in headers]
@@ -719,17 +749,32 @@ def _value_rows(headers: Sequence[Region], columns: dict[int, list[Region]], ind
                 groups.append((_row_number(tops, cell), members))
         if placed != len(own):
             return {}
-    elif index > 0 and not any(cells):
-        first, second = _spaced_cells(columns[0]), _spaced_cells(own)
-        if not first or not second or len(first) != len(second) or any(ROW_CONTINUES.match(normalize(cell[0]["text"])) for cell in second[1:]):
-            return {}
-        spans = [[(min(region["vy1"] for region in cell), max(region["vy2"] for region in cell)) for cell in column] for column in (first, second)]
-        if any((left[0] < right[1] and right[0] < left[1]) != (row == other) for row, left in enumerate(spans[0]) for other, right in enumerate(spans[1])):
-            return {}
-        groups = list(enumerate(second, start=1))
-    if len(groups) < 2:
-        return {}
-    return {"rows": [{"row": row, "value": normalize(" ".join(_strip_mark(region["text"], referenced) for region in members)), "region_ids": [region["id"] for region in members]} for row, members in groups]}
+    elif not any(cells):
+        groups = _paired_rows(columns[0], own) if index > 0 else []
+
+    def value(members: Sequence[Region]) -> dict[str, Any]:
+        return {"value": normalize(" ".join(_strip_mark(region["text"], referenced) for region in members)), "region_ids": [region["id"] for region in members]}
+
+    if len(groups) >= 2:
+        return {"rows": [{"row": row, **value(members)} for row, members in groups]}
+    lines: list[list[Region]] = []
+    for region in own if not any(cells) else []:
+        if lines and _same_row(lines[-1][0], region):
+            lines[-1].append(region)
+        else:
+            lines.append([region])
+    return {"loose": [value(sorted(line, key=lambda region: region["bbox"][0])) for line in lines]} if len(lines) >= 2 else {}
+
+
+def _paired_rows(first_column: Sequence[Region], own: Sequence[Region]) -> list[tuple[int, list[Region]]]:
+    """표 선이 없는 표에서 첫 열의 칸과 하나씩 짝을 이루는 칸 [(몇 번째 행, 그 칸의 글자)]. 짝이 맞지 않으면 []."""
+    first, second = _spaced_cells(first_column), _spaced_cells(own)
+    if not first or not second or len(first) != len(second) or any(ROW_CONTINUES.match(normalize(cell[0]["text"])) for cell in second[1:]):
+        return []
+    spans = [[(min(region["vy1"] for region in cell), max(region["vy2"] for region in cell)) for cell in column] for column in (first, second)]
+    if any((left[0] < right[1] and right[0] < left[1]) != (row == other) for row, left in enumerate(spans[0]) for other, right in enumerate(spans[1])):
+        return []
+    return list(enumerate(second, start=1))
 
 
 # 앞 줄에 딸린 줄의 머리: 단서·참고·각주·괄호 설명. 표 선이 없는 표에서 새 행으로 보지 않는다.
