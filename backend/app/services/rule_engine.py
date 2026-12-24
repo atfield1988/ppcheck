@@ -1612,18 +1612,30 @@ def retention_unspecified_parts(value: str) -> list[tuple[str, str]]:
     """보유기간의 '또는' 부분 중 화면만으로 파기 시점을 알 수 없는 것과 그 종류(2026-12-12 사용자 결정 D).
 
     - 'document_reference': 기간·기산점·종료 사유 없이 다른 문서(처리방침·약관 등)를 가리키기만 함('법령 언급뿐'과 같은 성격)
-    - 'abstract_period': '서비스 제공기간'처럼 만료 시점을 특정하지 못하는 추상적 기간
+    - 'abstract_period': '서비스 제공기간'처럼 만료 시점을 특정하지 못하는 추상적 기간. '일정 기간'은 앞에 끝나는 일이 있어도('탈퇴 후 일정 기간') 같다
+    - 'open_ended': 끝나는 때 없이 '계속 보관'(영구·무기한과 같음)
+    - 'no_sign': 기간·기산점·끝나는 사유·법령 표지가 하나도 없음('운영 방침에 맞춰 관리', '-')
     같은 부분에 기간(N년 등)이나 구체적 만료 이벤트(탈퇴·해지·철회·종료·만료·완료)가 있으면 해당하지 않는다('서비스 이용계약 종료 시까지').
-    법령을 언급하는 부분은 retention_gaps 가 본다(같은 사실을 두 번 세지 않음).
+    법령을 언급하는 부분은 retention_gaps 가, 포괄·영구 표현(vague_retention·permanent_retention)은 forbid 점검이 본다(같은 사실을 두 번 세지 않음).
     """
     parts: list[tuple[str, str]] = []
     for segment in compact(without_law_proviso(value)).split("또는"):
-        if not segment or phrase("retention_duration").search(segment) or phrase("retention_concrete_event").search(segment) or _mentions_law(segment):
+        if not segment or phrase("retention_duration").search(segment) or _mentions_law(segment) or any(phrase(name).search(segment) for name in ("vague_retention", "permanent_retention")):
+            continue
+        if phrase("retention_open_ended").search(segment):
+            parts.append((segment, "open_ended"))
+            continue
+        if phrase("retention_indefinite_period").search(segment):
+            parts.append((segment, "abstract_period"))
+            continue
+        if phrase("retention_concrete_event").search(segment):
             continue
         if phrase("retention_document_reference").search(segment):
             parts.append((segment, "document_reference"))
         elif phrase("retention_abstract_period").search(segment):
             parts.append((segment, "abstract_period"))
+        elif not phrase("retention_sign").search(phrase("retention_open_decision").sub("", segment)):
+            parts.append((segment, "no_sign"))
     return parts
 
 
@@ -1738,6 +1750,12 @@ def _check_law_retention(view: BlockView, check: dict[str, Any]) -> list[dict[st
         basis = ((reasons.get("cites") or {}).get("consent_basis") or {}).get("third_party" if context_of(view)["third_party"] else "default", "")
         cite = ((reasons.get("cites") or {}).get(audience) or {}).get("period_only")
         for kind in dict.fromkeys(kind for _, kind in retention_unspecified_parts(value)):
+            if kind == "no_sign":
+                issues.append(_issue("needs_review", f"{unspecified[kind].format(value=_clip(normalize(value)))} {reasons['examples']}", regions, question=unspecified["no_sign_question"], code=kind))
+                continue
+            if kind == "open_ended":   # 영구·무기한 보관(permanent_retention)과 같은 등급·근거 — 모든 유형
+                issues.append(_issue(check["status"], f"보유기간이 불명확합니다 — {unspecified[kind]} {reasons['examples']} (근거: {unspecified['open_ended_cite']})", regions, code=kind))
+                continue
             reason = f"보유기간이 불명확합니다 — {unspecified[kind]} {reasons['examples']}"
             if cite:
                 reason += f" (근거: {cite.format(basis=basis) if audience == 'consent' else cite})"
