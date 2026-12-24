@@ -71,6 +71,7 @@ export function ProjectPanel() {
               <Upload size={22} className="text-neutral-500" />
               <strong>동의 화면 캡처를 놓거나 눌러서 선택하세요</strong>
               <span className="text-xs text-neutral-500">PNG · JPG / 여러 장 가능(위에서 아래 순서로 이어 붙여 분석) / 파일당 20MB 이하</span>
+              <span className="text-xs text-neutral-700">원본 PNG 캡처를 그대로 올리세요. 메신저로 받은 이미지, JPG로 다시 저장하거나 크기를 줄인 이미지는 판정이 달라질 수 있습니다.</span>
               <input ref={input} type="file" accept="image/png,image/jpeg" multiple hidden onChange={(event) => { accept(event.target.files); event.target.value = '' }} />
             </div>
             <div className="space-y-2 rounded-md border border-line p-3">
