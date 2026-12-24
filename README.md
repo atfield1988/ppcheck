@@ -45,6 +45,7 @@ python run.py
 
 명령으로:
 
+0. 저장 폴더 정하기(PowerShell 창마다 한 번): `$env:PPCHECK_STORAGE_DIR = "$env:TEMP\ppcheck-scripts"`. 분석·측정 스크립트는 이 값이 없으면 실행을 거부한다. 실제 저장 폴더(`backend/storage`)는 앱 서버(`start.cmd`, `run.py`)만 쓴다. 앱 서버를 띄울 창에는 이 값을 정하지 않는다.
 1. 판정표 만들기: `python scripts/review_sheet.py tests/fixtures/candidates/*.png --output review.csv`
 2. 엑셀에서 '검수 판정' 열을 채운다. 비우면 도구 판정에 동의, 다르면 위반/미흡/확인필요/적합/해당없음 중 하나. '메모'에 근거를 적는다.
 3. 가져오기: `python scripts/import_review_sheet.py review.csv` → `tests/fixtures/real/judgments.yaml`에 기록되고 캡처가 `tests/fixtures/real/`로 옮겨진다.

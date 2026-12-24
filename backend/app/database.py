@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import os
 import sqlite3
+import sys
 from pathlib import Path
 from typing import Iterator
 
@@ -16,6 +18,17 @@ class Base(DeclarativeBase):
     pass
 
 
+def require_storage_dir() -> None:
+    """실제 저장 폴더(backend/storage)는 앱 서버(run.py → python -m uvicorn)만 기본값으로 연다. 디버그·측정 스크립트는 PPCHECK_STORAGE_DIR 로 다른 폴더를
+    정하지 않으면 실행을 거부한다(STORAGE-GUARD, 2026-12-24 사용자 지시 — 디버그 실행이 실제 DB 의 구조를 바꾸고 시험 프로젝트를 만든 일의 재발 방지)."""
+    program = Path(sys.argv[0]) if sys.argv and sys.argv[0] else Path("-")
+    if os.environ.get("PPCHECK_STORAGE_DIR") or "uvicorn" in (program.stem, program.parent.name):
+        return
+    raise SystemExit("PPCHECK_STORAGE_DIR 이 없어 실행하지 않습니다. 앱 서버가 아닌 스크립트는 실제 저장 폴더(backend/storage)를 쓰지 않도록 임시 폴더를 정해야 합니다.\n"
+                     "PowerShell: $env:PPCHECK_STORAGE_DIR = \"$env:TEMP\\ppcheck-scripts\"")
+
+
+require_storage_dir()
 config.STORAGE_DIR.mkdir(parents=True, exist_ok=True)
 config.UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 config.GENERATED_DIR.mkdir(parents=True, exist_ok=True)

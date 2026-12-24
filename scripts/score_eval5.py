@@ -32,6 +32,7 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
 
+from app import database  # noqa: E402,F401  (저장 폴더를 정하지 않았으면 여기서 멈춘다)
 from app.services import accuracy  # noqa: E402
 
 EVAL5 = ROOT / "docs" / "metrics" / "eval5"
