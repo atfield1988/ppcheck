@@ -4,6 +4,7 @@ from __future__ import annotations
 import csv
 import io
 import re
+from functools import lru_cache
 from typing import Any
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
@@ -53,6 +54,7 @@ CLIENT_REASON_MISSING = "제출용 사유 보완 필요"
 ISSUE_STATUSES = ("violation", "deficient", "needs_review")
 
 
+@lru_cache(maxsize=None)   # 문장마다 부르므로 한 번만 읽는다(config 의 다른 YAML 과 같음)
 def _client_spec() -> dict[str, Any]:
     import yaml
 
