@@ -120,6 +120,14 @@ def _is_sentence_slot(text: str) -> bool:
     return any(rx(spec["sentence"]).search(text) for spec in config.patterns()["slots"].values() if spec.get("sentence"))
 
 
+def field_label(region: Region, regions: Sequence[Region]) -> bool:
+    """거부권·불이익 문장이 라벨 붙은 칸의 값인가: '동의 거부권: …' 한 줄, 또는 같은 행 왼쪽에 라벨만 있는 칸."""
+    if _split_inline(region["text"]) or label_of(region["text"]):
+        return bool(_split_inline(region["text"]))
+    return any(label_of(other["text"]) and other["bbox"][2] <= region["bbox"][0] and min(other["vy2"], region["vy2"]) > max(other["vy1"], region["vy1"])
+               for other in regions if other is not region)
+
+
 def _is_block_marker(text: str) -> bool:
     if marker("agree_statement").search(text):
         return True

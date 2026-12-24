@@ -22,7 +22,7 @@ from app.services import image_features, rule_engine, slot_detector
 from app.services import case_router
 from app.services.case_router import BlockView, route
 from app.services.ocr_provider import get_provider
-from app.services.textnorm import compact, marker, marks
+from app.services.textnorm import compact, marker, marks, rx
 
 logger = logging.getLogger(__name__)
 ocr_lock = threading.Lock()  # CPU 전용·16GB 환경: OCR 은 한 번에 한 건만
@@ -152,9 +152,29 @@ def build_views(regions: Sequence[dict[str, Any]], block_defs: Sequence[dict[str
             slot = donor.slots.get(name)
             if slot and marker("shared_scope").search(compact(slot.get("value", ""))):
                 for view in active[:-1]:
-                    if name not in view.slots:
+                    if name not in view.slots and not _own_refusal(donor, slot, view):
                         view.shared_slots[name] = slot
     return views, automatic
+
+
+def _own_refusal(donor: BlockView, slot: dict[str, Any], unit: BlockView, inside: bool = True) -> bool:
+    """donor(뒤 동의)의 거부권 고지 slot 이 그 동의의 것이라 앞 동의 unit 에 적용하지 않는가(OWN-REFUSAL, 2026-12-23 결정 Q5 ②).
+
+    - 본문·칸 안(inside 일 때): 고지 문장 아래에 그 동의의 다른 고지 칸이 이어지거나, '거부권' 라벨이 붙은 칸의 값이다.
+    - 불이익이 그 동의에만 해당: 고지가 가리키는 처리 영역이 donor 에만 있고 unit 에는 없다. 필수 동의·각 동의를 함께 말하거나 본래 서비스·서비스 이용 제한을
+      말하는 고지는 문서 공통 고지다."""
+    regions = [region for region in donor.texts if region["id"] in slot.get("region_ids", [])]
+    if inside and regions:
+        bottom = max(region["vy2"] for region in regions)
+        own_ids = {region["id"] for region in regions}
+        fields = {region_id for name, other in donor.slots.items() if name not in ("refusal_right", "disadvantage") for region_id in other.get("region_ids", [])}
+        if any(region["vy1"] >= bottom for region in donor.texts if region["id"] in fields - own_ids) or any(slot_detector.field_label(region, donor.texts) for region in regions):
+            return True
+    text = compact(" ".join(donor.slots[name].get("value") or "" for name in ("refusal_right", "disadvantage") if name in donor.slots))
+    if marker("shared_all").search(text) or any(rx(config.patterns()["phrases"][name]).search(text) for name in config.patterns()["refusal_disadvantage"]["negatable"]):
+        return False
+    named = case_router.privacy_matters(text) - {"general"}
+    return bool(named & set(donor.areas)) and not named & set(unit.areas)
 
 
 def baseline_prose(view: BlockView) -> list[dict[str, Any]]:
@@ -343,7 +363,7 @@ def resolve_units(views: Sequence[BlockView], project: dict[str, Any] | None = N
             for name, slot in own.items():
                 if shared.search(compact(slot.get("value", ""))):
                     for unit in units[:-1]:
-                        if name not in unit.slots:
+                        if name not in unit.slots and not _own_refusal(target, slot, unit, inside=False):
                             unit.shared_slots[name] = slot
             view.merged_into = target.id
             view.skip_reason, view.skip_code = reasons["merged"].format(number=target.index + 1), "merged"

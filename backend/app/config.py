@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -34,7 +35,11 @@ def thresholds() -> dict[str, Any]:
 
 @lru_cache(maxsize=None)
 def patterns() -> dict[str, Any]:
-    return yaml.safe_load((DATA_DIR / "regex_patterns.yaml").read_text(encoding="utf-8"))
+    """regex_patterns.yaml. phrases 안의 <<이름>> 은 phrase_parts 의 조각으로 바꾼다(없는 이름이면 KeyError)."""
+    data = yaml.safe_load((DATA_DIR / "regex_patterns.yaml").read_text(encoding="utf-8"))
+    parts = data["phrase_parts"]
+    data["phrases"] = {name: re.sub(r"<<(\w+)>>", lambda match: parts[match[1]], value) if isinstance(value, str) else value for name, value in data["phrases"].items()}
+    return data
 
 
 @lru_cache(maxsize=None)

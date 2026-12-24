@@ -182,7 +182,7 @@ class _Unnegated:
     def finditer(self, text: str):
         """버린 일치 다음 글자부터 다시 찾는다 — 겹치지 않게 찾으면 앞 문장('동의를 거부할 권리가 있습니다.')에서 시작해 부정 절에서 끝난 일치가
         뒤의 실제 제한 문구('…제한이 없으나, 일부 서비스 이용이 제한될 수 있습니다')를 가린다(REFUSAL-CORE-GUARANTEED 반례, 2026-12-14)."""
-        negated = [(item.start(), item.end()) for span in (phrase("restriction_negated"), self.also) if span is not None for item in span.finditer(text)]
+        negated = [(item.start(), item.end()) for span in (phrase("restriction_negated"), phrase("mandatory_scope"), self.also) if span is not None for item in span.finditer(text)]
         position = 0
         while position <= len(text):
             match = self.pattern.search(text, position)

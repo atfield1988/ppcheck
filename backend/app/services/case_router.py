@@ -210,6 +210,23 @@ def item_marker_ids(view: BlockView) -> set[int]:
     return layout.item_marker_regions(view.texts, lambda region: id(region) in labelled)
 
 
+def _names_core_service(joined: str, negated: Sequence[tuple[int, int]]) -> bool:
+    """거부하면 제한되는 대상으로 본래 서비스(회원가입·구매 등)를 적었는가(RESTRICTED-OBJECT)."""
+    return any(not any(start < match.end() <= end for start, end in negated)
+               for name in ("coercion_hard", "coercion_soft_core") for match in rx(config.patterns()["phrases"][name]).finditer(joined))
+
+
+def _marketing_consent(view: BlockView) -> bool:
+    """마케팅 동의인가: 제목이 마케팅 영역이거나, 제목에 다른 영역이 없고 목적 칸에 적은 것이 모두 마케팅이다."""
+    areas = config.patterns()["areas"]
+
+    def named(text: str) -> set[str]:
+        return {name for name, spec in areas.items() if name != "general" and any(rx(pattern).search(_strip_excluded(text, spec.get("exclude", []))) for pattern in spec["patterns"])}
+    header = named(compact(view.header_text))
+    purposes = [part for part in re.split(r"[,·/]|및", compact(view.slots.get("purpose", {}).get("value") or "")) if part]
+    return "marketing" in header or (not header and bool(purposes) and all("marketing" in named(part) for part in purposes))
+
+
 def detect_type(view: BlockView) -> tuple[str, str]:
     items = item_marker_ids(view)
     # 제목 줄 자체가 항목 표지 칸이면(표 칸이 블록 첫 줄로 잡힌 경우) 그 표지로 유형을 정하지 않는다
@@ -263,7 +280,9 @@ def detect_type(view: BlockView) -> tuple[str, str]:
     joined = "".join(text for _, text in view.lines)
     negated = [(item.start(), item.end()) for item in rx(config.patterns()["phrases"]["restriction_negated"]).finditer(joined)]
     coerced = any(not any(start < match.end() <= end for start, end in negated) for match in rx(config.patterns()["phrases"]["coercion_other"]).finditer(joined))
-    if coerced or view.find(rx(config.patterns()["phrases"]["consent_demand"])):
+    demanded = coerced or view.find(rx(config.patterns()["phrases"]["consent_demand"]))
+    # 표시 없는 마케팅 동의는 대상이 불분명한 이용 불가 문구('해당 서비스 이용 불가')만으로 필수 동의로 보지 않는다(UNMARKED-VAGUE, 2026-12-23 결정 Q5 ①)
+    if demanded and (_names_core_service(joined, negated) or not _marketing_consent(view)):
         return "B", "inferred"  # 동의하지 않으면 이용 불가 = 사실상 필수
     if view.find(rx(config.patterns()["phrases"]["optional_refusal"])):
         return "C", "inferred"  # 거부해도 서비스 이용 가능 / 거부 시 마케팅·혜택 안내만 받지 못함 = 선택
