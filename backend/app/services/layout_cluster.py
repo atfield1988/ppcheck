@@ -269,7 +269,7 @@ def block_separators(lines: Sequence[tuple[float, float, float]], text_boxes: Se
         return [y for y, _, _ in ordered]
     x_tolerance = width * cfg["table_rule_x_tolerance_ratio"]
     align = width * cfg["table_column_align_ratio"]
-    clustered = cluster_rows([{"vy1": box[1], "vy2": box[3], "bbox": box} for box in text_boxes], height)
+    clustered = cluster_rows([{"vy1": box[1], "vy2": box[3], "bbox": box} for box in text_boxes])
     rows = [[(item["bbox"][0], item["bbox"][2]) for item in row] for row in clustered]  # cluster_rows 가 x 순으로 정렬해 둔다
     centers = [sum(item["vy1"] + item["vy2"] for item in row) / (2 * len(row)) for row in clustered]
 
@@ -384,16 +384,20 @@ def apply_virtual_coordinates(pages: Sequence[list[Region]], offsets: Sequence[t
     return merged
 
 
-def cluster_rows(regions: Sequence[Region], image_height: float) -> list[list[Region]]:
+def cluster_rows(regions: Sequence[Region]) -> list[list[Region]]:
+    """세로 가운데가 가까운 영역을 한 행으로 묶는다. 허용치는 비교하는 글자 중 작은 쪽의 높이로 정한다 — 캡처 전체 높이로 정하면
+    긴 문서에서 위아래 줄이 한 행이 된다(ROW-LETTER-HEIGHT, 2026-12-24)."""
     cfg = config.thresholds()["coordinate"]
-    tolerance = max(cfg["row_tolerance_min_px"], image_height * cfg["row_tolerance_ratio"])
     rows: list[list[Region]] = []
     for region in sorted(regions, key=lambda item: ((item["vy1"] + item["vy2"]) / 2, item["bbox"][0])):
         center = (region["vy1"] + region["vy2"]) / 2
-        if rows and abs(center - sum((r["vy1"] + r["vy2"]) / 2 for r in rows[-1]) / len(rows[-1])) <= tolerance:
-            rows[-1].append(region)
-        else:
-            rows.append([region])
+        if rows:
+            height = min(item["vy2"] - item["vy1"] for item in [region, *rows[-1]])
+            tolerance = max(cfg["row_tolerance_min_px"], height * cfg["row_tolerance_text_ratio"])
+            if abs(center - sum((r["vy1"] + r["vy2"]) / 2 for r in rows[-1]) / len(rows[-1])) <= tolerance:
+                rows[-1].append(region)
+                continue
+        rows.append([region])
     for row in rows:
         row.sort(key=lambda item: item["bbox"][0])
     return rows
@@ -570,7 +574,7 @@ def item_marker_regions(texts: Sequence[Region], beside_control=None, cuts: Sequ
 
     if not any(candidate(region) for region in texts):
         return set()
-    rows = cluster_rows(texts, 0.0)
+    rows = cluster_rows(texts)
     items: set[int] = set()
     # ITEM-MARKER-CELL: 머리글 행 표의 본문 칸
     for index, header in enumerate(rows):
@@ -650,7 +654,7 @@ def table_label_cells(texts: Sequence[Region]) -> set[int]:
     def add(cell: Region) -> None:
         found.update([cell["id"], *cell.get("merged_region_ids", [])])
 
-    for row in cluster_rows(cells, 0.0):
+    for row in cluster_rows(cells):
         if sum(1 for cell in row if label_of(cell["text"])) >= 2:
             for cell in row:
                 if label_of(cell["text"]) or len(compact(cell["text"])) <= HEADER_CELL_MAX:
@@ -688,7 +692,7 @@ def _without_tinted_labels(sample: Sequence[Region], texts: Sequence[Region], cf
 def _header_row_only(texts: Sequence[Region]) -> bool:
     """표 머리글 행만 있는 조각인가: 한 행에 칸 2개 이상, 라벨 칸 2개 이상, 나머지 칸은 짧은 머리글(구분·서비스 등)."""
     from app.services.slot_detector import label_of  # 순환 import 방지
-    if len(texts) < 2 or len(cluster_rows(texts, 0.0)) != 1:
+    if len(texts) < 2 or len(cluster_rows(texts)) != 1:
         return False
     return (sum(1 for region in texts if label_of(region["text"])) >= 2
             and all(label_of(region["text"]) or len(compact(region["text"])) <= HEADER_CELL_MAX for region in texts))
@@ -698,7 +702,7 @@ def _refusal_paragraph(texts: Sequence[Region]) -> bool:
     """거부권·불이익 문단만 있는 조각인가: 한 줄에 글자 영역 하나씩이고, 줄을 이어 문장(문장부호·'다'로 끝)으로 나누면 모든 문장이
     거부권·불이익·간주 문장이다(거부권·불이익 라벨 줄은 문단 머리로 둔다)."""
     from app.services.slot_detector import label_of  # 순환 import 방지
-    rows = cluster_rows(texts, 0.0)
+    rows = cluster_rows(texts)
     if not rows or any(len(row) != 1 for row in rows):
         return False
     slots = config.patterns()["slots"]
@@ -787,13 +791,13 @@ def _title_shaped(text: str) -> bool:
     return bool(marker("consent_title").search(text) or marker("notice_title_end").search(text)) and not marker("agree_statement").search(text) and not _refusal_line(text)
 
 
-def _has_own_title(segment: dict[str, Any], total_height: float) -> bool:
+def _has_own_title(segment: dict[str, Any]) -> bool:
     """조각에 자기 제목이 있는가: 표지·컨트롤 헤더, 또는 고지 내용(슬롯 라벨·컨트롤 줄)보다 위에 홀로 있는 '…동의'·'…안내' 줄.
     맨 윗줄에 컨트롤이 붙어 있으면(목록 항목) 그 줄이 제목이다."""
     from app.services.slot_detector import _split_inline, label_of  # 순환 import 방지
     if segment["header"] is not None:
         return True
-    for index, row in enumerate(cluster_rows([region for region in segment["regions"] if region["kind"] == "text"], total_height)):
+    for index, row in enumerate(cluster_rows([region for region in segment["regions"] if region["kind"] == "text"])):
         if any(text.get("_controls") for text in row):
             return index == 0
         if any(label_of(text["text"]) or _split_inline(text["text"]) for text in row):
@@ -803,14 +807,14 @@ def _has_own_title(segment: dict[str, Any], total_height: float) -> bool:
     return False
 
 
-def _adopt_preamble_title(above: dict[str, Any], segment: dict[str, Any], total_height: float) -> None:
+def _adopt_preamble_title(above: dict[str, Any], segment: dict[str, Any]) -> None:
     """블록 밖에 남는 머리말 조각(above)의 동의 제목을 바로 아래 블록(segment)의 제목으로 붙인다(6단계 TITLE-PREAMBLE, 2026-12-14 사용자 지시).
 
     제목 줄 = 한 행에 홀로 있고 개인정보 처리 영역을 가리키는 '…동의'·'…안내' 줄 중 블록에 가장 가까운 것. 그 줄부터 아래 머리말 줄까지 블록에
     넣고, 그 위 줄(서비스명·페이지 제목)은 블록 밖에 둔다. 자기 제목이 있는 블록에는 붙이지 않는다. 문구 목록은 쓰지 않는다(제목 형태·위치·처리 영역)."""
-    if _has_own_title(segment, total_height):
+    if _has_own_title(segment):
         return
-    rows = cluster_rows([region for region in above["regions"] if region["kind"] == "text"], total_height)
+    rows = cluster_rows([region for region in above["regions"] if region["kind"] == "text"])
     title = next((row[0] for row in reversed(rows) if len(row) == 1 and _title_shaped(compact(row[0]["text"])) and _names_processing(compact(row[0]["text"]))), None)
     if title is None:
         return
@@ -837,7 +841,7 @@ def build_blocks(regions: list[Region], separators: Sequence[float], total_heigh
     regions = [region for region in regions if not region.get("_system_ui")]
     attach_controls(regions)
     texts = [region for region in regions if region["kind"] == "text"]
-    rows = cluster_rows(texts, total_height)
+    rows = cluster_rows(texts)
     cuts: list[float] = [float(value) for value in separators] + [float(value) for value in page_starts if value > 0]
     items = item_marker_regions(texts, lambda region: bool(region.get("_controls")), cuts)
     media_parents = {id(texts[parent]) for parent, children in media_child_rows([(text["text"], text["bbox"][0], text["vy1"], text["bbox"][2], text["vy2"]) for text in texts])
@@ -934,7 +938,7 @@ def build_blocks(regions: list[Region], separators: Sequence[float], total_heigh
     keep = kept if kept else merged
     for above, segment in zip(merged, merged[1:]):
         if not segment["is_master"] and any(segment is item for item in keep) and not any(above is item for item in keep):
-            _adopt_preamble_title(above, segment, total_height)
+            _adopt_preamble_title(above, segment)
     blocks: list[dict[str, Any]] = []
     for region in regions:
         region["_block"] = None
@@ -974,7 +978,7 @@ def mark_glyph_choices(members: Sequence[Region], total_height: float) -> list[R
     near = int(config.patterns()["markers"].get("glyph_choice_near_rows", 2))
     texts = [region for region in members if region["kind"] == "text"]
     controls = [region for region in members if region["kind"] == "control"]
-    rows = cluster_rows(texts, total_height)
+    rows = cluster_rows(texts)
     marked: list[Region] = []
     for row_index, row in enumerate(rows):
         run = next((row[start:end] for start in range(len(row)) for end in range(len(row), start, -1) if pattern.search(_choice_text(row[start:end]))), None)

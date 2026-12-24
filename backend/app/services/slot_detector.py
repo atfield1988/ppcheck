@@ -235,10 +235,10 @@ def _footnotes(rows: Sequence[Sequence[Region]]) -> tuple[set[str], set[str]]:
 
 
 def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str, Any]]:
-    """블록의 텍스트 영역에서 슬롯을 찾는다. 같은 슬롯은 먼저 나온 것 하나만 채택한다."""
+    """블록의 텍스트 영역에서 슬롯을 찾는다. 같은 슬롯은 먼저 나온 것 하나만 채택한다. total_height 는 쓰지 않는다(호출하는 쪽 때문에 남겨 둠)."""
     # 닫기 '×' 같은 기호는 고지 칸의 값이 아니다 — 라벨 오른쪽 위의 기호가 값이 되면 아래 줄의 진짜 값을 놓친다(CLOSE-GLYPH-VALUE, 2026-12-21)
     texts = merge_split_labels([region for region in texts if not CLOSE_GLYPH.fullmatch(region["text"] or "")])
-    rows = cluster_rows(texts, total_height)
+    rows = cluster_rows(texts)
     found: dict[str, dict[str, Any]] = {}
     used: set[str] = set()
     # 표 칸·목록 줄 중간의 '필수'·'선택'은 항목 표지라 새 블록의 시작(블록 표지)이 아니다 — 표·라벨 값·이어지는 줄 읽기를 멈추지 않는다(2단계 원리 1)
@@ -454,7 +454,7 @@ def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str,
     missing = [name for name in clauses.get("slots", {}) if name not in found]
     if missing:
         free = [region for region in texts if region["id"] not in structured]
-        for sentence, spans in _sentences(free, total_height, rx(clauses["bullets"])):
+        for sentence, spans in _sentences(free, rx(clauses["bullets"])):
             for name in missing:
                 if name in found:
                     continue
@@ -469,14 +469,14 @@ def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str,
     return [found[name] for name in config.patterns()["slots"] if name in found]
 
 
-def _sentences(regions: Sequence[Region], total_height: float, bullets: re.Pattern[str]) -> list[tuple[str, list[tuple[int, int, Region]]]]:
+def _sentences(regions: Sequence[Region], bullets: re.Pattern[str]) -> list[tuple[str, list[tuple[int, int, Region]]]]:
     """읽는 순서대로 줄을 공백 하나로 이어 붙인 문장 묶음과 각 영역의 글자 범위.
 
     글머리 기호로 시작하는 줄, 문장부호(. ? !)로 끝난 줄의 다음 줄에서 새 묶음을 연다. 맨 앞의 짧은 제목 줄(문장부호 없음)은 따로 둔다.
     """
     groups: list[tuple[str, list[tuple[int, int, Region]]]] = []
     text, spans = "", []
-    for row_index, row in enumerate(cluster_rows(regions, total_height)):
+    for row_index, row in enumerate(cluster_rows(regions)):
         for region in row:
             value = normalize(region["text"])
             if not value:
