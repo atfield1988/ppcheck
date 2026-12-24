@@ -33,7 +33,7 @@ info:
     0.4.17: GET /analyses/{analysis_id}/html-fields accepts consent_block_ids (repeatable) and returns, per field, value (what the form should be
     prefilled with) and review (the verdicts that rest on the value read from the screen), plus combinable_block_ids and attach_night.
     POST /analyses/{analysis_id}/html keeps the submitted fields as they are (an empty string stays empty), and both answer 409 no_assessed_block
-    with the reason in detail when no consent block was assessed. template_version consent-v5.
+    with the reason in detail when no consent block was assessed. template_version consent-v6.
     0.4.16: visual_features.value_emphasized may be null — the value part of a one-line 'label: value' notice could not be measured (emphasis unknown, not absent).
     0.4.15: visual_features.column_cells (header cells of a header-row notice table only): the table cells below that header, read from the table lines — used to tell a blank notice cell from a missing one.
     0.4.14: notices codes no_assessed_block (analysis-wide: no consent block was assessed), page_without_text and excluded_notice_fields (per page).
@@ -376,7 +376,7 @@ paths:
               type: object
               required: [template_version, fields]
               properties:
-                template_version: { type: string, example: 'consent-v5' }
+                template_version: { type: string, example: 'consent-v6' }
                 consent_block_id:
                   type: [string, 'null']
                   format: uuid

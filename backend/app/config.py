@@ -61,7 +61,7 @@ RULE_VERSION: str = catalog()["catalog_version"]
 MAPPING_VERSION: str = str(catalog().get("isms_p_mapping", {}).get("version", ""))
 PATTERN_VERSION: str = patterns()["version"]
 THRESHOLD_VERSION: str = thresholds()["version"]
-TEMPLATE_VERSION = "consent-v5"
+TEMPLATE_VERSION = "consent-v6"
 
 # 엔진 버전(외부 감사 S6-02, 2026-12-11 사용자 결정 ④): 판정을 만드는 코드 파일 내용의 해시. 기록만 하고 result_hash 에는 넣지 않는다
 # (결정론 버전 5종은 그대로). 파일은 BACKEND_DIR 기준 상대 경로. services/ 의 모든 모듈은 두 목록 중 한쪽에 있어야 한다(tests/test_engine_version.py).
