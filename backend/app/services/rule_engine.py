@@ -132,6 +132,33 @@ def has_slot(view: BlockView, name: str) -> bool:
     return (name == "provision_purpose" and "purpose" in view.slots) or (name == "purpose" and "provision_purpose" in view.slots)
 
 
+def _blank_slots(view: BlockView, names: Sequence[str], tables: bool = True) -> list[tuple[int | None, str, dict[str, Any]]]:
+    """값이 빈 칸이 있는 고지 슬롯 [(표 번호, 슬롯 이름, 슬롯)](BLANK-CELL). tables: 블록 안 표가 여럿이면 표마다 본다."""
+    alias = {"provision_purpose": "purpose", "purpose": "provision_purpose"} if PURPOSE_ALIAS_AREAS & set(view.areas) else {}   # has_slot 과 같은 원리
+    found, seen = [], set()
+    for name in names:
+        def of(slots: Mapping[str, dict[str, Any]]) -> dict[str, Any] | None:
+            return slots.get(name) or slots.get(alias.get(name, ""))
+        sources = [(number, of(table)) for number, table in enumerate(view.tables, start=1) if of(table)] if tables else []
+        for number, slot in sources or [(None, of(view.slots))]:
+            if slot and (slot.get("blank") or slot.get("blank_rows")) and (number, slot["slot_type"]) not in seen:
+                seen.add((number, slot["slot_type"]))
+                found.append((number, name, slot))
+    return found
+
+
+def _blank_issues(view: BlockView, names: Sequence[str], labels: Mapping[str, str] | None = None, tables: bool = True) -> list[dict[str, Any]]:
+    """값이 빈 고지 칸은 '있음'도 '누락'도 아니고 확인필요다(2026-12-23 사용자 결정 Q4). 일부 행만 비면 어느 행인지 적는다."""
+    cfg = config.patterns()["blank_cell"]
+    labels = labels or config.patterns()["slot_labels"]
+    issues = []
+    for number, name, slot in _blank_slots(view, names, tables):
+        label = (f"표 {number} " if number else "") + labels[name]
+        rows = ", ".join((cfg["row"] if row["label"] else cfg["row_only"]).format(row=row["row"], label=_clip(row["label"])) for row in slot.get("blank_rows", []))
+        issues.append(_issue("needs_review", cfg["reason"].format(label=label, where=f"({rows})" if rows else ""), _regions_of(view, slot)[:1], cfg["question"].format(label=label), code="blank_cell"))
+    return issues
+
+
 def _issue(status: str, reason: str, regions: Sequence[Region] = (), question: str | Sequence[str] | None = None, missing: bool = False, evidence_required: Sequence[str] = (), code: str | None = None) -> dict[str, Any]:
     """code: 사유 코드(R4-1). 판정표 제외·안내문 제안 같은 판단은 사유 문구가 아니라 이 코드로 한다. 없으면 evaluate 가 점검 종류(check type)로 채운다."""
     return {"status": status, "reason": reason, "regions": list(regions), "question": question, "missing": missing, "evidence_required": list(evidence_required), "code": code}
@@ -194,6 +221,8 @@ def _important_groups(view: BlockView) -> list[tuple[str, str, list[Region]]]:
     labels = cfg["slot_labels"]
     groups: list[tuple[str, str, list[Region]]] = []
     for name in cfg["important_content"]["slots"]:
+        if view.slots.get(name, {}).get("blank"):
+            continue   # 값이 비어 강조 여부를 볼 글자가 없다(라벨 칸으로 대신 보지 않는다, BLANK-CELL)
         regions = _slot_regions(view, name)
         if not regions and name == "provision_purpose" and PURPOSE_ALIAS_AREAS & set(view.areas):
             # 제3자 제공·국외 이전 블록의 '목적'·'이용 목적'은 제공받는 자의 이용 목적이다(has_slot·과잉 강조 점검과 같은 원리, 5단계 C-1)
@@ -422,6 +451,8 @@ def _check_require_slots(view: BlockView, check: dict[str, Any]) -> list[dict[st
     labels = {**config.patterns()["slot_labels"], **check.get("labels", {})}   # 규칙별 칸 이름(C4-01 이용 목적 — S4-11)
     absent = [name for name in slots if not has_slot(view, name)]
     missing = [labels[name] for name in absent]
+    if not check.get("blank_elsewhere"):   # CMN-03-01 은 blank_cells 가 본다
+        notes = [*_blank_issues(view, slots, labels), *notes]
     if not missing:
         return notes
     # reason 을 주면 그 문구({missing})와 질의를 쓴다(법정 필수가 아닌 권고 항목, A1-02·A2-02·A4-02 배치 4).
@@ -429,6 +460,11 @@ def _check_require_slots(view: BlockView, check: dict[str, Any]) -> list[dict[st
     # slot_questions: 빠진 슬롯마다 다른 질의(S3-08, 2026-12-06 — 설명 문장은 한 번, 질의는 빠진 것만)
     question = [check["slot_questions"][name] for name in absent if name in check["slot_questions"]] if check.get("slot_questions") else check.get("question")
     return [_issue(check["status"], reason, [view.header] if view.header else [], question, missing=True), *notes]
+
+
+def _check_blank_cells(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    """값이 빈 고지 칸(BLANK-CELL, CMN-03-01). 표가 여럿이면 table_rules 가 표마다 부른다."""
+    return _blank_issues(view, check["slots"], tables=False)
 
 
 def _check_refusal_dup_note(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
@@ -566,10 +602,13 @@ def _check_emphasis(view: BlockView, check: dict[str, Any]) -> list[dict[str, An
         if identifiers:  # 민감·고유식별·주민번호 항목은 점검했고 강조돼 있다 → 점검한 부분은 적합, 나머지는 건너뛴 사유만 남긴다
             return [{**_skipped(view, notice["identifier_emphasis_ok_met"].format(labels=labels) if met else notice["identifier_emphasis_ok"]), "status": "conforming"}]
         return [_skipped(view, notice["emphasis_skipped_met"].format(labels=labels) if met else notice["emphasis_skipped"])]
+    blank = _blank_issues(view, [name for name in config.patterns()["important_content"]["slots"] if view.slots.get(name, {}).get("blank")], tables=False)
     if not important_regions(view):
+        if blank:
+            return blank
         return [_issue(check.get("none_status", "needs_review"), "강조 대상인 중요한 내용(보유기간, 제공받는 자 등) 영역을 찾지 못했습니다. 슬롯을 수동으로 지정한 뒤 다시 점검하세요.", [view.header] if view.header else [], missing=True)]
     # 종류마다 주 문장이 강조돼야 충족 — 단서·설명·각주·다른 칸 재언급·라벨 조각은 판정에 넣지 않는다(2026-12-13 사용자 결정, tests/test_emphasis_main_sentence.py)
-    return _emphasis_issues(view, check, important_main_groups(view), lambda labels: "중요한 내용이 다른 내용과 구분되도록 강조(크기·색·굵기·밑줄)되어 있지 않습니다: " + labels + ". 이 내용을 글씨 크기·색·굵기·밑줄 등으로 다른 내용과 구분해 표시할 것을 권고합니다.")
+    return [*_emphasis_issues(view, check, important_main_groups(view), lambda labels: "중요한 내용이 다른 내용과 구분되도록 강조(크기·색·굵기·밑줄)되어 있지 않습니다: " + labels + ". 이 내용을 글씨 크기·색·굵기·밑줄 등으로 다른 내용과 구분해 표시할 것을 권고합니다."), *blank]
 
 
 def value_emphasized(regions: Sequence[Region]) -> bool:
@@ -1238,7 +1277,7 @@ def _check_overseas_notice(view: BlockView, check: dict[str, Any]) -> list[dict[
     refusal = None
     for item in check["items"]:
         if item.get("contact"):
-            ok = has_contact()
+            ok = has_contact() or bool(view.slots.get("recipient", {}).get("blank"))   # 이전받는 자 칸이 비면 연락처도 알 수 없다(BLANK-CELL)
             if not ok and has_slot(view, "recipient") and not phrase(contact_cfg["corp"]).search(view.slots["recipient"].get("value", "")):
                 # 제3호 연락처는 법인일 때만 요구한다(법 제28조의8제2항제3호 괄호). 법인인지 화면에서 알 수 없으면 확인필요(외부 감사 S3-21·S4-13, 2026-12-06 결정)
                 unknown_corp = True
@@ -1255,6 +1294,7 @@ def _check_overseas_notice(view: BlockView, check: dict[str, Any]) -> list[dict[
                 label += "(" + check["refusal_detail"].format(parts=", ".join(names[name] for name in refusal.split(":")[1].split(","))) + ")"
             missing.append(label)
     issues = [_issue(check["status"], check["reason"].format(missing=", ".join(missing)), [view.header] if view.header else [], missing=True)] if missing else []
+    issues += _blank_issues(view, [name for item in check["items"] for name in item.get("slots", [])])
     vague = _overseas_vague(view)
     if unknown_corp and not any(issue.get("code") in ("overseas_recipient_link", "overseas_recipient_vague") for issue in vague):   # 국가 포괄 지적과 독립(재감사 NEW-06)
         issues.append(_issue("needs_review", contact_cfg["unknown_corp_reason"], _slot_regions(view, "recipient"), contact_cfg["unknown_corp_question"], code="overseas_contact_corp_unknown"))
@@ -1713,7 +1753,7 @@ def _check_optional_marketing(view: BlockView, check: dict[str, Any]) -> list[di
 
 def _check_specific_law(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     slot = view.slots.get("legal_basis")
-    if not slot or phrase("specific_law").search(compact(slot.get("value", ""))):
+    if not slot or slot.get("blank") or phrase("specific_law").search(compact(slot.get("value", ""))):   # 빈 칸은 require_slots 가 확인필요로 적는다(BLANK-CELL)
         return []
     return [_issue(check["status"], "(권고) 법적 근거가 '관계 법령' 수준으로만 적혀 있습니다. 근거 조항과 구체적인 법률명(예: 전자상거래법, 근로기준법, 의료법)을 함께 적는 것을 권고합니다.", _slot_regions(view, "legal_basis"))]
 
@@ -1943,7 +1983,10 @@ def subject_selected_recipient(value: str) -> bool:
 def _check_recipient_specificity(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     """제공받는 자 특정(배치 4 Q6) + 외국 법인 표지면 국외 이전 확인 질의(2차 의견 18, 2026-12-01 결정).
     표지(check.foreign.pattern)가 제공받는 자 원문에 있으면: 미흡·위반은 그대로, 확인필요에는 질의를 붙이고, 지적이 없으면(적합) 확인필요로 둔다."""
-    issues = _recipient_specificity(view, check)
+    blank = _blank_issues(view, ["recipient"])
+    if view.slots.get("recipient", {}).get("blank"):
+        return blank   # 칸은 있으나 값이 비어 특정 여부를 볼 수 없다('찾지 못함'이 아니다, BLANK-CELL)
+    issues = [*_recipient_specificity(view, check), *blank]
     foreign = check.get("foreign")
     if not foreign or not phrase(foreign["pattern"]).search(_recipient_original(view)):
         return issues
@@ -2339,6 +2382,7 @@ def suggests_notice_document(finding: Mapping[str, Any]) -> bool:
 
 CHECKS: dict[str, Callable[[BlockView, dict[str, Any]], list[dict[str, Any]]]] = {
     "require_slots": _check_require_slots,
+    "blank_cells": _check_blank_cells,
     "forbid": _check_forbid,
     "require": _check_require,
     "emphasis": _check_emphasis,

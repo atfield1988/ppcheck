@@ -94,6 +94,7 @@ export interface VisualFeatures {
   control_type?: 'checkbox' | 'round' | 'toggle' | 'check_icon' | 'glyph' | 'glyph_choice'  // check_icon: 테두리 없는 ✓ 아이콘(0.4.12, 상태 null)
   manual_case_id?: string
   detail_chevron?: boolean  // 행 오른쪽 끝의 '>' 셰브런 모양 = 상세 표시(목록 항목, 0.4.13). 참일 때만 있음
+  column_cells?: (number | null)[][]  // 머리글 행 표의 머리글 아래 열의 칸들 [x1, y1, x2, y2](0.4.15). 세로선이 없는 쪽은 null
 }
 
 export interface Region {

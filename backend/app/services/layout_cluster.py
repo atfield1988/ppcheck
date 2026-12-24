@@ -173,6 +173,7 @@ def extract_page(image: np.ndarray, lines: Sequence[OcrLine], asset_id: str, pag
     for region, marked in zip(rows, marks):
         if marked:
             region["visual_features"]["detail_chevron"] = True
+    _mark_column_cells(image, rows, label_of, line_height, cfg["table_cells"])
     for control in controls:
         regions.append({
             "asset_id": asset_id, "page_index": page_index, "kind": "control", "bbox": [round(float(v), 1) for v in control.bbox],
@@ -184,6 +185,18 @@ def extract_page(image: np.ndarray, lines: Sequence[OcrLine], asset_id: str, pag
         raw_lines.extend(separator_lines)
     texts = [region["bbox"] for region in regions if region["kind"] == "text"]
     return regions, block_separators(separator_lines, texts, image.shape[1], image.shape[0], cfg["consent_block"])
+
+
+def _mark_column_cells(image: np.ndarray, texts: Sequence[Region], label_of: Any, line_height: float, cfg: dict[str, Any]) -> None:
+    """머리글 행 표(한 행에 고지 라벨이 둘 이상)의 머리글마다 그 열의 칸을 visual_features.column_cells 에 적는다(BLANK-CELL, 2026-12-24).
+    규칙만 다시 평가할 때는 이미지를 보지 않으므로 영역에 남겨 둔다. 표 선으로 나뉜 칸이 없으면 넣지 않는다."""
+    rows = cluster_rows([{"bbox": region["bbox"], "vy1": region["bbox"][1], "vy2": region["bbox"][3], "region": region} for region in texts])
+    heads = [[item["region"] for item in row] for row in rows if sum(1 for item in row if label_of(item["region"]["text"])) >= 2]
+    for index, head in enumerate(heads):
+        bottom = max(region["bbox"][3] for region in heads[index + 1]) if index + 1 < len(heads) else image.shape[0]
+        for region, cells in zip(head, features.detect_column_cells(image, [region["bbox"] for region in head], bottom, line_height, cfg)):
+            if cells:
+                region["visual_features"]["column_cells"] = cells
 
 
 def stitched_separators(raw_lines: Sequence[Sequence[tuple[float, float, float]]], stitched: Sequence[tuple[float, float, float]],

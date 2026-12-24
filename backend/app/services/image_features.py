@@ -593,6 +593,55 @@ def detect_controls(image: np.ndarray, text_boxes: Sequence[BBox], line_height: 
     return sorted(controls, key=lambda item: (item.bbox[1], item.bbox[0]))
 
 
+def _spread(blank: np.ndarray, at: int) -> tuple[int, int]:
+    """at 을 포함하는 이어진 구간(blank 가 거짓인 곳)의 처음과 끝."""
+    left, right = np.flatnonzero(blank[:at]), np.flatnonzero(blank[at:])
+    return (int(left[-1]) + 1 if left.size else 0), (at + int(right[0]) - 1 if right.size else len(blank) - 1)
+
+
+def detect_column_cells(image: np.ndarray, header: Sequence[BBox], bottom: float, line_height: float, cfg: dict[str, Any]) -> list[list[list[int | None]]]:
+    """머리글 행의 칸마다 그 아래 열의 칸들 [[x1, y1, x2, y2], …](위에서 아래로, 이미지 픽셀). 표 선(또는 바탕색 경계)으로 나뉜 칸만 찾는다(BLANK-CELL).
+
+    칸의 위·아래 경계 = 머리글 가운데를 지나는 가로선 중 양 끝이 세로선에 닿거나 머리글 칸 둘 이상을 지나는 것(글자 밑줄은 둘 다 아니다).
+    위아래로 합쳐진 칸은 그 열에 선이 없어 한 칸으로 나온다. x1·x2 는 칸 옆의 세로선이고 없으면 None 이다. bottom: 여기까지만 본다(다음 표의 머리글)."""
+    top = max(0, int(min(box[1] for box in header)))
+    area = to_lab(image[top:min(image.shape[0], int(bottom) + 1)])
+    limit, touch = cfg["edge_delta_e_min"], int(cfg["touch_px"])
+    across, down = np.zeros(area.shape[:2], np.uint8), np.zeros(area.shape[:2], np.uint8)
+    across[1:] = np.sqrt(((area[1:] - area[:-1]) ** 2).sum(axis=2)) > limit
+    down[:, 1:] = np.sqrt(((area[:, 1:] - area[:, :-1]) ** 2).sum(axis=2)) > limit
+    across = cv2.morphologyEx(across, cv2.MORPH_OPEN, np.ones((1, max(3, int(line_height * cfg["horizontal_run_ratio"]))), np.uint8))
+    down = cv2.morphologyEx(down, cv2.MORPH_OPEN, np.ones((max(3, int(line_height * cfg["vertical_run_ratio"])), 1), np.uint8))
+    centers = [(box[0] + box[2]) / 2 for box in header]
+
+    def touches(x: int, y: int) -> bool:
+        return bool(down[max(0, y - touch):y + touch + 1, max(0, x - touch):x + touch + 1].any())
+
+    columns: list[list[list[int | None]]] = []
+    for box, center in zip(header, centers):
+        x = min(max(int(center), 0), area.shape[1] - 1)
+        start = max(0, int(box[3]) - top)
+        lines: list[list[int]] = []   # [위, 아래](두께가 있는 선은 위·아래 경계가 따로 잡힌다)
+        for y in (int(value) + start for value in np.flatnonzero(across[start:, x])):
+            left, right = _spread(across[y] == 0, x)
+            if sum(left <= other <= right for other in centers) < 2 and not (touches(left, y) and touches(right, y)):
+                continue
+            if lines and y - lines[-1][1] <= touch * 2:
+                lines[-1][1] = y
+            else:
+                lines.append([y, y])
+        cells: list[list[int | None]] = []
+        for upper, lower in zip(lines, lines[1:]):
+            y1, y2 = upper[1], lower[0]
+            if y2 - y1 < line_height:
+                continue   # 글자가 들어갈 수 없는 틈(겹선)
+            walls = np.flatnonzero(down[(y1 + y2) // 2])
+            before, after = walls[walls <= x], walls[walls > x]
+            cells.append([int(before[-1]) if before.size else None, y1 + top, int(after[0]) if after.size else None, y2 + top])
+        columns.append(cells)
+    return columns
+
+
 def detect_separators(image: np.ndarray, text_boxes: Sequence[BBox], cfg: dict[str, Any]) -> list[float]:
     """이미지 폭의 일정 비율 이상을 가로지르는 얇은 수평선의 y 좌표."""
     return [y for y, _, _ in detect_separator_lines(image, text_boxes, cfg)]

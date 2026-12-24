@@ -1,6 +1,7 @@
 # 패턴 사전. 모든 정규식은 "압축 텍스트"(NFC, 기호 통일, 공백 제거)에 적용한다.
 # 증거의 quote 는 정규화 전 원문을 보존한다.
-version: "1.0.97"
+version: "1.0.98"
+# 1.0.98(2026-12-24): 값이 빈 고지 칸(BLANK-CELL, 2026-12-23 사용자 결정 Q4, 외부 감사 검증 IA-27, tests/test_table_blank_cells.py) — blank_cell 문구, CMN-03-01 blank_cells. 머리글 행 표에서 라벨이 있고 그 열(또는 표 선으로 나뉜 일부 행)의 값이 비면 '있음'도 '누락'도 아니고 확인필요다. 칸 자체가 없으면 기존대로 누락이다. 패턴 추가 없음.
 # 1.0.97(2026-12-24): 이용약관·개인정보·광고를 한 번에 묶은 동의(TERMS-AD-BUNDLE, 2026-12-24 사용자 결정, tests/test_wrongly_excluded_consent.py) — CMN-05-03 terms_bundle 의 marketing. 섞인 광고를 C5-08·C5-01 이 위반·미흡으로 지적하면 확인필요 그대로 두고 사유에 그 규칙을 적고, 아무 규칙도 지적하지 않으면(선택 동의, 필수·선택 표시 없음) 미흡.
 # 1.0.96(2026-12-23): 동의 화면을 잘못 빼지 않기(2026-12-23 사용자 지시 묶음 2·결정 Q6, tests/test_wrongly_excluded_consent.py) — ① 연령 확인·이용약관 표지가 있어도 같은 줄이 개인정보 처리 동의를 함께 받거나 블록에 고지 칸이 있으면 빼지 않음(EXCLUDE-JOINT, case_router.takes_privacy_consent, markers.privacy_policy·line_continues). ② 이용약관과 개인정보 처리(방침)를 묶은 동의는 CMN-05-03 확인필요(TERMS-PRIVACY-BUNDLE, terms_bundle). ③ '모두·전체'가 있어도 적은 처리 사항을 따로 고르는 동의가 화면에 없으면 전체 동의가 아님(TOGGLE-OWN-CONSENT, layout_cluster.own_consent_toggles, 엔진). ④ 광고 메시지·수신동의 처리결과와 여부 확인 안내·처리위탁 공개는 앞머리 조각으로 빼지 않음(RULED-NOTICE-UNIT, pipeline.is_ruled_notice, 엔진).
 # 1.0.95(2026-12-22): 세트 5 마무리(2026-12-22 사용자 결정) — ① C5-02 기준 5의 매체 판단을 C5-03 과 맞춤: 항목 칸의 '이메일 주소'·'휴대전화번호'는 매체 고지가 아님(MEDIA-ITEMS-NOT-NOTICE, 엔진, tests/test_media_none_reception.py). ② coercion_hard·coercion_soft_core 의 '회원 서비스'를 절의 대상 그대로일 때로 좁히고, 수식어가 붙은 '회원 … 서비스를 이용할 수 없음'은 coercion_member(확인필요 + 질의)(CORE-MEMBER-SERVICE, tests/test_member_service_core.py). ③ agree_button_shared — [동의] 버튼을 둘 이상이 함께 쓰면 확인필요 + 질의(AGREE-BUTTON). ④ 표 값 칸끼리 비교한 일반 목적 과잉 강조(VALUE-CELL-COMPARE, 엔진, tests/test_value_cell_compare.py)
@@ -677,6 +678,8 @@ phrases:
 #                     (선택 동의로 분리, 2026-11-20 사용자 결정 Q1. '프로모션' 단어에 한정하지 않음). personalized 문구(맞춤형 추천 등)는 지운 뒤 본다.
 #                     personalized 만 있으면 personalized.status(확인필요). 프로모션 목적의 마케팅 활용(promotion + promotion_marketing)은 promotion_use 가 본다.
 #   recipient_retention_label  제3자 제공 블록의 보유기간 라벨이 '제공받는 자의 보유·이용 기간'이 아니면 status
+#   blank_cells     고지 칸(slots)의 라벨은 있으나 값이 비면(열 전체 또는 표 선으로 나뉜 일부 행) 확인필요(문구는 blank_cell). require_slots·recipient_specificity·
+#                   overseas_notice·emphasis 도 빈 칸을 같은 문구로 확인필요로 둔다. require_slots 의 blank_elsewhere: true 는 같은 규칙의 blank_cells 가 본다는 뜻.
 #   require_slots 의 reason / question: 주면 기본 사유("필수 고지사항을 화면에서 찾지 못했습니다") 대신 reason({missing} = 빠진 슬롯 이름)과 질의를 쓴다(A1-02·A2-02·A4-02 권고, 배치 4).
 #   bundled_marketing  C5-01(배치 4 Q1·Q2): 제목·consent_statement 줄에 marketing_use 와 ad_reception 이 함께 있고 컨트롤이 1개 이하면 status.
 #                   personalized_recommendation(맞춤형 서비스 등)만으로 마케팅이 잡히면 확인필요. 광고 수신 동의뿐이고 화면 어느 블록의 제목·동의 문구에도
@@ -771,7 +774,8 @@ rule_checks:
     # 목록이 아닌 블록도 목적·항목·보유기간(제공 목적) 칸이 하나도 없으면 볼 대상이 없으므로 적합이 아니라 확인필요(외부 감사 S2-03, NO-SLOTS-REVIEW)
     no_slots_pass: {slots: [purpose, provision_purpose, items, retention_period], status: needs_review, reason: "처리 목적·개인정보 항목·보유기간을 적은 고지 칸을 화면에서 찾지 못해, 이 캡처로는 그 내용이 구체적인지 판단할 수 없습니다.", question: "처리 목적·항목·보유기간이 이 화면이나 연결된 문서(처리방침 등)에 구체적으로 적혀 있는지"}
     checks:
-      - {type: require_slots, slots: [purpose, items, retention_period], types: [B], areas: [general], status: deficient, cite: "법 제15조제2항"}
+      - {type: require_slots, slots: [purpose, items, retention_period], types: [B], areas: [general], status: deficient, blank_elsewhere: true, cite: "법 제15조제2항"}
+      - {type: blank_cells, slots: [purpose, provision_purpose, items, retention_period]}   # 값이 빈 칸(BLANK-CELL)
       - {type: forbid, patterns: [vague_purpose], in_slots: [purpose, provision_purpose], types: [B, C], status: deficient, reason: "처리 목적이 포괄적으로 적혀 있습니다. 처리 목적을 구체적으로 적을 것을 권고합니다."}
       # A형 안내문의 포괄 목적·포괄 보유기간은 확인필요(권고) — 법 제22조제3항은 목적·보유기간을 요구하지 않는다(외부 감사 S2-10 좁힌 대안, 2026-12-06 결정).
       # '기간만'·'법령 언급뿐'·'법령명+기간'·영구 보관은 2026-11-19 보유기간 판정 표대로 미흡 유지(수용한 한계 — 등급 역전은 TASKS.md)
@@ -1290,6 +1294,13 @@ html_hints:
     run: '[가-힣]{10,}'
     glued_paren: '\(([^()]{2,})\)([가-힣]+)'
     particles: [은, 는, 이, 가, 을, 를, 의, 에, 에서, 에서는, 에게, 께, 에는, 로, 으로, 로는, 으로는, 로서, 으로서, 로써, 으로써, 와, 과, 와는, 과는, 도, 만, 부터, 까지, 나, 이나, 및, 등, 이며, 이고, 이다, 인, 일, 임, 처럼, 보다, 마다, 뿐, 라는, 이라는, 란, 이란, 라, 이라]
+# 값이 빈 고지 칸의 사유(BLANK-CELL, 2026-12-23 사용자 결정 Q4). {where}: 일부 행만 비었을 때 (N번째 행 '그 행 첫 칸의 글자')
+blank_cell:
+  reason: "{label} 칸은 있으나 값을 읽지 못함 — 실제로 비어 있는지 원본 확인{where}."
+  row: "{row}번째 행 '{label}'"
+  row_only: "{row}번째 행"
+  question: "비어 있는 것으로 보이는 {label} 칸에 원본 화면에서 값이 적혀 있는지"
+
 slot_labels:
   purpose: 수집·이용 목적
   items: 개인정보 항목

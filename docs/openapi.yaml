@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Privacy Consent Audit API
-  version: 0.4.14
+  version: 0.4.15
   license:
     name: Internal Use
     identifier: internal
@@ -14,6 +14,7 @@ info:
     extra response fields (block/case links on findings, asset url, result_hash); bearerAuth removed; limit max 500.
     0.4.9: POST /analyses/{analysis_id}/html accepts consent_block_ids (combine notice blocks into one type A document).
     0.4.10: GET /analyses/{analysis_id}/report accepts audience=internal|client (client: submission wording, internal columns hidden).
+    0.4.15: visual_features.column_cells (header cells of a header-row notice table only): the table cells below that header, read from the table lines — used to tell a blank notice cell from a missing one.
     0.4.14: notices codes no_assessed_block (analysis-wide: no consent block was assessed), page_without_text and excluded_notice_fields (per page).
     An analysis with no assessed block is needs_review, not completed. Notices and status are not part of result_hash.
     0.4.13: visual_features.detail_chevron (text rows only, present only when true): a '>' chevron drawn at the right end of the row, read from pixels — a detail mark (the detail is on another screen) even when OCR did not read the '>' character.
@@ -643,6 +644,14 @@ components:
             saturation: { type: number }
             manual_case_id: { type: string }
             detail_chevron: { type: boolean, description: "글자 행 오른쪽 끝(같은 행 다음 글자 영역 전)에 '>' 셰브런 모양이 있음 — 상세 내용이 다른 화면에 있다는 표시(목록 항목). OCR 이 '>'를 글자로 읽지 못한 경우를 픽셀로 본다(thresholds detail_chevron). 참일 때만 있다. (0.4.13)" }
+            column_cells:
+              type: array
+              description: "머리글 행 표의 머리글 칸(고지 라벨이 둘 이상인 행)에만 있다 — 그 머리글 아래 열의 칸들 [x1, y1, x2, y2](원본 픽셀, 위에서 아래로). 표 선이나 바탕색 경계로 나뉜 칸만이고, 옆에 세로선이 없는 쪽의 x 는 null. 값이 빈 칸을 알아보는 데 쓴다(thresholds table_cells). (0.4.15)"
+              items:
+                type: array
+                minItems: 4
+                maxItems: 4
+                items: { type: [integer, 'null'] }
     ConsentBlock:
       type: object
       required: [id, analysis_id, region_ids, document_type]

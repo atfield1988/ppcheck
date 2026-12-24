@@ -9,6 +9,7 @@
 """
 from __future__ import annotations
 
+import math
 import re
 from typing import Any, Sequence
 
@@ -254,7 +255,7 @@ def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str,
         text = compact(region["text"])
         return bool(_is_sentence_slot(text) or label_of(region["text"]) or _split_inline(region["text"]) or block_marker(region))
 
-    def add(name: str, values: Sequence[Region], label: Region | None = None, text: str | None = None) -> None:
+    def add(name: str, values: Sequence[Region], label: Region | None = None, text: str | None = None, extra: dict[str, Any] | None = None) -> None:
         if all(slot in found for slot in slot_names(name)):
             return
         ordered = sorted(values, key=lambda region: (_center_y(region), region["bbox"][0]))
@@ -265,7 +266,7 @@ def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str,
         # 결합 라벨('이전되는 국가, 시기 및 방법')은 같은 값을 슬롯마다 채운다(배치 3 Q2). 이미 채운 슬롯은 건너뛴다.
         for slot in slot_names(name):
             if slot not in found:
-                found[slot] = {"slot_type": slot, "value": normalize(value), "region_ids": list(dict.fromkeys(region["id"] for region in regions)), "source": "automatic"}
+                found[slot] = {"slot_type": slot, "value": normalize(value), "region_ids": list(dict.fromkeys(region["id"] for region in regions)), "source": "automatic", **(extra or {})}
         used.update(region["id"] for region in regions)
 
     def continuation(row_index: int, start_x: float, opened: str = "") -> list[Region]:
@@ -363,9 +364,11 @@ def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str,
                 nearest = min(range(len(headers)), key=lambda index: min(abs(_center_x(item) - _center_x(headers[index][0])), abs(item["bbox"][0] - headers[index][0]["bbox"][0])))
                 columns[nearest].append(item)
             cursor += 1
+        body = [region for row in rows[row_index + 1: cursor] for region in row]
+        bottom = min((region["vy1"] for region in rows[cursor]), default=math.inf) if cursor < len(rows) else math.inf
         for index, (cell, name) in enumerate(headers):
             if name:
-                add(name, columns[index], label=cell)
+                add(name, columns[index], label=cell, extra=_blank_cells([header for header, _ in headers], columns, index, body, bottom))
         used.update(cell["id"] for cell, _ in headers)
         row_index = cursor
 
@@ -552,6 +555,62 @@ def table_group_slots(texts: Sequence[Region]) -> list[list[dict[str, Any]]]:
     return [detect_slots(lines[start:end], height) for start, end in zip(bounds, bounds[1:]) if end > start]
 
 
+def _blank_cells(headers: Sequence[Region], columns: dict[int, list[Region]], index: int, body: Sequence[Region], bottom: float) -> dict[str, Any]:
+    """머리글 행 표의 한 열에서 값이 빈 칸(BLANK-CELL, 2026-12-23 사용자 결정 Q4). 열 전체가 비면 {"blank": True},
+    일부 행만 비면 {"blank_rows": [{"row": 표의 몇 번째 행, "label": 그 행 첫 칸의 글자}]}, 빈 칸이 없으면 {}.
+
+    일부 행은 표 선으로 나뉜 칸(visual_features.column_cells)이 있을 때만 본다 — 선이 없으면 위아래로 합쳐진 칸과 구분할 수 없다.
+    body: 표의 값 글자, bottom: 표 다음 줄의 위 끝(표 아래의 다른 선을 칸으로 읽지 않는다)."""
+    last = len(headers) - 1
+    centers = [_center_x(header) for header in headers]
+    cells = [_table_cells(header, bottom) for header in headers]
+
+    def inside(cell: tuple[float, float, float, float], region: Region) -> bool:
+        return cell[1] <= _center_y(region) <= cell[3]
+
+    def bounded(cell: tuple[float, float, float, float]) -> bool:
+        return (cell[0] > -math.inf or index == 0) and (cell[2] < math.inf or index == last)
+
+    def overlaps(cell: tuple[float, float, float, float], region: Region) -> bool:
+        """옆 칸과 한 줄로 읽힌 글자도 이 칸에 걸치면 값이 있는 것이다."""
+        return min(cell[2], region["bbox"][2]) - max(cell[0], region["bbox"][0]) > (region["vy2"] - region["vy1"]) / 2
+
+    def merged(cell: tuple[float, float, float, float]) -> bool:
+        return cell[0] > -math.inf and cell[2] < math.inf and sum(cell[0] <= center <= cell[2] for center in centers) >= 2   # 옆 칸과 합쳐진 칸
+
+    own = {id(region) for region in columns[index]}
+    if not own:
+        joined = any(region["bbox"][0] <= centers[index] <= region["bbox"][2] for region in body) or any(merged(cell) and any(inside(cell, region) for region in body) for cell in cells[index])
+        return {} if joined else {"blank": True}
+    tops: list[float] = []
+    for top in sorted(cell[1] for column in cells for cell in column):
+        if not tops or top - tops[-1] > _height(headers[index]) / 2:
+            tops.append(top)
+    rows = []
+    for cell in cells[index]:
+        beside = [region for region in body if inside(cell, region)]
+        if merged(cell) or any(overlaps(cell, region) if bounded(cell) else id(region) in own for region in beside):
+            continue
+        filled = [column for column in sorted(columns) if any(region is other for region in beside for other in columns[column])]
+        # 세로선이 없는 표는 표 아래의 다른 글이 한 열로 읽혔을 수 있으므로 다른 열이 둘 이상 차 있을 때만 그 행의 칸이 비었다고 본다
+        if len(filled) < (1 if bounded(cell) else 2):
+            continue
+        label = " ".join(region["text"] for region in sorted((region for region in beside if any(region is other for other in columns[filled[0]])), key=lambda region: (_center_y(region), region["bbox"][0])))
+        rows.append({"row": max(position for position, top in enumerate(tops, start=1) if top <= cell[1]), "label": normalize(label)})
+    return {"blank_rows": rows} if rows else {}
+
+
+def _table_cells(header: Region, bottom: float) -> list[tuple[float, float, float, float]]:
+    """머리글 아래 열의 칸(이어 붙인 좌표). 표 다음 줄까지 걸친 칸은 표의 칸이 아니다."""
+    shift = header["vy1"] - header["bbox"][1]
+    cells = [(-math.inf if x1 is None else x1, y1 + shift, math.inf if x2 is None else x2, y2 + shift) for x1, y1, x2, y2 in (header.get("visual_features") or {}).get("column_cells", [])]
+    return [cell for cell in cells if cell[3] <= bottom + _height(header) / 2]
+
+
+def _height(region: Region) -> float:
+    return region["vy2"] - region["vy1"]
+
+
 def _cell_assign(labels: Sequence[Region], assigned: dict[str, list[Region]]) -> None:
     """라벨 열 표의 값 줄을 값 칸 단위로 다시 배정한다(FOOTNOTE-SLOT, 2026-12-13). 줄 간격 없이(글자 높이 절반 이하) 이어지는 줄은 한 값 칸이고,
     그 칸과 세로로 겹치는 라벨이 하나뿐이면 칸 전체가 그 라벨의 값이다. 라벨이 칸 맨 위에 붙고 값이 여러 줄이면 두 라벨 사이 중간선이
@@ -588,8 +647,8 @@ def table_units(texts: Sequence[Region]) -> list[dict[str, dict[str, Any]]]:
     값이 있는 표가 둘 이상일 때만 돌려준다(하나면 블록 슬롯과 같으므로 빈 목록, 2차 의견 1)."""
     units = []
     for slots in table_group_slots(texts):
-        table = {slot["slot_type"]: slot for slot in slots if slot.get("value")}
-        if any(table.get(name) for name in TABLE_SLOTS):
+        table = {slot["slot_type"]: slot for slot in slots if slot.get("value") or slot.get("blank")}   # 값이 빈 칸도 그 표의 칸이다(앞 표의 값으로 채우지 않는다)
+        if any((table.get(name) or {}).get("value") for name in TABLE_SLOTS):
             units.append(table)
     return units if len(units) > 1 else []
 
