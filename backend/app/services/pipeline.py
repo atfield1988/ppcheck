@@ -136,6 +136,7 @@ def build_views(regions: Sequence[dict[str, Any]], block_defs: Sequence[dict[str
         if not texts:
             continue
         controls = [region for region in members if region["kind"] == "control"] + [region for region in texts if "checked" in region["visual_features"]]
+        texts = layout.join_wrapped_titles(texts, controls)   # 체크박스가 가운데에 놓인 여러 줄 제목은 한 영역으로 본다(TITLE-WRAP)
         header = next((region for region in texts if region["id"] == definition.get("header_region_id")), texts[0])
         view = BlockView(id=definition["id"], index=definition["index"], texts=texts, controls=controls, header=header, is_master=bool(definition.get("is_master")))
         _split_controls(view)
@@ -444,7 +445,8 @@ def block_payload(view: BlockView) -> dict[str, Any]:
         "document_type": "master_toggle" if view.is_master else skipped if view.skip_reason else ASSESSED_TYPES[view.type],
         "block_type": view.type, "type_source": view.type_source, "header_text": view.header_text,
         "areas": view.areas, "case_ids": view.case_ids, "primary_case": view.primary_case, "routing_notes": view.routing_notes,
-        "region_ids": [region["id"] for region in sorted([*view.texts, *[c for c in view.controls if c["kind"] == "control"], *view.unlabeled_controls], key=lambda region: (region["vy1"], region["bbox"][0], region["kind"]))],
+        "region_ids": [region_id for region in sorted([*view.texts, *[c for c in view.controls if c["kind"] == "control"], *view.unlabeled_controls], key=lambda region: (region["vy1"], region["bbox"][0], region["kind"]))
+                       for region_id in (region["id"], *region.get("merged_region_ids", []))],
         "checkbox_region_ids": [region["id"] for region in view.controls],
         # 목록 항목(상세가 다른 화면): 양호 HTML 이 같은 판단으로 "상세 화면 캡처 필요" 안내를 낸다(의견 17)
         "list_item": bool(rule_engine.context_of(view)["list_item"]),

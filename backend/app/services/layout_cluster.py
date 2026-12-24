@@ -457,8 +457,80 @@ def _media_ticks(regions: Sequence[Region], children: set[int], max_gap: float) 
     return ticks
 
 
+def _centered_lines(control: Region, texts: Sequence[Region], padding: float) -> list[list[Region]]:
+    """컨트롤이 세로 가운데에 놓인 여러 줄(위에서 아래로, 줄마다 이어진 글자 영역들). 컨트롤이 한 줄에 맞춰져 있으면 빈 목록(TITLE-WRAP).
+
+    줄들은 컨트롤 바로 오른쪽에서 왼쪽 끝이 맞고 글자 높이 안의 간격으로 이어진다. 한 제목(_one_title)인 묶음이 있으면 그것, 없으면 컨트롤 위아래의 두 줄이다."""
+    side = control["vy2"] - control["vy1"]
+    middle = (control["vy1"] + control["vy2"]) / 2
+    lines: list[list[Region]] = []
+    for row in cluster_rows([text for text in texts if text["page_index"] == control["page_index"] and text["bbox"][0] >= control["bbox"][0]
+                             and text["vy1"] < control["vy2"] + side * 3 and text["vy2"] > control["vy1"] - side * 3]):
+        line = row[:1]
+        for text in row[1:]:   # OCR 이 한 줄을 나눠 읽은 조각만 잇는다(오른쪽 끝의 '>'·'보기'는 떨어져 있다)
+            if text["bbox"][0] - line[-1]["bbox"][2] > text["vy2"] - text["vy1"]:
+                break
+            line.append(text)
+        if line[0]["bbox"][0] - control["bbox"][2] <= max(padding, side * 4):
+            lines.append(line)
+
+    def centre(line: Sequence[Region]) -> float:
+        return (line[0]["vy1"] + line[0]["vy2"]) / 2
+
+    def follows(upper: Region, lower: Region) -> bool:
+        height = min(upper["vy2"] - upper["vy1"], lower["vy2"] - lower["vy1"])
+        return (upper["vy1"] + upper["vy2"]) / 2 < lower["vy1"] <= upper["vy2"] + height and abs(lower["bbox"][0] - upper["bbox"][0]) <= height
+
+    # 한 줄에 맞춘 컨트롤은 두 줄 묶음의 가운데에서 줄 간격의 절반만큼 떨어져 있다. 그 절반(간격의 1/4) 안이면 묶음의 가운데로 본다.
+    centered = [run for start in range(len(lines)) for end in range(start + 2, len(lines) + 1) for run in [lines[start:end]]
+                if all(follows(upper[0], lower[0]) for upper, lower in zip(run, run[1:]))
+                and abs((centre(run[0]) + centre(run[-1])) / 2 - middle) <= (centre(run[1]) - centre(run[0])) / 4]
+    return next((run for run in centered if _one_title(run)), next((run for run in centered if len(run) == 2), []))
+
+
+def _one_title(lines: Sequence[Sequence[Region]]) -> bool:
+    """이어진 줄들이 한 제목인가: 마지막 줄 전에는 끝나지 않은 글이고, 둘째 줄부터는 새 표지·고지 라벨로 시작하지 않으며, 이어 읽으면
+    '…동의'·'…안내' 제목이나 동의 문장이다."""
+    from app.services.slot_detector import _split_inline, label_of  # 순환 import 방지
+    texts = [compact("".join(region["text"] for region in line)) for line in lines]
+    if any(_consent_name(text) or marker("notice_title_end").search(text) or marker("agree_statement").search(text) or SENTENCE_CLOSE.search(text) for text in texts[:-1]):
+        return False
+    if any(label_of(line[0]["text"]) or _split_inline(line[0]["text"]) or _starts_with_marker(text) for line, text in zip(lines[1:], texts[1:])):
+        return False
+    joined = "".join(texts)
+    return _consent_name(joined) or bool(marker("notice_title_end").search(joined) or rx(config.patterns()["fragments"]["consent_statement"]).search(joined))
+
+
+def _starts_with_marker(text: str) -> bool:
+    """압축 텍스트가 '[필수]'·'[선택]' 표지로 시작하고 뒤에 글이 이어지는가."""
+    return any(MARKER_HEAD.fullmatch(text[:match.start()]) and not MARKER_TAIL.fullmatch(text[match.end():]) for match in _marker_matches(text))
+
+
+def join_wrapped_titles(texts: Sequence[Region], controls: Sequence[Region]) -> list[Region]:
+    """컨트롤이 가운데에 놓인 여러 줄 제목을 한 영역으로 합친 목록(TITLE-WRAP, 2026-12-24 사용자 지시). 합친 영역은 첫 줄의 id 를 쓰고 모든 줄을
+    덮으며, 나머지 영역의 id 는 merged_region_ids 에 둔다. 합칠 것이 없으면 받은 영역 그대로다."""
+    padding = config.thresholds()["consent_block"]["checkbox_search_padding_px"]
+    merged: dict[int, Region] = {}
+    dropped: set[int] = set()
+    for control in controls:
+        lines = _centered_lines(control, texts, padding) if control["kind"] == "control" else []
+        parts = [region for line in lines for region in line]
+        if not lines or any(id(part) in merged or id(part) in dropped for part in parts) or not _one_title(lines):
+            continue
+        boxes = [part["bbox"] for part in parts]
+        merged[id(parts[0])] = {**parts[0], "text": " ".join(part["text"].strip() for part in parts), "vy1": min(part["vy1"] for part in parts), "vy2": max(part["vy2"] for part in parts),
+                                "bbox": [min(box[0] for box in boxes), min(box[1] for box in boxes), max(box[2] for box in boxes), max(box[3] for box in boxes)],
+                                "merged_region_ids": [part["id"] for part in parts[1:] if "id" in part], "_parts": parts}
+        dropped.update(id(part) for part in parts[1:])
+    return [merged.get(id(text), text) for text in texts if id(text) not in dropped]
+
+
 def control_label(control: Region, texts: Sequence[Region], padding: float) -> Region | None:
-    """컨트롤의 라벨: 같은 행(세로 40% 이상 겹침)에서 가장 가까운 텍스트(오른쪽 라벨 우선). 가까운 텍스트가 없으면 None."""
+    """컨트롤의 라벨: 같은 행(세로 40% 이상 겹침)에서 가장 가까운 텍스트(오른쪽 라벨 우선). 가까운 텍스트가 없으면 None.
+    컨트롤이 이어진 여러 줄의 가운데에 있으면 첫 줄이 라벨이다(둘째 줄은 제목의 나머지이거나 설명). 단 둘째 줄이 '[필수]'·'[선택]'으로 시작하면 가까운 쪽을 고른다."""
+    lines = _centered_lines(control, texts, padding)
+    if lines and not any(_starts_with_marker(compact(line[0]["text"])) for line in lines[1:]):
+        return lines[0][0]
     cx1, _, cx2, _ = control["bbox"]
     side = control["vy2"] - control["vy1"]
     best, best_distance = None, None
@@ -853,7 +925,7 @@ def build_blocks(regions: list[Region], separators: Sequence[float], total_heigh
         region["_block"] = None
     regions = [region for region in regions if not region.get("_system_ui")]
     attach_controls(regions)
-    texts = [region for region in regions if region["kind"] == "text"]
+    texts = join_wrapped_titles([region for region in regions if region["kind"] == "text"], [region for region in regions if region["kind"] == "control"])
     rows = cluster_rows(texts)
     cuts: list[float] = [float(value) for value in separators] + [float(value) for value in page_starts if value > 0]
     items = item_marker_regions(texts, lambda region: bool(region.get("_controls")), cuts)
@@ -865,17 +937,20 @@ def build_blocks(regions: list[Region], separators: Sequence[float], total_heigh
         top, bottom = min(r["vy1"] for r in row_regions), max(r["vy2"] for r in row_regions)
         flags = [_flags(text, id(text) in items, id(text) in media_parents, id(text) in own_toggles) for text in row]
         for text, flag in zip(row, flags):
-            text["_flags"] = flag
+            for part in text.get("_parts", [text]):   # 합친 제목은 첫 줄만 헤더다(나머지 줄은 아래 anchor 로 첫 줄과 같은 조각에 든다)
+                part["_flags"] = flag if part is text or part is text["_parts"][0] else dict.fromkeys(flag, False)
         if any(flag["header"] or flag["master"] for flag in flags):
             cuts.append(top - 0.5)
         if any(flag["master"] or (flag["agree"] and text.get("_controls")) for text, flag in zip(row, flags)):
             cuts.append(bottom + 0.5)
     cuts = sorted(set(cuts))
-    row_of = {id(text): index for index, row in enumerate(rows) for text in row}
+    row_of = {id(part): index for index, row in enumerate(rows) for text in row for part in text.get("_parts", [text])}
+    title_of = {id(part): text for text in texts for part in text.get("_parts", [])}
 
     def anchor(region: Region) -> float:
         label = region.get("_label")
         source = label if region["kind"] == "control" and label is not None else region
+        source = title_of.get(id(source), source)
         return (source["vy1"] + source["vy2"]) / 2
 
     segments: dict[int, list[Region]] = {}
