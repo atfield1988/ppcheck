@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { api, errorMessage } from '../api/client'
 import { STATUS_LABEL } from '../components/StatusBadge'
-import type { Analysis, Asset, CaptureState, ConsentBlock, CorrectionPatch, Evidence, Finding, FindingStatus, IsmsItem, IsmsUncheckedItem, IsmsUnmappedRule, Meta, Project, Region, Review, SemanticSlot, SlotType } from '../types/audit'
+import type { Analysis, Asset, CaptureState, ConsentBlock, CorrectionChanges, CorrectionPatch, Evidence, Finding, FindingStatus, IsmsItem, IsmsUncheckedItem, IsmsUnmappedRule, Meta, Project, Region, Review, SemanticSlot, SlotType } from '../types/audit'
 
 export type Tab = 'overview' | 'editor' | 'results' | 'html'
 
@@ -30,6 +30,8 @@ interface AuditState {
   busy: string | null
   error: string | null
   notice: string | null
+  /** '읽은 글자가 맞음'을 누르거나 취소한 줄과 그래서 달라진 판정. 다른 일을 하면 지운다 */
+  letterResult: { regionId: string; confirmed: boolean; changes: CorrectionChanges } | null
 
   setTab: (tab: Tab) => void
   setPage: (pageIndex: number) => void
@@ -47,6 +49,7 @@ interface AuditState {
   selectRegion: (regionId: string, additive: boolean) => void
   clearSelection: () => void
   saveCorrection: (regionId: string, patch: CorrectionPatch) => Promise<void>
+  confirmLetters: (regionId: string, confirmed: boolean) => Promise<void>
   tagSlot: (slotType: SlotType) => Promise<void>
   showEvidence: (evidence: Evidence[]) => void
   saveReview: (finding: Finding, expected: FindingStatus | null, note: string, clientReason: string) => Promise<void>
@@ -60,7 +63,7 @@ const emptyResults = { regions: [], blocks: [], slots: [], findings: [], summary
 
 export const useAuditStore = create<AuditState>((set, get) => {
   const run = async (label: string, task: () => Promise<void>) => {
-    set({ busy: label, error: null, notice: null })
+    set({ busy: label, error: null, notice: null, letterResult: null })
     try {
       await task()
     } catch (error) {
@@ -71,7 +74,7 @@ export const useAuditStore = create<AuditState>((set, get) => {
   }
 
   return {
-    meta: null, projects: [], project: null, assets: [], analysis: null, ...emptyResults, tab: 'overview', busy: null, error: null, notice: null,
+    meta: null, projects: [], project: null, assets: [], analysis: null, ...emptyResults, tab: 'overview', busy: null, error: null, notice: null, letterResult: null,
 
     setTab: (tab) => set({ tab }),
     setPage: (pageIndex) => set({ pageIndex }),
@@ -155,6 +158,14 @@ export const useAuditStore = create<AuditState>((set, get) => {
       if (!analysis) return
       await api.saveCorrection(analysis.id, regionId, patch)
       await get().loadResults()
+    }),
+
+    confirmLetters: (regionId, confirmed) => run(confirmed ? '글자 확인 및 재점검' : '글자 확인 취소 및 재점검', async () => {
+      const analysis = get().analysis
+      if (!analysis) return
+      const { changes } = await api.saveCorrection(analysis.id, regionId, { text_confirmed: confirmed })
+      await get().loadResults()
+      set({ letterResult: { regionId, confirmed, changes } })
     }),
 
     tagSlot: (slotType) => run('슬롯 지정 및 재점검', async () => {

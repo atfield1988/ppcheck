@@ -150,11 +150,36 @@ CONTENT_KEYS = frozenset({"text", "checked", *EMPHASIS_FLAGS})
 
 
 def _corrected_keys(session: Session, analysis: m.Analysis) -> dict[str, set[str]]:
-    """영역 id → 사람이 고친 키들(수정 이력에서)."""
+    """영역 id → 사람이 고친 키들(수정 이력에서). '맞음' 확인(text_confirmed)은 취소하면 빠지므로 저장한 차례(이력 id 의 번호)대로 읽는다 — 저장 시각은 같을 수 있다."""
+    rows = {row.id: row for row in session.scalars(select(m.Correction).where(m.Correction.analysis_id == analysis.id))}
+    order = {new_id(analysis.id, "correction", index): index for index in range(len(rows))}
     keys: dict[str, set[str]] = {}
-    for region_id, patch in session.execute(select(m.Correction.region_id, m.Correction.patch).where(m.Correction.analysis_id == analysis.id)):
-        keys.setdefault(region_id, set()).update(key for key, value in patch.items() if value is not None or key == "checked")
+    for row_id in sorted(rows, key=lambda item: (order.get(item, -1), item)):
+        found = keys.setdefault(rows[row_id].region_id, set())
+        for key, value in rows[row_id].patch.items():
+            if key == "text_confirmed" and not value:
+                found.discard(key)
+            elif value is not None or key == "checked":
+                found.add(key)
     return keys
+
+
+def _letters(kind: str, confidence: float, keys: set[str]) -> str | None:
+    """한 줄의 글자 상태(LETTERS-BUTTON): 고친 글자(edited), 사람이 맞다고 확인한 글자(confirmed), 신뢰도가 낮아 확인이 필요한 글자(unsure), 그 밖(clear). 체크박스는 None."""
+    if kind != "text":
+        return None
+    if "text" in keys:
+        return "edited"
+    if "text_confirmed" in keys:
+        return "confirmed"
+    return "unsure" if confidence < config.thresholds()["ocr"]["minimum_confidence_for_auto_pattern"] else "clear"
+
+
+def letters_states(session: Session, analysis: m.Analysis) -> dict[str, str | None]:
+    """영역 id → 글자 상태."""
+    keys = _corrected_keys(session, analysis)
+    rows = session.execute(select(m.Region.id, m.Region.kind, m.Region.confidence).where(m.Region.analysis_id == analysis.id))
+    return {region_id: _letters(kind, confidence, keys.get(region_id, set())) for region_id, kind, confidence in rows}
 
 
 def page_capture_states(pages: Sequence[dict[str, Any]]) -> dict[int, str]:
@@ -735,7 +760,7 @@ def _stored(session: Session, analysis: m.Analysis) -> tuple[list[dict[str, Any]
     for row in rows:
         keys = corrected.get(row.id, set())
         region = {**region_dict(row), "corrected": bool(keys & CONTENT_KEYS)}   # 예전 도구가 블록만 옮긴 줄에 남긴 표시는 따르지 않는다
-        if "text" in keys:
+        if _letters(row.kind, row.confidence, keys) in ("edited", "confirmed"):
             region["text_corrected"] = True   # 사람이 확인한 글자
         regions.append(region)
     return regions, block_defs, _project_dict(session.get(m.Project, analysis.project_id))

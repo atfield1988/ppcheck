@@ -1,5 +1,5 @@
 import axios, { AxiosError } from 'axios'
-import type { Analysis, Asset, CaptureState, ConsentBlock, CorrectionPatch, Finding, FindingStatus, HtmlArtifact, HtmlFieldPlan, HtmlTarget, IsmsSummary, Meta, Page, Project, Region, Review, ReviewSummary, SemanticSlot, SlotType } from '../types/audit'
+import type { Analysis, Asset, CaptureState, ConsentBlock, CorrectionChanges, CorrectionPatch, Finding, FindingStatus, HtmlArtifact, HtmlFieldPlan, HtmlTarget, IsmsSummary, Meta, Page, Project, Region, Review, ReviewSummary, SemanticSlot, SlotType } from '../types/audit'
 
 const http = axios.create({ baseURL: '/api/v1' })
 
@@ -48,7 +48,7 @@ export const api = {
   listSlots: async (analysisId: string) => (await http.get<SemanticSlot[]>(`/analyses/${analysisId}/slots`)).data,
   listFindings: (analysisId: string) => allPages<Finding>(`/analyses/${analysisId}/findings`),
   summary: async (analysisId: string) => (await http.get<IsmsSummary>(`/analyses/${analysisId}/isms-p-summary`)).data,
-  saveCorrection: async (analysisId: string, regionId: string, patch: CorrectionPatch) => (await http.post<Analysis>(`/analyses/${analysisId}/corrections`, { region_id: regionId, patch, rerun_rules: true })).data,
+  saveCorrection: async (analysisId: string, regionId: string, patch: CorrectionPatch) => (await http.post<Analysis & { changes: CorrectionChanges }>(`/analyses/${analysisId}/corrections`, { region_id: regionId, patch, rerun_rules: true })).data,
   tagSlot: async (analysisId: string, slotType: SlotType, regionIds: string[], blockId: string | null) => (await http.post<SemanticSlot>(`/analyses/${analysisId}/slots`, { slot_type: slotType, region_ids: regionIds, source: 'manual', consent_block_id: blockId })).data,
   htmlFields: async (analysisId: string, target: HtmlTarget) => (await http.get<HtmlFieldPlan>(`/analyses/${analysisId}/html-fields`, { params: target, paramsSerializer: { indexes: null } })).data,
   generateHtml: async (analysisId: string, body: { template_version: string; fields: Record<string, string> } & HtmlTarget) => (await http.post<HtmlArtifact>(`/analyses/${analysisId}/html`, body)).data,

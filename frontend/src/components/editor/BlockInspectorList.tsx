@@ -2,11 +2,68 @@ import { useEffect, useState } from 'react'
 import { Flag, Layers3 } from 'lucide-react'
 import { useAuditStore } from '../../store/useAuditStore'
 import type { EmphasisFlag, FindingStatus, Region, SlotType } from '../../types/audit'
-import { StatusBadge } from '../StatusBadge'
+import { STATUS_LABEL, StatusBadge } from '../StatusBadge'
 
 const FLAGS: [EmphasisFlag, string][] = [['is_larger', '크게'], ['is_bold', '굵게'], ['color_highlight', '색'], ['has_underline', '밑줄']]
 const SLOT_ORDER: SlotType[] = ['purpose', 'items', 'retention_period', 'recipient', 'provision_purpose', 'refusal_right', 'disadvantage', 'legal_basis', 'overseas_country', 'overseas_method']
 const ORDER: FindingStatus[] = ['violation', 'deficient', 'needs_review', 'conforming', 'not_applicable']
+
+/** 원본 캡처에서 그 줄의 자리만 잘라 보여 준다. 읽은 글자와 바로 견줄 수 있게 위아래로 여유를 둔다. */
+function LineCapture({ region }: { region: Region }) {
+  const { assets, analysis } = useAuditStore()
+  const page = (analysis?.pages ?? []).find((item) => item.page_index === region.page_index)
+  const asset = assets.find((item) => item.id === region.asset_id)
+  if (!page || !asset) return null
+  const [x1, y1, x2, y2] = region.bbox
+  const pad = Math.max(8, (y2 - y1) * 0.6)
+  const left = Math.max(0, x1 - pad)
+  const top = Math.max(0, y1 - pad)
+  const width = Math.min(page.width, x2 + pad) - left
+  const height = Math.min(page.height, y2 + pad) - top
+  const share = (value: number, whole: number) => `${(value / whole) * 100}%`
+  return (
+    <div data-testid="line-capture" className="relative w-full overflow-hidden rounded border border-line bg-white" style={{ aspectRatio: `${width} / ${height}`, maxWidth: `${Math.round(width * 1.5)}px` }}>
+      <img src={asset.url} alt={`원본 캡처 ${region.page_index + 1}장에서 이 줄이 있는 자리`} className="absolute max-w-none" draggable={false} style={{ width: share(page.width, width), left: share(-left, width), top: share(-top, height) }} />
+      <span className="pointer-events-none absolute border border-red-500" style={{ left: share(x1 - left, width), top: share(y1 - top, height), width: share(x2 - x1, width), height: share(y2 - y1, height) }} />
+    </div>
+  )
+}
+
+/** 신뢰도가 낮은 줄의 '읽은 글자가 맞음' 단추와 그 취소, 그래서 달라진 판정. 한 줄씩만 확인한다. */
+function LetterCheck({ region }: { region: Region }) {
+  const { confirmLetters, letterResult, blocks, busy } = useAuditStore()
+  const result = letterResult?.regionId === region.id ? letterResult : null
+  if (region.letters !== 'unsure' && region.letters !== 'confirmed') return null
+  const place = (blockId: string | null) => { const block = blocks.find((item) => item.id === blockId); return block ? `블록 ${block.order_index + 1} · ` : '' }
+  const label = (status: FindingStatus | null) => (status ? STATUS_LABEL[status] : '없음')
+  return (
+    <div className="mt-1.5 space-y-1.5 pl-6 text-xs">
+      {region.letters === 'unsure' && (
+        <div className="space-y-1.5 rounded border border-amber-300 bg-amber-50 p-2">
+          <LineCapture region={region} />
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" className="btn shrink-0" disabled={busy !== null} onClick={() => void confirmLetters(region.id, true)}>읽은 글자가 맞음</button>
+            <span className="min-w-[200px] flex-1 text-amber-900">원본과 견주어 글자가 같을 때만 누르세요. 규칙을 다시 평가하며, 확인필요가 위반이나 미흡으로 바뀔 수도 있습니다. 글자가 다르면 위 칸에서 고치세요. 강조와 체크 상태는 확인한 것으로 보지 않습니다.</span>
+          </div>
+        </div>
+      )}
+      {region.letters === 'confirmed' && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="chip border-emerald-300 bg-emerald-50 text-emerald-700">사람이 확인한 글자</span>
+          <button type="button" className="text-accent underline disabled:opacity-50" disabled={busy !== null} onClick={() => void confirmLetters(region.id, false)}>확인 취소</button>
+        </div>
+      )}
+      {result && (
+        <div role="status" data-testid="letter-result" className="rounded border border-blue-200 bg-blue-50 p-2 text-blue-900">
+          <strong>{result.confirmed ? '글자를 확인하고 다시 평가했습니다.' : '확인을 취소하고 다시 평가했습니다.'}</strong>{' '}
+          {result.changes.findings.length ? `바뀐 판정 ${result.changes.findings.length}건:` : '바뀐 판정은 없습니다.'}
+          {result.changes.findings.length > 0 && <ul className="mt-1 list-disc pl-4">{result.changes.findings.map((item) => <li key={`${item.rule_id}-${item.consent_block_id}`}>{place(item.consent_block_id)}<span className="font-mono">{item.rule_id}</span> {item.title}: {label(item.before)} → <strong>{label(item.after)}</strong></li>)}</ul>}
+          {result.changes.reason_only > 0 && <p className="mt-1">판정은 그대로이고 사유만 바뀐 것 {result.changes.reason_only}건</p>}
+        </div>
+      )}
+    </div>
+  )
+}
 
 function RegionRow({ region }: { region: Region }) {
   const { selectedRegionIds, highlightRegionIds, selectRegion, saveCorrection, busy } = useAuditStore()
@@ -46,10 +103,11 @@ function RegionRow({ region }: { region: Region }) {
         <div className="mt-1.5 flex flex-wrap items-center gap-1 pl-6 text-xs">
           {FLAGS.map(([flag, label]) => <button key={flag} type="button" disabled={busy !== null} aria-pressed={!!features[flag]} className={`rounded border px-1.5 py-0.5 ${features[flag] ? 'border-fuchsia-500 bg-fuchsia-50 text-fuchsia-800' : 'border-line text-neutral-500'}`} onClick={() => void saveCorrection(region.id, { [flag]: !features[flag] })}>{label}</button>)}
           <span className="ml-1 font-mono text-[11px] text-neutral-500">크기 {features.font_scale_ratio?.toFixed(2)}× · 획 {features.stroke_density?.toFixed(2)}× · ΔE {features.color_distance?.toFixed(0)}</span>
-          {region.confidence < 0.55 && region.text === region.original_text && <span className="chip border-amber-300 bg-amber-50 text-amber-800">OCR 신뢰도 낮음 {region.confidence.toFixed(2)}</span>}
+          {region.letters === 'unsure' && <span className="chip border-amber-300 bg-amber-50 text-amber-800">OCR 신뢰도 낮음 {region.confidence.toFixed(2)}</span>}
           {region.corrected && <span className="chip border-blue-200 bg-blue-50 text-blue-700" title={`원문: ${region.original_text}`}>수정됨</span>}
         </div>
       )}
+      <LetterCheck region={region} />
     </li>
   )
 }

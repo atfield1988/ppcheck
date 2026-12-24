@@ -60,6 +60,7 @@ footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-si
 {% endif %}
 <tr><td>결과 해시</td><td class="mono">{{ analysis.result_hash }}</td></tr>
 {% if audience != "client" %}<tr><td>사람의 수정</td><td>{{ correction_count }}건{% if manual_slot_count %} · 수동 슬롯 {{ manual_slot_count }}건{% endif %}</td></tr>
+<tr><td>사람이 확인한 글자</td><td>{{ confirmed_letters }}</td></tr>
 <tr><td>검수 판정</td><td>{{ review_count }}건{% if disagreements %} · 도구 판정과 다름 {{ disagreements | length }}건(4-1절){% endif %}{% if unmatched %} · 짝이 되는 판정이 없음 {{ unmatched | length }}건(4-2절){% endif %}{% if review_count %} · 검수 전 {{ coverage.pending }}건{% endif %}</td></tr>{% endif %}
 </tbody></table>
 

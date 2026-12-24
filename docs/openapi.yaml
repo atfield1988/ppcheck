@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Privacy Consent Audit API
-  version: 0.4.24
+  version: 0.4.25
   license:
     name: Internal Use
     identifier: internal
@@ -14,6 +14,9 @@ info:
     extra response fields (block/case links on findings, asset url, result_hash); bearerAuth removed; limit max 500.
     0.4.9: POST /analyses/{analysis_id}/html accepts consent_block_ids (combine notice blocks into one type A document).
     0.4.10: GET /analyses/{analysis_id}/report accepts audience=internal|client (client: submission wording, internal columns hidden).
+    0.4.25: CorrectionPatch.text_confirmed — a person confirms (true) that a low-confidence line was read correctly, or takes that back (false). The letters do not change and
+    emphasis and checked state are not confirmed. It must be the only key (422), and is refused with 409 letters_not_unsure / letters_not_confirmed where there is nothing to
+    confirm or take back. Region.letters (clear, unsure, confirmed, edited). The answer to POST /corrections has changes: the verdicts that differ after the rules ran again.
     0.4.24: ReviewSave.client_reason and Review.client_reason — the reason printed in the client report when the reviewer flags something the tool did not (note stays internal);
     review-summary counts those left empty (reason_missing).
     0.4.23: GET /analyses/{analysis_id}/review-summary (verdicts not reviewed yet, by status, as the submission report counts them; reviewer verdicts whose finding is gone)
@@ -336,11 +339,18 @@ paths:
             schema: { $ref: '#/components/schemas/CorrectionCreate' }
       responses:
         '202':
-          description: Correction saved and rerun queued
+          description: Correction saved. With rerun_rules the verdicts are already re-evaluated, and changes says what differs.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Analysis' }
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Analysis'
+                  - type: object
+                    required: [changes]
+                    properties:
+                      changes: { $ref: '#/components/schemas/CorrectionChanges' }
         '400': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
   /analyses/{analysis_id}/html-fields:
     get:
       tags: [Html]
@@ -665,7 +675,27 @@ components:
             consent_block_id:
               type: [string, 'null']
               format: uuid
+            text_confirmed: { type: boolean, description: 'The letters of this low-confidence line were read correctly (true), or take that back (false). Must be the only key (0.4.25)' }
         rerun_rules: { type: boolean, default: true }
+    CorrectionChanges:
+      type: object
+      required: [findings, reason_only]
+      properties:
+        findings:
+          type: array
+          description: Verdicts whose status differs from before the correction. before or after is null when the rule applied on one side only.
+          items:
+            type: object
+            required: [rule_id, title, consent_block_id, before, after]
+            properties:
+              rule_id: { type: string }
+              title: { type: string }
+              consent_block_id:
+                type: [string, 'null']
+                format: uuid
+              before: { type: [string, 'null'], enum: [violation, deficient, needs_review, conforming, not_applicable, null] }
+              after: { type: [string, 'null'], enum: [violation, deficient, needs_review, conforming, not_applicable, null] }
+        reason_only: { type: integer, minimum: 0, description: Verdicts with the same status but a different reason }
     Region:
       type: object
       required: [id, asset_id, page_index, bbox, text, confidence, visual_features]
@@ -685,6 +715,10 @@ components:
         original_text: { type: string }
         kind: { type: string, enum: [text, control] }
         corrected: { type: boolean, description: 'A person changed the content of this region (text, emphasis or checked state). Moving it to another block or choosing a case does not count.' }
+        letters:
+          type: [string, 'null']
+          enum: [clear, unsure, confirmed, edited, null]
+          description: 'Letters of a text line: unsure (low confidence, nobody confirmed them), confirmed (a person said they were read correctly), edited (a person changed them), clear (the rest). null for controls (0.4.25)'
         confidence: { type: number, minimum: 0, maximum: 1 }
         visual_features:
           type: object

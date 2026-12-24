@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 SlotType = Literal["purpose", "items", "retention_period", "recipient", "provision_purpose", "refusal_right", "disadvantage", "legal_basis", "overseas_country", "overseas_method", "consent_scope"]
 FindingStatus = Literal["violation", "deficient", "needs_review", "conforming", "not_applicable"]
@@ -40,6 +40,14 @@ class CorrectionPatch(Strict):
     checked: bool | None = None
     case_id: str | None = None
     consent_block_id: UUID | None = None
+    text_confirmed: bool | None = None   # 읽은 글자가 맞음(true)·그 확인을 취소(false). 글자는 바꾸지 않는다(0.4.25)
+
+    @model_validator(mode="after")
+    def confirming_stands_alone(self) -> "CorrectionPatch":
+        """맞다고 확인하면서 다른 것을 함께 고치면 무엇을 확인했는지 알 수 없다."""
+        if "text_confirmed" in self.model_fields_set and (self.text_confirmed is None or len(self.model_fields_set) > 1):
+            raise ValueError("text_confirmed 는 true 나 false 로 혼자만 보냅니다.")
+        return self
 
 
 class CorrectionCreate(Strict):

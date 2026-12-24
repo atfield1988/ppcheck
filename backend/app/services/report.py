@@ -376,9 +376,17 @@ def _collect(session: Session, analysis: m.Analysis, audience: str = "internal")
         "review_count": len(reviews),
         "unmatched": [{"rule_id": row.rule_id, "title": titles.get(row.rule_id, ""), "block_label": block_label.get(row.consent_block_id) or "-", "tool": row.tool_status, "expected": row.expected_status or row.tool_status, "note": row.note}
                       for row in unmatched_reviews(findings, saved_reviews)] if audience != "client" else [],
-        "correction_count": session.scalar(select(func.count()).select_from(m.Correction).where(m.Correction.analysis_id == analysis.id)) or 0,
+        # '맞음' 확인과 그 취소는 고친 것이 아니라 따로 센다(LETTERS-BUTTON)
+        "correction_count": sum("text_confirmed" not in patch for patch in session.scalars(select(m.Correction.patch).where(m.Correction.analysis_id == analysis.id))),
+        "confirmed_letters": confirmed_letters_text(list(pipeline.letters_states(session, analysis).values())),
         "manual_slot_count": session.scalar(select(func.count()).select_from(m.Slot).where(m.Slot.analysis_id == analysis.id, m.Slot.source == "manual")) or 0,
     }
+
+
+def confirmed_letters_text(states: list[str | None]) -> str:
+    """사람이 확인한 글자 줄 수: '읽은 글자가 맞음'으로 확인한 줄과 글자를 고친 줄(LETTERS-BUTTON, 내부용에만)."""
+    confirmed, edited = states.count("confirmed"), states.count("edited")
+    return f"{confirmed + edited}줄" + (f"(맞음 확인 {confirmed}줄 · 글자 고침 {edited}줄)" if confirmed + edited else "")
 
 
 def uncompared_text(findings: list[dict[str, Any]], block_label: dict[str, str]) -> str:

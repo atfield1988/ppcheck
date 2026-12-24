@@ -59,7 +59,7 @@ def prepare_storage() -> None:
 
 
 init_db()
-app = FastAPI(title="Privacy Consent Audit API", version="0.4.24", lifespan=lifespan, docs_url=None, redoc_url=None)   # /docs·/redoc 은 외부 사이트의 스크립트를 부른다(IA-24)
+app = FastAPI(title="Privacy Consent Audit API", version="0.4.25", lifespan=lifespan, docs_url=None, redoc_url=None)   # /docs·/redoc 은 외부 사이트의 스크립트를 부른다(IA-24)
 app.mount("/uploads", StaticFiles(directory=str(config.UPLOAD_DIR)), name="uploads")
 
 
@@ -135,8 +135,8 @@ def analysis_out(session: Session, row: m.Analysis) -> dict[str, Any]:
     }
 
 
-def region_out(row: m.Region) -> dict[str, Any]:
-    return {"id": row.id, "asset_id": row.asset_id, "consent_block_id": row.consent_block_id, "page_index": row.page_index, "kind": row.kind, "bbox": row.bbox, "text": row.text, "original_text": row.original_text, "confidence": row.confidence, "visual_features": row.visual_features, "corrected": row.corrected}
+def region_out(row: m.Region, letters: str | None) -> dict[str, Any]:
+    return {"id": row.id, "asset_id": row.asset_id, "consent_block_id": row.consent_block_id, "page_index": row.page_index, "kind": row.kind, "bbox": row.bbox, "text": row.text, "original_text": row.original_text, "confidence": row.confidence, "visual_features": row.visual_features, "corrected": row.corrected, "letters": letters}
 
 
 def block_out(row: m.ConsentBlock) -> dict[str, Any]:
@@ -320,7 +320,8 @@ def get_analysis(analysis_id: UUID, session: Session = Depends(get_db)) -> dict[
 def list_regions(analysis_id: UUID, cursor: str | None = None, limit: int = Query(20, ge=1, le=500), session: Session = Depends(get_db)) -> dict[str, Any]:
     analysis = require_analysis(session, analysis_id)
     rows = session.scalars(select(m.Region).where(m.Region.analysis_id == analysis.id).order_by(m.Region.order_index)).all()
-    return paginate([region_out(row) for row in rows], cursor, limit)
+    letters = pipeline.letters_states(session, analysis)
+    return paginate([region_out(row, letters[row.id]) for row in rows], cursor, limit)
 
 
 @app.get("/api/v1/analyses/{analysis_id}/consent-blocks")
@@ -380,6 +381,28 @@ def list_findings(analysis_id: UUID, cursor: str | None = None, limit: int = Que
     return paginate(items, cursor, limit)
 
 
+LETTERS_NOT_UNSURE = "읽은 글자가 맞는지 확인할 줄이 아닙니다. 신뢰도가 낮고 아직 확인하거나 고치지 않은 글자 줄만 확인할 수 있습니다."
+LETTERS_NOT_CONFIRMED = "취소할 확인이 없습니다. '읽은 글자가 맞음'으로 확인해 둔 줄만 취소할 수 있습니다."
+
+
+def _judged(session: Session, analysis: m.Analysis) -> dict[tuple[str, str | None], tuple[str, str, str]]:
+    """(규칙, 블록) → (판정, 사유, 규칙 이름). 판정 순서대로."""
+    rows = session.scalars(select(m.Finding).where(m.Finding.analysis_id == analysis.id).order_by(m.Finding.order_index)).all()
+    return {(row.rule_id, row.consent_block_id): (row.status, row.data["reason"], row.data["title"]) for row in rows}
+
+
+def _changes(before: dict[tuple[str, str | None], tuple[str, str, str]], after: dict[tuple[str, str | None], tuple[str, str, str]]) -> dict[str, Any]:
+    """다시 평가해서 달라진 것(LETTERS-BUTTON): 판정이 바뀐 것은 전·후를, 사유만 바뀐 것은 건수를 적는다. 한쪽에만 있는 판정의 다른 쪽은 None."""
+    findings, reason_only = [], 0
+    for key in [*after, *(key for key in before if key not in after)]:
+        old, new = before.get(key), after.get(key)
+        if old and new and old[0] == new[0]:
+            reason_only += old[1] != new[1]
+            continue
+        findings.append({"rule_id": key[0], "title": (new or old)[2], "consent_block_id": key[1], "before": old[0] if old else None, "after": new[0] if new else None})
+    return {"findings": findings, "reason_only": reason_only}
+
+
 @app.post("/api/v1/analyses/{analysis_id}/corrections", status_code=202)
 def save_correction(analysis_id: UUID, payload: CorrectionCreate, session: Session = Depends(get_db)) -> dict[str, Any]:
     analysis = require_analysis(session, analysis_id)
@@ -392,12 +415,21 @@ def save_correction(analysis_id: UUID, payload: CorrectionCreate, session: Sessi
         raise HTTPException(400, "consent_block_not_in_analysis")
     if patch.get("case_id") is not None and patch["case_id"] not in {case["case_id"] for case in config.catalog()["cases"]}:
         raise HTTPException(400, "unknown_case_id")
+    if "text_confirmed" in patch:
+        letters = pipeline.letters_states(session, analysis)[region.id]
+        if patch["text_confirmed"] and letters != "unsure":
+            raise Explained(409, "letters_not_unsure", LETTERS_NOT_UNSURE)
+        if not patch["text_confirmed"] and letters != "confirmed":
+            raise Explained(409, "letters_not_confirmed", LETTERS_NOT_CONFIRMED)
+    before = _judged(session, analysis)
     pipeline.apply_correction(session, analysis, region, patch)
     session.flush()
     if payload.rerun_rules:
         pipeline.rerun_rules_only(session, analysis)
+        session.flush()
+    changes = _changes(before, _judged(session, analysis))
     session.commit()
-    return analysis_out(session, analysis)
+    return {**analysis_out(session, analysis), "changes": changes}
 
 
 # ---- 양호 HTML ----------------------------------------------------------------------------------

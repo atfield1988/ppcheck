@@ -111,6 +111,8 @@ export interface Region {
   confidence: number
   visual_features: VisualFeatures
   corrected: boolean
+  /** 글자 상태: 신뢰도가 낮아 확인이 필요함(unsure), 사람이 맞다고 확인함(confirmed), 사람이 고침(edited), 그 밖(clear). 체크박스는 null */
+  letters: 'clear' | 'unsure' | 'confirmed' | 'edited' | null
 }
 
 export interface ConsentBlock {
@@ -283,6 +285,12 @@ export interface Page<T> {
   pagination: { next_cursor: string | null; has_more: boolean }
 }
 
+/** 다시 평가해서 달라진 것: 판정이 바뀐 것(전·후)과 사유만 바뀐 건수 */
+export interface CorrectionChanges {
+  findings: { rule_id: string; title: string; consent_block_id: string | null; before: FindingStatus | null; after: FindingStatus | null }[]
+  reason_only: number
+}
+
 export interface CorrectionPatch {
   text?: string
   is_bold?: boolean
@@ -292,4 +300,6 @@ export interface CorrectionPatch {
   checked?: boolean | null
   case_id?: string
   consent_block_id?: string | null
+  /** 읽은 글자가 맞음(true), 그 확인을 취소(false). 혼자만 보낸다 */
+  text_confirmed?: boolean
 }
