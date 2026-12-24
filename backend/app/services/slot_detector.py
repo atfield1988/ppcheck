@@ -160,21 +160,36 @@ def _center_y(region: Region) -> float:
     return (region["vy1"] + region["vy2"]) / 2
 
 
-def merge_split_labels(texts: Sequence[Region]) -> list[Region]:
-    """두 줄로 나뉜 라벨 칸·머리글 칸('보유' / '기간', '제공받는' / '자')을 한 라벨 영역으로 합친다(4(b), 2026-11-25, 유형 SPLIT-LABEL).
+HEADER_LINES_MAX = 4  # 한 머리글 칸이 갈릴 수 있는 최대 줄 수
 
-    조건(5단계 C-2 와 같은 원리): 위아래로 붙은 두 줄(사이 간격이 글자 높이 이하, 왼쪽 끝 또는 가운데가 글자 높이 2배 안에서 맞음)이
-    각각은 라벨이 아니고, 합친 결과가 기존 슬롯 라벨 어휘와 정확히 일치할 때만. 합친 영역은 윗줄의 id 를 쓰고 두 줄을 덮는다.
+
+def merge_split_labels(texts: Sequence[Region]) -> list[Region]:
+    """여러 줄로 나뉜 라벨 칸·머리글 칸('보유' / '기간', '제공받는' / '자')을 한 라벨 영역으로 합친다(4(b), 2026-11-25, 유형 SPLIT-LABEL).
+
+    조건(5단계 C-2 와 같은 원리): 위아래로 붙은 두 줄(사이 간격이 글자 높이 이하, 가로로 겹치고 왼쪽 끝 또는 가운데가 글자 높이 2배 안에서 맞음)이
+    각각은 라벨이 아니고, 합친 결과가 기존 슬롯 라벨 어휘와 정확히 일치할 때만. 합친 영역은 윗줄의 id 를 쓰고 모든 줄을 덮는다.
     문구 목록이 아니라 라벨 어휘(label_of)와 위치로만 판별한다.
     윗줄이 '의'로 끝나면('제공받는 자의' / '보유·이용 기간') 이어지는 말이 있는 조각이므로 조각마다 라벨로 읽혀도 합친다
     (SPLIT-LABEL-GENITIVE, 2026-12-21 세트 5 후속 4단계).
+    좁은 표의 머리글 행(NARROW-CELL, 2026-12-24 사용자 지시): 같은 높이의 다른 열에 라벨이 있으면 세 줄 이상('제공' / '받는' / '자')이나 아랫줄이
+    혼자서도 라벨인 것('제공' / '항목')도 합친다. 머리글마다 줄 수가 달라도 한 행으로 읽히게 그 행의 칸들은 같은 세로 범위로 맞춘다.
     """
     ordered = sorted(texts, key=lambda region: (_center_y(region), region["bbox"][0]))
     consumed: set[str] = set()
     merged: dict[str, Region] = {}
+
+    def join(lines: Sequence[Region]) -> None:
+        boxes = [line["bbox"] for line in lines]
+        merged[lines[0]["id"]] = {**lines[0], "text": "".join(line["text"] for line in lines), "vy2": lines[-1]["vy2"],
+                                  "bbox": [min(box[0] for box in boxes), boxes[0][1], max(box[2] for box in boxes), boxes[-1][3]],
+                                  "merged_region_ids": [line["id"] for line in lines[1:]]}
+        consumed.update(line["id"] for line in lines[1:])
+
+    for lines in _header_chains(ordered):
+        join(lines)
     for upper in ordered:
         genitive = compact(upper["text"]).endswith("의")
-        if upper["id"] in consumed or (label_of(upper["text"]) and not genitive) or re.fullmatch(r"[가-힣]", compact(upper["text"])):
+        if upper["id"] in consumed or upper["id"] in merged or (label_of(upper["text"]) and not genitive) or re.fullmatch(r"[가-힣]", compact(upper["text"])):
             continue  # 첫 음절만 떨어진 줄('보' / '유기간: …')은 3-0 단계(C-2)가 읽는다(떨어진 글자 줄은 슬롯 영역에 넣지 않음)
         height = upper["vy2"] - upper["vy1"]
         best = None
@@ -182,17 +197,81 @@ def merge_split_labels(texts: Sequence[Region]) -> list[Region]:
             if lower is upper or lower["id"] in consumed or lower["id"] in merged or lower["vy1"] <= upper["vy1"]:
                 continue
             gap = lower["vy1"] - upper["vy2"]
-            aligned = abs(lower["bbox"][0] - upper["bbox"][0]) <= height * 2 or abs(_center_x(lower) - _center_x(upper)) <= height * 2
+            aligned = _overlaps_x(lower, upper) and (abs(lower["bbox"][0] - upper["bbox"][0]) <= height * 2 or abs(_center_x(lower) - _center_x(upper)) <= height * 2)
             if gap > height or not aligned or (label_of(lower["text"]) and not genitive) or not label_of(upper["text"] + lower["text"]):
                 continue
             if best is None or lower["vy1"] < best["vy1"]:
                 best = lower
         if best is not None:
-            consumed.update((upper["id"], best["id"]))
-            box = [min(upper["bbox"][0], best["bbox"][0]), upper["bbox"][1], max(upper["bbox"][2], best["bbox"][2]), best["bbox"][3]]
-            merged[upper["id"]] = {**upper, "text": f"{upper['text']}{best['text']}", "bbox": box, "vy2": best["vy2"], "merged_region_ids": [best["id"]]}
-            consumed.discard(upper["id"])
-    return [merged.get(region["id"], region) for region in texts if region["id"] not in consumed or region["id"] in merged]
+            join([upper, best])
+    kept = [merged.get(region["id"], region) for region in texts if region["id"] not in consumed]
+    return _level_header_rows(kept) if merged else kept
+
+
+def _overlaps_x(a: Region, b: Region) -> bool:
+    """가로 범위가 겹치는가. 겹치지 않으면 다른 칸이다."""
+    return a["bbox"][0] < b["bbox"][2] and a["bbox"][2] > b["bbox"][0]
+
+
+def _header_chains(ordered: Sequence[Region]) -> list[list[Region]]:
+    """머리글 행의 여러 줄 칸(위에서 아래로). 같은 열에서 이어진 줄들을 이으면 라벨이 되고, 같은 높이의 다른 열에도 라벨이 있을 때만."""
+    chains: list[list[Region]] = []
+    singles = [region for region in ordered if label_of(region["text"])]
+    for upper in ordered:
+        if label_of(upper["text"]):
+            continue
+        lines, best = [upper], None
+        while len(lines) < HEADER_LINES_MAX:
+            last = lines[-1]
+            height = _height(last)
+            below = [lower for lower in ordered if 0 < lower["vy1"] - last["vy1"] and _center_y(lower) > last["vy2"] and lower["vy1"] - last["vy2"] <= height
+                     and _overlaps_x(lower, last)]
+            if len(below) != 1:
+                break   # 아래에 줄이 없거나 두 칸에 걸친 줄이다
+            lines = [*lines, below[0]]
+            if label_of("".join(line["text"] for line in lines)):
+                best = lines
+        if best is not None:
+            chains.append(best)
+
+    def beside(lines: Sequence[Region], other: Sequence[Region]) -> bool:
+        left, right = min(line["bbox"][0] for line in lines), max(line["bbox"][2] for line in lines)
+        apart = all(line["bbox"][2] <= left or line["bbox"][0] >= right for line in other)
+        return apart and other[0]["vy1"] < lines[-1]["vy2"] and other[-1]["vy2"] > lines[0]["vy1"]
+
+    rows = [lines for lines in chains if any(beside(lines, other) for other in [*chains, *([region] for region in singles)])]
+    taken: set[str] = set()
+    out = []
+    for lines in rows:
+        if not any(line["id"] in taken for line in lines):
+            taken.update(line["id"] for line in lines)
+            out.append(lines)
+    return out
+
+
+def _level_header_rows(texts: Sequence[Region]) -> list[Region]:
+    """여러 줄 머리글과 같은 높이에 있는 칸들의 세로 범위를 그 행 전체로 맞춘다(머리글마다 줄 수가 달라도 한 행, NARROW-CELL). 라벨이 둘 이상인 행만."""
+    level: dict[str, tuple[float, float]] = {}
+    for tall in texts:
+        if not tall.get("merged_region_ids"):
+            continue
+        row = [region for region in texts if tall["vy1"] <= _center_y(region) <= tall["vy2"] and (region is tall or region["bbox"][2] <= tall["bbox"][0] or region["bbox"][0] >= tall["bbox"][2])]
+        if sum(1 for region in row if label_of(region["text"])) < 2:
+            continue
+        top, bottom = min(region["vy1"] for region in row), max(region["vy2"] for region in row)
+        for region in row:
+            known = level.get(region["id"], (top, bottom))
+            level[region["id"]] = (min(top, known[0]), max(bottom, known[1]))
+    if not level:
+        return list(texts)
+    out = []
+    for region in texts:
+        if region["id"] in level:
+            top, bottom = level[region["id"]]
+            shift = region["vy1"] - region["bbox"][1]
+            region = {**region, "vy1": top, "vy2": bottom, "bbox": [region["bbox"][0], top - shift, region["bbox"][2], bottom - shift]}
+        out.append(region)
+    return out
 
 
 # 값 끝의 각주 표시('①'·'1)'·'*', FOOTNOTE-SLOT 2026-12-13 사용자 지시). 글자·닫는 괄호 바로 뒤에 붙은 것만(줄 앞 '(1)' 같은 번호는 아님).
@@ -368,7 +447,7 @@ def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str,
         bottom = min((region["vy1"] for region in rows[cursor]), default=math.inf) if cursor < len(rows) else math.inf
         for index, (cell, name) in enumerate(headers):
             if name:
-                add(name, columns[index], label=cell, extra={**_blank_cells([header for header, _ in headers], columns, index, body, bottom), **(_value_rows([header for header, _ in headers], columns, index, bottom, referenced) if "retention_period" in slot_names(name) else {})})
+                add(name, columns[index], label=cell, extra={**_wrapped_cells(columns[index], cell, bottom), **_blank_cells([header for header, _ in headers], columns, index, body, bottom), **(_value_rows([header for header, _ in headers], columns, index, bottom, referenced) if "retention_period" in slot_names(name) else {})})
         used.update(cell["id"] for cell, _ in headers)
         row_index = cursor
 
@@ -580,8 +659,11 @@ def _blank_cells(headers: Sequence[Region], columns: dict[int, list[Region]], in
 
     own = {id(region) for region in columns[index]}
     if not own:
-        joined = any(region["bbox"][0] <= centers[index] <= region["bbox"][2] for region in body) or any(merged(cell) and any(inside(cell, region) for region in body) for cell in cells[index])
-        return {} if joined else {"blank": True}
+        if any(merged(cell) and any(inside(cell, region) for region in body) for cell in cells[index]):
+            return {}
+        joined = any(region["bbox"][0] <= centers[index] <= region["bbox"][2] for region in body)
+        # 머리글이 갈릴 만큼 좁은 열에서 값이 모두 옆 칸 글자에 붙어 읽혔으면 이 열의 값은 읽지 못한 것이다(NARROW-CELL)
+        return {} if joined and not headers[index].get("merged_region_ids") else {"blank": True}
     tops = _row_tops(cells, _height(headers[index]) / 2)
     rows = []
     for cell in cells[index]:
@@ -595,6 +677,16 @@ def _blank_cells(headers: Sequence[Region], columns: dict[int, list[Region]], in
         label = " ".join(region["text"] for region in sorted((region for region in beside if any(region is other for other in columns[filled[0]])), key=lambda region: (_center_y(region), region["bbox"][0])))
         rows.append({"row": _row_number(tops, cell), "label": normalize(label)})
     return {"blank_rows": rows} if rows else {}
+
+
+def _wrapped_cells(own: Sequence[Region], header: Region, bottom: float) -> dict[str, Any]:
+    """머리글 행 표의 한 열에서 여러 줄로 갈린 칸마다 그 줄들의 영역 id {"cells": [[id, …], …]}(NARROW-CELL, 2026-12-24 사용자 지시).
+    칸은 표 선으로 나뉜 것, 표 선이 없으면 줄 간격으로 분명히 나뉜 것만. 없으면 {}."""
+    bounds = _table_cells(header, bottom)
+    ordered = sorted(own, key=lambda region: (_center_y(region), region["bbox"][0]))
+    cells = [[region for region in ordered if cell[1] <= _center_y(region) <= cell[3] and cell[0] <= _center_x(region) <= cell[2]] for cell in bounds] if bounds else _spaced_cells(own)
+    wrapped = [[region["id"] for region in cell] for cell in cells if len(cell) >= 2]
+    return {"cells": wrapped} if wrapped else {}
 
 
 def _value_rows(headers: Sequence[Region], columns: dict[int, list[Region]], index: int, bottom: float, referenced: set[str]) -> dict[str, Any]:

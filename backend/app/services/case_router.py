@@ -60,6 +60,21 @@ class BlockView:
     def lines(self) -> list[tuple[Region, str]]:
         return [(region, compact(region["text"])) for region in self.texts]
 
+    @property
+    def wrapped_cells(self) -> list[list[tuple[Region, str]]]:
+        """표에서 여러 줄로 갈린 칸(slots.*.cells)마다 그 줄들(NARROW-CELL, 2026-12-24 사용자 지시)."""
+        ids = [cell for name in sorted(self.slots) for cell in self.slots[name].get("cells", [])]
+        lines = {region["id"]: (region, text) for region, text in self.lines} if ids else {}
+        cells = [[lines[region_id] for region_id in cell if region_id in lines] for cell in ids]
+        return [cell for index, cell in enumerate(cells) if len(cell) >= 2 and cell not in cells[:index]]
+
+    @property
+    def reading_order(self) -> list[tuple[Region, str]]:
+        """이어 읽는 순서의 줄: 위에서 아래로, 갈린 표 칸은 첫 줄 자리에서 그 칸을 다 읽고 옆 칸으로 넘어간다."""
+        rest = {line[0]["id"]: cell[1:] for cell in self.wrapped_cells for line in cell[:1]}
+        moved = {line[0]["id"] for lines in rest.values() for line in lines}
+        return [line for first in self.lines if first[0]["id"] not in moved for line in (first, *rest.get(first[0]["id"], []))]
+
     def find(self, pattern, exclude_header: bool = False, mask=None) -> list[Region]:
         """블록 전체(행을 이어 붙인 압축 텍스트)에서 패턴을 찾아 걸친 영역들을 돌려준다.
 
@@ -67,7 +82,7 @@ class BlockView:
         줄을 이어 붙인 텍스트에서 찾으므로 줄바꿈으로 갈린 단서도 덮는다.
         """
         joined, spans = "", []
-        for region, text in self.lines:
+        for region, text in self.reading_order:
             if exclude_header and region is self.header:
                 continue
             spans.append((len(joined), len(joined) + len(text), region))
@@ -138,6 +153,13 @@ def _area_hits(view: BlockView, spec: dict[str, Any], lines: Sequence[tuple[Regi
         cleaned = _strip_excluded(text, excludes)
         if any(rx(pattern).search(cleaned) for pattern in spec["patterns"]):
             hits.append(region)
+    # 줄이 갈린 표 칸은 이어서도 본다('상품 판매 권' / '유'). 줄 하나로 이미 찾은 칸은 그대로 둔다(NARROW-CELL)
+    given = {region["id"]: text for region, text in (view.lines if lines is None else lines)}
+    for cell in view.wrapped_cells:
+        if not any(region is hit for region, _ in cell for hit in hits):
+            cleaned = _strip_excluded("".join(given.get(region["id"], "") for region, _ in cell), excludes)
+            if any(rx(pattern).search(cleaned) for pattern in spec["patterns"]):
+                hits.extend(region for region, _ in cell)
     return hits
 
 

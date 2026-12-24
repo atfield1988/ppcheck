@@ -611,14 +611,23 @@ def _check_emphasis(view: BlockView, check: dict[str, Any]) -> list[dict[str, An
     return [*_emphasis_issues(view, check, important_main_groups(view), lambda labels: "중요한 내용이 다른 내용과 구분되도록 강조(크기·색·굵기·밑줄)되어 있지 않습니다: " + labels + ". 이 내용을 글씨 크기·색·굵기·밑줄 등으로 다른 내용과 구분해 표시할 것을 권고합니다."), *blank]
 
 
+def _one_letter(region: Region) -> bool:
+    """줄이 갈려 한 글자만 남은 줄('1' / '년', NARROW-CELL). 글자 모양에 따라 본체 높이가 크게 달라('등'·'사') 보통 글씨도 크거나 굵거나 밑줄이 있는
+    것처럼 재어진다 — 크기·굵기·밑줄은 알 수 없고 색만 잴 수 있다. 사람이 고친 영역은 고친 값을 따른다."""
+    return len(compact(region["text"])) == 1 and not region.get("corrected")
+
+
 def value_emphasized(regions: Sequence[Region]) -> bool:
     """중요 내용 영역의 강조 여부를 값으로 본다(2026-11-24 결정 5: 확정 판정 '라벨만 굵게 → 미흡'과 '판정 가능 여부는 값 셀로 본다'에 맞춤).
     표의 라벨 셀(줄 전체가 슬롯 라벨)은 빼고, '라벨: 값' 한 줄은 값 부분(value_emphasized), 문장은 그 줄로 본다.
+    한 글자뿐인 줄은 색만 본다(_one_letter).
     사람이 강조 속성을 고친 영역은 고친 값을 따른다. 라벨 셀만 있으면 라벨 셀로 본다."""
     from app.services.slot_detector import label_of
 
     def flag(region: Region) -> bool:
         features = region.get("visual_features", {})
+        if _one_letter(region):
+            return bool(features.get("color_highlight"))
         if region.get("corrected") or "value_emphasized" not in features:
             return bool(features.get("is_emphasized"))
         return bool(features["value_emphasized"])
@@ -1811,6 +1820,7 @@ def _check_over_emphasis(view: BlockView, check: dict[str, Any]) -> list[dict[st
     flagged = []
     for name, label in candidates:
         regions = _slot_value_regions(view, name)
+        regions = [region for region in regions if not _one_letter(region)] or regions
         if regions and all(value_emphasized([region]) and not _small_bold_only(region) for region in regions):
             flagged.append((label, regions))
     if not flagged and not purpose_may_be_emphasized(view):
