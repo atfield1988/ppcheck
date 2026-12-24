@@ -395,6 +395,7 @@ def block_context(view: BlockView) -> dict[str, Any]:
     - list_item: 상세가 다른 화면에 있는 목록 항목(상세 표시가 있고 고지 슬롯이 없음)
     - ad_only, detail_link: 광고 메시지 자체, 상세 표시
     - ad_reception_only: 광고성 정보 수신 동의만 받는 블록(개인정보 처리 동의를 함께 받지 않음) — CMN-04-01 근거 표기(AD-RECEPTION-CITE)
+    - marketing_processing: 개인정보를 마케팅에 활용하는 처리 동의인데 고지 칸을 보는 다른 Case 규칙이 없는 블록 — C1-01(MARKETING-NOTICE)
     """
     third = "third_party" in view.areas and ("third_party" in view.header_areas or any(name in view.slots for name in ("recipient", "provision_purpose")))
     substantive = config.patterns()["fragments"]["substantive_slots"]
@@ -405,8 +406,18 @@ def block_context(view: BlockView) -> dict[str, Any]:
         "identifier_items": identifiers,
         "consent_means": bool(view.controls), "consent_means_exempt": kind == "convert" and not identifiers, "list_item": view.has_detail_link and not any(name in view.slots for name in substantive),
         "ad_only": view.is_ad_only, "detail_link": view.has_detail_link,
-        "ad_reception_only": _ad_reception_only(view),
+        "ad_reception_only": _ad_reception_only(view), "marketing_processing": _marketing_processing(view),
     }
+
+
+def _marketing_processing(view: BlockView) -> bool:
+    """개인정보를 마케팅에 활용하는 처리 동의인가(MARKETING-NOTICE, 2026-12-24 사용자 지시 묶음 8-1). 광고 수신만 받는 동의(_ad_reception_only)와 거래 알림뿐인
+    동의는 아니다. 아동·광고 프로그램 말고 다른 영역이 함께 있으면 그 Case 규칙이나 CMN-03-01 이 고지 칸을 본다."""
+    if view.type not in ("B", "C") or "marketing" not in view.areas or set(view.areas) - {"marketing", "child", "special_media"}:
+        return False
+    if _ad_reception_only(view) or transaction_notice_only(view):
+        return False
+    return _marketing_in_statements(view) or any(name in view.slots for name in ("purpose", "items", "retention_period"))
 
 
 def _identifier_items(view: BlockView) -> list[tuple[str, list[Region]]]:
@@ -458,6 +469,7 @@ def _check_require_slots(view: BlockView, check: dict[str, Any]) -> list[dict[st
     missing = [labels[name] for name in absent]
     if not check.get("blank_elsewhere"):   # CMN-03-01 은 blank_cells 가 본다
         notes = [*_blank_issues(view, slots, labels), *notes]
+    notes += [_note(text) for name, text in (check.get("elsewhere") or {}).items() if not has_slot(view, name)]   # 다른 규칙이 보는 칸의 누락은 메모만
     if not missing:
         return notes
     # reason 을 주면 그 문구({missing})와 질의를 쓴다(법정 필수가 아닌 권고 항목, A1-02·A2-02·A4-02 배치 4).
@@ -2637,7 +2649,7 @@ def _applicable(rule: dict[str, Any], spec: dict[str, Any] | None, views: Sequen
     when = (spec or {}).get("when", {})
     parent = rule["parent_id"]
     if parent in case_ids:
-        selected = [view for view in candidates if parent in view.case_ids]
+        selected = [view for view in candidates if parent in view.case_ids or (when.get("also") and _context_matches(view, when["also"]))]
         reason = f"{parent} Case 에 해당하는 동의·고지 블록이 화면에 없습니다."
     elif parent.startswith("SPAM"):
         if when.get("ad_message"):
@@ -2939,7 +2951,7 @@ def _evaluate(views: Sequence[BlockView]) -> list[dict[str, Any]]:
                 **base, "isms_p_controls": controls_for(rule, view), "audit_questions": questions, "evidence_required": evidence_required, "status": status, "reason": reason, "reason_codes": codes,
                 "recommendation": recommendation if status in ("violation", "deficient", "needs_review") else "",
                 "evidence": evidence_of(regions) + search_areas(searched), "consent_block_id": view.id,
-                "case_id": rule["parent_id"] if rule["parent_id"] in case_ids else view.primary_case,
+                "case_id": rule["parent_id"] if rule["parent_id"] in view.case_ids else view.primary_case,
             })
     _distinguish_repeated(views, findings)
     return findings
