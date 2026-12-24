@@ -24,6 +24,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app import config
 from app.database import SessionLocal, get_db, init_db
+from app.files import removed_unless_saved
 from app.models import domain as m
 from app.schemas.dto import AnalysisCreate, CaptureState, CorrectionCreate, FindingStatus, HtmlCreate, ProjectCreate, ReviewSave, SlotCreate
 from app.services import html_remediator, html_review, pipeline, report, rule_engine
@@ -44,7 +45,7 @@ async def lifespan(_: FastAPI):
 
 
 init_db()
-app = FastAPI(title="Privacy Consent Audit API", version="0.4.20", lifespan=lifespan, docs_url=None, redoc_url=None)   # /docs·/redoc 은 외부 사이트의 스크립트를 부른다(IA-24)
+app = FastAPI(title="Privacy Consent Audit API", version="0.4.21", lifespan=lifespan, docs_url=None, redoc_url=None)   # /docs·/redoc 은 외부 사이트의 스크립트를 부른다(IA-24)
 app.mount("/uploads", StaticFiles(directory=str(config.UPLOAD_DIR)), name="uploads")
 
 
@@ -231,10 +232,10 @@ async def upload_asset(project_id: UUID, file: UploadFile = File(...), sort_orde
         raise HTTPException(413, "file_too_large")
     try:
         Image.MAX_IMAGE_PIXELS = config.MAX_IMAGE_PIXELS
-        with Image.open(io.BytesIO(data)) as image:
+        with Image.open(io.BytesIO(data), formats=pipeline.CAPTURE_FORMATS) as image:   # 다른 형식의 해독기는 부르지 않는다(IA-46)
             image_format = image.format
             width, height = ImageOps.exif_transpose(image).size
-        with Image.open(io.BytesIO(data)) as image:
+        with Image.open(io.BytesIO(data), formats=pipeline.CAPTURE_FORMATS) as image:
             image.verify()
     except Image.DecompressionBombError:
         raise HTTPException(413, "image_too_large") from None
@@ -245,10 +246,12 @@ async def upload_asset(project_id: UUID, file: UploadFile = File(...), sort_orde
     mime_type, suffix = IMAGE_FORMATS[image_format]
     asset_id = str(uuid4())
     stored_name = f"{asset_id}{suffix}"  # 저장 이름은 서버가 정한다(원본 파일명으로 경로를 만들지 않는다)
-    (config.UPLOAD_DIR / stored_name).write_bytes(data)
     row = m.Asset(id=asset_id, project_id=project.id, filename=Path(file.filename or "upload").name[:255], stored_name=stored_name, sha256=hashlib.sha256(data).hexdigest(), mime_type=mime_type, sort_order=sort_order, width=width, height=height, capture_state=capture_state)
-    session.add(row)
-    session.commit()
+    path = config.UPLOAD_DIR / stored_name
+    with removed_unless_saved(path):
+        path.write_bytes(data)
+        session.add(row)
+        session.commit()
     return asset_out(row)
 
 
@@ -497,10 +500,12 @@ def generate_html(analysis_id: UUID, payload: HtmlCreate, session: Session = Dep
     except html_remediator.UnknownCaseError:
         raise HTTPException(400, "unknown_case_id") from None
     artifact_id = str(uuid4())
-    (config.GENERATED_DIR / f"{artifact_id}.html").write_text(result["html"], encoding="utf-8", newline="\n")
     row = m.HtmlArtifact(id=artifact_id, analysis_id=analysis.id, template_version=payload.template_version, case_id=target.case_id, placeholders=result["placeholders"], stored_name=f"{artifact_id}.html")
-    session.add(row)
-    session.commit()
+    path = config.GENERATED_DIR / row.stored_name
+    with removed_unless_saved(path):
+        path.write_text(result["html"], encoding="utf-8", newline="\n")
+        session.add(row)
+        session.commit()
     return {"id": row.id, "analysis_id": analysis.id, "template_version": row.template_version, "case_id": target.case_id, "template": result["template"], "download_url": f"/api/v1/html/{row.id}/download", "placeholders": row.placeholders}
 
 

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import logging
 import re
@@ -107,11 +108,14 @@ def new_id(analysis_id: str, kind: str, index: int) -> str:
     return str(uuid5(NAMESPACE_URL, f"ppcheck/{analysis_id}/{kind}/{index}"))
 
 
+CAPTURE_FORMATS = ("PNG", "JPEG")   # 해독하는 형식은 이 둘뿐이다
+
+
 def load_image(path) -> np.ndarray:
-    """EXIF 회전을 적용한 BGR 배열. 모든 좌표는 이 배열의 픽셀 기준이다. 투명한 곳은 흰 바탕에 합친다 — 색이 없는 화소를 그대로 RGB 로 바꾸면
+    """path 는 파일 경로이거나 파일처럼 읽는 것(BytesIO)이다. EXIF 회전을 적용한 BGR 배열. 모든 좌표는 이 배열의 픽셀 기준이다. 투명한 곳은 흰 바탕에 합친다 — 색이 없는 화소를 그대로 RGB 로 바꾸면
     숨은 값(보통 검정)이 바탕이 되어 검은 글씨가 사라진다(TRANSPARENT-BACKGROUND, 외부 감사 검증 IA-34). 불투명한 캡처는 그대로다."""
     Image.MAX_IMAGE_PIXELS = config.MAX_IMAGE_PIXELS
-    with Image.open(path) as image:
+    with Image.open(path, formats=CAPTURE_FORMATS) as image:
         upright = ImageOps.exif_transpose(image)
         if upright.has_transparency_data:
             clear = upright.convert("RGBA")
@@ -612,6 +616,14 @@ def _project_dict(project: m.Project) -> dict[str, Any]:
     return {"document_type": project.document_type, "age_group": project.age_group, "actor_role": project.actor_role}
 
 
+def uploaded_bytes(asset: m.Asset) -> bytes:
+    """업로드한 파일의 바이트. SHA-256 이 업로드 때 값과 다르면 읽지 않는다(ASSET-HASH, IA-45) — 바뀐 파일로 판정하고 옛 해시를 적으면 결과를 되짚을 수 없다."""
+    data = (config.UPLOAD_DIR / asset.stored_name).read_bytes()
+    if hashlib.sha256(data).hexdigest() != asset.sha256:
+        raise ValueError("asset_hash_mismatch")
+    return data
+
+
 def run_full_analysis(analysis_id: str) -> None:
     """백그라운드 작업. 요청 세션을 쓰지 않고 자체 세션을 연다. 실패는 failed + error_code 로 남긴다."""
     with SessionLocal() as session:
@@ -626,7 +638,7 @@ def run_full_analysis(analysis_id: str) -> None:
             if not assets:
                 raise ValueError("asset_required")
             provider = get_provider()
-            images = [load_image(config.UPLOAD_DIR / asset.stored_name) for asset in assets]
+            images = [load_image(io.BytesIO(uploaded_bytes(asset))) for asset in assets]
             with ocr_lock:
                 lines = [provider.recognize(image) for image in images]
             pages, separators_by_page, raw_lines = [], [], []

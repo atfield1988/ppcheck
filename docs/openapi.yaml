@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Privacy Consent Audit API
-  version: 0.4.20
+  version: 0.4.21
   license:
     name: Internal Use
     identifier: internal
@@ -14,6 +14,8 @@ info:
     extra response fields (block/case links on findings, asset url, result_hash); bearerAuth removed; limit max 500.
     0.4.9: POST /analyses/{analysis_id}/html accepts consent_block_ids (combine notice blocks into one type A document).
     0.4.10: GET /analyses/{analysis_id}/report accepts audience=internal|client (client: submission wording, internal columns hidden).
+    0.4.21: Analysis.error_code asset_hash_mismatch — a stored capture no longer has the SHA-256 recorded at upload; nothing is read or judged.
+    Uploads are decoded as PNG or JPEG only.
     0.4.20: a request whose Host is not 127.0.0.1 or localhost (any port) is refused with 400 invalid_host on every path. The interactive pages /docs and /redoc
     are off (they load scripts from other sites). CORS for the Vite dev server (5173) needs PPCHECK_DEV_CORS=1.
     0.4.19: Analysis.pages[].reading (lines read, mean confidence, dropped lines, lines not assigned to any consent block, garbled). notices code page_text_garbled:
