@@ -811,13 +811,13 @@ def _has_consent_means(view: BlockView) -> bool:
 
 def button_kinds(view: BlockView) -> list[tuple[Region, str]]:
     """블록의 버튼 줄과 성격: 'dismiss'(보던 화면만 닫음 — 확인·닫기·×) 또는 'action'(처리를 실행 — 등록·신청 등).
-    버튼 줄은 case_router.is_button_line(블록 맨 아래 짧은 줄), 그리고 줄 전체가 보기 종료 버튼 글자인 줄(위쪽 닫기 '×' 등)이다."""
+    버튼 줄은 case_router.is_button_line(블록 맨 아래 짧은 줄), 그리고 줄 전체가 보기 종료 버튼 글자인 줄(위쪽 닫기 '×' 등)이다. 고지 표의 칸은 버튼이 아니다."""
     from app.services.case_router import is_button_line
 
     dismiss = re.compile(config.patterns()["buttons"]["dismiss"])
     out = []
     for region, text in view.lines:
-        if region is view.header:
+        if region is view.header or region["id"] in view.table_cells:
             continue
         if dismiss.fullmatch(text):
             out.append((region, "dismiss"))
@@ -862,12 +862,12 @@ def agree_button(view: BlockView) -> Region | None:
     버튼(보기 종료·동의)만 있으며, 바로 윗줄과 줄 높이보다 많이 떨어진 줄. 줄바꿈으로 홀로 남은 '동의' 낱말은 윗줄에 붙어 있어 버튼이 아니다."""
     agree, dismiss = re.compile(config.patterns()["fragments"]["agree_button"]), re.compile(config.patterns()["buttons"]["dismiss"])
 
-    def is_button(text: str) -> bool:
-        return bool(agree.fullmatch(text) or dismiss.fullmatch(text))
+    def is_button(region: Region, text: str) -> bool:
+        return bool(agree.fullmatch(text) or dismiss.fullmatch(text)) and region["id"] not in view.table_cells
 
-    body = [region for region, text in view.lines if not is_button(text)]
+    body = [region for region, text in view.lines if not is_button(region, text)]
     for region, text in view.lines:
-        if region is view.header or not agree.fullmatch(text):
+        if region is view.header or not agree.fullmatch(text) or region["id"] in view.table_cells:
             continue
         height = region["vy2"] - region["vy1"]
         if body and all(region["vy1"] - other["vy2"] > height for other in body):

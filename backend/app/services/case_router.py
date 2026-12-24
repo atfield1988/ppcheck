@@ -47,6 +47,7 @@ class BlockView:
     detected_slots: list[dict[str, Any]] = field(default_factory=list)  # 자동 탐지 슬롯(저장용)
     header_text_areas: list[str] = field(default_factory=list)  # 제목 줄 문구로 찾은 영역(기본값·프로젝트 힌트 제외)
     context: dict[str, Any] | None = None  # 블록 맥락(rule_engine.block_context, 평가마다 한 번 계산)
+    known_cells: tuple[Any, set[str]] | None = None  # table_cells 의 계산 결과(글자가 바뀌면 다시 계산)
 
     @property
     def is_ad_only(self) -> bool:
@@ -68,6 +69,21 @@ class BlockView:
         lines = {region["id"]: (region, text) for region, text in self.lines} if ids else {}
         cells = [[lines[region_id] for region_id in cell if region_id in lines] for cell in ids]
         return [cell for index, cell in enumerate(cells) if len(cell) >= 2 and cell not in cells[:index]]
+
+    @property
+    def table_cells(self) -> set[str]:
+        """고지 표의 칸에 든 글자 영역의 id — 버튼이 아니다(TABLE-CELL-NOT-BUTTON)."""
+        from app.services.slot_detector import table_cell_ids  # 순환 import 방지
+        key = [(region["id"], region["text"], region["bbox"]) for region in self.texts]
+        if self.known_cells is None or self.known_cells[0] != key:
+            self.known_cells = (key, table_cell_ids(self.texts, self.button_words))
+        return self.known_cells[1]
+
+    @property
+    def button_words(self) -> re.Pattern[str]:
+        """줄 전체가 버튼 글자인가(보기 종료·[동의]·버튼 동사로 끝나는 말)."""
+        words = config.patterns()["buttons"]
+        return rx(f"(?:{words['dismiss']})|(?:{config.patterns()['fragments']['agree_button']})|(?:.*{words['verb']})")
 
     @property
     def reading_order(self) -> list[tuple[Region, str]]:
@@ -106,7 +122,7 @@ def _strip_excluded(text: str, excludes: list[str]) -> str:
 
 
 def is_button_line(view: BlockView, region: Region) -> bool:
-    """버튼 줄인가(1.0.24): 블록 맨 아래 줄들 중 짧은 줄이면서 버튼 동사로 끝나거나 블록 가운데 정렬. 제목 줄은 버튼이 아니다."""
+    """버튼 줄인가(1.0.24): 블록 맨 아래 줄들 중 짧은 줄이면서 버튼 동사로 끝나거나 블록 가운데 정렬. 제목 줄과 고지 표의 칸은 버튼이 아니다."""
     cfg = config.patterns()["buttons"]
     if region is view.header or len(view.texts) < 2:
         return False
@@ -114,10 +130,12 @@ def is_button_line(view: BlockView, region: Region) -> bool:
     if not any(item is region for item in ordered[-cfg["bottom_lines"]:]):
         return False
     text = compact(region["text"])
-    if not text or len(text) > cfg["max_chars"]:
+    if not text or len(text) > cfg["max_chars"] or region["id"] in view.table_cells:
         return False
     if re.search(cfg["verb"], text):
         return True
+    if any(other is not region and other["vy1"] < region["vy2"] and other["vy2"] > region["vy1"] and not view.button_words.fullmatch(compact(other["text"])) for other in view.texts):
+        return False   # 버튼 줄에는 버튼만 있다. 옆에 다른 글자가 있으면 라벨을 알아보지 못한 표의 칸이다
     left, right = min(item["bbox"][0] for item in view.texts), max(item["bbox"][2] for item in view.texts)
     span = right - left
     if span <= 0:

@@ -322,8 +322,9 @@ def _footnotes(rows: Sequence[Sequence[Region]]) -> tuple[set[str], set[str]]:
     return ids, marks
 
 
-def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str, Any]]:
-    """블록의 텍스트 영역에서 슬롯을 찾는다. 같은 슬롯은 먼저 나온 것 하나만 채택한다. total_height 는 쓰지 않는다(호출하는 쪽 때문에 남겨 둠)."""
+def detect_slots(texts: Sequence[Region], total_height: float, tables: list[tuple[list[Region], list[list[Region]]]] | None = None) -> list[dict[str, Any]]:
+    """블록의 텍스트 영역에서 슬롯을 찾는다. 같은 슬롯은 먼저 나온 것 하나만 채택한다. total_height 는 쓰지 않는다(호출하는 쪽 때문에 남겨 둠).
+    tables: 주면 찾은 표마다 (머리글 칸, 열마다 값)을 넣는다. 라벨 열 표는 머리글 칸이 없고 열은 라벨과 값이다(table_cell_ids)."""
     # 닫기 '×' 같은 기호는 고지 칸의 값이 아니다 — 라벨 오른쪽 위의 기호가 값이 되면 아래 줄의 진짜 값을 놓친다(CLOSE-GLYPH-VALUE, 2026-12-21)
     texts = merge_split_labels([region for region in texts if not CLOSE_GLYPH.fullmatch(region["text"] or "")])
     rows = cluster_rows(texts)
@@ -457,6 +458,8 @@ def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str,
             if name:
                 add(name, columns[index], label=cell, extra={**_wrapped_cells(columns[index], cell, bottom), **_blank_cells([header for header, _ in headers], columns, index, body, bottom), **(_value_rows([header for header, _ in headers], columns, index, bottom, referenced) if "retention_period" in slot_names(name) else {})})
         used.update(cell["id"] for cell, _ in headers)
+        if tables is not None:
+            tables.append(([header for header, _ in headers], [columns[index] for index in range(len(headers))]))
         row_index = cursor
 
     # 2. 라벨 열 표 ---------------------------------------------------------------------------
@@ -485,6 +488,8 @@ def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str,
         for label in group:
             if assigned[label["id"]]:
                 add(label_of(label["text"]), assigned[label["id"]], label=label)
+        if tables is not None and any(assigned.values()):
+            tables.append(([], [group, [region for label in group for region in assigned[label["id"]]]]))
 
     # 3-0. 라벨 첫 글자가 떨어진 줄(5단계 C-2): OCR이 '보' / '유/이용기간: …'처럼 라벨 첫 음절을 따로 읽으면, 이어 붙인 라벨이
     # 기존 슬롯 라벨 어휘와 정확히 일치하고 아래 줄만으로는 라벨이 아닐 때 그 라벨로 읽는다(머리글 두 줄 합치기 split_headers 와 같은 원리).
@@ -767,6 +772,73 @@ def _table_cells(header: Region, bottom: float) -> list[tuple[float, float, floa
     shift = header["vy1"] - header["bbox"][1]
     cells = [(-math.inf if x1 is None else x1, y1 + shift, math.inf if x2 is None else x2, y2 + shift) for x1, y1, x2, y2 in (header.get("visual_features") or {}).get("column_cells", [])]
     return [cell for cell in cells if cell[3] <= bottom + _height(header) / 2]
+
+
+def table_cell_ids(texts: Sequence[Region], button: re.Pattern[str]) -> set[str]:
+    """머리글 행 표·라벨 열 표의 칸에 든 글자 영역의 id(TABLE-CELL-NOT-BUTTON, 2026-12-24 사용자 지시). button: 버튼 글자(그 줄에 홀로 있거나 버튼끼리만 있으면 표 아래의 버튼).
+
+    detect_slots 는 표 바로 아래의 줄도 가까운 열의 값으로 읽으므로 다음 중 하나일 때만 표의 칸으로 본다.
+    ① 표 선으로 나뉜 그 열의 칸 안에 있다 ② 다른 열의 글자와 같은 높이에 있다(그 줄이 모두 버튼 글자면 아님) ③ 표의 칸 바로 아래에 줄 간격만큼만 떨어져 이어진다
+    ④ 표 선이 없는 표에서 앞 행과의 간격이 표의 행 간격과 같고 버튼 글자가 아니다(옆 칸이 위 행과 합쳐진 마지막 행)."""
+    found: list[tuple[list[Region], list[list[Region]]]] = []
+    detect_slots(texts, 0.0, found)
+    ids: set[str] = set()
+    for headers, columns in found:
+        cells = [*headers, *(region for column in columns for region in column)] if not headers else list(headers)
+        if headers:
+            cells += _header_table_cells(headers, columns, button)
+        left, right = min(region["bbox"][0] for region in cells), max(region["bbox"][2] for region in cells)
+        inside = {region["id"] for region in cells}
+        for region in sorted(texts, key=_center_y):
+            if region["id"] in inside:
+                continue
+            above = [cell for cell in cells if _overlaps_x(cell, region) and cell["vy2"] <= _center_y(region)]
+            beside = CLOSE_GLYPH.fullmatch(region["text"] or "") and left <= _center_x(region) <= right and any(_same_row(cell, region) for cell in cells)   # 표 안의 '×'는 값이 아니어도 칸의 글자다
+            if beside or (above and region["vy1"] - max(cell["vy2"] for cell in above) <= LINE_GAP_MAX * min(_height(region), min(_height(cell) for cell in above))):
+                inside.add(region["id"])
+                cells.append(region)
+        ids |= inside | {merged for region in cells for merged in region.get("merged_region_ids", [])}
+    return ids
+
+
+def _header_table_cells(headers: Sequence[Region], columns: Sequence[Sequence[Region]], button: re.Pattern[str]) -> list[Region]:
+    """머리글 행 표에서 열의 값으로 읽은 글자 중 표의 칸에 든 것(table_cell_ids ①·②·④)."""
+    placed = sorted(((region, index) for index, column in enumerate(columns) for region in column), key=lambda item: (item[0]["vy1"], item[0]["bbox"][0]))
+    ruled = [_own_cells(header, placed[0][0]["vy1"]) if placed else [] for header in headers]
+    cells: list[Region] = []
+    bottom, pitch = max(header["vy2"] for header in headers), 0.0
+    for region, index in placed:
+        row = [other for other, column in placed if column != index and other["vy1"] < region["vy2"] and other["vy2"] > region["vy1"]]
+        worded = all(button.fullmatch(compact(other["text"])) for other in (region, *row))
+        gap = region["vy1"] - bottom
+        if any(cell[1] <= _center_y(region) <= cell[3] for cell in ruled[index]):
+            known = True
+        elif cells and worded:
+            known = False
+        else:
+            known = bool(row) or not cells or (not any(ruled) and gap <= pitch + _height(region) / 4)
+        if known:
+            pitch = max(pitch, gap)
+            bottom = max(bottom, region["vy2"])
+            cells.append(region)
+    return cells
+
+
+def _own_cells(header: Region, first: float) -> list[tuple[float, float, float, float]]:
+    """표 선으로 나뉜 그 열의 칸(첫 값 줄 위에서 시작해 끊기지 않고 이어지고 옆 세로선의 자리가 같은 것). 표 아래의 상자(버튼 테두리)는 표와 떨어져 있어 빠진다.
+    first: 표의 첫 값 줄의 위 끝."""
+    out: list[tuple[float, float, float, float]] = []
+    slack, bottom = _height(header) / 2, None
+    for cell in _table_cells(header, math.inf):
+        if (cell[1] > first if bottom is None else cell[1] - bottom > slack):
+            break
+        bottom = cell[3]
+        same = not out or all(cell[side] == out[0][side] or abs(cell[side] - out[0][side]) <= slack for side in (0, 2))
+        if not same and not (cell[0] <= out[0][0] and cell[2] >= out[0][2] and cell[0] > -math.inf and cell[2] < math.inf):
+            break   # 옆 칸과 합쳐진 칸(더 넓은 칸)은 건너뛰고 그 아래를 계속 본다
+        if same:
+            out.append(cell)
+    return out
 
 
 def _height(region: Region) -> float:
