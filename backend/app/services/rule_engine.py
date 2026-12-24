@@ -1072,7 +1072,8 @@ def _body_slot_areas(view: BlockView) -> list[tuple[str, list[Region]]]:
 
 
 def _check_multi_area(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
-    return [*_bundled_areas(view, check), *_title_sensitive_bundle(view, check)]
+    issues = [*_bundled_areas(view, check), *_title_sensitive_bundle(view, check)]
+    return issues if any(issue.get("sensitive_in_general") for issue in issues) else [*issues, *_special_pair(view, check)]
 
 
 def _without_out_of_purpose(text: str) -> str:
@@ -1112,6 +1113,39 @@ def _title_sensitive_bundle(view: BlockView, check: dict[str, Any]) -> list[dict
         return []
     reason = check["title_bundle"]["reason"].format(names="·".join(kind["label"] for kind in kinds), cite=", ".join(kind["cite"] for kind in kinds))
     return [_issue(check["status"], reason, [view.header] if view.header else [])]
+
+
+def _special_pair(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    """민감정보와 고유식별정보를 한 동의로 받는 것(SPECIAL-PAIR-BUNDLE, 2026-12-24 사용자 결정, 법 제22조제1항제5호·제6호). 제목에 두 가지가 모두 있거나 항목 칸에 두 가지가
+    모두 있고, 그 하나만 가리키는 동의 단위가 없는 것이 있을 때. 다른 동의를 거친 뒤 입력한다고 적은 정보, 받지 않는다고 적은 정보와 주민등록번호는 세지 않는다."""
+    pair = check.get("special_pair")
+    if not pair:
+        return []
+    sensitive = config.patterns()["areas"]["sensitive"]
+    types = sensitive["info_types"]
+    ids = {region["id"] for region in _slot_regions(view, "items")}
+    items = [(region, case_router._strip_excluded(text, sensitive.get("exclude", []))) for region, text in without_other_consent(without_denied(view.lines, "sensitive", view.wrapped_cells)) if region["id"] in ids and region is not view.header]
+    title = case_router._strip_excluded(case_router.consent_line(view), sensitive.get("exclude", []))
+    in_title = all(re.search(pattern, title) for pattern in types.values())
+    in_items = all(any(re.search(pattern, text) for _, text in items) for pattern in types.values())
+    if not (in_title or in_items):
+        return []
+    units = [{name for name, pattern in types.items() if re.search(pattern, label)} for label in [*_consent_units(view), *_units_below(view), *_units_above(view)]]
+    if all({name} in units for name in types):
+        return []
+    evidence = [view.header] if in_title and view.header else []
+    evidence += [region for region, text in items if in_items and any(re.search(pattern, text) for pattern in types.values())]
+    return [_issue(check["status"], pair["reason"], evidence)]
+
+
+def _units_above(view: BlockView) -> list[str]:
+    """바로 위에 이어진, 고지 칸 없이 동의 수단만 있는 블록들의 동의 단위 — 체크박스를 먼저 늘어놓고 고지 칸을 맨 아래에 한 번 적은 화면에서는 이 고지에 대한 동의다."""
+    labels: list[str] = []
+    for other in sorted((item for item in _screen_views() if item.index < view.index and not item.merged_into), key=lambda item: -item.index):
+        if not other.controls or case_router.notice_fields(other.slots):
+            break
+        labels.extend(_consent_units(other))
+    return labels
 
 
 def _units_below(view: BlockView) -> list[str]:
@@ -1156,8 +1190,8 @@ def _bundled_areas(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any
             joined = "".join(compact(region["text"]) for region in sensitive_regions)
             cites = [text for name, text in (("sensitive", "법 제23조제1항제1호"), ("unique_id", "법 제24조제1항제1호")) if re.search(types[name], joined)]
             cite = f" (근거: {', '.join(cites)})" if cites else ""   # 주민등록번호만이면 확정 근거가 없어 붙이지 않는다(2차 의견 20)
-            return [_issue(check["status"], f"같은 화면에 민감정보·고유식별정보 별도 동의(블록 {separate[0].index + 1})가 있으나 일반 수집·이용 항목에도 같은 정보가 들어 있습니다. 고유식별정보·민감정보는 일반 항목에서 빼고 별도로 분리해 동의받거나 안내해야 합니다.{cite}", sensitive_regions)]
-        return [_issue(check["status"], "민감정보·고유식별정보 항목이 일반 개인정보 수집·이용 동의 안에 포함되어 별도 동의로 구분되지 않습니다. 민감정보·고유식별정보는 일반 항목에서 빼고 별도로 동의받거나 안내할 것을 권고합니다.", sensitive_regions)]
+            return [{**_issue(check["status"], f"같은 화면에 민감정보·고유식별정보 별도 동의(블록 {separate[0].index + 1})가 있으나 일반 수집·이용 항목에도 같은 정보가 들어 있습니다. 고유식별정보·민감정보는 일반 항목에서 빼고 별도로 분리해 동의받거나 안내해야 합니다.{cite}", sensitive_regions), "sensitive_in_general": True}]
+        return [{**_issue(check["status"], "민감정보·고유식별정보 항목이 일반 개인정보 수집·이용 동의 안에 포함되어 별도 동의로 구분되지 않습니다. 민감정보·고유식별정보는 일반 항목에서 빼고 별도로 동의받거나 안내할 것을 권고합니다.", sensitive_regions), "sensitive_in_general": True}]
     return []
 
 
