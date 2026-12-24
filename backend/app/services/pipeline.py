@@ -6,6 +6,7 @@ import json
 import logging
 import re
 import threading
+from bisect import bisect_right
 from typing import Any, Sequence
 from uuid import NAMESPACE_URL, uuid5
 
@@ -36,6 +37,11 @@ NO_ASSESSED_NOTICE = "점검한 동의 없음 — 개인정보 동의·고지로
 NO_TEXT_NOTICE = "읽은 글자가 없어 이 장은 점검하지 못했습니다."
 NO_NEW_TEXT_NOTICE = "읽은 글자가 없어(글자를 인식하지 못했거나 앞 장과 겹치는 내용뿐) 이 장에서 따로 점검한 내용이 없습니다."
 EXCLUDED_FIELDS_NOTICE = "점검에서 제외된 블록에 개인정보 고지 칸(목적·항목·보유기간 등)이 있습니다. 이 장의 동의 내용을 직접 확인하세요."
+# 겹치지 않은 장(PAGE-JOIN, 2026-12-24 사용자 지시 묶음 5-2)
+PAGE_JOIN_NOTICE = "앞 장과 겹치는 부분이 없습니다. 이어진 화면인지 확인이 필요합니다. 이어진 화면이면 앞 장의 끝부분이 함께 보이게 캡처하세요."
+PAGE_JOIN_CODE = "page_join"
+PAGE_JOIN_REASON = "이 판정에 필요한 내용이 앞뒤 화면과 겹치지 않은 {pages}번째 장에만 있습니다. 같은 동의의 이어진 화면인지 확인이 필요합니다."
+PAGE_JOIN_QUESTION = "{own}번째 장과 {pages}번째 장이 사이에 빠진 내용 없이 이어진 한 화면인지"
 ASSESSED_TYPES = {"A": "안내·고지", "B": "필수 동의", "C": "선택 동의"}   # 규칙을 평가한 블록의 document_type
 MERGED_TYPE = "조각(앞 블록에 합쳐 평가)"
 
@@ -71,6 +77,7 @@ def analysis_notices(pages: Sequence[dict[str, Any]], runtime: dict[str, Any] | 
         return {"code": code, "page_index": page["page_index"], "asset_id": page["asset_id"], "message": message}
 
     notices = [at(page, "dark_mode_unsupported", DARK_MODE_NOTICE) for page in ordered if page.get("dark_background")]
+    notices += [at(page, "page_join_unconfirmed", PAGE_JOIN_NOTICE) for page in ordered if page.get("join") == "continued"]
     if blocks is not None:
         read = {region["page_index"] for region in regions if region["kind"] == "text"}
         notices += [at(page, "page_without_text", NO_NEW_TEXT_NOTICE if page.get("overlap") else NO_TEXT_NOTICE) for page in ordered if page["page_index"] not in read]
@@ -118,16 +125,63 @@ def page_capture_states(pages: Sequence[dict[str, Any]]) -> dict[int, str]:
     return {int(page["page_index"]): page.get("capture_state", "unknown") for page in pages}
 
 
-def assess(regions: Sequence[dict[str, Any]], block_defs: Sequence[dict[str, Any]], manual_slots: Sequence[dict[str, Any]], project: dict[str, Any], total_height: float, capture_states: dict[int, str] | None = None) -> tuple[list[BlockView], list[dict[str, Any]], list[dict[str, Any]]]:
+def page_joins(pages: Sequence[dict[str, Any]]) -> dict[int, str]:
+    """분석 pages 의 page_index → 앞 장과 겹치지 않은 장의 이음 상태(separate|continued, layout.JoinedPages). 겹친 장·첫 장·이 키가 생기기 전의 분석에는 없다."""
+    return {int(page["page_index"]): page["join"] for page in pages if page.get("join")}
+
+
+def assess(regions: Sequence[dict[str, Any]], block_defs: Sequence[dict[str, Any]], manual_slots: Sequence[dict[str, Any]], project: dict[str, Any], total_height: float, capture_states: dict[int, str] | None = None,
+           joins: dict[int, str] | None = None) -> tuple[list[BlockView], list[dict[str, Any]], list[dict[str, Any]]]:
     """영역·블록 구성에서 슬롯, Case, 규칙 판정을 계산한다. DB·이미지에 접근하지 않는 순수 함수다.
 
     capture_states: page_index → 업로드 시 표시한 캡처 상태(unknown|initial|after_interaction). 없으면 모두 unknown.
+    joins: 앞 장과 겹치지 않은 장(page_joins). 그 장의 값으로만 채워진 적합은 확인필요로 둔다.
     """
-    views, automatic = build_views(regions, block_defs, manual_slots, project, total_height)
-    return views, automatic, rule_engine.evaluate(views, capture_states)
+    joins = joins or {}
+    views, automatic = build_views(regions, block_defs, manual_slots, project, total_height, joins)
+    findings = rule_engine.evaluate(views, capture_states)
+    if joins:
+        _check_unconnected_pages(findings, views, regions, block_defs, manual_slots, project, total_height, capture_states, joins)
+    return views, automatic, findings
 
 
-def build_views(regions: Sequence[dict[str, Any]], block_defs: Sequence[dict[str, Any]], manual_slots: Sequence[dict[str, Any]], project: dict[str, Any], total_height: float) -> tuple[list[BlockView], list[dict[str, Any]]]:
+def _check_unconnected_pages(findings: list[dict[str, Any]], views: Sequence[BlockView], regions: Sequence[dict[str, Any]], block_defs: Sequence[dict[str, Any]], manual_slots: Sequence[dict[str, Any]],
+                             project: dict[str, Any], total_height: float, capture_states: dict[int, str] | None, joins: dict[int, str]) -> None:
+    """겹치지 않은 다른 장의 값으로만 누락이 채워진 적합을 확인필요로 낮춘다(PAGE-JOIN, 2026-12-24 사용자 지시 묶음 5-2, 외부 감사 검증 IA-31). findings 를 제자리에서 바꾼다.
+
+    동의 제목이 있는 장(과 그 장에 겹쳐 이어진 장)만으로 같은 규칙을 다시 평가해, 거기서 적합이 아닌 판정이 다른 장까지 이으면 적합이 되는 것이 그 경우다.
+    강조 계측은 전체에서 잰 값을 그대로 쓴다. 검수자가 직접 지정한 슬롯은 어느 장의 것이든 확인된 값이다."""
+    starts = sorted(joins)
+    home = {view.id: bisect_right(starts, view.header["page_index"]) for view in views if view.header is not None}
+    by_view = {view.id: view for view in views}
+    alone: dict[int, dict[tuple[str, str], dict[str, Any]]] = {}
+    for finding in findings:
+        block_id = finding.get("consent_block_id")
+        if finding["status"] != "conforming" or block_id not in home:
+            continue
+        part = home[block_id]
+        if part not in alone:
+            own = [{**region, "visual_features": dict(region["visual_features"])} for region in regions if bisect_right(starts, region["page_index"]) == part]
+            own_views, _ = build_views(own, block_defs, manual_slots, project, total_height, joins)
+            alone[part] = {(item["rule_id"], item.get("consent_block_id")): item for item in rule_engine.evaluate(own_views, capture_states)}
+        other = alone[part].get((finding["rule_id"], block_id))
+        if other is None or other["status"] in ("conforming", "not_applicable"):
+            continue
+        view = by_view[block_id]
+        page_of = {region["id"]: region["page_index"] for region in regions}
+        given = {region["page_index"] for region in [*view.texts, *view.controls]} | {page_of[region_id] for slot in view.shared_slots.values() for region_id in slot.get("region_ids", []) if region_id in page_of}
+        elsewhere = sorted(page for page in given if bisect_right(starts, page) != part) or sorted(page for page in set(page_of.values()) if bisect_right(starts, page) != part)
+        numbers = "·".join(str(page + 1) for page in elsewhere)
+        # 다른 장에만 있는 값의 자리를 근거에 더한다(값이 없으면 동의 수단) — 검수자가 볼 곳이고, 양호 HTML 의 '검토 사항'이 어느 값의 문제인지 아는 데도 쓴다
+        slot_ids = {region_id for slots in (view.slots, view.shared_slots) for slot in slots.values() for region_id in slot.get("region_ids", [])}
+        placed = [region for region in regions if region["id"] in slot_ids and region["page_index"] in elsewhere] or [control for control in view.controls if control["page_index"] in elsewhere]
+        finding["evidence"] = [*finding["evidence"], *(item for item in rule_engine.evidence_of(placed) if item not in finding["evidence"])]
+        finding.update(status="needs_review", reason_codes=[PAGE_JOIN_CODE], reason=PAGE_JOIN_REASON.format(pages=numbers), recommendation=other["recommendation"],
+                       audit_questions=[*finding["audit_questions"], PAGE_JOIN_QUESTION.format(own=view.header["page_index"] + 1, pages=numbers)])
+
+
+def build_views(regions: Sequence[dict[str, Any]], block_defs: Sequence[dict[str, Any]], manual_slots: Sequence[dict[str, Any]], project: dict[str, Any], total_height: float,
+                joins: dict[int, str] | None = None) -> tuple[list[BlockView], list[dict[str, Any]]]:
     """assess 의 앞 단계: 블록 구성 → 슬롯 탐지·라우팅 → 판정 단위 병합 → 공통 고지 적용. 규칙 평가는 하지 않는다(강조 속성을 읽지 않는다)."""
     views: list[BlockView] = []
     for definition in sorted(block_defs, key=lambda item: item["index"]):
@@ -142,7 +196,7 @@ def build_views(regions: Sequence[dict[str, Any]], block_defs: Sequence[dict[str
         _split_controls(view)
         _analyse(view, manual_slots, project, total_height)
         views.append(view)
-    resolve_units(views, project, total_height, manual_slots)
+    resolve_units(views, project, total_height, manual_slots, [page for page, kind in (joins or {}).items() if kind == "separate"])
     automatic = [slot for view in views if not view.merged_into for slot in view.detected_slots]
     # 문서 맨 아래의 공통 고지("위 동의를 거부하실 수 있으나 …")는 앞의 블록들에도 적용된다.
     active = [view for view in views if not view.is_master and not view.skip_reason]
@@ -211,7 +265,7 @@ def baseline_prose(view: BlockView) -> list[dict[str, Any]]:
             and len(re.findall(r"[가-힣]", region["text"])) >= 4 and start - 1 <= (region["vy1"] + region["vy2"]) / 2 <= end + 1]
 
 
-def refine_emphasis(regions: Sequence[dict[str, Any]], block_defs: Sequence[dict[str, Any]], project: dict[str, Any], total_height: float) -> None:
+def refine_emphasis(regions: Sequence[dict[str, Any]], block_defs: Sequence[dict[str, Any]], project: dict[str, Any], total_height: float, joins: dict[int, str] | None = None) -> None:
     """판정 단위(병합 뒤 블록)의 본문 문장 행 기준선으로 강조 속성을 다시 채운다(구조 개선 5단계 A+B). regions 는 계측값(_metrics)·id·
     consent_block_id 가 붙은 원본이고 제자리에서 바뀐다. 판정 단위는 assess 와 같은 build_views 로 정한다(복사본에서 계산).
     본문 문장 행이 emphasis.baseline_prose_min_rows 미만인 단위는 apply_emphasis 기준선에서 색만 바꾼다(B, BASELINE-CANDIDATE-COLOUR)."""
@@ -222,7 +276,7 @@ def refine_emphasis(regions: Sequence[dict[str, Any]], block_defs: Sequence[dict
         copy.setdefault("consent_block_id", None)
         copy.setdefault("corrected", False)
         copies.append(copy)
-    views, _ = build_views(copies, block_defs, [], project, total_height)
+    views, _ = build_views(copies, block_defs, [], project, total_height, joins)
     units = [([region["id"] for region in view.texts], [region["id"] for region in baseline_prose(view)], [region["id"] for region in rule_engine.general_items(view)])
              for view in views if not view.merged_into]
     layout.apply_unit_emphasis(regions, units)
@@ -314,14 +368,17 @@ def is_ruled_notice(view: BlockView) -> bool:
     return "A-6" in view.case_ids and all(view.find(re.compile(config.patterns()["phrases"][name])) for name in ("consignee", "consign_task"))
 
 
-def resolve_units(views: Sequence[BlockView], project: dict[str, Any] | None = None, total_height: float | None = None, manual_slots: Sequence[dict[str, Any]] = ()) -> None:
+def resolve_units(views: Sequence[BlockView], project: dict[str, Any] | None = None, total_height: float | None = None, manual_slots: Sequence[dict[str, Any]] = (),
+                  separate_pages: Sequence[int] = ()) -> None:
     """판정 단위를 정한다(mark_fragments 대체, 구조 개선 2단계 — 회의록 ④ 2번). views 를 제자리에서 바꾼다.
 
     판정 단위(is_judgment_unit)가 아닌 블록은 바로 앞 판정 단위에 합치고 그 단위의 슬롯 탐지·라우팅을 다시 한다. 앞 단위가 없으면(맨 앞,
     전체 동의·이용약관 바로 뒤) 규칙 평가에서 빼고, 두 줄 이하의 제목 조각이면 그 제목을 다음 판정 단위의 맥락(context_titles)으로 넘긴다.
     입력란 안내('…을 입력해 주세요')는 합치지 않고 뺀다. 합친 조각의 거부권·불이익 문구가 공통 범위('위 동의' 등)이면 앞의 모든 판정 단위에도 적용한다.
     합친 조각 블록은 views 에 남되(skip_reason·merged_into) 규칙 평가 대상이 아니다. 순서는 블록 index 순이라 결정론적이다.
+    separate_pages: 별도 동의로 시작하는 장(page_index). 조각과 제목은 이 경계를 넘어 합치거나 넘기지 않는다(PAGE-JOIN).
     """
+    starts = sorted(separate_pages)
     spec = config.patterns()["fragments"]
     reasons = spec["reasons"]
     prompt = re.compile(spec["input_prompt"])
@@ -333,7 +390,10 @@ def resolve_units(views: Sequence[BlockView], project: dict[str, Any] | None = N
     units: list[BlockView] = []
     target: BlockView | None = None  # 바로 앞 블록이 속한 판정 단위
     pending_title = ""
+    part = 0
     for view in views:
+        if _page_part(view, starts) != part:
+            part, target, pending_title = _page_part(view, starts), None, ""
         if view.is_master or view.skip_reason:
             target = None
             continue
@@ -341,7 +401,7 @@ def resolve_units(views: Sequence[BlockView], project: dict[str, Any] | None = N
             if pending_title:
                 view.context_titles.append(pending_title)
                 pending_title = ""
-            elif units and not _controls_near_header(view) and not title_like.search(compact(view.header_text)):
+            elif units and _page_part(units[-1], starts) == part and not _controls_near_header(view) and not title_like.search(compact(view.header_text)):
                 view.context_titles.append(units[-1].header_text)  # 표가 행 중간에서 나뉜 이어짐: 앞 블록 제목을 맥락으로(2차)
             units.append(view)
             target = view
@@ -369,12 +429,17 @@ def resolve_units(views: Sequence[BlockView], project: dict[str, Any] | None = N
             view.skip_reason, view.skip_code = reasons["merged"].format(number=target.index + 1), "merged"
             view.context_titles = [target.header_text]
         view.routing_notes.append(view.skip_reason)
-    _merge_line_into_box(views, units, project, total_height, manual_slots)
+    _merge_line_into_box(views, units, project, total_height, manual_slots, starts)
     _share_trailing_refusal(views, units)
 
 
+def _page_part(view: BlockView, starts: Sequence[int]) -> int:
+    """블록이 시작하는 장이 별도 동의로 시작하는 장(starts)들로 나눈 몇 번째 부분에 있는가."""
+    return bisect_right(starts, view.texts[0]["page_index"]) if starts and view.texts else 0
+
+
 def _merge_line_into_box(views: Sequence[BlockView], units: list[BlockView], project: dict[str, Any] | None, total_height: float | None,
-                         manual_slots: Sequence[dict[str, Any]]) -> None:
+                         manual_slots: Sequence[dict[str, Any]], starts: Sequence[int] = ()) -> None:
     """동의 줄 + 바로 아래 상세 상자를 한 판정 단위로 묶는다(2026-11-25 사용자 승인, 유형 LINE-PLUS-BOX).
 
     조건: 앞 단위는 동의 수단(컨트롤)만 있고 고지 슬롯이 없으며 상세 표시('>')가 없고, 바로 다음 블록인 뒤 단위는 고지 슬롯만 있고 컨트롤이 없으며,
@@ -396,7 +461,7 @@ def _merge_line_into_box(views: Sequence[BlockView], units: list[BlockView], pro
     position = 0
     while position < len(units) - 1:
         line, box = units[position], units[position + 1]
-        if (box.index == line.index + 1 and line.controls and not substantive(line) and not detail_marked(line) and not line.merged_ids
+        if (box.index == line.index + 1 and _page_part(line, starts) == _page_part(box, starts) and line.controls and not substantive(line) and not detail_marked(line) and not line.merged_ids
                 and not box.controls and substantive(box) and mark(line) is not None and mark(line) == mark(box)):
             box.texts = sorted([*line.texts, *box.texts], key=_order)
             box.controls = sorted([*line.controls, *box.controls], key=_order)
@@ -548,21 +613,9 @@ def run_full_analysis(analysis_id: str) -> None:
                 pages.append(regions)
                 separators_by_page.append(separators)
                 raw_lines.append(page_raw)
-            stitched = layout.stitch_pages(images, pages) if analysis.stitch_images else []
-            if not analysis.stitch_images:
-                top = 0.0
-                for image in images:
-                    stitched.append((top, 0.0, float(image.shape[0])))
-                    top += image.shape[0]
-            offsets, bottoms = [(offset, cut) for offset, cut, _ in stitched], [bottom for _, _, bottom in stitched]
-            regions = layout.apply_virtual_coordinates(pages, offsets, bottoms)
-            total_height = max((offset + image.shape[0] for image, (offset, _) in zip(images, offsets)), default=0.0)
-            if analysis.stitch_images and len(images) > 1:  # 여러 장: 이어 붙인 좌표에서 구분선을 한 번에 거른다(장 끝 표 테두리, STITCH-FIXED-BAR)
-                separators = layout.stitched_separators(raw_lines, stitched, regions, [image.shape[1] for image in images], total_height)
-            else:
-                separators = [value + offset for values, (offset, overlap), bottom in zip(separators_by_page, offsets, bottoms) for value in values if overlap < value < bottom]
-            page_starts = [] if analysis.stitch_images else [offset for offset, _ in offsets]
-            blocks = layout.build_blocks(regions, separators, total_height, page_starts)
+            joined = layout.join_pages(images, pages, separators_by_page, raw_lines, analysis.stitch_images)
+            regions, total_height = joined.regions, joined.total_height
+            blocks = layout.build_blocks(regions, joined.separators, total_height, joined.separate_starts)
             layout.apply_emphasis(regions, blocks)
 
             for index, region in enumerate(regions):
@@ -574,13 +627,13 @@ def run_full_analysis(analysis_id: str) -> None:
                     region["consent_block_id"] = block_id
                 block_defs.append({"id": block_id, "index": block["index"], "header_region_id": block["header"]["id"], "is_master": block["is_master"]})
             # 강조 기준선을 판정 단위의 본문 문장 행으로 다시 잡는다(구조 개선 5단계 A+B). 판정 단위는 _store_assessment 의 assess 와 같은 높이로 정한다.
-            refine_emphasis(regions, block_defs, _project_dict(project), max((region["vy2"] for region in regions), default=0.0))
+            refine_emphasis(regions, block_defs, _project_dict(project), max((region["vy2"] for region in regions), default=0.0), joined.joins)
 
             analysis.ocr_model_version = provider.version
             # 실제 설치 패키지 버전과 모델 파일 대조(기록만, S6-02). 재평가에서는 바꾸지 않는다(OCR·픽셀 계측 환경).
             analysis.runtime_versions = {**config.runtime_versions(), "model_files": provider.model_files_status()}
             # 캡처 상태는 분석 시작 시점의 Asset 표시를 페이지에 복사한다(끝난 분석은 자기 복사본을 쓴다, result_hash 에 포함).
-            analysis.pages = [{"asset_id": asset.id, "page_index": index, "width": int(image.shape[1]), "height": int(image.shape[0]), "virtual_offset": offset, "overlap": overlap, "capture_state": asset.capture_state or "unknown"} for index, (asset, image, (offset, overlap)) in enumerate(zip(assets, images, offsets))]
+            analysis.pages = [{"asset_id": asset.id, "page_index": index, "width": int(image.shape[1]), "height": int(image.shape[0]), **joined.page_info(index), "capture_state": asset.capture_state or "unknown"} for index, (asset, image) in enumerate(zip(assets, images))]
             # 다크 모드는 지원 범위 밖: 어두운 배경 페이지에만 표시를 붙인다(라이트 페이지의 결과·해시 구조는 그대로).
             theme_cfg = config.thresholds()["page_theme"]
             for page, image in zip(analysis.pages, images):
@@ -623,7 +676,7 @@ def _assess_stored(session: Session, analysis: m.Analysis, regions: Sequence[dic
     manual_rows = session.scalars(select(m.Slot).where(m.Slot.analysis_id == analysis.id, m.Slot.source == "manual").order_by(m.Slot.order_index)).all()
     manual = [{"slot_type": row.slot_type, "value": row.value, "region_ids": list(row.region_ids), "source": "manual", "consent_block_id": row.consent_block_id} for row in manual_rows]
     total_height = max((region["vy2"] for region in regions), default=0.0)
-    return (*assess(regions, block_defs, manual, project, total_height, page_capture_states(analysis.pages or [])), manual)
+    return (*assess(regions, block_defs, manual, project, total_height, page_capture_states(analysis.pages or []), page_joins(analysis.pages or [])), manual)
 
 
 def reassess(session: Session, analysis: m.Analysis) -> tuple[list[BlockView], list[dict[str, Any]]]:

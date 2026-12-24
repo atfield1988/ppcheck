@@ -37,7 +37,7 @@ CODE_SLOTS: dict[str, tuple[str, ...]] = {
                      "refusal_core_guaranteed", "core_guaranteed", "own_purpose_limited"), REFUSALS),
 }
 # 근거 영역이 놓인 칸으로 정하는 점검 종류(값이 아닌 곳의 지적은 어느 칸에도 걸리지 않는다). 새 점검을 만들면 위 목록이나 여기에 넣는다(tests/test_html_flagged_values.py)
-BY_PLACE = frozenset({"forbid", "require", "require_slots", "blank_cells", "blank_cell", "consent_control", "transfer_notice", "if_present", "transaction_notice", "night_ad", "overseas_notice",
+BY_PLACE = frozenset({"page_join", "forbid", "require", "require_slots", "blank_cells", "blank_cell", "consent_control", "transfer_notice", "if_present", "transaction_notice", "night_ad", "overseas_notice",
                       "consignment_disclosure", "ad_message_labels", "unsubscribe_ease", "unsubscribe_cost", "coupon_notice", "emphasis_dup_note", "multi_area_dup_note", "refusal_dup_note"})
 # 표의 한 행에 함께 적히는 고지 칸
 ROW_SLOTS = ("recipient", "purpose", "provision_purpose", "items", "overseas_country", "overseas_method", "retention_period", "legal_basis")

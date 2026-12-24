@@ -4,14 +4,14 @@ from __future__ import annotations
 import re
 import unicodedata
 from bisect import bisect_right
-from typing import Any, Sequence
+from typing import Any, NamedTuple, Sequence
 
 import cv2
 import numpy as np
 
 from app import config
 from app.services import image_features as features
-from app.services.ocr_provider import OcrLine
+from app.services.ocr_provider import OcrLine, Piece, merge_overlap
 from app.services.textnorm import compact, marker, marks, normalize, rx
 
 Region = dict[str, Any]
@@ -256,12 +256,12 @@ def _mark_column_cells(image: np.ndarray, texts: Sequence[Region], label_of: Any
                 item["region"]["visual_features"]["column_cells"] = cells
 
 
-def stitched_separators(raw_lines: Sequence[Sequence[tuple[float, float, float]]], stitched: Sequence[tuple[float, float, float]],
+def stitched_separators(raw_lines: Sequence[Sequence[tuple[float, float, float]]], stitched: Sequence[StitchedPage],
                         regions: Sequence[Region], widths: Sequence[int], total_height: float) -> list[float]:
     """여러 장 묶음의 블록 구분선(가상 y). 장마다 따로 거르면 장 끝의 표 테두리는 아래 띠(다음 장의 표 행)를 못 봐 블록 구분선으로 남는다
     (실측: mobile_kakao_signup_01 표 3 아래 테두리 — 이어 붙인 한 장에서는 표 안쪽 선). 그래서 겹침·시스템 띠 밖의 가로선을 가상 좌표로 옮겨
     이어 붙인 글자 행과 함께 block_separators 로 한 번에 거른다(2026-11-25, 유형 STITCH-FIXED-BAR)."""
-    lines = [(y + offset, x1, x2) for page_lines, (offset, cut, bottom) in zip(raw_lines, stitched) for y, x1, x2 in page_lines if cut < y < bottom]
+    lines = [(y + page.offset, x1, x2) for page_lines, page in zip(raw_lines, stitched) for y, x1, x2 in page_lines if page.cut < y < page.bottom]
     texts = [(region["bbox"][0], region["vy1"], region["bbox"][2], region["vy2"]) for region in regions if region["kind"] == "text"]
     return block_separators(lines, texts, max(widths), total_height, config.thresholds()["consent_block"])
 
@@ -392,13 +392,75 @@ def _unoverlapped(lines: Sequence[OcrLine]) -> list[tuple[float, float, float, f
     return [tuple(box) for box in boxes]
 
 
-def stitch_pages(images: Sequence[np.ndarray], pages: Sequence[Sequence[Region]] | None = None) -> list[tuple[float, float, float]]:
-    """각 장의 (virtual_offset, 위에서 버릴 높이, 남길 아래 끝 y). 이미지를 다시 인코딩하지 않고 좌표만 잇는다.
+class StitchedPage(NamedTuple):
+    """이어 붙인 한 장: 가상 좌표로 옮기는 값(offset), 앞 장과 겹쳐 위에서 버릴 높이(cut), 남길 아래 끝 y(bottom), 앞 장과 겹치는가(overlapped)."""
+    offset: float
+    cut: float
+    bottom: float
+    overlapped: bool
+
+
+def _letters_only(gray: np.ndarray, cfg: dict[str, Any]) -> np.ndarray:
+    """글자만 남긴 명암: 명암이 자주 바뀌지 않는 행(빈 바탕·가로선)은 0으로 두고, 나머지 행에서 행 평균과 열 평균(세로선)을 뺀다.
+    표 선이나 구분선이 같다는 것은 겹침의 근거가 아니다(SEAM-LINE)."""
+    values = gray.astype(np.float32)
+    lettered = (np.abs(np.diff(values, axis=1)) > cfg["letters_step_min"]).sum(axis=1) >= cfg["letters_steps_per_row_min"]
+    result = np.zeros_like(values)
+    if lettered.any():
+        rows = values[lettered]
+        rows = rows - rows.mean(axis=1, keepdims=True)
+        result[lettered] = rows - rows.mean(axis=0, keepdims=True)
+    return result
+
+
+def _letters_match(above: np.ndarray, below: np.ndarray, height: int, cfg: dict[str, Any]) -> float:
+    """앞 장 맨 아래 height 줄과 뒷장 맨 위 height 줄의 글자가 같은 정도(-1~1). 한쪽이라도 글자가 없으면 0."""
+    height = min(height, above.shape[0], below.shape[0])
+    first, second = _letters_only(above[-height:], cfg), _letters_only(below[:height], cfg)
+    if min(first.std(), second.std()) <= cfg["letters_std_min"]:
+        return 0.0
+    return round(float((first * second).mean() / (first.std() * second.std())), 4)
+
+
+def _overlap_height(above: np.ndarray, below: np.ndarray, strip_height: int, cfg: dict[str, Any]) -> int:
+    """앞 장(above)의 맨 아래와 뒷장(below)의 맨 위가 겹친 높이. 없으면 0. 회색조, 시스템 띠는 뺀 본문이다(SEAM-LINE).
+
+    후보는 둘이다: 앞 장 맨 아래 띠(strip_height)를 뒷장 위쪽 절반에서 찾은 자리들, 띠보다 짧은 겹침 높이들. 같은 문장이 되풀이되는 화면(동의마다 같은 거부권
+    문장)에서는 띠가 엉뚱한 자리에도 맞으므로, 겹쳤다고 본 높이 전체의 글자를 견줘 가장 잘 맞는 후보를 쓴다. 띠 후보는 전체의 절반 이상이 맞아야 한다
+    (장마다 고정된 앱 머리글 때문에 전부 맞지는 않는다)."""
+    found: list[tuple[float, int]] = []
+    strip = above[-strip_height:]
+    if _letters_only(strip, cfg).std() > cfg["letters_std_min"]:
+        search = below[:max(strip.shape[0] + 1, below.shape[0] // 2)]
+        if search.shape[0] > strip.shape[0]:
+            scores = cv2.matchTemplate(search, strip, cv2.TM_CCOEFF_NORMED)[:, 0]
+            spots: list[int] = []
+            for position in sorted((int(y) for y in np.flatnonzero(scores >= cfg["template_match_threshold"])), key=lambda y: (-round(float(scores[y]), 4), y)):
+                if all(abs(position - spot) > cfg["short_overlap_min_px"] for spot in spots):
+                    spots.append(position)
+            for position in spots:
+                height = position + strip.shape[0]
+                score = _letters_match(above, below, height, cfg)
+                if score >= cfg["overlap_match_threshold"]:
+                    found.append((score, height))
+    rows_above, rows_below = above.mean(axis=1), below.mean(axis=1)
+    for height in range(int(cfg["short_overlap_min_px"]), min(strip_height, above.shape[0], below.shape[0]) + 1):
+        if np.abs(rows_above[-height:] - rows_below[:height]).mean() > cfg["short_overlap_row_difference_max"]:
+            continue   # 줄마다의 평균 명암부터 다르면 겹침이 아니다(빠른 거르기)
+        score = _letters_match(above, below, height, cfg)
+        if score >= cfg["short_overlap_match_threshold"]:
+            found.append((score, height))
+    return max(found)[1] if found else 0
+
+
+def stitch_pages(images: Sequence[np.ndarray], pages: Sequence[Sequence[Region]] | None = None) -> list[StitchedPage]:
+    """각 장을 이어 붙이는 자리(StitchedPage). 이미지를 다시 인코딩하지 않고 좌표만 잇는다.
 
     겹침 찾기(2026-11-25 사용자 승인, 유형 STITCH-FIXED-BAR): 앞 장의 아래 시스템 띠(내비게이션 바)와 뒷장의 위 시스템 띠(상태바)를 빼고,
     앞 장 본문 맨 아래 띠를 뒷장 본문 위쪽에서 찾는다(띠는 system_band_limits — 장마다 같은 화면 위치에 찍히는 고정 띠, 한글 행 보호).
     찾으면 뒷장의 겹친 높이(상태바 포함)를 버리고, 못 찾아도 뒷장 상태바는 버린다. 뒤에 장이 이어지는 앞 장은 내비게이션 바 앞까지만 남긴다.
     pages(장별 영역)가 없거나 띠가 없으면 예전과 같다(앞 장 맨 아래 띠를 뒷장 위쪽 절반에서 찾음).
+    띠보다 짧은 겹침도 찾고, 겹쳤다고 본 높이 전체의 글자가 맞아야 겹침이다(_overlap_height, SEAM-LINE, 2026-12-24 사용자 지시 묶음 5-2).
     """
     cfg = config.thresholds()["stitching"]
     bar_cfg = config.thresholds()["system_bar"]
@@ -409,6 +471,7 @@ def stitch_pages(images: Sequence[np.ndarray], pages: Sequence[Sequence[Region]]
     offsets: list[float] = []
     cuts: list[float] = []
     bottoms = [float(image.shape[0]) for image in images]
+    overlapped = [False] * len(images)
     for index, image in enumerate(images):
         if index == 0:
             offsets.append(0.0)
@@ -419,39 +482,130 @@ def stitch_pages(images: Sequence[np.ndarray], pages: Sequence[Sequence[Region]]
         cut = float(content_top)
         if previous.shape[1] == image.shape[1]:
             strip_height = max(8, int(previous.shape[0] * cfg["duplicate_match_region_ratio"]))
-            strip = cv2.cvtColor(previous[max(0, content_end - strip_height):content_end], cv2.COLOR_BGR2GRAY)
-            search = cv2.cvtColor(image[content_top:content_top + max(strip.shape[0] + 1, image.shape[0] // 2)], cv2.COLOR_BGR2GRAY)
-            if strip.shape[0] > 0 and strip.std() > 2.0 and search.shape[0] > strip.shape[0]:
-                scores = cv2.matchTemplate(search, strip, cv2.TM_CCOEFF_NORMED)
-                _, best, _, location = cv2.minMaxLoc(scores)
-                if best >= cfg["template_match_threshold"]:
-                    cut = float(content_top + location[1] + strip.shape[0])
+            height = _overlap_height(cv2.cvtColor(previous[:content_end], cv2.COLOR_BGR2GRAY), cv2.cvtColor(image[content_top:], cv2.COLOR_BGR2GRAY), strip_height, cfg)
+            if height:
+                cut, overlapped[index] = float(content_top + height), True
         bottoms[index - 1] = float(content_end)
         offsets.append(offsets[-1] + content_end - cut)
         cuts.append(cut)
-    return list(zip(offsets, cuts, bottoms))
+    return [StitchedPage(*values) for values in zip(offsets, cuts, bottoms, overlapped)]
 
 
 def stitch_offsets(images: Sequence[np.ndarray], pages: Sequence[Sequence[Region]] | None = None) -> list[tuple[float, float]]:
     """각 장의 (virtual_offset, 앞 장과 겹쳐 버리는 상단 높이) — stitch_pages 의 앞 두 값."""
-    return [(offset, cut) for offset, cut, _ in stitch_pages(images, pages)]
+    return [(page.offset, page.cut) for page in stitch_pages(images, pages)]
 
 
 def apply_virtual_coordinates(pages: Sequence[list[Region]], offsets: Sequence[tuple[float, float]], bottoms: Sequence[float] | None = None) -> list[Region]:
     """가상 Y좌표(vy1, vy2)를 붙이고, 겹친 영역에서 중복으로 읽힌 뒷장 상단 영역(상태바 포함)은 버린다.
-    bottoms(장별 남길 아래 끝 y, stitch_pages)가 있으면 그 아래에서 시작하는 영역(다음 장이 이어지는 장의 내비게이션 바)도 버린다."""
+    bottoms(장별 남길 아래 끝 y, stitch_pages)가 있으면 그 아래에서 시작하는 영역(다음 장이 이어지는 장의 내비게이션 바)도 버린다.
+    이음매에 걸려 두 장에서 읽힌 줄·컨트롤은 한 번만 남긴다 — 한 장에서 잘렸으면 온전히 찍힌 장의 것(SEAM-LINE, 외부 감사 검증 IA-32)."""
     merged: list[Region] = []
     for index, (regions, (offset, overlap)) in enumerate(zip(pages, offsets)):
         bottom = bottoms[index] if bottoms is not None else None
+        page_regions: list[Region] = []
         for region in regions:
             if overlap and region["bbox"][3] <= overlap + 1:
                 continue
             if bottom is not None and region["bbox"][1] >= bottom:
                 continue
             region["vy1"], region["vy2"] = round(region["bbox"][1] + offset, 1), round(region["bbox"][3] + offset, 1)
-            merged.append(region)
+            page_regions.append(region)
+        if overlap:
+            seam = max(region["vy2"] for region in page_regions) if page_regions else 0.0
+            above = [region for region in merged if region["page_index"] == index - 1 and region["vy2"] > offset and region["vy1"] < seam]
+            end = bottoms[index - 1] if bottoms is not None else None
+            kept = []
+            for kind in ("text", "control"):
+                upper = [Piece((r["bbox"][0], r["vy1"], r["bbox"][2], r["vy2"]), r["confidence"], end is not None and r["bbox"][3] >= end - 2, r) for r in above if r["kind"] == kind]
+                lower = [Piece((r["bbox"][0], r["vy1"], r["bbox"][2], r["vy2"]), r["confidence"], r["bbox"][1] <= 2, r) for r in page_regions if r["kind"] == kind]
+                kept += [piece.item for piece in merge_overlap(upper, lower)]
+            merged = [region for region in merged if not any(region is item for item in above)]
+            page_regions = kept
+        merged.extend(page_regions)
     merged.sort(key=lambda region: (region["vy1"], region["bbox"][0], region["kind"], region["text"]))
     return merged
+
+
+def opens_own_consent(regions: Sequence[Region], page_index: int) -> bool:
+    """page_index 장이 자기 동의 제목이나 자기 이름이 있는 동의 수단으로 시작하는가(PAGE-JOIN, 2026-12-24 사용자 지시 묶음 5-2). regions 는 이어 붙인 전체 영역.
+
+    맨 윗줄(시스템 띠·기호 제외)이 블록 헤더('[필수] …'·체크박스 옆 '…동의')이거나 전체 동의이거나, 왼쪽 끝(또는 큰 글씨)에 홀로 있는 '…동의' 제목이거나
+    개인정보 처리를 가리키는 '…안내' 제목이거나, 처리 이름을 적은 동의 문장이 붙은 체크박스이면 참이다. 두세 줄로 갈린 제목은 이어 읽는다.
+    고지 칸 라벨·값, 표 칸의 항목 표지, 거부권 문장, 이름 없는 '동의합니다', 앞의 것을 가리키는 '위 …' 줄은 자기 제목이 아니다."""
+    from app.services.slot_detector import _split_inline, label_of  # 순환 import 방지
+    texts = [region for region in regions if region["kind"] == "text" and not region.get("_system_ui") and not GLYPH_ONLY.fullmatch(compact(region["text"]) or " ")]
+    own = [region for region in texts if region["page_index"] == page_index]
+    if not own:
+        return False
+    padding = config.thresholds()["consent_block"]["checkbox_search_padding_px"]
+    controls = [region for region in regions if region["kind"] == "control" and region["page_index"] == page_index]
+    beside = {id(label) for label in (control_label(control, own, padding) for control in controls) if label is not None}
+    items = item_marker_regions(texts, lambda region: id(region) in beside)
+    rows = cluster_rows(own)
+    first = rows[0]
+    if any(label_of(region["text"]) or _split_inline(region["text"]) or marker("refers_above").search(compact(region["text"])) for region in first):
+        return False
+    for region in first:
+        flags = _flags({**region, "_controls": [True] if id(region) in beside else []}, id(region) in items)
+        if flags["header"] or flags["master"]:
+            return True
+        text = compact(region["text"])
+        if id(region) in beside and marker("consent_word").search(text) and _names_processing(text) and not flags["agree"] and not _refusal_line(text):
+            return True
+    heights = sorted(region["vy2"] - region["vy1"] for region in own)
+    left, middle, head = min(region["bbox"][0] for region in own), heights[len(heights) // 2], first[0]
+    if len(first) > 1 or not (head["bbox"][0] - left <= middle or head["vy2"] - head["vy1"] >= middle * config.thresholds()["emphasis"]["font_scale_ratio_min"]):
+        return False
+    text, bottom = "", head["vy1"]
+    for row in rows[:3]:
+        line = compact(row[0]["text"])
+        if len(row) > 1 or label_of(row[0]["text"]) or _split_inline(row[0]["text"]) or row[0]["vy1"] - bottom > middle or re.search(r"[.다요]$", text):
+            break
+        text, bottom = text + line, row[0]["vy2"]
+        if _title_shaped(text) and (_consent_name(text) or _names_processing(text)):
+            return True
+    return False
+
+
+class JoinedPages(NamedTuple):
+    """여러 장(한 장 포함)을 이어 붙인 결과. joins: 앞 장과 겹치지 않은 장의 page_index → 'separate'(자기 동의로 시작, 또는 이어 붙이지 않기로 한 분석) |
+    'continued'(이어 보되 이어진 화면인지 확인 필요). 겹친 장과 첫 장은 넣지 않는다."""
+    regions: list[Region]
+    separators: list[float]
+    total_height: float
+    stitched: list[StitchedPage]
+    joins: dict[int, str]
+
+    @property
+    def separate_starts(self) -> list[float]:
+        return [self.stitched[index].offset for index in sorted(self.joins) if self.joins[index] == "separate"]
+
+    def page_info(self, index: int) -> dict[str, Any]:
+        """분석 pages 항목에 적는 좌표와 이음 상태(join 은 겹치지 않은 장에만)."""
+        return {"virtual_offset": self.stitched[index].offset, "overlap": self.stitched[index].cut, **({"join": self.joins[index]} if index in self.joins else {})}
+
+
+def join_pages(images: Sequence[np.ndarray], pages: Sequence[list[Region]], separators_by_page: Sequence[Sequence[float]],
+               raw_lines: Sequence[Sequence[tuple[float, float, float]]], stitch: bool = True) -> JoinedPages:
+    """장마다 뽑은 영역·구분선을 한 화면의 가상 좌표로 잇는다. 분석(pipeline)·오프라인(offline)·대비 측정(scripts/measure_contrast.py)이 같이 쓴다."""
+    if stitch:
+        stitched = stitch_pages(images, pages)
+    else:
+        stitched, top = [], 0.0
+        for image in images:
+            stitched.append(StitchedPage(top, 0.0, float(image.shape[0]), False))
+            top += image.shape[0]
+    regions = apply_virtual_coordinates(pages, [(page.offset, page.cut) for page in stitched], [page.bottom for page in stitched])
+    total_height = max((page.offset + image.shape[0] for image, page in zip(images, stitched)), default=0.0)
+    if stitch and len(images) > 1:  # 여러 장: 이어 붙인 좌표에서 구분선을 한 번에 거른다(장 끝 표 테두리, STITCH-FIXED-BAR)
+        separators = stitched_separators(raw_lines, stitched, regions, [image.shape[1] for image in images], total_height)
+    else:
+        separators = [value + page.offset for values, page in zip(separators_by_page, stitched) for value in values if page.cut < value < page.bottom]
+    read = {region["page_index"] for region in regions if region["kind"] == "text" and not region.get("_system_ui")}
+    joins = {index: "separate" if not stitch or opens_own_consent(regions, index) else "continued" for index in range(1, len(images))
+             if not stitched[index].overlapped and index in read and any(before in read for before in range(index))}
+    return JoinedPages(regions, separators, total_height, stitched, joins)
 
 
 def cluster_rows(regions: Sequence[Region]) -> list[list[Region]]:
@@ -979,6 +1133,7 @@ def _refusal_line(text: str) -> bool:
 def build_blocks(regions: list[Region], separators: Sequence[float], total_height: float, page_starts: Sequence[float] = ()) -> list[dict[str, Any]]:
     """[필수]/[선택] 헤더, 체크박스 위치, 수평 구분선으로 화면을 독립 동의 블록으로 나눈다.
 
+    page_starts(가상 y)는 별도 동의로 시작하는 장의 처음이다(JoinedPages.separate_starts). 조각을 합칠 때 이 경계를 넘지 않는다(PAGE-JOIN).
     regions 는 vy1/vy2 가 붙은 전체 영역 목록이다. 각 영역에 `_block`(블록 순번 또는 None)을 기록한다.
     """
     cfg = config.thresholds()["consent_block"]
@@ -1006,6 +1161,7 @@ def build_blocks(regions: list[Region], separators: Sequence[float], total_heigh
         if any(flag["master"] or (flag["agree"] and text.get("_controls")) for text, flag in zip(row, flags)):
             cuts.append(bottom + 0.5)
     cuts = sorted(set(cuts))
+    starts = sorted(float(value) for value in page_starts if value > 0)
     row_of = {id(part): index for index, row in enumerate(rows) for text in row for part in text.get("_parts", [text])}
     title_of = {id(part): text for text in texts for part in text.get("_parts", [])}
 
@@ -1023,12 +1179,14 @@ def build_blocks(regions: list[Region], separators: Sequence[float], total_heigh
     for key in sorted(segments):
         members = segments[key]
         member_texts = [region for region in members if region["kind"] == "text"]
+        part = bisect_right(starts, anchor(members[0]))
         if not member_texts:
-            if ordered:
+            if ordered and ordered[-1]["part"] == part:
                 ordered[-1]["regions"].extend(members)
             continue
         header = next((region for region in member_texts if region["_flags"]["header"]), None)
         ordered.append({
+            "part": part,
             "regions": members,
             "header": header,
             # 같은 조각에 [필수]/[선택] 헤더가 있으면 그 줄의 '전체동의'는 매체별 일괄 선택이지 페이지 전체 동의가 아니다.
@@ -1054,11 +1212,11 @@ def build_blocks(regions: list[Region], separators: Sequence[float], total_heigh
         key = _title_key(previous["header"]["text"])
         return bool(key) and key == _title_key(segment["header"]["text"])
 
-    ordered = _attach_fragments(ordered, has_slot_text, cfg)
+    ordered = [segment for part in sorted({segment["part"] for segment in ordered}) for segment in _attach_fragments([item for item in ordered if item["part"] == part], has_slot_text, cfg)]
     merged: list[dict[str, Any]] = []
     for segment in ordered:
         previous = merged[-1] if merged else None
-        if previous and not segment["is_master"] and previous["header"] is not None and not previous["is_master"] and (
+        if previous and previous["part"] == segment["part"] and not segment["is_master"] and previous["header"] is not None and not previous["is_master"] and (
                 (segment["header"] is None and (previous["row_count"] <= 1 or (has_slot_text(segment) and not has_slot_text(previous)))) or repeats_title(previous, segment)):
             previous["regions"].extend(segment["regions"])
             previous["text_count"] += segment["text_count"]
@@ -1075,19 +1233,21 @@ def build_blocks(regions: list[Region], separators: Sequence[float], total_heigh
     # 맨 앞의 것(화면 제목)만 블록에서 제외한다.
     folded: list[dict[str, Any]] = []
     for segment in merged:
-        if not substantial(segment) and folded and substantial(folded[-1]) and not folded[-1]["is_master"]:
+        if not substantial(segment) and folded and folded[-1]["part"] == segment["part"] and substantial(folded[-1]) and not folded[-1]["is_master"]:
             folded[-1]["regions"].extend(segment["regions"])
             folded[-1]["text_count"] += segment["text_count"]
         else:
             folded.append(segment)
     merged = folded
     # 맨 앞의 제목·수신처·머리말(헤더·컨트롤·슬롯이 없는 조각)은 줄 수가 조금 많아도 블록으로 보지 않는다.
-    if len(merged) > 1 and merged[0]["header"] is None and not merged[0]["has_control"] and not has_slot_text(merged[0]) and merged[0]["text_count"] <= cfg["leading_preamble_max_lines"]:
-        merged[0]["text_count"] = 0
+    for part in sorted({segment["part"] for segment in merged}):
+        leading, *rest = [segment for segment in merged if segment["part"] == part]
+        if rest and leading["header"] is None and not leading["has_control"] and not has_slot_text(leading) and leading["text_count"] <= cfg["leading_preamble_max_lines"]:
+            leading["text_count"] = 0
     kept = [segment for segment in merged if substantial(segment)]
     keep = kept if kept else merged
     for above, segment in zip(merged, merged[1:]):
-        if not segment["is_master"] and any(segment is item for item in keep) and not any(above is item for item in keep):
+        if above["part"] == segment["part"] and not segment["is_master"] and any(segment is item for item in keep) and not any(above is item for item in keep):
             _adopt_preamble_title(above, segment)
     blocks: list[dict[str, Any]] = []
     for region in regions:

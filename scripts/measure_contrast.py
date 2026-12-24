@@ -56,15 +56,9 @@ def analyse_with_metrics(paths: list[Path], states: list[str]) -> tuple[list, di
         pages.append(regions)
         separators.append(seps)
         raw_lines.append(page_lines)
-    stitched = layout.stitch_pages(images, pages)
-    offsets, bottoms = [(offset, cut) for offset, cut, _ in stitched], [bottom for _, _, bottom in stitched]
-    regions = layout.apply_virtual_coordinates(pages, offsets, bottoms)
-    total = max((offset + image.shape[0] for image, (offset, _) in zip(images, offsets)), default=0.0)
-    if len(images) > 1:
-        seps = layout.stitched_separators(raw_lines, stitched, regions, [image.shape[1] for image in images], total)
-    else:
-        seps = [value + offset for values, (offset, overlap), bottom in zip(separators, offsets, bottoms) for value in values if overlap < value < bottom]
-    blocks = layout.build_blocks(regions, seps, total)
+    joined = layout.join_pages(images, pages, separators, raw_lines)
+    regions, total = joined.regions, joined.total_height
+    blocks = layout.build_blocks(regions, joined.separators, total, joined.separate_starts)
     layout.apply_emphasis(regions, blocks)
     for index, region in enumerate(regions):
         region["id"] = f"r{index}"
@@ -74,13 +68,13 @@ def analyse_with_metrics(paths: list[Path], states: list[str]) -> tuple[list, di
             region["consent_block_id"] = f"b{block['index']}"
         definitions.append({"id": f"b{block['index']}", "index": block["index"], "header_region_id": block["header"]["id"], "is_master": block["is_master"]})
     project = {"document_type": "auto"}
-    pipeline.refine_emphasis(regions, definitions, project, total)
+    pipeline.refine_emphasis(regions, definitions, project, total, joined.joins)
     metrics = {region["id"]: region.get("_metrics") for region in regions}
     clean = [{key: value for key, value in region.items() if not key.startswith("_")} for region in regions]
     for region in clean:
         region.setdefault("consent_block_id", None)
         region.setdefault("corrected", False)
-    views, _, findings = pipeline.assess(clean, definitions, [], project, total, dict(enumerate(states)))
+    views, _, findings = pipeline.assess(clean, definitions, [], project, total, dict(enumerate(states)), joined.joins)
     return views, {"metrics": metrics, "findings": findings}
 
 
