@@ -1578,6 +1578,10 @@ def _nonconsent_basis_issues(view: BlockView, check: dict[str, Any]) -> list[dic
             return [_issue(check["status"], f"처리 목적{_quoted(view, 'purpose')}이 {basis}에 따른 {subject} 처리인데({cite}) 수집·이용 동의문 형태로 운영하고 있습니다. 동의가 아니라 안내문 형태로 제공해야 합니다." + advice, [*contract, *legal], code="notice_conversion")]
         if contract:
             # 계약 이행 예외(법 제15조제1항제4호)는 일반 개인정보에만 적용된다.
+            if "rrn" in areas:
+                # 주민등록번호는 동의로도 처리할 수 없으므로 동의 형식이 맞다고 하지 않는다(RRN-CONSENT-WORDING, 2026-12-24 사용자 지시 묶음 8-5)
+                wording = config.patterns()["nonconsent_basis"]["rrn_contract"]
+                return [_issue("needs_review", wording["reason"] + (wording["other"] if view.info_types else ""), contract)]
             return [_issue("needs_review", "목적이 계약 이행이지만 민감정보·고유식별정보에는 계약 이행 예외가 적용되지 않습니다. 법령에 구체적 근거가 없다면 별도 고지와 별도 동의가 필요하므로 동의 형식은 맞습니다(법 제23조제1항, 제24조제1항). 법령상 근거가 따로 있는지 확인하세요.", contract)]
     elif "marketing" not in areas and (contract or legal):
         request_label = config.patterns()["nonconsent_basis"]["request"]
