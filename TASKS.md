@@ -188,6 +188,7 @@
 - [x] 묶음 10-3: 프로젝트 삭제 — 남은 파일 기록과 재시도, 분석 중 삭제 409, 분석 도중 행이 없어질 때(IA-23·10) — 2026-12-24, API 0.4.22, `tests/test_project_deletion.py`
 - [x] 묶음 10-4: 두 번째 실행이 진행 중인 분석을 건드리지 않음(IA-82) — 2026-12-24, `tests/test_second_start.py`
 - [x] 묶음 10-3: 지운 글자를 DB 파일에서 덮어쓰기, 예전 백업·빈 공간 정리 명령, 삭제 확인 창의 백업 안내(IA-6·48) — 2026-12-24, `scripts/clean_storage.py`, `tests/test_storage_cleanup.py`
+- [x] 묶음 10-4: 실패 기록 재시도, DB 오류 로그에 화면 글자를 찍지 않음(IA-85·52) — 2026-12-24, `tests/test_failure_record.py`
 - [x] 묶음 5-5: 업로드 화면과 안내서(README)에 원본 PNG를 올리라는 한 줄 — 2026-12-24, `tests/test_capture_guidance.py`
 - [x] 묶음 5-4: 못 읽은 것 알리기(IA-29·30) — 2026-12-24, 패턴 1.0.130, 임계값 1.0.21, API 0.4.19, `tests/test_page_reading.py`
 - [x] 묶음 5-3: 투명 배경 캡처(IA-34) — 2026-12-24, 패턴 1.0.129, `tests/test_transparent_png.py`

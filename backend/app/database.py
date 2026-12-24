@@ -32,7 +32,8 @@ require_storage_dir()
 config.STORAGE_DIR.mkdir(parents=True, exist_ok=True)
 config.UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 config.GENERATED_DIR.mkdir(parents=True, exist_ok=True)
-engine = create_engine(f"sqlite:///{config.DB_PATH.as_posix()}", connect_args={"check_same_thread": False, "timeout": 30})
+engine = create_engine(f"sqlite:///{config.DB_PATH.as_posix()}", connect_args={"check_same_thread": False, "timeout": 30},
+                       hide_parameters=True)   # DB 오류 로그에 저장하려던 값(화면의 글자, 메모)을 찍지 않는다(IA-52)
 
 
 @event.listens_for(engine, "connect")
