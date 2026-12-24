@@ -26,6 +26,14 @@ class OcrLine:
     confidence: float
 
 
+class OcrLines(list):
+    """읽은 줄(OcrLine) 목록. lost 는 글자 자리로 찾았지만 글자를 읽지 못했거나 신뢰도가 아주 낮아(ocr.text_score_min 미만) 버린 줄의 자리다(PAGE-READING)."""
+
+    def __init__(self, lines: Sequence[OcrLine] = (), lost: Sequence[tuple[float, float, float, float]] = ()) -> None:
+        super().__init__(lines)
+        self.lost = [tuple(box) for box in lost]
+
+
 class OcrModelMissingError(RuntimeError):
     pass
 
@@ -39,7 +47,7 @@ class OcrProvider(ABC):
 
     @abstractmethod
     def recognize(self, image: np.ndarray) -> list[OcrLine]:
-        """BGR 이미지에서 텍스트 행을 읽는다. 결과는 (y, x) 순으로 정렬한다."""
+        """BGR 이미지에서 텍스트 행을 읽는다. 결과는 (y, x) 순으로 정렬한다. 버린 줄을 아는 제공자는 OcrLines 를 돌려준다."""
 
 
 def sort_lines(lines: Sequence[OcrLine]) -> list[OcrLine]:
@@ -105,10 +113,11 @@ def merge_overlap(upper: list[Piece], lower: list[Piece]) -> list[Piece]:
     return [*upper, *kept]
 
 
-def merge_tiled(tiles: list[tuple[int, int, list[OcrLine]]]) -> list[OcrLine]:
+def merge_tiled(tiles: list[tuple[int, int, list[OcrLine]]]) -> OcrLines:
     """타일별 결과를 원본 좌표로 옮기고, 겹친 영역에서 두 번 읽은 글을 한 번만 남긴다. 경계에서 잘린 줄은 온전히 읽은 쪽이 있으면 그쪽을 쓰고, 어느 쪽도 온전히 읽지
     못했으면 버리지 않는다(LARGE-CAPTURE-TILES, 외부 감사 검증 IA-13)."""
     merged: list[Piece] = []
+    lost: list[tuple[float, float, float, float]] = []
     last = len(tiles) - 1
     for index, (top, bottom, lines) in enumerate(tiles):
         pieces = []
@@ -117,7 +126,12 @@ def merge_tiled(tiles: list[tuple[int, int, list[OcrLine]]]) -> list[OcrLine]:
             moved = OcrLine(line.text, (x1, y1 + top, x2, y2 + top), line.confidence)
             pieces.append(Piece(moved.bbox, line.confidence, (index > 0 and y1 <= 2) or (index < last and y2 >= (bottom - top) - 2), moved))
         merged = merge_overlap(merged, pieces)
-    return sort_lines([piece.item for piece in merged])
+        for x1, y1, x2, y2 in getattr(lines, "lost", ()):
+            box = (x1, y1 + top, x2, y2 + top)
+            if not any(_shared(box, other) > 0.5 for other in lost):
+                lost.append(box)
+    # 겹쳐 읽은 다른 조각에서 읽힌 자리는 버린 줄이 아니다
+    return OcrLines(sort_lines([piece.item for piece in merged]), [box for box in lost if not any(_shared(box, piece.bbox) > 0.5 for piece in merged)])
 
 
 class RapidOcrProvider(OcrProvider):
@@ -167,7 +181,8 @@ class RapidOcrProvider(OcrProvider):
             paths = self._paths()
             self._engine = RapidOCR(params={
                 "Global.log_level": "error",
-                "Global.text_score": 0.3,
+                # 엔진이 말없이 버리지 않게 모두 받고, _run 이 ocr.text_score_min 미만을 세면서 버린다(PAGE-READING)
+                "Global.text_score": 0.0,
                 # 엔진은 긴 변이 이 값을 넘는 그림을 줄여서 읽는다(기본 2,000 — 작은 글씨를 놓친다). 큰 캡처는 recognize 가 나눠 주므로 줄이지 않는다(LARGE-CAPTURE-TILES).
                 "Global.max_side_len": config.MAX_IMAGE_PIXELS,
                 # 방향 분류기는 끈다. 중국어로 학습된 분류기가 한글 행을 180도 뒤집힌 것으로 오판해 인식을 망친다.
@@ -183,19 +198,21 @@ class RapidOcrProvider(OcrProvider):
             })
         return self._engine
 
-    def _run(self, image: np.ndarray) -> list[OcrLine]:
+    def _run(self, image: np.ndarray) -> OcrLines:
         result = self._load()(image)
         if result is None or result.boxes is None:
-            return []
-        lines = []
+            return OcrLines()
+        lines, lost, least = [], [], config.thresholds()["ocr"]["text_score_min"]
         for box, text, score in zip(result.boxes, result.txts, result.scores):
             points = np.asarray(box, dtype=float)
             bbox = (float(points[:, 0].min()), float(points[:, 1].min()), float(points[:, 0].max()), float(points[:, 1].max()))
-            if text and text.strip():
+            if text and text.strip() and score >= least:
                 lines.append(OcrLine(text.strip(), tuple(round(value, 1) for value in bbox), round(float(score), 4)))
-        return sort_lines(lines)
+            else:
+                lost.append(tuple(round(value, 1) for value in bbox))
+        return OcrLines(sort_lines(lines), lost)
 
-    def recognize(self, image: np.ndarray) -> list[OcrLine]:
+    def recognize(self, image: np.ndarray) -> OcrLines:
         """긴 변이 tile_long_side_px 를 넘거나 폭보다 tile_aspect_trigger 배 넘게 길면 위아래로 나눠 원래 크기로 읽는다. 폭은 나누지 않는다(글줄이 세로로 잘린다)."""
         cfg = config.thresholds()["ocr"]
         height, width = image.shape[:2]
@@ -216,10 +233,10 @@ class FakeOcrProvider(OcrProvider):
         self._lines = lines
         self.calls = 0
 
-    def recognize(self, image: np.ndarray) -> list[OcrLine]:
+    def recognize(self, image: np.ndarray) -> OcrLines:
         self.calls += 1
         lines = self._lines(image) if callable(self._lines) else self._lines
-        return sort_lines(list(lines))
+        return OcrLines(sort_lines(list(lines)), getattr(lines, "lost", ()))
 
 
 _provider: OcrProvider | None = None

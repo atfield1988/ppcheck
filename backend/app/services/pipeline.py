@@ -39,6 +39,8 @@ NO_NEW_TEXT_NOTICE = "읽은 글자가 없어(글자를 인식하지 못했거�
 EXCLUDED_FIELDS_NOTICE = "점검에서 제외된 블록에 개인정보 고지 칸(목적·항목·보유기간 등)이 있습니다. 이 장의 동의 내용을 직접 확인하세요."
 # 겹치지 않은 장(PAGE-JOIN, 2026-12-24 사용자 지시 묶음 5-2)
 PAGE_JOIN_NOTICE = "앞 장과 겹치는 부분이 없습니다. 이어진 화면인지 확인이 필요합니다. 이어진 화면이면 앞 장의 끝부분이 함께 보이게 캡처하세요."
+# 글자가 많이 깨진 장(PAGE-READING, 2026-12-24 사용자 지시 묶음 5-4)
+GARBLED_NOTICE = "읽은 글자의 평균 신뢰도가 {mean:.2f}로 낮아 글자가 많이 깨졌을 수 있습니다. 이 장의 판정은 원문과 대조해야 합니다. 원본 PNG 캡처로 다시 분석하세요."
 PAGE_JOIN_CODE = "page_join"
 PAGE_JOIN_REASON = "이 판정에 필요한 내용이 앞뒤 화면과 겹치지 않은 {pages}번째 장에만 있습니다. 같은 동의의 이어진 화면인지 확인이 필요합니다."
 PAGE_JOIN_QUESTION = "{own}번째 장과 {pages}번째 장이 사이에 빠진 내용 없이 이어진 한 화면인지"
@@ -77,6 +79,7 @@ def analysis_notices(pages: Sequence[dict[str, Any]], runtime: dict[str, Any] | 
         return {"code": code, "page_index": page["page_index"], "asset_id": page["asset_id"], "message": message}
 
     notices = [at(page, "dark_mode_unsupported", DARK_MODE_NOTICE) for page in ordered if page.get("dark_background")]
+    notices += [at(page, "page_text_garbled", GARBLED_NOTICE.format(mean=page["reading"]["mean_confidence"])) for page in ordered if (page.get("reading") or {}).get("garbled")]
     notices += [at(page, "page_join_unconfirmed", PAGE_JOIN_NOTICE) for page in ordered if page.get("join") == "continued"]
     if blocks is not None:
         read = {region["page_index"] for region in regions if region["kind"] == "text"}
@@ -115,6 +118,19 @@ def load_image(path) -> np.ndarray:
             upright = Image.alpha_composite(Image.new("RGBA", clear.size, (255, 255, 255, 255)), clear)
         rgb = upright.convert("RGB")
     return np.ascontiguousarray(np.asarray(rgb)[:, :, ::-1])
+
+
+def page_reading(lines: Sequence[Any]) -> dict[str, Any]:
+    """한 장을 읽은 결과(PAGE-READING): 읽은 줄 수, 평균 신뢰도, 버린 줄 수, 글자가 많이 깨졌는가(참일 때만). 배정되지 않은 줄 수는 with_unassigned_lines 가 더한다."""
+    mean = round(sum(line.confidence for line in lines) / len(lines), 4) if lines else None
+    garbled = mean is not None and mean < config.thresholds()["ocr"]["garbled_mean_confidence"]
+    return {"lines": len(lines), "mean_confidence": mean, "dropped_lines": len(getattr(lines, "lost", ())), **({"garbled": True} if garbled else {})}
+
+
+def with_unassigned_lines(pages: Sequence[dict[str, Any]], regions: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+    """장마다 어느 동의(블록)에도 배정되지 않은 글자 줄 수를 더한 pages. 읽은 결과가 없는(이 기록이 생기기 전의) 분석은 그대로 둔다."""
+    loose = [region["page_index"] for region in regions if region["kind"] == "text" and not region.get("consent_block_id")]
+    return [{**page, "reading": {**page["reading"], "unassigned_lines": loose.count(page["page_index"])}} if page.get("reading") else dict(page) for page in pages]
 
 
 def region_dict(row: m.Region) -> dict[str, Any]:
@@ -563,6 +579,7 @@ def canonical_hash(payload: dict[str, Any], ids: Sequence[str]) -> str:
 def _store_assessment(session: Session, analysis: m.Analysis, regions: Sequence[dict[str, Any]], block_defs: Sequence[dict[str, Any]], project: dict[str, Any]) -> None:
     views, automatic, findings, manual = _assess_stored(session, analysis, regions, block_defs, project)
 
+    analysis.pages = with_unassigned_lines(analysis.pages or [], regions)
     payloads = {view.id: block_payload(view) for view in views}
     for row in session.scalars(select(m.ConsentBlock).where(m.ConsentBlock.analysis_id == analysis.id)).all():
         row.data = payloads.get(row.id, {**row.data, "region_ids": [], "checkbox_region_ids": [], "case_ids": [], "areas": []})
@@ -578,7 +595,8 @@ def _store_assessment(session: Session, analysis: m.Analysis, regions: Sequence[
     open_items = any(finding["status"] in ("violation", "deficient", "needs_review") for finding in findings)
     # 평가한 블록이 0개면 판정이 없는 것이지 적합이 아니다(UNASSESSED-SCREEN, 2026-12-23 사용자 결정 Q4)
     assessed = any(not view.is_master and not view.skip_reason for view in views)
-    analysis.status = "needs_review" if open_items or low_confidence or not assessed else "completed"
+    garbled = any((page.get("reading") or {}).get("garbled") for page in analysis.pages)   # 글자가 많이 깨진 장(PAGE-READING)
+    analysis.status = "needs_review" if open_items or low_confidence or garbled or not assessed else "completed"
     analysis.error_code = None
     analysis.finished_at = m.utcnow()
     ordered_ids = [page["asset_id"] for page in analysis.pages] + [region["id"] for region in regions] + [definition["id"] for definition in block_defs]
@@ -638,7 +656,8 @@ def run_full_analysis(analysis_id: str) -> None:
             # 실제 설치 패키지 버전과 모델 파일 대조(기록만, S6-02). 재평가에서는 바꾸지 않는다(OCR·픽셀 계측 환경).
             analysis.runtime_versions = {**config.runtime_versions(), "model_files": provider.model_files_status()}
             # 캡처 상태는 분석 시작 시점의 Asset 표시를 페이지에 복사한다(끝난 분석은 자기 복사본을 쓴다, result_hash 에 포함).
-            analysis.pages = [{"asset_id": asset.id, "page_index": index, "width": int(image.shape[1]), "height": int(image.shape[0]), **joined.page_info(index), "capture_state": asset.capture_state or "unknown"} for index, (asset, image) in enumerate(zip(assets, images))]
+            analysis.pages = [{"asset_id": asset.id, "page_index": index, "width": int(image.shape[1]), "height": int(image.shape[0]), **joined.page_info(index), "capture_state": asset.capture_state or "unknown",
+                               "reading": page_reading(lines[index])} for index, (asset, image) in enumerate(zip(assets, images))]
             # 다크 모드는 지원 범위 밖: 어두운 배경 페이지에만 표시를 붙인다(라이트 페이지의 결과·해시 구조는 그대로).
             theme_cfg = config.thresholds()["page_theme"]
             for page, image in zip(analysis.pages, images):

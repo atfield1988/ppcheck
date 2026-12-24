@@ -53,10 +53,12 @@ export interface AnalysisPage {
   overlap: number
   dark_background?: boolean
   capture_state?: CaptureState
+  join?: 'separate' | 'continued'  // 앞 장과 겹치지 않은 장에만 (0.4.18)
+  reading?: { lines: number; mean_confidence: number | null; dropped_lines: number; unassigned_lines: number; garbled?: boolean }  // 0.4.19 이전 분석에는 없음
 }
 
 export interface AnalysisNotice {
-  code: string  // dark_mode_unsupported | page_join_unconfirmed (0.4.18) | page_without_text | excluded_notice_fields | no_assessed_block | ocr_model_mismatch (0.4.14)
+  code: string  // dark_mode_unsupported | page_text_garbled (0.4.19) | page_join_unconfirmed (0.4.18) | page_without_text | excluded_notice_fields | no_assessed_block | ocr_model_mismatch (0.4.14)
   page_index: number | null  // null: 분석 전체 안내(ocr_model_mismatch 0.4.11, no_assessed_block 0.4.14)
   asset_id: string | null
   message: string

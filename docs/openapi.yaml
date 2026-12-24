@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Privacy Consent Audit API
-  version: 0.4.18
+  version: 0.4.19
   license:
     name: Internal Use
     identifier: internal
@@ -14,6 +14,9 @@ info:
     extra response fields (block/case links on findings, asset url, result_hash); bearerAuth removed; limit max 500.
     0.4.9: POST /analyses/{analysis_id}/html accepts consent_block_ids (combine notice blocks into one type A document).
     0.4.10: GET /analyses/{analysis_id}/report accepts audience=internal|client (client: submission wording, internal columns hidden).
+    0.4.19: Analysis.pages[].reading (lines read, mean confidence, dropped lines, lines not assigned to any consent block, garbled). notices code page_text_garbled:
+    the mean confidence of the page is below the threshold; the analysis is needs_review. A conforming verdict that rests on low-confidence text says so in reason
+    (reason_codes text_check); the verdict does not change.
     0.4.18: Analysis.pages[].join (only for a page that does not overlap the page before it): separate (the page starts with its own consent title or a named
     consent control, or stitch_images was false) or continued (joined, but not known to be the same screen). notices code page_join_unconfirmed for continued pages.
     A conforming verdict that rests on values found only on such a page is needs_review (reason_codes page_join).
@@ -581,6 +584,16 @@ components:
               virtual_offset: { type: number }
               overlap: { type: number }
               join: { type: string, enum: [separate, continued], description: 'Present only when the page does not overlap the page before it. separate: judged as another consent. continued: joined, to be confirmed. (0.4.18)' }
+              reading:
+                type: object
+                description: 'What was read on this page. Absent for analyses made before 0.4.19. (0.4.19)'
+                required: [lines, mean_confidence, dropped_lines, unassigned_lines]
+                properties:
+                  lines: { type: integer, description: 'text lines read' }
+                  mean_confidence: { type: [number, 'null'], description: 'mean OCR confidence of those lines; null when no line was read' }
+                  dropped_lines: { type: integer, description: 'text places found but dropped (nothing recognised, or confidence below ocr.text_score_min)' }
+                  unassigned_lines: { type: integer, description: 'lines that belong to no consent block (updated when a reviewer moves a line)' }
+                  garbled: { type: boolean, description: 'Present (true) only when mean_confidence is below ocr.garbled_mean_confidence.' }
               dark_background: { type: boolean, description: 'Present (true) only when the page background is dark. Dark mode is outside the supported scope; judgement logic is unchanged.' }
               capture_state: { $ref: '#/components/schemas/CaptureState' }
         notices:
@@ -590,7 +603,7 @@ components:
             type: object
             required: [code, page_index, asset_id, message]
             properties:
-              code: { type: string, enum: [dark_mode_unsupported, page_join_unconfirmed, page_without_text, excluded_notice_fields, no_assessed_block, ocr_model_mismatch] }
+              code: { type: string, enum: [dark_mode_unsupported, page_text_garbled, page_join_unconfirmed, page_without_text, excluded_notice_fields, no_assessed_block, ocr_model_mismatch] }
               page_index: { type: [integer, 'null'], description: 'null for analysis-wide notices (ocr_model_mismatch 0.4.11, no_assessed_block 0.4.14)' }
               asset_id: { type: [string, 'null'], format: uuid }
               message: { type: string }

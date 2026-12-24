@@ -10,7 +10,7 @@ from app.services.ocr_provider import get_provider
 
 
 def analyse_files(paths: Sequence[Path], project: dict[str, Any] | None = None, capture_states: Sequence[str] | None = None) -> dict[str, Any]:
-    """여러 장을 한 화면으로 이어 분석한다. 반환: blocks(BlockView 목록)·findings·regions·pages(장마다 이어 붙인 자리와 이음 상태).
+    """여러 장을 한 화면으로 이어 분석한다. 반환: blocks(BlockView 목록)·findings·regions·pages(장마다 이어 붙인 자리·이음 상태·읽은 결과).
 
     capture_states: 캡처(paths)마다의 capture_state(unknown|initial|after_interaction). 없으면 모두 unknown.
     """
@@ -19,10 +19,12 @@ def analyse_files(paths: Sequence[Path], project: dict[str, Any] | None = None, 
         raise ValueError("capture_states_length_mismatch")
     provider = get_provider()
     images = [pipeline.load_image(path) for path in paths]
-    pages, separators, raw_lines = [], [], []
+    pages, separators, raw_lines, readings = [], [], [], []
     for index, (path, image) in enumerate(zip(paths, images)):
         page_lines: list = []
-        regions, seps = layout.extract_page(image, provider.recognize(image), Path(path).name, index, page_lines)
+        read = provider.recognize(image)
+        readings.append(pipeline.page_reading(read))
+        regions, seps = layout.extract_page(image, read, Path(path).name, index, page_lines)
         pages.append(regions)
         separators.append(seps)
         raw_lines.append(page_lines)
@@ -43,4 +45,4 @@ def analyse_files(paths: Sequence[Path], project: dict[str, Any] | None = None, 
         region.setdefault("consent_block_id", None)
         region.setdefault("corrected", False)
     views, _, findings = pipeline.assess(clean, definitions, [], project or {"document_type": "auto"}, total, dict(enumerate(states)), joined.joins)
-    return {"blocks": views, "findings": findings, "regions": clean, "pages": [{"page_index": index, **joined.page_info(index)} for index in range(len(images))]}
+    return {"blocks": views, "findings": findings, "regions": clean, "pages": pipeline.with_unassigned_lines([{"page_index": index, **joined.page_info(index), "reading": readings[index]} for index in range(len(images))], clean)}

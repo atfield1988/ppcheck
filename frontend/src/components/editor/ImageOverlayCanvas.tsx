@@ -34,7 +34,9 @@ export function ImageOverlayCanvas() {
   return (
     <section className="panel flex min-h-0 flex-col">
       <div className="panel-head">
-        <div><p className="kicker">Capture · {page.width} × {page.height}px</p><h3 className="font-semibold">화면 캡처와 탐지 영역</h3></div>
+        <div><p className="kicker">Capture · {page.width} × {page.height}px</p><h3 className="font-semibold">화면 캡처와 탐지 영역</h3>
+          {page.reading && <p className={`text-xs ${page.reading.garbled ? 'text-red-700' : 'text-neutral-500'}`}>읽은 줄 {page.reading.lines}{page.reading.mean_confidence !== null && ` · 평균 신뢰도 ${page.reading.mean_confidence.toFixed(2)}`} · 버린 줄 {page.reading.dropped_lines} · 어느 동의에도 배정되지 않은 줄 {page.reading.unassigned_lines}</p>}
+        </div>
         <div className="flex items-center gap-1">
           {pages.map((item) => <button key={item.page_index} className={`rounded border px-2 py-1 text-xs ${item.page_index === page.page_index ? 'border-ink bg-ink text-white' : 'border-line'}`} onClick={() => setPage(item.page_index)}>{item.page_index + 1}장</button>)}
         </div>

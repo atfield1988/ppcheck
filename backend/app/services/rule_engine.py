@@ -2923,6 +2923,31 @@ def _slot_quote(view: BlockView, name: str) -> str:
     return "; ".join(f"표 {number}: {normalize(slot['value'])}" if number else normalize(slot["value"]) for number, slot in _table_slots(view, name))
 
 
+def _unsure_letters(view: BlockView, checks: Sequence[Mapping[str, Any]], issues: Sequence[Mapping[str, Any]]) -> list[str]:
+    """적합의 근거 중 신뢰도가 낮은 글자(ocr.minimum_confidence_for_auto_pattern 미만)로만 읽힌 내용의 이름(PAGE-READING, 2026-12-24 사용자 지시 묶음 5-4). 판정은 바꾸지 않는다.
+
+    근거는 적합 사유가 든 문구, 그 규칙이 보는 고지 칸(칸마다), 강조 점검의 중요한 내용(종류마다) 순서로 정하고, 정해진 칸이 없는 규칙은 동의의 글 전체다.
+    사람이 고친 글자와 사람이 지정한 칸은 확인된 것이다. 라벨만 읽혔는지는 값으로 본다."""
+    from app.services.slot_detector import label_of
+    cfg, limit = config.patterns()["unsure_letters"], config.thresholds()["ocr"]["minimum_confidence_for_auto_pattern"]
+
+    def unsure(regions: Sequence[Region]) -> bool:
+        texts = [region for region in regions if region.get("kind", "text") == "text"]
+        values = [region for region in texts if not label_of(region["text"])] or texts
+        return bool(values) and all(region.get("confidence", 1.0) < limit and not region.get("corrected") for region in values)
+
+    header = view.header["id"] if view.header else None
+    quoted = [region for issue in issues for region in issue["regions"] if region["id"] != header]
+    if quoted:
+        return [cfg["evidence"]] if unsure(quoted) else []
+    names = list(dict.fromkeys(name for check in checks for name in [*(check.get("slots") or []), *(check.get("in_slots") or []), *cfg["check_slots"].get(check["type"], [])]))
+    parts = [(config.patterns()["slot_labels"][name], _slot_regions(view, name)) for name in names if name in view.slots and view.slots[name].get("source") != "manual"]
+    if any(check["type"] == "emphasis" for check in checks):
+        parts += [(label, regions) for label, regions in important_regions(view)]
+    parts = [(label, regions) for label, regions in parts if regions] or [(cfg["whole"], view.texts)]
+    return list(dict.fromkeys(label for label, regions in parts if unsure(regions)))
+
+
 def _rule_parent(rule_id: str) -> str | None:
     return next((rule["parent_id"] for rule in config.catalog_rules() if rule["rule_id"] == rule_id), None)
 
@@ -3130,6 +3155,9 @@ def _evaluate(views: Sequence[BlockView]) -> list[dict[str, Any]]:
                 codes = ["pass_reason" if spec.get("pass_reason") else "pass" if status == "conforming" else "pass_default"]
             if notes:
                 reason = " ".join(part for part in [reason, *notes] if part)
+            unsure = _unsure_letters(view, checks, [issue for issue in issues if issue["status"] == "conforming"]) if status == "conforming" else []
+            if unsure:
+                reason, codes = " ".join(part for part in [reason, config.patterns()["unsure_letters"]["reason"].format(labels=", ".join(unsure))] if part), [*codes, "text_check"]
             asked = base["audit_questions"]
             for ask in spec.get("context_questions", []):
                 # 블록 맥락에 맞는 질의(2차 의견 13: 필수 제3자 제공의 CMN-02-01 은 거부되는 서비스 범위). replace 면 카탈로그 질의를 대신한다

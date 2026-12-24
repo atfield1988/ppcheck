@@ -49,6 +49,7 @@ footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-si
 <tr><td>분석 시각(UTC)</td><td>{{ (analysis.finished_at or analysis.created_at).strftime("%Y-%m-%d %H:%M:%S") }}</td></tr>
 <tr><td>대상 캡처</td><td>{% for asset in assets %}{{ loop.index }}. {{ asset.filename }} ({{ asset.width }}×{{ asset.height }}px, SHA-256 <span class="mono">{{ asset.sha256[:16] }}…</span>){% if not loop.last %}<br>{% endif %}{% endfor %}</td></tr>
 <tr><td>버전</td><td>rule {{ analysis.rule_version }} · pattern {{ analysis.pattern_version }} · threshold {{ analysis.threshold_version }} · mapping {{ analysis.mapping_version or "기록 없음(이전 분석)" }} · engine {{ analysis.engine_version or "기록 없음(이전 분석)" }}{% if audience != "client" %} · ISMS-P 매핑 {{ mapping_label }}{% endif %}</td></tr>
+{% if audience != "client" and analysis.pages and analysis.pages[0].reading is defined %}<tr><td>읽은 결과</td><td>{% for page in analysis.pages %}{{ page.page_index + 1 }}장: 읽은 줄 {{ page.reading.lines }}{% if page.reading.mean_confidence is not none %} · 평균 신뢰도 {{ "%.2f"|format(page.reading.mean_confidence) }}{% endif %} · 버린 줄 {{ page.reading.dropped_lines }} · 어느 동의에도 배정되지 않은 줄 {{ page.reading.unassigned_lines }}{% if not loop.last %}<br>{% endif %}{% endfor %}</td></tr>{% endif %}
 <tr><td>OCR 모델</td><td class="mono">{{ analysis.ocr_model_version }}</td></tr>
 {% if audience != "client" %}
 <tr><td>실행 환경</td><td class="mono">{{ runtime_label or "기록 없음(이전 분석)" }}</td></tr>
