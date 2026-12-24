@@ -1064,6 +1064,46 @@ def _body_slot_areas(view: BlockView) -> list[tuple[str, list[Region]]]:
 
 
 def _check_multi_area(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    return [*_bundled_areas(view, check), *_title_sensitive_bundle(view, check)]
+
+
+def _joint_sensitive(text: str) -> list[str]:
+    """동의 문구(압축 텍스트)가 일반 개인정보와 나란히 적은(또는 포함한다고 적은) 민감·고유식별정보 표현, 나란하지 않으면 []."""
+    sensitive = config.patterns()["areas"]["sensitive"]
+    names = re.compile("|".join(sensitive["patterns"]))
+    text = case_router._strip_excluded(text, sensitive.get("exclude", []))
+    if not phrase("joint_sensitive").search(names.sub("§", text)):
+        return []
+    return [match.group(0) for match in names.finditer(text)]
+
+
+def _title_sensitive_bundle(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    """제목이 일반 개인정보와 민감·고유식별정보를 한 동의로 묶은 것(TITLE-SENSITIVE-BUNDLE, 2026-12-24 사용자 지시 묶음 8-2). 민감·고유식별정보만 가리키는
+    동의 단위가 따로 있으면 묶음이 아니다. 주민등록번호는 따로 동의받을 수 있는 정보가 아니라 여기서 보지 않는다(A3-02)."""
+    found = "".join(_joint_sensitive(case_router.consent_line(view)))
+    if not found:
+        return []
+    types = config.patterns()["areas"]["sensitive"]["info_types"]
+    units = "".join(label for label in [*_consent_units(view), *_units_below(view)] if _area_hits(label) == {"sensitive"} and not _joint_sensitive(label))
+    kinds = [kind for name, kind in check["title_bundle"]["kinds"].items() if re.search(types[name], found) and not re.search(types[name], units)]
+    if not kinds:
+        return []
+    reason = check["title_bundle"]["reason"].format(names="·".join(kind["label"] for kind in kinds), cite=", ".join(kind["cite"] for kind in kinds))
+    return [_issue(check["status"], reason, [view.header] if view.header else [])]
+
+
+def _units_below(view: BlockView) -> list[str]:
+    """동의 수단이 없는 블록 바로 아래에 이어진, 고지 칸 없이 동의 수단만 있는 블록들의 동의 단위 — 위 고지에 대한 동의를 항목별로 나눠 받는 줄이다."""
+    labels: list[str] = []
+    if not view.controls:
+        for other in sorted((item for item in _screen_views() if item.index > view.index), key=lambda item: item.index):
+            if not other.controls or case_router.notice_fields(other.slots):
+                break
+            labels.extend(_consent_units(other))
+    return labels
+
+
+def _bundled_areas(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     names = {"general": "수집·이용", "third_party": "제3자 제공", "overseas": "국외 이전", "marketing": "마케팅·광고"}
     in_title = [name for name in view.header_areas if name in ACTIVITY_AREAS]
     if "marketing" in in_title and "general" in in_title:
