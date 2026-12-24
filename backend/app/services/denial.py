@@ -69,6 +69,18 @@ def erase(text: str, area: str) -> str:
     return "".join(out)
 
 
+def without_denied_purpose(text: str, area: str) -> str:
+    """목적 칸의 글(압축)에서 area 를 부정한 절을 지운 글(DENIED-PURPOSE). 쉼표 뒤에서 다른 것을 부정했으면('할인 광고 발송, 제3자에게 제공하지 않습니다') 쉼표 앞은
+    따로 적은 목적이라 남긴다."""
+    named, out = rx(_spec()["purpose_words"][area]), list(text)
+    for denial in denials(text):
+        if _denies(denial, area, text):
+            comma = text.rfind(",", denial.start, denial.end) + 1
+            start = comma if comma and not named.search(text[comma:denial.end]) else denial.start
+            out[start:denial.end] = BREAK * (denial.end - start)
+    return "".join(out)
+
+
 def _continues(upper: Region, lower: Region, lines: Sequence[Line]) -> bool:
     """lower 가 upper 의 문장을 이어 쓴 줄인가: 왼쪽 끝이 맞고 줄 간격이 글자 높이 안이며, upper 가 문장·제목으로 끝나지 않고, lower 의 첫 낱말이 upper 의 오른쪽에
     들어갈 자리가 없다(왼쪽 끝이 맞는 줄들의 오른쪽 끝 기준). 짧은 줄 아래의 새 문장은 이어 쓴 줄이 아니다."""

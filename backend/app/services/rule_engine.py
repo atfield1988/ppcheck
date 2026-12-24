@@ -17,7 +17,7 @@ from typing import Any, Callable, Mapping, Sequence
 from app import config
 from app.services import case_router
 from app.services.case_router import AREA_LABELS, BlockView, coupon_notice_kind, strip_carrier, without_other_consent
-from app.services.denial import reserved, without_denied
+from app.services.denial import reserved, without_denied, without_denied_purpose
 from app.services.textnorm import DAYTIME_RANGES, NIGHT_RANGES, compact, marker, night_mention, normalize, original_of, original_span, phrase, rx
 
 Region = dict[str, Any]
@@ -1234,7 +1234,7 @@ def _bundled_marketing_words(view: BlockView, line: str, patterns: Sequence[str]
     """동의 줄·제목이나 목적 칸에 적힌 홍보·판매 권유(광고) 표현(원문), 없으면 ''(TERMS-AD-BUNDLE). 맞춤형 추천은 마케팅으로 단정하지 않으므로 지운 뒤 본다.
     동의 줄의 광고 수신 표지는 C5-01 과 같은 것(_ad_label)을 쓴다."""
     purposes = [slot["value"] for name in ("purpose", "provision_purpose") for _, slot in _table_slots(view, name)]
-    for original, packed in [(view.header_text, line), *((value, compact(value)) for value in purposes)]:
+    for original, packed in [(view.header_text, line), *((value, _promoted(value)) for value in purposes)]:
         rest = phrase("personalized_recommendation").sub(" ", packed)
         hit = next((match.group(0) for name in patterns for match in [phrase(name).search(rest)] if match), None)
         if hit is None and packed is line and _ad_label("ad_reception", rest):
@@ -1936,7 +1936,7 @@ def _check_promotion_use(view: BlockView, check: dict[str, Any]) -> list[dict[st
     if not phrase("promotion").search(purpose):
         return []
     regions = _slot_value_regions(view, "purpose") or ([view.header] if view.header else [])
-    if phrase("promotion_marketing").search(purpose):
+    if phrase("promotion_marketing").search(_promoted(purpose)):
         return [_issue(check["status"], "필수 동의 목적에 프로모션 이력을 광고 발송·타깃팅·성향 분석 등 마케팅에 활용하는 내용이 들어 있습니다. 마케팅 목적은 필수 동의에서 빼고 별도의 선택 동의로 받아야 합니다.", regions)]
     if phrase("promotion_history").search(purpose) and not phrase("promotion_bounded_retention").search(compact(view.slots.get("retention_period", {}).get("value", ""))):
         return [_issue("needs_review", "필수 동의 목적에 '프로모션 참여 이력 관리'가 있으나 보유기간이 프로모션 종료·혜택 지급 완료에 묶여 있지 않습니다. 참여 접수·추첨·혜택 지급 등 운영에 필요한 범위면 문제없지만, 이력을 계속 쌓아 다른 마케팅에 재활용하면 선택 동의 대상입니다.",
@@ -1944,9 +1944,15 @@ def _check_promotion_use(view: BlockView, check: dict[str, Any]) -> list[dict[st
     return []
 
 
+def _promoted(text: str) -> str:
+    """CMN-05-03 의 마케팅 판단에 쓰는 목적 글(압축): 광고를 하지 않는다고 적은 절을 뺀다(DENIED-PURPOSE, 2026-12-24 사용자 지시 A-3). CMN-04-01 과 같은 부정 처리이고,
+    '마케팅 목적 외로는 이용하지 않습니다'의 '마케팅 목적'은 남는다."""
+    return without_denied_purpose(compact(text), "promotion_contact")
+
+
 def _purpose_marketing(view: BlockView) -> bool:
     """필수 동의 목적(purpose·provision_purpose 슬롯)에 마케팅(홍보·판매 권유) 표현이 있는가 — 맞춤형 추천은 지운 뒤 본다(CMN-05-03 mandatory_marketing 과 같은 패턴)."""
-    purpose = compact(" ".join(view.slots.get(name, {}).get("value", "") for name in ("purpose", "provision_purpose")))
+    purpose = _promoted(" ".join(view.slots.get(name, {}).get("value", "") for name in ("purpose", "provision_purpose")))
     if not purpose:
         return False
     rest = phrase("personalized_recommendation").sub(" ", purpose)
@@ -1961,7 +1967,7 @@ def _check_mandatory_marketing(view: BlockView, check: dict[str, Any]) -> list[d
     """
     if view.type != "B":
         return []
-    purpose = compact(" ".join(view.slots.get(name, {}).get("value", "") for name in ("purpose", "provision_purpose")))
+    purpose = _promoted(" ".join(view.slots.get(name, {}).get("value", "") for name in ("purpose", "provision_purpose")))
     if not purpose or transaction_notice_only(view) or (phrase("promotion").search(purpose) and phrase("promotion_marketing").search(purpose)):
         return []
     regions = _slot_value_regions(view, "purpose") or _slot_value_regions(view, "provision_purpose") or ([view.header] if view.header else [])
@@ -1989,7 +1995,7 @@ def names_marketing(text: str) -> bool:
 
 def marketing_and_others(text: str, check: Mapping[str, Any]) -> tuple[str | None, list[str]]:
     """목적 문구에서 (홍보·판매 권유 표현, 그 밖의 목적들). check: optional_marketing 점검의 어휘(CMN-05-03). 문구는 압축 텍스트의 일부다."""
-    packed = compact(text)
+    packed = _promoted(text)
     rest = phrase("personalized_recommendation").sub(" ", packed)
     marketing = next((match.group(0) for name in check["marketing"] for match in [phrase(name).search(rest)] if match), None)
     rest = phrase("marketing_support").sub(" ", packed)
