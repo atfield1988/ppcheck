@@ -566,11 +566,12 @@ def detect_controls(image: np.ndarray, text_boxes: Sequence[BBox], line_height: 
     line_height = line_height or 20.0
     side_min = max(6.0, line_height * cfg["min_side_ratio_to_line_height"])
     side_max = line_height * cfg["max_side_ratio_to_line_height"]
+    area_max = line_height ** 2 * cfg["max_area_ratio_to_line_height"]   # 캡처 배율이 달라도 같은 컨트롤이 남도록 글자 높이로 정한다(CONTROL-AREA-RATIO)
     candidates: list[tuple[BBox, str]] = []
     for contour in contours:
         x, y, w, h = cv2.boundingRect(contour)
         area = w * h
-        if not (cfg["min_area_px"] <= area <= cfg["max_area_px"]) or h < side_min or h > side_max:
+        if not (cfg["min_area_px"] <= area <= area_max) or h < side_min or h > side_max:
             continue
         aspect = w / h
         if cfg["square_aspect_min"] <= aspect <= cfg["square_aspect_max"]:

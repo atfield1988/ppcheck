@@ -683,17 +683,87 @@ def capture_state_of(region: Region) -> str:
     return state if state in CAPTURE_STATES else "unknown"
 
 
+def _option_kind(control: Region, view: BlockView) -> str | None:
+    """컨트롤이 가리키는 선택지: 'agree'(동의함·예) | 'decline'(동의하지 않음·아니오) | None(선택지 글자가 아님).
+
+    글자는 같은 줄에서 오른쪽으로 다음 컨트롤 앞까지다(글자가 모두 컨트롤들의 왼쪽에 있으면 왼쪽으로 앞 컨트롤 뒤까지, _row_units 와 같은 방법).
+    그 안에서 컨트롤에 가장 가까운 선택지 낱말 하나만 본다 — 옆 라디오를 OCR 이 'O' 로 읽으면 다음 선택지까지 이어져 있다('동의 O 미동의').
+    글자로 읽힌 표시(glyph·glyph_choice)는 이미 동의 선택 상태로 적혀 있어 보지 않는다."""
+    if control["visual_features"].get("control_type") in ("glyph", "glyph_choice"):
+        return None
+    left, _, right, _ = control["bbox"]
+    row = [other["bbox"] for other in view.controls if other is not control and other["vy1"] < control["vy2"] and other["vy2"] > control["vy1"]]
+    chars = _placed_chars([text for text in view.texts if text is not control and text["vy1"] < (control["vy1"] + control["vy2"]) / 2 < text["vy2"]])
+    first, last = min([left, *(box[0] for box in row)]), max([right, *(box[2] for box in row)])
+    on_left = any(x < first for _, x in chars) and not any(x > last for _, x in chars)
+    low, high = (max((box[2] for box in row if box[2] <= left), default=float("-inf")), left) if on_left else (right, min((box[0] for box in row if box[0] >= right), default=float("inf")))
+    found = list(marker("choice_option").finditer("".join(char for char, x in chars if low < x < high)))
+    if not found:
+        return None
+    return "decline" if marker("choice_negative").match(found[-1 if on_left else 0].group(0)) else "agree"
+
+
+def _consent_choices(view: BlockView) -> tuple[list[tuple[list[Region], bool | None]], list[list[Region]]]:
+    """이 블록의 (동의 선택 상태가 정해진 컨트롤 묶음과 그 상태, 어느 쪽이 선택됐는지 알 수 없는 선택지 쌍)(DECLINE-OPTION, 2026-12-24 사용자 지시).
+
+    '동의하지 않음' 같은 부정 선택지는 선택돼 있어도 동의가 선택된 것이 아니다. 이웃한 긍정 선택지와 한 쌍으로 보고, 둘 중 하나만 선택됐거나
+    둘 다 선택되지 않았을 때만 상태를 정한다. 짝이 보이지 않는 부정 선택지는 선택돼 있을 때만 '동의 선택 안 됨'이다.
+    세로로 놓인 선택지는 줄마다 다른 블록으로 갈릴 수 있어 짝은 화면 전체에서 찾고, 쌍의 상태는 긍정 선택지가 있는 블록에서 판정한다."""
+    owner = {id(control): other for other in (view, *_screen_views()) if other is view or not (other.is_master or other.merged_into) for control in other.controls}
+    controls = sorted({id(control): control for other in owner.values() for control in other.controls}.values(), key=lambda item: (item["vy1"] + item["vy2"], item["bbox"][0]))
+    rows: list[list[Region]] = []
+    for control in controls:   # 한 줄의 컨트롤은 높이가 몇 px 어긋나도 왼쪽부터 센다
+        if rows and control["vy1"] < (rows[-1][0]["vy1"] + rows[-1][0]["vy2"]) / 2 < control["vy2"]:
+            rows[-1].append(control)
+        else:
+            rows.append([control])
+    controls = [control for row in rows for control in sorted(row, key=lambda item: item["bbox"][0])]
+    kinds = [_option_kind(control, owner[id(control)]) for control in controls]
+    state = [control["visual_features"].get("checked") for control in controls]
+
+    def pairs(index: int, other: int) -> bool:
+        """이웃한 긍정 선택지인가: 같은 줄이거나 컨트롤 높이의 두 배 안에서 이어진 줄."""
+        if not 0 <= other < len(controls) or other in used or kinds[other] != "agree":
+            return False
+        upper, lower = controls[min(index, other)], controls[max(index, other)]
+        return lower["vy1"] - upper["vy2"] <= 2 * (upper["vy2"] - upper["vy1"])
+
+    settled, unclear, used = [], [], set()
+    for index, kind in enumerate(kinds):
+        if kind != "decline":
+            continue
+        mate = next((other for other in (index - 1, index + 1) if pairs(index, other)), None)
+        used |= {index} if mate is None else {index, mate}
+        here = owner[id(controls[index])] is view
+        if mate is None:
+            if here:
+                (settled.append(([controls[index]], False)) if state[index] is True else unclear.append([controls[index]]))
+        elif owner[id(controls[mate])] is not view:
+            settled += [([controls[index]], False)] if here else []
+        elif None in (state[index], state[mate]) or (state[index] and state[mate]):
+            unclear.append([controls[mate], controls[index]])
+        else:
+            settled.append(([controls[mate]], True) if state[mate] else ([controls[mate], controls[index]], False))
+    settled += [([control], state[index]) for index, control in enumerate(controls) if index not in used and owner[id(control)] is view]
+    return settled, unclear
+
+
 def _check_checkbox(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     """컨트롤별로 (체크 상태 × 캡처 상태) 칸을 골라, 같은 칸의 컨트롤을 한 issue 로 묶는다. 블록 상태는 evaluate 가 가장 나쁜 것으로 정한다."""
     issues = []
+    settled, unclear = _consent_choices(view)
+    chosen = {id(control): value for group, value in settled for control in group}
+    judged = [control for control in view.controls if id(control) in chosen]
     for state in CAPTURE_STATES:
         cells = check.get("by_capture_state", {}).get(state, {})
         for key, value in (("checked", True), ("unchecked", False)):
             cell = cells.get(key)
-            controls = [control for control in view.controls if control["visual_features"].get("checked") is value and capture_state_of(control) == state]
+            controls = [control for control in judged if chosen[id(control)] is value and capture_state_of(control) == state]
             if cell and controls:
                 issues.append(_issue(cell["status"], cell["reason"], controls, cell.get("question"), evidence_required=as_list(cell.get("evidence_required"))))
-    unknown = [control for control in view.controls if control["visual_features"].get("checked") is None]
+    if unclear:
+        issues.append(_issue(check["unknown_status"], check["unclear_choice_reason"], [control for group in unclear for control in group]))
+    unknown = [control for control in judged if chosen[id(control)] is None]
     # 글자로 그린 선택지 쌍('예 / 아니오')은 선택 상태를 글자로 알 수 없다(2026-11-19 사용자 결정). 픽셀 판정불가와 사유를 나눈다.
     glyph = [control for control in unknown if control["visual_features"].get("control_type") == "glyph_choice"]
     pixel = [control for control in unknown if not any(control is item for item in glyph)]
@@ -801,6 +871,17 @@ def _check_no_control(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
     return [_issue(check["status"], reason, [view.header] if view.header else [], check.get("question"))]
 
 
+def _placed_chars(texts: Sequence[Region]) -> list[tuple[str, float]]:
+    """한 줄 글자들의 (글자, 가운데 x). x 순서."""
+    chars: list[tuple[str, float]] = []
+    for text in texts:
+        value = unicodedata.normalize("NFC", text["text"] or "")   # 공백을 줄이지 않은 원문으로 글자 위치를 잡는다(normalize 는 연속 공백을 한 칸으로 줄임)
+        if value:
+            width = (text["bbox"][2] - text["bbox"][0]) / len(value)
+            chars.extend((normalize(char), text["bbox"][0] + width * (index + 0.5)) for index, char in enumerate(value) if not char.isspace() and normalize(char))
+    return sorted(chars, key=lambda item: item[1])
+
+
 def _row_units(row: list[Region], texts: Sequence[Region]) -> list[str]:
     """한 줄의 컨트롤을 동의 단위로 나누고 단위마다 라벨(압축 텍스트)을 돌려준다(재감사 R-03·R-04·NEW-02, CONSENT-COVER).
 
@@ -814,13 +895,7 @@ def _row_units(row: list[Region], texts: Sequence[Region]) -> list[str]:
     if len(controls) == 1:
         return [compact("".join(text["text"] for text in sorted(texts, key=lambda text: text["bbox"][0])))]
     centres = [(item["bbox"][0] + item["bbox"][2]) / 2 for item in controls]
-    chars: list[tuple[str, float]] = []
-    for text in texts:
-        value = unicodedata.normalize("NFC", text["text"] or "")   # 공백을 줄이지 않은 원문으로 글자 위치를 잡는다(normalize 는 연속 공백을 한 칸으로 줄임)
-        if value:
-            width = (text["bbox"][2] - text["bbox"][0]) / len(value)
-            chars.extend((normalize(char), text["bbox"][0] + width * (index + 0.5)) for index, char in enumerate(value) if not char.isspace() and normalize(char))
-    chars.sort(key=lambda item: item[1])
+    chars = _placed_chars(texts)
     joined = "".join(char for char, _ in chars)
     tail, negative = marker("choice_pair_tail"), marker("choice_negative")
     matches = []

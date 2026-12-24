@@ -115,8 +115,10 @@ def extract_page(image: np.ndarray, lines: Sequence[OcrLine], asset_id: str, pag
         return index in media_children or any(pattern.search(packed) for pattern in consent_label)
 
     controls = features.detect_controls(image, text_boxes, line_height, cfg["checkbox"], [region["text"] for region in regions], label_ok)
-    # OCR 이 매체 하위 줄의 ✓ 아이콘을 글자('√')로 읽은 영역은 글자가 아니라 같은 아이콘이다(상태 null)
-    ticks = _media_ticks(regions, media_children, line_height * cfg["checkbox"]["check_icon"]["label_gap_ratio_max"])
+    # OCR 이 매체 하위 줄이나 동의 이름 줄의 ✓ 아이콘을 글자('√')로 읽은 영역은 글자가 아니라 같은 아이콘이다(상태 null)
+    label_gap = line_height * cfg["checkbox"]["check_icon"]["label_gap_ratio_max"]
+    consent_rows = {index for index, region in enumerate(regions) if _consent_name(compact(region["text"])) and not _control_beside(region["bbox"], controls, label_gap)}
+    ticks = _check_ticks(regions, media_children | consent_rows, label_gap)
     controls = sorted([*controls, *(features.Control(tuple(regions[index]["bbox"]), "check_icon", None, 0.0, 0.0) for index in ticks)], key=lambda item: (item.bbox[1], item.bbox[0]))
     regions = [region for index, region in enumerate(regions) if index not in ticks]
     controls = [control for control in controls if not in_band(control.bbox)]  # 시스템 띠의 아이콘(배터리·홈 버튼)은 컨트롤이 아니다
@@ -132,6 +134,11 @@ def extract_page(image: np.ndarray, lines: Sequence[OcrLine], asset_id: str, pag
         return any(region["bbox"][0] <= cx <= region["bbox"][2] and region["bbox"][1] <= cy <= region["bbox"][3] and is_label(region["text"]) for region in regions)
 
     controls = [control for control in controls if not decorates_label(control)]
+    # 줄 앞의 ✓ 를 동의 이름과 한 줄로 읽은 경우('√ [선택] … 동의')도 같은 아이콘이다(CHECK-GLYPH-LINE, 2026-12-24). 그림으로 잡힌 컨트롤이 있으면 그것을 쓴다.
+    for region in regions:
+        head, rest = region["text"].strip()[:1], region["text"].strip()[1:]
+        if CHECK_GLYPH.fullmatch(head) and _consent_name(compact(rest)) and "checked" not in region["visual_features"] and not _control_beside(region["bbox"], controls, label_gap):
+            region["visual_features"] = {"checked": None, "control_type": "glyph"}
     # OCR 검출 박스가 라벨 옆 체크박스까지 포함하면 글자 높이·획 두께가 부풀려진다. 컨트롤을 뺀 범위로 다시 잰다.
     for region in regions:
         x1, y1, x2, y2 = region["bbox"]
@@ -446,8 +453,13 @@ def media_child_rows(items: Sequence[tuple[str, float, float, float, float]]) ->
     return found
 
 
-def _media_ticks(regions: Sequence[Region], children: set[int], max_gap: float) -> set[int]:
-    """매체 하위 줄 바로 왼쪽에 체크 기호만 읽힌 글자 영역의 순번."""
+def _control_beside(box: Sequence[float], controls: Sequence[features.Control], max_gap: float) -> bool:
+    """그 줄의 앞쪽(왼쪽 끝 바로 앞, 또는 줄 상자 안 왼쪽)에 그림으로 잡힌 컨트롤이 있는가."""
+    return any(control.bbox[1] < (box[1] + box[3]) / 2 < control.bbox[3] and box[0] - max_gap <= control.bbox[2] and control.bbox[0] <= box[0] + max_gap for control in controls)
+
+
+def _check_ticks(regions: Sequence[Region], children: set[int], max_gap: float) -> set[int]:
+    """라벨 줄(children) 바로 왼쪽에 체크 기호만 읽힌 글자 영역의 순번."""
     ticks = set()
     for index, region in enumerate(regions):
         if not CHECK_GLYPH.fullmatch(region["text"].strip()):
@@ -527,7 +539,7 @@ def join_wrapped_titles(texts: Sequence[Region], controls: Sequence[Region]) -> 
 
 
 def control_label(control: Region, texts: Sequence[Region], padding: float) -> Region | None:
-    """컨트롤의 라벨: 같은 행(세로 40% 이상 겹침)에서 가장 가까운 텍스트(오른쪽 라벨 우선). 가까운 텍스트가 없으면 None.
+    """컨트롤의 라벨: 같은 행(컨트롤과 글자 줄 중 낮은 쪽 높이의 40% 이상 겹침)에서 가장 가까운 텍스트(오른쪽 라벨 우선). 가까운 텍스트가 없으면 None.
     컨트롤이 이어진 여러 줄의 가운데에 있으면 첫 줄이 라벨이다(둘째 줄은 제목의 나머지이거나 설명). 단 둘째 줄이 '[필수]'·'[선택]'으로 시작하면 가까운 쪽을 고른다."""
     lines = _centered_lines(control, texts, padding)
     if lines and not any(_starts_with_marker(compact(line[0]["text"])) for line in lines[1:]):
@@ -537,7 +549,7 @@ def control_label(control: Region, texts: Sequence[Region], padding: float) -> R
     best, best_distance = None, None
     for text in texts:
         overlap = min(control["vy2"], text["vy2"]) - max(control["vy1"], text["vy1"])
-        if overlap < side * 0.4:
+        if overlap < min(side, text["vy2"] - text["vy1"]) * 0.4:   # 토글은 글자보다 커서 두 줄 제목의 가운데에 있으면 한 줄과 조금만 겹친다
             continue
         tx1, _, tx2, _ = text["bbox"]
         gap = tx1 - cx2 if tx1 >= cx1 else cx1 - tx2
