@@ -128,7 +128,7 @@ footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-si
 <h3>4-1. 검수 판정이 도구 판정과 다른 항목</h3>
 <table><thead><tr><th>규칙</th><th>블록</th><th>도구</th><th>검수</th><th>메모</th></tr></thead><tbody>
 {% for finding in disagreements %}
-<tr><td class="mono">{{ finding.rule_id }}</td><td>{{ finding.block_label or "-" }}</td><td><span class="s {{ finding.status }}">{{ labels[finding.status] }}</span></td><td><span class="s {{ finding.review.expected }}">{{ labels[finding.review.expected] }}</span>{% if finding.review.stale %} (검수 후 도구 판정 바뀜){% endif %}</td><td>{{ finding.review.note }}{% if finding.review.client_reason_missing %}{% if finding.review.note %} · {% endif %}<strong>{{ client_reason_missing }}</strong> — 제출용 보고서에는 '{{ labels[finding.review.expected] }}' 고정 문장만 나갑니다{% endif %}</td></tr>
+<tr><td class="mono">{{ finding.rule_id }}</td><td>{{ finding.block_label or "-" }}</td><td><span class="s {{ finding.status }}">{{ labels[finding.status] }}</span></td><td><span class="s {{ finding.review.expected }}">{{ labels[finding.review.expected] }}</span>{% if finding.review.stale %} (검수 후 도구 판정 바뀜){% endif %}</td><td>{{ finding.review.note }}{% if finding.review.client_reason %}{% if finding.review.note %}<br>{% endif %}제출용 사유: {{ finding.review.client_reason }}{% endif %}{% if finding.review.client_reason_missing %}{% if finding.review.note %} · {% endif %}<strong>{{ client_reason_missing }}</strong> — 제출용 보고서에는 '{{ labels[finding.review.expected] }}' 고정 문장만 나갑니다{% endif %}</td></tr>
 {% endfor %}
 </tbody></table>
 <p>보고서의 각 판정은 도구 판정이며, 위 항목은 검수자가 다르게 판단했다. 최종 결과는 검수 판정을 따른다(제출용 보고서는 검수 판정으로 나간다).</p>

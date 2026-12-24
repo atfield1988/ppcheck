@@ -11,6 +11,8 @@ const isAwaitingAuditor = (status: string | undefined) => status !== undefined &
 
 const FILTERS: (FindingStatus | 'all')[] = ['all', 'violation', 'deficient', 'needs_review', 'conforming', 'not_applicable']
 
+const ISSUES: FindingStatus[] = ['violation', 'deficient', 'needs_review']
+
 const VERDICTS: FindingStatus[] = ['violation', 'deficient', 'needs_review', 'conforming', 'not_applicable']
 
 function ReviewControl({ finding, review }: { finding: Finding; review: Review | undefined }) {
@@ -18,12 +20,15 @@ function ReviewControl({ finding, review }: { finding: Finding; review: Review |
   const [open, setOpen] = useState(false)
   const [choice, setChoice] = useState<string>(review ? review.expected_status ?? 'agree' : 'agree')
   const [note, setNote] = useState(review?.note ?? '')
+  const [clientReason, setClientReason] = useState(review?.client_reason ?? '')
+  // 도구가 지적하지 않은 것을 새로 지적하면 제출용에 쓸 도구의 사유가 없다(IA-66)
+  const added = !ISSUES.includes(finding.status) && ISSUES.includes(choice as FindingStatus)
   if (!open) {
     return (
       <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
         {review ? (
           <span className={`chip ${review.agrees ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-red-300 bg-red-50 text-red-800'}`}>
-            검수: {review.expected_status ? STATUS_LABEL[review.expected_status] : '도구 판정에 동의'}{review.agrees ? '' : ` · 현재 도구 판정 ${STATUS_LABEL[review.current_status]}과 다름`}{review.note ? ` · ${review.note}` : ''}
+            검수: {review.expected_status ? STATUS_LABEL[review.expected_status] : '도구 판정에 동의'}{review.agrees ? '' : ` · 현재 도구 판정 ${STATUS_LABEL[review.current_status]}과 다름`}{review.note ? ` · 내부 메모: ${review.note}` : ''}{review.client_reason ? ` · 제출용 사유: ${review.client_reason}` : ''}
           </span>
         ) : <span className="text-neutral-500">검수 판정 없음</span>}
         <button className="text-accent underline" onClick={() => setOpen(true)}>{review ? '판정 수정' : '검수 판정 기록'}</button>
@@ -32,12 +37,13 @@ function ReviewControl({ finding, review }: { finding: Finding; review: Review |
     )
   }
   return (
-    <form className="mt-2 flex flex-wrap items-center gap-2 rounded-md border border-line bg-paper p-2 text-xs" onSubmit={(event) => { event.preventDefault(); void saveReview(finding, choice === 'agree' ? null : (choice as FindingStatus), note).then(() => setOpen(false)) }}>
+    <form className="mt-2 flex flex-wrap items-center gap-2 rounded-md border border-line bg-paper p-2 text-xs" onSubmit={(event) => { event.preventDefault(); void saveReview(finding, choice === 'agree' ? null : (choice as FindingStatus), note, added ? clientReason : '').then(() => setOpen(false)) }}>
       <select className="field max-w-[180px]" value={choice} onChange={(event) => setChoice(event.target.value)} aria-label="검수 판정">
         <option value="agree">도구 판정에 동의({STATUS_LABEL[finding.status]})</option>
         {VERDICTS.filter((status) => status !== finding.status).map((status) => <option key={status} value={status}>{STATUS_LABEL[status]}(으)로 정정</option>)}
       </select>
-      <input className="field min-w-[220px] flex-1" placeholder="판단 근거(규칙 보정에 그대로 쓰입니다)" value={note} maxLength={2000} onChange={(event) => setNote(event.target.value)} />
+      <input className="field min-w-[220px] flex-1" placeholder="내부 메모: 판단 근거(규칙 보정에 쓰이고 제출용에는 나가지 않습니다)" value={note} maxLength={2000} onChange={(event) => setNote(event.target.value)} />
+      {added && <textarea className="field w-full" rows={2} aria-label="제출용 사유" placeholder="제출용 사유: 고객에게 전달하는 보고서에 그대로 나갑니다. 비워 두면 판정만 나갑니다" value={clientReason} maxLength={2000} onChange={(event) => setClientReason(event.target.value)} />}
       <button className="btn-primary" disabled={busy !== null}>저장</button>
       <button type="button" className="btn" onClick={() => setOpen(false)}>취소</button>
     </form>

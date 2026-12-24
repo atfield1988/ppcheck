@@ -59,7 +59,7 @@ def prepare_storage() -> None:
 
 
 init_db()
-app = FastAPI(title="Privacy Consent Audit API", version="0.4.23", lifespan=lifespan, docs_url=None, redoc_url=None)   # /docs·/redoc 은 외부 사이트의 스크립트를 부른다(IA-24)
+app = FastAPI(title="Privacy Consent Audit API", version="0.4.24", lifespan=lifespan, docs_url=None, redoc_url=None)   # /docs·/redoc 은 외부 사이트의 스크립트를 부른다(IA-24)
 app.mount("/uploads", StaticFiles(directory=str(config.UPLOAD_DIR)), name="uploads")
 
 
@@ -537,7 +537,7 @@ def review_out(row: m.Review, findings: dict[tuple[str, str | None], m.Finding])
     now_status = current.status if current else "not_applicable"
     expected = row.expected_status or row.tool_status
     return {"id": row.id, "analysis_id": row.analysis_id, "rule_id": row.rule_id, "consent_block_id": row.consent_block_id, "expected_status": row.expected_status,
-            "tool_status": row.tool_status, "current_status": now_status, "agrees": expected == now_status, "matched": current is not None, "note": row.note, "updated_at": row.updated_at}
+            "tool_status": row.tool_status, "current_status": now_status, "agrees": expected == now_status, "matched": current is not None, "note": row.note, "client_reason": row.client_reason, "updated_at": row.updated_at}
 
 
 def _finding_index(session: Session, analysis: m.Analysis) -> dict[tuple[str, str | None], m.Finding]:
@@ -578,7 +578,7 @@ def save_review(analysis_id: UUID, payload: ReviewSave, session: Session = Depen
     if row is None:
         row = m.Review(id=str(uuid4()), analysis_id=analysis.id, rule_id=payload.rule_id, consent_block_id=block_id, tool_status=finding.status)
         session.add(row)
-    row.tool_status, row.expected_status, row.note = finding.status, payload.expected_status, payload.note.strip()
+    row.tool_status, row.expected_status, row.note, row.client_reason = finding.status, payload.expected_status, payload.note.strip(), payload.client_reason.strip()
     session.commit()
     return review_out(row, index)
 

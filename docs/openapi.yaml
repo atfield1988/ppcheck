@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Privacy Consent Audit API
-  version: 0.4.23
+  version: 0.4.24
   license:
     name: Internal Use
     identifier: internal
@@ -14,6 +14,8 @@ info:
     extra response fields (block/case links on findings, asset url, result_hash); bearerAuth removed; limit max 500.
     0.4.9: POST /analyses/{analysis_id}/html accepts consent_block_ids (combine notice blocks into one type A document).
     0.4.10: GET /analyses/{analysis_id}/report accepts audience=internal|client (client: submission wording, internal columns hidden).
+    0.4.24: ReviewSave.client_reason and Review.client_reason — the reason printed in the client report when the reviewer flags something the tool did not (note stays internal);
+    review-summary counts those left empty (reason_missing).
     0.4.23: GET /analyses/{analysis_id}/review-summary (verdicts not reviewed yet, by status, as the submission report counts them; reviewer verdicts whose finding is gone)
     and Review.matched. Reports: the internal one is marked for internal review, the client one starts with a draft sentence until the catalog status says it is approved.
     0.4.22: DELETE /projects/{project_id} answers 200 with remaining_files when some files could not be removed (they are recorded and removed at the next start),
@@ -946,6 +948,7 @@ components:
         consent_block_id: { type: [string, 'null'], format: uuid }
         expected_status: { type: [string, 'null'], enum: [violation, deficient, needs_review, conforming, not_applicable, null] }
         note: { type: string, maxLength: 2000 }
+        client_reason: { type: string, maxLength: 2000, description: Used only when the reviewer flags something the tool did not (0.4.24) }
     Review:
       type: object
       required: [id, analysis_id, rule_id, tool_status, current_status, agrees]
@@ -959,17 +962,19 @@ components:
         current_status: { type: string, description: Tool status now (after corrections and re-runs) }
         agrees: { type: boolean, description: 'expected (or the recorded tool status when agreeing) equals current_status' }
         matched: { type: boolean, description: 'false when the finding this verdict was recorded for is gone after a correction (it is listed apart, not in the report body). (0.4.23)' }
-        note: { type: string }
+        note: { type: string, description: Internal note; never in the client report }
+        client_reason: { type: string, description: Reason for the client report when the reviewer flags something the tool did not (0.4.24) }
         updated_at: { type: string, format: date-time }
     ReviewSummary:
       type: object
-      required: [analysis_id, pending, reviewed, pending_by_status, unmatched]
+      required: [analysis_id, pending, reviewed, pending_by_status, unmatched, reason_missing]
       properties:
         analysis_id: { type: string, format: uuid }
         pending: { type: integer, description: Verdicts of the tool that no reviewer has confirmed or changed (on-site checks and rules that do not apply are not counted) }
         reviewed: { type: integer }
         pending_by_status: { type: object, additionalProperties: { type: integer } }
         unmatched: { type: integer, description: Reviewer verdicts with matched = false }
+        reason_missing: { type: integer, description: 'Newly flagged findings without client_reason (0.4.24)' }
     Meta:
       type: object
       required: [rule_version, pattern_version, threshold_version, template_version]

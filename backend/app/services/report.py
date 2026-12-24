@@ -211,7 +211,7 @@ def final_findings(findings: list[dict[str, Any]], reviews: dict[tuple[str, str 
             final, reviewed = row.expected_status, True
         else:
             final, reviewed = tool, row is not None and row.tool_status == tool
-        item = {**finding, "tool_status": tool, "status": final}
+        item = {**finding, "tool_status": tool, "status": final, "client_reason": row.client_reason if row is not None else ""}
         item["review_state"] = "excluded" if _excluded_from_review(item) else ("reviewed" if reviewed else "pending")
         out.append(item)
     return out
@@ -240,8 +240,10 @@ def unmatched_reviews(findings: list[dict[str, Any]], reviews: list[m.Review]) -
 def review_summary(session: Session, analysis: m.Analysis) -> dict[str, Any]:
     """제출용을 받기 전에 알릴 수. 보고서와 같은 계산을 쓴다."""
     findings, reviews = _saved(session, analysis)
-    coverage = review_coverage(final_findings(findings, {(row.rule_id, row.consent_block_id): row for row in reviews}))
-    return {"pending": coverage["pending"], "reviewed": coverage["reviewed"], "pending_by_status": coverage["by_status"], "unmatched": len(unmatched_reviews(findings, reviews))}
+    final = final_findings(findings, {(row.rule_id, row.consent_block_id): row for row in reviews})
+    coverage = review_coverage(final)
+    missing = [item for item in final if item["tool_status"] not in ISSUE_STATUSES and item["status"] in ISSUE_STATUSES and not item["client_reason"]]
+    return {"pending": coverage["pending"], "reviewed": coverage["reviewed"], "pending_by_status": coverage["by_status"], "unmatched": len(unmatched_reviews(findings, reviews)), "reason_missing": len(missing)}
 
 
 def client_scope(coverage: dict[str, Any], assessed: int) -> str:
@@ -263,14 +265,16 @@ def review_decided(status: str) -> str:
 
 def client_reviewed_text(item: dict[str, Any]) -> dict[str, Any]:
     """검수자가 판정을 바꾼 행의 제출용 사유. 지적 계열끼리 → 고정 문장 + 도구 사유, 그 밖 → 고정 문장만(도구 사유·충족 조건·질의 빼기).
-    검수 메모는 쓰지 않는다. 적합·해당없음 → 지적이면 client_reason_missing(내부 보고서에 '제출용 사유 보완 필요')."""
+    검수 메모는 쓰지 않는다. 적합·해당없음 → 지적이면 검수자가 적은 제출용 사유를 붙이고, 적지 않았으면 내부 보고서에 '제출용 사유 보완 필요'(CLIENT-REASON)."""
     tool, final = item["tool_status"], item["status"]
     if tool == final:
         return item
     head = review_decided(final)
     if tool in ISSUE_STATUSES and final in ISSUE_STATUSES:
         return {**item, "reason": f"{head} {item.get('reason', '')}".strip()}
-    return {**item, "reason": head, "reason_sources": [], "recommendation": "", "audit_questions": [], "evidence_required": [], "client_reason_missing": final in ISSUE_STATUSES}
+    if final in ISSUE_STATUSES:
+        head = f"{head} {item.get('client_reason', '')}".strip()
+    return {**item, "reason": head, "reason_sources": [], "recommendation": "", "audit_questions": [], "evidence_required": []}
 
 
 def block_index(blocks: list[m.ConsentBlock]) -> dict[str, dict[str, Any]]:
@@ -314,8 +318,8 @@ def _collect(session: Session, analysis: m.Analysis, audience: str = "internal")
             return None
         expected = row.expected_status or row.tool_status
         stale = row.expected_status is None and row.tool_status != finding["status"]   # '동의' 뒤 도구 판정이 바뀜 → 검수 전으로 센다
-        missing = finding["status"] not in ISSUE_STATUSES and expected in ISSUE_STATUSES and row.expected_status is not None
-        return {"expected": expected, "corrected": row.expected_status is not None, "agrees": expected == finding["status"], "note": row.note, "stale": stale, "client_reason_missing": missing}
+        added = finding["status"] not in ISSUE_STATUSES and expected in ISSUE_STATUSES and row.expected_status is not None
+        return {"expected": expected, "corrected": row.expected_status is not None, "agrees": expected == finding["status"], "note": row.note, "stale": stale, "client_reason": row.client_reason if added else "", "client_reason_missing": added and not row.client_reason}
 
     titles = {rule["rule_id"]: rule["title"] for rule in config.catalog_rules()}
     slot_of = slot_regions(session, analysis.id)
@@ -333,7 +337,7 @@ def _collect(session: Session, analysis: m.Analysis, audience: str = "internal")
                      "recommendation": client_text(finding.get("recommendation", "")), "audit_questions": [client_text(item) for item in finding.get("audit_questions", [])],
                      "evidence_required": [client_text(item) for item in finding.get("evidence_required", [])]} for finding in enriched]
         # 제출용 판정은 검수 판정(2026-12-11 사용자 결정 ②): 상태·검수 상태를 최종 판정으로 바꾸고, 판정이 바뀐 행은 사유를 고친다
-        enriched = [client_reviewed_text({**finding, **{key: final_by_key[(finding["rule_id"], finding.get("consent_block_id"))][key] for key in ("status", "tool_status", "review_state")}})
+        enriched = [client_reviewed_text({**finding, **{key: final_by_key[(finding["rule_id"], finding.get("consent_block_id"))][key] for key in ("status", "tool_status", "review_state", "client_reason")}})
                     for finding in enriched]
         block_rows = [{**row, "worst": rule_engine.worst(statuses) if (statuses := [item["status"] for item in final if item.get("consent_block_id") == block.id]) else None}
                       for row, block in zip(block_rows, blocks)]

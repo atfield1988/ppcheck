@@ -132,7 +132,8 @@ class Review(Base):
     consent_block_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     expected_status: Mapped[str | None] = mapped_column(String(16), nullable=True)  # None = 도구 판정에 동의
     tool_status: Mapped[str] = mapped_column(String(16))
-    note: Mapped[str] = mapped_column(Text, default="")
+    note: Mapped[str] = mapped_column(Text, default="")   # 내부 메모. 제출용에 쓰지 않는다
+    client_reason: Mapped[str] = mapped_column(Text, default="", server_default="")   # 검수자가 새로 지적한 행의 제출용 사유(CLIENT-REASON)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
 

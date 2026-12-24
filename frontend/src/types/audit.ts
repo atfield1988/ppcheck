@@ -219,6 +219,8 @@ export interface ReviewSummary {
   reviewed: number
   pending_by_status: Record<FindingStatus, number>
   unmatched: number
+  /** 새로 지적했는데 제출용 사유를 적지 않은 검수 판정 */
+  reason_missing: number
 }
 
 export interface Review {
@@ -232,7 +234,10 @@ export interface Review {
   agrees: boolean
   /** 짝이 되는 판정이 지금도 있는가(글자·Case 를 고치면 없어질 수 있다) */
   matched: boolean
+  /** 내부 메모(제출용에 나가지 않음) */
   note: string
+  /** 도구가 지적하지 않은 것을 새로 지적할 때 제출용에 싣는 사유 */
+  client_reason: string
   updated_at: string
 }
 

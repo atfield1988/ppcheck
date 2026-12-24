@@ -49,7 +49,7 @@ interface AuditState {
   saveCorrection: (regionId: string, patch: CorrectionPatch) => Promise<void>
   tagSlot: (slotType: SlotType) => Promise<void>
   showEvidence: (evidence: Evidence[]) => void
-  saveReview: (finding: Finding, expected: FindingStatus | null, note: string) => Promise<void>
+  saveReview: (finding: Finding, expected: FindingStatus | null, note: string, clientReason: string) => Promise<void>
   removeReview: (review: Review) => Promise<void>
   downloadClientReport: (format: 'html' | 'csv') => Promise<void>
 }
@@ -164,10 +164,10 @@ export const useAuditStore = create<AuditState>((set, get) => {
       await get().loadResults()
     }),
 
-    saveReview: (finding, expected, note) => run('판정 기록', async () => {
+    saveReview: (finding, expected, note, clientReason) => run('판정 기록', async () => {
       const analysis = get().analysis
       if (!analysis) return
-      const saved = await api.saveReview(analysis.id, { rule_id: finding.rule_id, consent_block_id: finding.consent_block_id, expected_status: expected, note })
+      const saved = await api.saveReview(analysis.id, { rule_id: finding.rule_id, consent_block_id: finding.consent_block_id, expected_status: expected, note, client_reason: clientReason })
       set({ reviews: [...get().reviews.filter((item) => item.id !== saved.id), saved] })
     }),
 
@@ -188,6 +188,7 @@ export const useAuditStore = create<AuditState>((set, get) => {
         lines.push(`검수 전 도구 판정 ${summary.pending}건이 들어 있습니다(${parts.join(' · ')}). 제출용에 '검수 전'으로 표시됩니다.`)
       }
       if (summary.unmatched > 0) lines.push(`짝이 되는 판정이 없는 검수 판정 ${summary.unmatched}건은 제출용에 들어가지 않습니다.`)
+      if (summary.reason_missing > 0) lines.push(`새로 지적한 판정 ${summary.reason_missing}건에 제출용 사유가 없습니다. 사유 없이 '컨설턴트 검토 결과 …으로 판정했습니다.'만 나갑니다.`)
       if (lines.length > 0 && !window.confirm(`${lines.join('\n')}\n\n그대로 내려받을까요?`)) return
       const link = document.createElement('a')
       link.href = api.reportUrl(analysis.id, format, 'client')

@@ -62,6 +62,7 @@ class ReviewSave(Strict):
     consent_block_id: UUID | None = None
     expected_status: FindingStatus | None = None  # 비우면 도구 판정에 동의
     note: str = Field(default="", max_length=2000)
+    client_reason: str = Field(default="", max_length=2000)   # 제출용 사유: 도구가 지적하지 않은 것을 지적으로 바꿀 때만 쓴다(0.4.24)
 
 
 class HtmlCreate(Strict):
