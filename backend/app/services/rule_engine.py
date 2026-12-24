@@ -235,6 +235,8 @@ def _important_groups(view: BlockView) -> list[tuple[str, str, list[Region]]]:
     used = {region["id"] for _, _, regions in groups for region in regions}
     names = {"important_marketing": "홍보·판매 권유 목적의 연락", "important_identifiers": "민감정보·고유식별정보 항목"}
     for key in cfg["important_content"]["phrases"]:
+        if key == "important_marketing" and transaction_notice_only(view):
+            continue   # 거래 알림뿐인 동의의 '광고'는 하지 않는다는 문장에만 있다(TRANSACTION-ONLY)
         regions = [region for region in view.find(phrase(key), exclude_header=True) if region["id"] not in used]
         if regions:
             groups.append((key, names[key], regions))
@@ -1156,6 +1158,8 @@ def _unmasked_sensitive(view: BlockView) -> list[Region]:
 def _check_mandatory_type(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     if view.type != "B" or (view.type_source == "assumed" and not check.get("allow_assumed")):
         return []
+    if check.get("transaction") and transaction_notice_only(view):
+        return [_transaction_issue(view, check)]
     return [_issue(check["status"], check["reason"], [view.header] if view.header else [])]
 
 
@@ -1230,7 +1234,10 @@ def _media_found(view: BlockView) -> list[tuple[str, list[Region]]]:
 
 
 def _check_multi_media(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    notice = bool(check.get("transaction")) and transaction_notice_only(view)
     if not _media_found(view) and check.get("none") and not context_of(view)["list_item"]:
+        if notice:
+            return [_transaction_issue(view, check)]
         # 광고 수신 동의(수신 동의 문구 또는 목적 칸의 광고 전송)에 매체가 하나도 없으면 확인필요 + C5-02 기준 5와 같은 질의(2026-12-21 사용자 결정 A3 ⑤).
         # 광고 전송을 말하지 않는 처리 동의는 매체별 선택을 볼 대상이 없다 — 적합 그대로, 사유만 사실대로(2026-12-11 결정 ②). 목록 항목은 list_item_pass
         none = check["none"]
@@ -1244,7 +1251,7 @@ def _check_multi_media(view: BlockView, check: dict[str, Any]) -> list[dict[str,
     if message in units and any(len(unit) == 1 and not unit & message for unit in units):
         left = set()   # 매체별 줄이 따로 있는 화면에서 '문자, 카카오톡' 한 줄은 매체별 선택이다(CHECK-ICON-MEDIA-CHILD c)
     if left:
-        return [_issue(check["status"], check["reason"], [region for _, group in found for region in group])]
+        return [_transaction_issue(view, check) if notice else _issue(check["status"], check["reason"], [region for _, group in found for region in group])]
     if len(found) >= 2 and context_of(view)["list_item"]:   # 목록 항목이어도 매체별 선택 줄이 이 화면에 보인다 — '상세에 있어 볼 수 없음'(list_item_pass)이 아니다
         return [_issue(check["separate"]["status"], check["separate"]["reason"], [region for _, group in found for region in group], code=check["separate"]["code"])]
     return []
@@ -1313,6 +1320,8 @@ def _check_night_ad(view: BlockView, check: dict[str, Any]) -> list[dict[str, An
     bundled_labels = [label for label in night_labels if label not in night_only or not night_unit]
     if night_unit or (check.get("dedicated_header") and _dedicated_night(view, check["dedicated_header"], bundled_cfg.get("pattern"))):
         return [_issue("conforming", check["dedicated_reason"], hits)]  # R2-c Q6: 야간 별도 동의 있음 → 적합
+    if check.get("transaction") and transaction_notice_only(view):
+        return [_transaction_issue(view, check, hits)]   # 광고 전송이 아니므로 위반·미흡을 내지 않는다
     if view.has_detail_link and not view.slots:
         return [_issue("needs_review", check["unseen_reason"], hits)]  # 목록 항목: 상세 화면의 별도 동의를 볼 수 없어 위반을 내지 않는다(R2-c 게이트)
     titles = [title for title in [view.header_text, *view.context_titles] if title]
@@ -1823,7 +1832,7 @@ def _check_mandatory_marketing(view: BlockView, check: dict[str, Any]) -> list[d
     if view.type != "B":
         return []
     purpose = compact(" ".join(view.slots.get(name, {}).get("value", "") for name in ("purpose", "provision_purpose")))
-    if not purpose or (phrase("promotion").search(purpose) and phrase("promotion_marketing").search(purpose)):
+    if not purpose or transaction_notice_only(view) or (phrase("promotion").search(purpose) and phrase("promotion_marketing").search(purpose)):
         return []
     regions = _slot_value_regions(view, "purpose") or _slot_value_regions(view, "provision_purpose") or ([view.header] if view.header else [])
     personalized = check.get("personalized") or {}
@@ -2039,6 +2048,8 @@ def _check_bundled_marketing(view: BlockView, check: dict[str, Any]) -> list[dic
     if check.get("night_header"):
         if any(night_mention(compact(title), check["night_header"]) for title in [view.header_text, *view.context_titles] if title):
             return [_issue("not_applicable", check["night_reason"], [view.header] if view.header else [])]  # 야간 전용 동의(2차 의견 16)
+    if check.get("transaction") and transaction_notice_only(view):
+        return [_transaction_issue(view, check)]
     lines = _statement_lines(view)
     joined = "".join(text for _, text in lines)
     # 광고 수신 판정은 C5-02(is_ad_reception)와 같은 표지로 — '마케팅 정보 수신' 같은 넓은 표지 포함(외부 감사 S4-02, C5-01-TITLE)
@@ -2220,19 +2231,28 @@ def is_ad_reception(view: BlockView) -> bool:
     text = _statement_text(view)
     if not (phrase("ad_reception").search(text) or phrase("ad_reception_broad").search(text)):
         return False
-    return not _transaction_words_only(text)
+    return not _transaction_words_only(text) and not transaction_notice_only(view)
 
 
-def _transaction_notice_only(view: BlockView) -> bool:
-    """받는 것이 거래·이용 알림뿐인 수신 동의인가(TRANSACTION-NOTICE, 2026-12-24 사용자 지시). 동의 문구에서 거래 알림을 지우고 남은 글과 화면의 다른 줄에
-    광고 표지가 없어야 한다. '정보'·'소식' 같은 모호한 표현이 남으면 기존 기준(R2-c 기준 1)으로 본다."""
+def transaction_notice_only(view: BlockView) -> bool:
+    """받는 것이 거래·이용 알림뿐인 수신 동의인가. C-5 규칙과 CMN-04-01 이 모두 이 결과를 쓴다(TRANSACTION-ONLY, 2026-12-24 사용자 지시).
+    동의 문구에서 거래 알림을 지우고 남은 글에 모호한 표현('정보'·'소식')도 없고 화면의 다른 줄에 광고 표지도 없어야 한다. 아니면 기존 기준(R2-c 기준 1)으로 본다."""
     text = _statement_text(view)
     if view.is_master or view.skip_reason or view.is_ad_only or not (phrase("ad_reception").search(text) and phrase("transaction_notice").search(text)):
         return False
     if phrase("ad_vague").search(phrase("transaction_notice").sub("", text)):
         return False
     lines = without_denied([(region, compact(line)) for region, line in view.lines], "marketing", view.wrapped_cells)   # 광고를 하지 않는다는 절은 광고 표지가 아니다(B-1)
-    return not any(phrase("ad_promotion").search(line) for _, line in lines)
+    return not any(phrase("ad_sign").search(line) for _, line in lines)
+
+
+def _transaction_issue(view: BlockView, check: dict[str, Any], hits: Sequence[Region] = ()) -> dict[str, Any]:
+    """거래 알림뿐인 동의에서 광고 수신 동의를 전제로 한 지적 대신 내는 확인필요. 사유 앞부분과 질의는 모든 규칙이 같고 뒤(check.transaction)만 규칙마다 다르다."""
+    cfg = config.patterns()["transaction_notice"]
+    statements = [region for region, _ in _statement_lines(view)]
+    quote = " / ".join(normalize(region["text"]) for region in statements)[:60] or view.header_text[:60]
+    regions = list(hits) or statements or ([view.header] if view.header else [])
+    return _issue("needs_review", cfg["reason"].format(quote=quote) + " " + check["transaction"], regions, cfg["question"], code="transaction_notice")
 
 
 def _ad_reception_only(view: BlockView) -> bool:
@@ -2253,9 +2273,8 @@ def _check_ad_display(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
     reasons = check["reasons"]
     statements = _statement_lines(view)
     regions = [region for region, _ in statements] or ([view.header] if view.header else [])
-    if check.get("transaction") and _transaction_notice_only(view):
-        quote = " / ".join(normalize(region["text"]) for region, _ in statements)[:60] or view.header_text[:60]
-        return [_issue("needs_review", check["transaction"]["reason"].format(quote=quote), regions, check["transaction"]["question"], code="transaction_notice")]
+    if check.get("transaction") and transaction_notice_only(view):
+        return [_transaction_issue(view, check)]
     if not is_ad_reception(view):
         # 처리(마케팅 활용) 동의만 있고 수신 동의 블록이 화면에 없으면 미흡 + 질의(위반은 단정하지 않음)
         if any(is_ad_reception(other) for other in _screen_views()):
@@ -2337,6 +2356,8 @@ def _check_unsubscribe_ease(view: BlockView, check: dict[str, Any]) -> list[dict
         return [_issue("needs_review", check["missing_reason"], [view.header] if view.header else [], missing=True, code="unsubscribe_missing")]
     issues = []
     cost_lines = [(region, text) for region, text in lines if phrase("unsubscribe_cost").search(compact(text))]
+    if check.get("transaction") and transaction_notice_only(view) and any(phrase(name).search(compact(text)) for name in ("unsubscribe_cost", "unsubscribe_complex") for _, text in lines):
+        return [_transaction_issue(view, check)]   # 비용 부담·쉬운 수신거부 의무는 광고성 정보에 관한 것이다
     if cost_lines and check.get("cost_reason"):   # 수신자 비용 부담(외부 감사 CS-F03, 정보통신망법 제50조제6항)
         quote = " / ".join(normalize(region["text"]) for region, _ in cost_lines)[:60]
         issues.append(_issue("deficient", check["cost_reason"].format(quote=quote), [region for region, _ in cost_lines], code="unsubscribe_cost"))
@@ -2400,6 +2421,8 @@ def _check_refusal_disadvantage(view: BlockView, check: dict[str, Any]) -> list[
     if re.compile(cfg["vague_object"]).fullmatch(target):
         return [_issue("needs_review", reasons["vague"].format(target=shown), regions, reasons["vague_question"], code="refusal_vague")]
     if view.type == "B":
+        if transaction_notice_only(view):
+            return []   # 광고라고 단정하지 않으므로 '마케팅이 섞여 있다'고 적지 않는다. 기본 확인필요 그대로(TRANSACTION-ONLY)
         if "marketing" in view.areas or _purpose_marketing(view):
             # 필수 동의에 마케팅이 섞이면 '거부 시 이용 불가 = 정당한 고지'로 보지 않는다(외부 감사 S2-06, 2026-12-06 결정): 메모 + 기본 확인필요
             return [_note(reasons["b_marketing"])]
