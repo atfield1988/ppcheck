@@ -480,7 +480,7 @@ def detect_slots(texts: Sequence[Region], total_height: float) -> list[dict[str,
             gap_down = _center_y(group[index + 1]) - center if index + 1 < len(group) else None
             half_up = (gap_up or gap_down or height * 2.4) / 2
             half_down = (gap_down or gap_up or height * 2.4) / 2
-            assigned[label["id"]] = [region for region in texts if region["id"] not in used and region["id"] not in footnotes and region is not label and not label_of(region["text"]) and region["bbox"][0] >= label["bbox"][2] - 2 and center - half_up <= _center_y(region) < center + half_down and not block_marker(region)]
+            assigned[label["id"]] = [region for region in texts if region["id"] not in used and region["id"] not in footnotes and region is not label and not label_of(region["text"]) and _right_of(label, region) and center - half_up <= _center_y(region) < center + half_down and not block_marker(region)]
         _cell_assign(group, assigned)
         for label in group:
             if assigned[label["id"]]:
@@ -797,6 +797,14 @@ def _cell_assign(labels: Sequence[Region], assigned: dict[str, list[Region]]) ->
                 assigned[owner[region["id"]]].remove(region)
                 assigned[over[0]["id"]].append(region)
                 owner[region["id"]] = over[0]["id"]
+
+
+def _right_of(label: Region, region: Region) -> bool:
+    """라벨 오른쪽에 이어지는 글인가. OCR 은 글자 상자를 글자보다 조금 크게 잡아 '목적:' 과 바로 뒤의 값이 가로로 조금 겹칠 수 있으므로, 같은 줄에서 글자 하나(글자 높이)보다
+    적게 겹치고 라벨 밖으로 이어지는 글도 라벨 오른쪽의 값이다(LABEL-VALUE-OVERLAP, 2026-12-24)."""
+    if region["bbox"][0] >= label["bbox"][2] - 2:
+        return True
+    return label["bbox"][2] - region["bbox"][0] < min(_height(label), _height(region)) and _center_x(region) > label["bbox"][2] and _same_row(label, region)
 
 
 def _same_row(a: Region, b: Region) -> bool:
