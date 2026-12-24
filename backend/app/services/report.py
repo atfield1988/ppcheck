@@ -85,7 +85,7 @@ def source_names(text: str) -> str:
 
 
 def client_sentences(text: str) -> list[tuple[str, int]]:
-    """제출용 문장과 그 문장이 온 내부 사유의 문장 번호(1부터). 지운 문장(도구 조작 안내)은 빠진다(실사용 점검 의견 23).
+    """제출용 문장과 그 문장이 온 내부 사유의 문장 번호(1부터). 지운 문장은 빠지고, 바꾼 문장('추가 확인이 필요합니다.')은 한 번만 쓴다(실사용 점검 의견 23).
     문장은 정식 명칭으로 바꾼 뒤 나눈다 — 내부용 보고서에 보이는 사유와 문장 번호가 같도록."""
     text = source_names(text or "")
     spec = _client_spec()
@@ -95,9 +95,12 @@ def client_sentences(text: str) -> list[tuple[str, int]]:
     for number, sentence in enumerate(split_sentences(text or ""), start=1):
         if any(pattern.search(sentence) for pattern in drops):
             continue
+        converted = sentence
         for pattern, repl in replaces:
-            sentence = pattern.sub(repl, sentence)
-        out.append((sentence, number))
+            converted = pattern.sub(repl, converted)
+        if converted != sentence and any(converted == said for said, _ in out):
+            continue
+        out.append((converted, number))
     return out
 
 
