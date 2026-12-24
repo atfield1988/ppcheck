@@ -229,13 +229,26 @@ export interface HtmlField {
   label: string
   emphasis: boolean
   detected_value: string
+  /** 입력칸에 미리 채울 값. 위반·미흡인 판정에 쓰인 값은 비어 있다 */
+  value: string
+  review: { status: FindingStatus; original: string; filled: boolean; reasons: { rule_id: string | null; status: FindingStatus; reason: string }[] } | null
 }
 
 export interface HtmlFieldPlan {
   case_id: string
   consent_block_id: string | null
   template_version: string
+  /** 안내문 한 장으로 합칠 수 있는 블록 */
+  combinable_block_ids: string[]
+  attach_night: boolean
   fields: HtmlField[]
+}
+
+/** 양호 HTML 을 만들 대상. target_case_id 는 사용자가 Case 를 직접 고른 때만 보낸다 — 고르지 않으면 서버가 안내문 제안과 야간 수신 동의 절을 정한다 */
+export interface HtmlTarget {
+  consent_block_id?: string
+  consent_block_ids?: string[]
+  target_case_id?: string
 }
 
 export interface HtmlArtifact {

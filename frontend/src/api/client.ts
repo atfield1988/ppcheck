@@ -1,5 +1,5 @@
 import axios, { AxiosError } from 'axios'
-import type { Analysis, Asset, CaptureState, ConsentBlock, CorrectionPatch, Finding, FindingStatus, HtmlArtifact, HtmlFieldPlan, IsmsSummary, Meta, Page, Project, Region, Review, SemanticSlot, SlotType } from '../types/audit'
+import type { Analysis, Asset, CaptureState, ConsentBlock, CorrectionPatch, Finding, FindingStatus, HtmlArtifact, HtmlFieldPlan, HtmlTarget, IsmsSummary, Meta, Page, Project, Region, Review, SemanticSlot, SlotType } from '../types/audit'
 
 const http = axios.create({ baseURL: '/api/v1' })
 
@@ -49,8 +49,8 @@ export const api = {
   summary: async (analysisId: string) => (await http.get<IsmsSummary>(`/analyses/${analysisId}/isms-p-summary`)).data,
   saveCorrection: async (analysisId: string, regionId: string, patch: CorrectionPatch) => (await http.post<Analysis>(`/analyses/${analysisId}/corrections`, { region_id: regionId, patch, rerun_rules: true })).data,
   tagSlot: async (analysisId: string, slotType: SlotType, regionIds: string[], blockId: string | null) => (await http.post<SemanticSlot>(`/analyses/${analysisId}/slots`, { slot_type: slotType, region_ids: regionIds, source: 'manual', consent_block_id: blockId })).data,
-  htmlFields: async (analysisId: string, blockId: string | null, caseId: string | null) => (await http.get<HtmlFieldPlan>(`/analyses/${analysisId}/html-fields`, { params: { ...(blockId ? { consent_block_id: blockId } : {}), ...(caseId ? { target_case_id: caseId } : {}) } })).data,
-  generateHtml: async (analysisId: string, body: { template_version: string; fields: Record<string, string>; consent_block_id: string | null; target_case_id: string | null }) => (await http.post<HtmlArtifact>(`/analyses/${analysisId}/html`, body)).data,
+  htmlFields: async (analysisId: string, target: HtmlTarget) => (await http.get<HtmlFieldPlan>(`/analyses/${analysisId}/html-fields`, { params: target, paramsSerializer: { indexes: null } })).data,
+  generateHtml: async (analysisId: string, body: { template_version: string; fields: Record<string, string> } & HtmlTarget) => (await http.post<HtmlArtifact>(`/analyses/${analysisId}/html`, body)).data,
   listReviews: async (analysisId: string) => (await http.get<Review[]>(`/analyses/${analysisId}/reviews`)).data,
   saveReview: async (analysisId: string, body: { rule_id: string; consent_block_id: string | null; expected_status: FindingStatus | null; note: string }) => (await http.put<Review>(`/analyses/${analysisId}/reviews`, body)).data,
   deleteReview: async (analysisId: string, reviewId: string) => { await http.delete(`/analyses/${analysisId}/reviews/${reviewId}`) },
