@@ -289,7 +289,7 @@ def source_of(view: BlockView, slots: Sequence[Mapping[str, Any]], saved: Sequen
             # 사람이 정한 값은 행마다 그대로, 그 표에 없는 칸은 블록의 값(판정과 같은 처리, rule_engine._table_issues)
             spans[(number, name)] = whole(name, chosen[name]) if name in chosen and (name in manual or name not in row) else row.get(name) or Span(name, "")
     trusted = {region_id for name in manual for region_id in chosen[name].get("region_ids") or []}
-    confidence = {region["id"]: region["confidence"] for region in view.texts if not region.get("corrected") and region["id"] not in trusted}
+    confidence = {region["id"]: region["confidence"] for region in view.texts if not region.get("text_corrected") and region["id"] not in trusted}
     issues = block_issues(view, saved, fresh)
     lines = _unslotted_restriction(view, spans, issues)
     if lines:

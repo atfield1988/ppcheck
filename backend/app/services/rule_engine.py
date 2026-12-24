@@ -2850,7 +2850,7 @@ def _downgrade_low_confidence(issue: dict[str, Any]) -> dict[str, Any]:
     texts = [region for region in issue["regions"] if region.get("kind", "text") == "text"]
     if not cfg["low_confidence_requires_review"] or issue["status"] not in ("violation", "deficient") or not texts:
         return issue
-    if all(region.get("confidence", 1.0) < cfg["minimum_confidence_for_auto_pattern"] and not region.get("corrected") for region in texts):
+    if all(region.get("confidence", 1.0) < cfg["minimum_confidence_for_auto_pattern"] and not region.get("text_corrected") for region in texts):   # 사람이 고친 글자만 확인된 것이다(LETTERS-CONFIRMED)
         return {**issue, "status": "needs_review", "reason": issue["reason"] + " (근거 문구의 OCR 신뢰도가 낮아 확인필요로 낮췄습니다. 텍스트를 확인·수정한 뒤 다시 점검하세요.)"}
     return issue
 
@@ -2934,7 +2934,7 @@ def _unsure_letters(view: BlockView, checks: Sequence[Mapping[str, Any]], issues
     def unsure(regions: Sequence[Region]) -> bool:
         texts = [region for region in regions if region.get("kind", "text") == "text"]
         values = [region for region in texts if not label_of(region["text"])] or texts
-        return bool(values) and all(region.get("confidence", 1.0) < limit and not region.get("corrected") for region in values)
+        return bool(values) and all(region.get("confidence", 1.0) < limit and not region.get("text_corrected") for region in values)
 
     header = view.header["id"] if view.header else None
     quoted = [region for issue in issues for region in issue["regions"] if region["id"] != header]

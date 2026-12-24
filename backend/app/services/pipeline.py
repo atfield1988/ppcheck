@@ -145,6 +145,18 @@ def region_dict(row: m.Region) -> dict[str, Any]:
     }
 
 
+# 영역의 내용을 고치는 키. 블록을 옮기거나(consent_block_id) Case 를 정한(case_id) 것은 내용을 확인한 것이 아니다(LETTERS-CONFIRMED, IA-83)
+CONTENT_KEYS = frozenset({"text", "checked", *EMPHASIS_FLAGS})
+
+
+def _corrected_keys(session: Session, analysis: m.Analysis) -> dict[str, set[str]]:
+    """영역 id → 사람이 고친 키들(수정 이력에서)."""
+    keys: dict[str, set[str]] = {}
+    for region_id, patch in session.execute(select(m.Correction.region_id, m.Correction.patch).where(m.Correction.analysis_id == analysis.id)):
+        keys.setdefault(region_id, set()).update(key for key, value in patch.items() if value is not None or key == "checked")
+    return keys
+
+
 def page_capture_states(pages: Sequence[dict[str, Any]]) -> dict[int, str]:
     """분석 pages 의 page_index → capture_state. 이 키가 생기기 전의 분석은 unknown 으로 읽는다."""
     return {int(page["page_index"]): page.get("capture_state", "unknown") for page in pages}
@@ -595,7 +607,7 @@ def _store_assessment(session: Session, analysis: m.Analysis, regions: Sequence[
     for index, finding in enumerate(findings):
         session.add(m.Finding(id=new_id(analysis.id, "finding", index), analysis_id=analysis.id, order_index=index, rule_id=finding["rule_id"], status=finding["status"], consent_block_id=finding.get("consent_block_id"), data=finding))
 
-    low_confidence = any(region["kind"] == "text" and region["confidence"] < config.thresholds()["ocr"]["minimum_confidence_for_auto_pattern"] and not region.get("corrected") for region in regions)
+    low_confidence = any(region["kind"] == "text" and region["confidence"] < config.thresholds()["ocr"]["minimum_confidence_for_auto_pattern"] and not region.get("text_corrected") for region in regions)
     open_items = any(finding["status"] in ("violation", "deficient", "needs_review") for finding in findings)
     # 평가한 블록이 0개면 판정이 없는 것이지 적합이 아니다(UNASSESSED-SCREEN, 2026-12-23 사용자 결정 Q4)
     assessed = any(not view.is_master and not view.skip_reason for view in views)
@@ -718,7 +730,15 @@ def _stored(session: Session, analysis: m.Analysis) -> tuple[list[dict[str, Any]
     rows = session.scalars(select(m.Region).where(m.Region.analysis_id == analysis.id).order_by(m.Region.order_index)).all()
     blocks = session.scalars(select(m.ConsentBlock).where(m.ConsentBlock.analysis_id == analysis.id).order_by(m.ConsentBlock.order_index)).all()
     block_defs = [{"id": block.id, "index": block.order_index, "header_region_id": block.header_region_id, "is_master": block.is_master} for block in blocks]
-    return [region_dict(row) for row in rows], block_defs, _project_dict(session.get(m.Project, analysis.project_id))
+    corrected = _corrected_keys(session, analysis)
+    regions = []
+    for row in rows:
+        keys = corrected.get(row.id, set())
+        region = {**region_dict(row), "corrected": bool(keys & CONTENT_KEYS)}   # 예전 도구가 블록만 옮긴 줄에 남긴 표시는 따르지 않는다
+        if "text" in keys:
+            region["text_corrected"] = True   # 사람이 확인한 글자
+        regions.append(region)
+    return regions, block_defs, _project_dict(session.get(m.Project, analysis.project_id))
 
 
 def _assess_stored(session: Session, analysis: m.Analysis, regions: Sequence[dict[str, Any]], block_defs: Sequence[dict[str, Any]], project: dict[str, Any]) -> tuple[list[BlockView], list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
@@ -762,6 +782,6 @@ def apply_correction(session: Session, analysis: m.Analysis, region: m.Region, p
     if "consent_block_id" in patch:
         region.consent_block_id = patch["consent_block_id"]
     region.visual_features = features
-    region.corrected = True
+    region.corrected = region.corrected or any(key in CONTENT_KEYS and (value is not None or key == "checked") for key, value in patch.items())
     count = len(session.scalars(select(m.Correction.id).where(m.Correction.analysis_id == analysis.id)).all())
     session.add(m.Correction(id=new_id(analysis.id, "correction", count), analysis_id=analysis.id, region_id=region.id, patch=patch, previous=previous))

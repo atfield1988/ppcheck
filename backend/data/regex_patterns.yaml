@@ -1,6 +1,8 @@
 # 패턴 사전. 모든 정규식은 "압축 텍스트"(NFC, 기호 통일, 공백 제거)에 적용한다.
 # 증거의 quote 는 정규화 전 원문을 보존한다.
-version: "1.0.130"
+version: "1.0.131"
+# 1.0.131(2026-12-24): 글자를 고쳤을 때만 사람이 확인한 글자로 본다(LETTERS-CONFIRMED, 2026-12-24 사용자 지시 묶음 9 C-8, pipeline._corrected_keys, tests/test_letters_confirmed.py). 블록을 옮기거나 Case·강조만 고친 줄은
+#   신뢰도가 낮으면 계속 확인필요다. 패턴은 바뀌지 않았다 — 같은 버전에서 같은 입력의 결과가 달라지지 않게 버전만 올린다
 # 1.0.130(2026-12-24): 신뢰도가 낮은 글자만 근거로 한 적합에 '글자 확인 필요'(PAGE-READING, 2026-12-24 사용자 지시 묶음 5-4, unsure_letters, rule_engine._unsure_letters, tests/test_page_reading.py). 판정은 그대로다
 # 1.0.129(2026-12-24): 투명 배경 캡처를 흰 바탕에 합쳐 읽는다(TRANSPARENT-BACKGROUND, 2026-12-24 사용자 지시 묶음 5-3, pipeline.load_image, tests/test_transparent_png.py). 패턴은 바뀌지 않았다 —
 #   같은 버전에서 같은 입력의 결과가 달라지지 않게 버전만 올린다

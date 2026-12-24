@@ -46,7 +46,7 @@ function RegionRow({ region }: { region: Region }) {
         <div className="mt-1.5 flex flex-wrap items-center gap-1 pl-6 text-xs">
           {FLAGS.map(([flag, label]) => <button key={flag} type="button" disabled={busy !== null} aria-pressed={!!features[flag]} className={`rounded border px-1.5 py-0.5 ${features[flag] ? 'border-fuchsia-500 bg-fuchsia-50 text-fuchsia-800' : 'border-line text-neutral-500'}`} onClick={() => void saveCorrection(region.id, { [flag]: !features[flag] })}>{label}</button>)}
           <span className="ml-1 font-mono text-[11px] text-neutral-500">크기 {features.font_scale_ratio?.toFixed(2)}× · 획 {features.stroke_density?.toFixed(2)}× · ΔE {features.color_distance?.toFixed(0)}</span>
-          {region.confidence < 0.55 && !region.corrected && <span className="chip border-amber-300 bg-amber-50 text-amber-800">OCR 신뢰도 낮음 {region.confidence.toFixed(2)}</span>}
+          {region.confidence < 0.55 && region.text === region.original_text && <span className="chip border-amber-300 bg-amber-50 text-amber-800">OCR 신뢰도 낮음 {region.confidence.toFixed(2)}</span>}
           {region.corrected && <span className="chip border-blue-200 bg-blue-50 text-blue-700" title={`원문: ${region.original_text}`}>수정됨</span>}
         </div>
       )}
