@@ -15,7 +15,7 @@ from typing import Any, Sequence
 
 from app import config
 from app.services.layout_cluster import cluster_rows, item_marker_regions
-from app.services.textnorm import compact, marker, marks, normalize, rx
+from app.services.textnorm import compact, marker, marks, normalize, phrase, rx
 
 Region = dict[str, Any]
 PARTICLE = re.compile(r"^(은|는|이|가|을|를|에|의|으로|로|과|와|달성|외|내|범위|및|등)")
@@ -150,6 +150,20 @@ def _outside_proviso(before: str, text: str) -> str:
         for index in range(match.start(), match.end()):
             covered[index] = True
     return "".join(char for index, char in enumerate(joined) if index >= start and not covered[index])
+
+
+def _ad_consent_line(texts: Sequence[Region], index: int) -> bool:
+    """광고 수신 동의를 받는 줄인가(AD-CONSENT-CITATION, 2026-12-24 사용자 지시 A-5). 그 줄의 법 조항은 무엇에 대한 동의인지 설명하는 말이다.
+    윗줄에서 연 괄호가 닫히지 않았으면 이어진 줄이라 그 줄부터 이어 읽는다."""
+    text = compact(texts[index]["text"])
+    for start in range(index - 1, max(index - 4, -1), -1):
+        above, depth = "".join(compact(region["text"]) for region in texts[start:index]), 0
+        for char in above:
+            depth = depth + 1 if char == "(" else max(0, depth - 1) if char == ")" else depth
+        if depth:
+            text = above + text
+            break
+    return bool(phrase("ad_consent_line").search(text))
 
 
 def _proviso_tail(before: str, region: Region) -> bool:
@@ -534,9 +548,9 @@ def detect_slots(texts: Sequence[Region], total_height: float, tables: list[tupl
             continue
         pattern = rx(spec["sentence"])
         # 법적 근거 문장은 이미 다른 슬롯 값(예: 괄호 안 '관련 법령에 따라 보관')에 쓰인 줄에서 다시 찾지 않는다.
-        # 보유기간의 법령 보존 단서(앞 줄에서 이어진 것 포함) 속 '법령에 따라 보관'도 처리의 법적 근거가 아니다(1.0.25, #24).
-        hit = next((region for region in texts if pattern.search(compact(region["text"])) and not (name == "legal_basis" and (
-            region["id"] in used or not pattern.search(_outside_proviso(previous_text[region["id"]], region["text"]))))), None)
+        # 보유기간의 법령 보존 단서(앞 줄에서 이어진 것 포함) 속 '법령에 따라 보관'도 처리의 법적 근거가 아니다(1.0.25, #24). 광고 수신 동의 줄의 조항도 아니다(AD-CONSENT-CITATION).
+        hit = next((region for index, region in enumerate(texts) if pattern.search(compact(region["text"])) and not (name == "legal_basis" and (
+            region["id"] in used or _ad_consent_line(texts, index) or not pattern.search(_outside_proviso(previous_text[region["id"]], region["text"]))))), None)
         if hit is not None:
             if spec.get("sentence_span"):
                 lines = sentence_lines(hit, structured, pattern)

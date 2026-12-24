@@ -2,8 +2,6 @@
 
 - 만든 그대로 다시 점검하면 위반이 없다.
 - [입력 필요] 를 모두 채우면 미흡도 없다. 남는 미흡은 [입력 필요] 때문이라는 뜻이다.
-- 예외 하나: 마케팅 문서의 '[선택] 광고성 정보 수신 동의(「…법률」 제50조제1항)' 체크박스 줄은 조항 때문에 법적 근거 칸으로도 읽혀, 거부권 문장이 위에 있는데도
-  그 줄에 거부권이 없다는 미흡(CMN-02-02)이 난다. 판정 규칙의 일이라 여기서는 이유를 적어 두고 그 한 건만 받아들인다(LAW_LABEL).
 - '검토 사항' 상자와 [확인 N] 표시는 문서의 안내대로 지우고 그린다. 실제 OCR 과 브라우저로 그린 왕복은 커밋 전에 따로 돌린다(docs/metrics/history.md).
 """
 from __future__ import annotations
@@ -23,7 +21,6 @@ FILLED = {"purpose": "행사 일정 안내", "items": "이름, 연락처", "rete
           "refusal_right": "동의를 거부하실 수 있습니다. 거부하시면 행사 일정 안내를 받으실 수 없습니다.", "ad_media": "문자", "ad_unsubscribe": "문자에 적힌 무료 전화(080-000-0000)로 언제든지 수신거부",
           "legal_basis": "「개인정보 보호법」 제15조제1항제4호(계약의 체결 및 이행)"}
 MARKETING = {**FILLED, "purpose": "신상품 할인 광고성 정보 발송", "retention_period": "동의 철회 시까지", "refusal_right": "동의를 거부하실 수 있습니다. 거부하시면 할인 광고를 받으실 수 없습니다."}
-LAW_LABEL = ("deficient", "CMN-02-02", "동의 거부권", "[선택] 광고성 정보 수신 동의(「")
 
 
 def wrap(text: str, size: int, width: int, bold: bool = False) -> list[str]:
@@ -145,12 +142,8 @@ def test_HTML_ROUND_TRIP(name, maker):  # noqa: F811
 
     def judged(html: str) -> list[tuple[str, str, str]]:
         maker.start(redraw(html))
-        headers = {block["id"]: block["header_text"] for block in maker.blocks()}
         found = maker.client.get(f"{maker.base}/findings", params={"limit": 500}).json()["data"]
-        found = [(item["status"], item["rule_id"], item["reason"], headers.get(item["consent_block_id"], "")) for item in found if item["status"] in ("violation", "deficient")]
-        known = [item for item in found if item[:2] == LAW_LABEL[:2] and LAW_LABEL[2] in item[2] and item[3].startswith(LAW_LABEL[3])]
-        assert len(known) <= 1, known
-        return [item[:3] for item in found if item not in known]
+        return [(item["status"], item["rule_id"], item["reason"]) for item in found if item["status"] in ("violation", "deficient")]
 
     again = judged(document.html)
     assert not [item for item in again if item[0] == "violation"], again
