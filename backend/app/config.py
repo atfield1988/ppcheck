@@ -61,6 +61,7 @@ TEMPLATE_VERSION = "consent-v2"
 ENGINE_FILES: tuple[str, ...] = (
     "app/config.py",
     "app/services/case_router.py",
+    "app/services/denial.py",
     "app/services/image_features.py",
     "app/services/layout_cluster.py",
     "app/services/ocr_provider.py",

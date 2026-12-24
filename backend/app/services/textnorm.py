@@ -74,6 +74,11 @@ def marker(name: str) -> re.Pattern[str]:
     return re.compile(config.patterns()["markers"][name])
 
 
+def marks(name: str, text: str) -> list[re.Match[str]]:
+    """'필수'·'선택' 표지의 일치. 바로 뒤에서 부정한 표지('필수 동의가 아닙니다')는 표지가 아니다(TYPE-DENIAL, 2026-12-24 사용자 지시)."""
+    return [match for match in marker(name).finditer(text) if not marker("not_marked").search(text[match.end():])]
+
+
 # 야간 광고 전송 구간(정보통신망법 제50조제3항·시행령 제61조: 오후 9시부터 다음 날 오전 8시까지). 이 밖의 시각은 주간이다.
 DAY_START, DAY_END = 8.0, 21.0
 _EVENING = ("오후", "저녁", "밤")

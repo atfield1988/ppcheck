@@ -15,7 +15,7 @@ from typing import Any, Sequence
 
 from app import config
 from app.services.layout_cluster import cluster_rows, item_marker_regions
-from app.services.textnorm import compact, marker, normalize, rx
+from app.services.textnorm import compact, marker, marks, normalize, rx
 
 Region = dict[str, Any]
 PARTICLE = re.compile(r"^(은|는|이|가|을|를|에|의|으로|로|과|와|달성|외|내|범위|및|등)")
@@ -123,7 +123,7 @@ def _is_sentence_slot(text: str) -> bool:
 def _is_block_marker(text: str) -> bool:
     if marker("agree_statement").search(text):
         return True
-    labelled = marker("mandatory").search(text) or marker("optional").search(text) or marker("notice_label").search(text)
+    labelled = marks("mandatory", text) or marks("optional", text) or marker("notice_label").search(text)
     # 표 셀 안의 '[필수]'·'[선택]'만 있는 셀(항목 구분 표시)은 새 블록의 시작이 아니다.
     return bool(labelled) and len(re.sub(r"[\[\]()<>:\s]|필수|선택|안내|고지|알림", "", text)) >= 2
 

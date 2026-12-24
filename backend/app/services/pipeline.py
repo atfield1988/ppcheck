@@ -22,7 +22,7 @@ from app.services import image_features, rule_engine, slot_detector
 from app.services import case_router
 from app.services.case_router import BlockView, route
 from app.services.ocr_provider import get_provider
-from app.services.textnorm import compact, marker
+from app.services.textnorm import compact, marker, marks
 
 logger = logging.getLogger(__name__)
 ocr_lock = threading.Lock()  # CPU 전용·16GB 환경: OCR 은 한 번에 한 건만
@@ -371,7 +371,7 @@ def _merge_line_into_box(views: Sequence[BlockView], units: list[BlockView], pro
 
     def mark(view: BlockView) -> str | None:
         header = compact(view.header_text)
-        return "mandatory" if marker("mandatory").search(header) else "optional" if marker("optional").search(header) else None
+        return "mandatory" if marks("mandatory", header) else "optional" if marks("optional", header) else None
 
     position = 0
     while position < len(units) - 1:

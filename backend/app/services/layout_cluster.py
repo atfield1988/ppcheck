@@ -12,7 +12,7 @@ import numpy as np
 from app import config
 from app.services import image_features as features
 from app.services.ocr_provider import OcrLine
-from app.services.textnorm import compact, marker, normalize, rx
+from app.services.textnorm import compact, marker, marks, normalize, rx
 
 Region = dict[str, Any]
 CHOICE_OPTION = re.compile(r"(동의)?거부")  # 압축 텍스트(□○● 제거 후) 전체가 선택지 '거부'·'동의 거부'인 경우
@@ -676,7 +676,7 @@ def _flags(region: Region, item: bool = False, media_parent: bool = False, own_c
 
 def _edge_marker(text: str, name: str) -> bool:
     """'필수'·'선택' 표지가 줄 앞쪽(번호·기호 뒤 포함) 또는 줄 끝에 있는지(문장 중간의 표지는 헤더가 아니다)."""
-    return any(MARKER_HEAD.fullmatch(text[:match.start()]) or MARKER_TAIL.fullmatch(text[match.end():]) for match in marker(name).finditer(text))
+    return any(MARKER_HEAD.fullmatch(text[:match.start()]) or MARKER_TAIL.fullmatch(text[match.end():]) for match in marks(name, text))
 
 
 def _title_key(text: str) -> str:
@@ -685,7 +685,7 @@ def _title_key(text: str) -> str:
 
 
 def _marker_matches(text: str) -> list[re.Match[str]]:
-    return sorted([*marker("mandatory").finditer(text), *marker("optional").finditer(text)], key=lambda match: match.start())
+    return sorted([*marks("mandatory", text), *marks("optional", text)], key=lambda match: match.start())
 
 
 def _consent_name(text: str) -> bool:

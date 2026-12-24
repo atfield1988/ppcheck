@@ -6,7 +6,8 @@ from dataclasses import dataclass, field
 from typing import Any, Sequence
 
 from app import config
-from app.services.textnorm import compact, marker, rx
+from app.services.denial import erase, without_denied
+from app.services.textnorm import compact, marker, marks, rx
 
 Region = dict[str, Any]
 AREA_LABELS = {"general": "일반 개인정보 수집·이용", "sensitive": "민감·고유식별정보", "rrn": "주민등록번호", "third_party": "제3자 제공", "out_of_purpose": "목적 외 이용·제공", "additional_use": "추가 이용·제공", "consignment": "처리 위탁·영업양도", "marketing": "마케팅·광고", "overseas": "국외 이전", "child": "아동", "special_media": "프로그램·게시판 광고"}
@@ -168,7 +169,7 @@ def privacy_matters(text: str) -> set[str]:
     아동 영역은 빼고 '만 14세 미만은 …' 뒤의 설명도 보지 않는다 — 연령 확인 줄의 조건이지 그 줄이 받는 처리 사항이 아니다."""
     text = re.split(r"만?14세미만(?!이아님)", text)[0]
     found = {name for name, spec in config.patterns()["areas"].items() if name != "child"
-             and any(rx(pattern).search(_strip_excluded(text, spec.get("exclude", []))) for pattern in spec["patterns"])}
+             and any(rx(pattern).search(_strip_excluded(erase(text, name), spec.get("exclude", []))) for pattern in spec["patterns"])}
     return found | ({"general"} if marker("privacy_policy").search(text) else set())
 
 
@@ -228,7 +229,7 @@ def detect_type(view: BlockView) -> tuple[str, str]:
     # 항목 표지가 '선택' 하나뿐이어도 거부권 문장이 있으면 선택 동의의 상세다(ITEM-TAG-SINGLE-OPTIONAL, 2026-12-20 세트 5 후속 3단계 B4 — s5_07·08)
     # 제목이 '…안내'이면 2026-11-19 결정대로 아래 안내문(A형) 판정을 따른다
     single_optional = tagged == 1 and mandatory == 0 and any(refusal.search(text) for _, text in view.lines) and not marker("notice_title").search(header)
-    if (tagged >= 2 or single_optional) and not view.controls and not (marker("optional").search(header) or marker("mandatory").search(header)):
+    if (tagged >= 2 or single_optional) and not view.controls and not (marks("optional", header) or marks("mandatory", header)):
         return ("B" if mandatory >= tagged - mandatory else "C"), "item_tags"
     # 제목이 '…안내'이고 제목에 '동의'가 없으며 동의 수단(라벨 붙은 컨트롤·글자 선택지·동의 문장·'…동의' 소제목)이 없으면,
     # 거부권·불이익 문장이 있어도 안내문(A형)이다(2026-11-19 사용자 결정). 제목·본문의 '[필수]'·'(필수)' 표시가 있어도 같다 —
@@ -236,14 +237,14 @@ def detect_type(view: BlockView) -> tuple[str, str]:
     # 표 행('목적: … 안내 …')이 제목 줄로 잡힌 블록은 예전처럼 본문의 필수·선택 표시를 본다. 라벨 없는 컨트롤은 view.controls 에 없다(구조 개선 2단계).
     if marker("notice_title").search(header) and not marker("consent_word").search(header) and not view.controls and not has_agree and not subtitle and (
             marker("notice_title_end").search(header)
-            or not any(marker("mandatory").search(text) or marker("optional").search(text) for _, text in lines)):
+            or not any(marks("mandatory", text) or marks("optional", text) for _, text in lines)):
         return "A", "notice_title"
     # 수신동의 여부 확인 안내(정보통신망법 제50조제8항): 제목의 '수신동의 (여부) 확인'은 동의를 받는 문서가 아니다. 동의 수단이 없으면 A형(S3-06, 1.0.66).
     if marker("a8_reconfirm_title").search(header) and not view.controls and not has_agree and not in_body:
         return "A", "reconfirm_notice"
-    if marker("optional").search(header):
+    if marks("optional", header):
         return "C", "header"
-    if marker("mandatory").search(header):
+    if marks("mandatory", header):
         return "B", "header"
     notice_titled = bool(marker("notice_word").search(header)) and not view.controls and not has_agree and not in_body
     # '[필수]' 표지(항목 표지 포함)가 있으면 동의 표현이 없다는 이유만으로 안내문으로 보지 않는다(6단계 MANDATORY-NOT-NOTICE, 2026-12-14 사용자 지시).
@@ -251,10 +252,12 @@ def detect_type(view: BlockView) -> tuple[str, str]:
     if notice_titled or (not has_consent and not any(marker("mandatory_tag").search(text) for _, text in view.lines)):
         return "A", "no_consent_control"
     for _, text in lines:
-        if marker("optional").search(text):
+        if marks("optional", text):
             return "C", "body"
-        if marker("mandatory").search(text):
+        if marks("mandatory", text):
             return "B", "body"
+    if view.find(marker("not_mandatory")):
+        return "C", "body"   # 필수 동의가 아니라고 적은 동의 = 선택 동의
     # 거부 시 이용 불가 문구는 대상(본래 서비스·해당 서비스)과 관계없이 사실상 필수로 본다(coercion_other 는 대상을 가리지 않는 문구, 1.0.17 의 coercion_hard 와 같음).
     # 부정 절('동의하지 않아도 … 거절하지 않습니다') 안에서 끝나는 일치는 강제 문구가 아니다(4단계 NEG-RESTRICT, rule_engine._Unnegated 와 같은 판단)
     joined = "".join(text for _, text in view.lines)
@@ -329,7 +332,7 @@ def route(view: BlockView, project: dict[str, Any] | None = None) -> BlockView:
     matched: dict[str, list[Region]] = {}
     own_lines = without_other_consent(view.lines)  # 다른 동의를 가리키는 구절 속 정보 유형은 이 블록의 항목이 아니다(4(e))
     for name, spec in cfg["areas"].items():
-        hits = _area_hits(view, spec, own_lines)
+        hits = _area_hits(view, spec, without_denied(own_lines, name, view.wrapped_cells))   # 그 처리를 하지 않는다는 절은 뺀다(PROCESSING-DENIAL)
         if name == "general":
             hits = [region for region in hits if region is view.header]  # 일반 수집·이용은 제목으로만 판단
         if hits:
@@ -375,7 +378,7 @@ def route(view: BlockView, project: dict[str, Any] | None = None) -> BlockView:
     if special_in_title:
         matched.pop("general", None)
     sensitive = cfg["areas"]["sensitive"]
-    cleaned_lines = [_strip_excluded(text, sensitive.get("exclude", [])) for _, text in own_lines]
+    cleaned_lines = [_strip_excluded(text, sensitive.get("exclude", [])) for _, text in without_denied(own_lines, "sensitive", view.wrapped_cells)]
     view.info_types = sorted(name for name, pattern in (sensitive.get("info_types") or {}).items() if any(rx(pattern).search(text) for text in cleaned_lines))
     # 체크박스 없는 제3자 제공 상세(팝업)가 법적 근거 없이 안내문으로 분류되면 동의 문서로 본다(1.0.22, 첫 평가용 측정 유형 오분류 재현).
     # 제목이 '안내'인 제3자 제공(2026-11-23 Q2 의 A형 판정)도 같다: 제공은 계약 이행 예외가 없어 동의가 필요하다(법 제17조제1항, 2026-11-23 결정).
@@ -385,9 +388,9 @@ def route(view: BlockView, project: dict[str, Any] | None = None) -> BlockView:
         joined = re.sub(cfg["phrases"]["retention_law_proviso"], "", "".join(text for _, text in view.lines))
         if not legal.search(joined):
             header = compact(view.header_text)
-            if marker("optional").search(header):
+            if marks("optional", header):
                 view.type, view.type_source = "C", "header"
-            elif marker("mandatory").search(header):
+            elif marks("mandatory", header):
                 view.type, view.type_source = "B", "header"
             else:
                 view.type, view.type_source = "C", "unknown_type"  # 유형 미상: C-3 공통 규칙으로 심사하고 유형 의존 규칙은 확인필요(rule_engine)
