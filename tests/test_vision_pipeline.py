@@ -117,10 +117,11 @@ def test_stitching_keeps_original_coordinates():
 def test_tiling_helpers():
     assert tile_spans(1000, 1800, 240) == [(0, 1000)]
     assert tile_spans(4000, 1800, 240) == [(0, 1800), (1560, 3360), (3120, 4000)]
-    tiles = [(0, 1800, [OcrLine("a", (0, 100, 50, 130), 0.9), OcrLine("b", (0, 1700, 50, 1730), 0.8), OcrLine("cut", (0, 1790, 50, 1800), 0.9)]),
-             (1560, 3360, [OcrLine("b", (0, 140, 50, 170), 0.95), OcrLine("c", (0, 900, 50, 930), 0.9)])]
+    # 입력 변경(2026-12-24, 사용자 지시 묶음 5-1): 경계에서 잘린 줄을 다음 조각이 온전히 읽은 것을 넣었다. 어느 조각도 온전히 읽지 못한 줄은 이제 버리지 않는다(test_large_capture_tiles.py)
+    tiles = [(0, 1800, [OcrLine("a", (0, 100, 50, 130), 0.9), OcrLine("b", (0, 1700, 50, 1730), 0.8), OcrLine("cu", (0, 1790, 50, 1800), 0.95)]),
+             (1560, 3360, [OcrLine("b", (0, 140, 50, 170), 0.95), OcrLine("cut", (0, 230, 50, 260), 0.9), OcrLine("c", (0, 900, 50, 930), 0.9)])]
     merged = merge_tiled(tiles)
-    assert [(line.text, line.bbox[1], line.confidence) for line in merged] == [("a", 100, 0.9), ("b", 1700, 0.95), ("c", 2460, 0.9)]
+    assert [(line.text, line.bbox[1], line.confidence) for line in merged] == [("a", 100, 0.9), ("b", 1700, 0.95), ("cut", 1790, 0.9), ("c", 2460, 0.9)]
 
 
 @pytest.mark.ocr

@@ -7,7 +7,7 @@ import threading
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Sequence
+from typing import Any, Callable, NamedTuple, Sequence
 
 import numpy as np
 
@@ -46,13 +46,13 @@ def sort_lines(lines: Sequence[OcrLine]) -> list[OcrLine]:
     return sorted(lines, key=lambda line: (round(line.bbox[1], 1), round(line.bbox[0], 1), line.text))
 
 
-def _iou(a: tuple[float, float, float, float], b: tuple[float, float, float, float]) -> float:
+def _shared(a: tuple[float, float, float, float], b: tuple[float, float, float, float]) -> float:
+    """두 상자가 가로·세로로 겹친 정도(각각 작은 쪽 길이에 대한 비율 중 작은 값). 한쪽은 한 상자, 다른 쪽은 두 상자로 읽었거나 한쪽이 잘렸어도 같은 줄인 것을 안다."""
     width = min(a[2], b[2]) - max(a[0], b[0])
     height = min(a[3], b[3]) - max(a[1], b[1])
     if width <= 0 or height <= 0:
         return 0.0
-    inter = width * height
-    return inter / ((a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter)
+    return min(width / min(a[2] - a[0], b[2] - b[0]), height / min(a[3] - a[1], b[3] - b[1]))
 
 
 def tile_spans(height: int, tile_height: int, overlap: int) -> list[tuple[int, int]]:
@@ -67,24 +67,57 @@ def tile_spans(height: int, tile_height: int, overlap: int) -> list[tuple[int, i
         top = bottom - overlap
 
 
+class Piece(NamedTuple):
+    """겹쳐 찍힌(읽은) 두 그림 중 한쪽에서 나온 줄. bbox 는 이어 붙인 좌표, cut 은 그 그림의 경계에서 잘렸는가."""
+    bbox: tuple[float, float, float, float]
+    confidence: float
+    cut: bool
+    item: Any
+
+
+def _better(upper: list[Piece], lower: list[Piece]) -> list[Piece]:
+    """같은 자리를 두 그림에서 읽은 결과 중 남길 쪽: 잘리지 않은 쪽, 둘 다 온전하면 신뢰도가 높은 쪽, 둘 다 잘렸으면 넓게 읽은 쪽."""
+    cut = [any(piece.cut for piece in side) for side in (upper, lower)]
+    if cut[0] != cut[1]:
+        return lower if cut[0] else upper
+    if cut[0]:
+        area = [sum((piece.bbox[2] - piece.bbox[0]) * (piece.bbox[3] - piece.bbox[1]) for piece in side) for side in (upper, lower)]
+        return lower if area[1] > area[0] else upper
+    mean = [round(sum(piece.confidence for piece in side) / len(side), 4) for side in (upper, lower)]
+    return lower if mean[1] > mean[0] else upper
+
+
+def merge_overlap(upper: list[Piece], lower: list[Piece]) -> list[Piece]:
+    """겹친 두 그림의 줄을 합친다. 같은 자리의 글은 한 번만 남긴다 — 겹치는 줄끼리 한 묶음으로 모아(한쪽은 한 상자, 다른 쪽은 두 상자로 읽었을 수 있다) 묶음째 한쪽을 고른다."""
+    kept: list[Piece] = []
+    upper, lower = list(upper), list(lower)
+    while lower:
+        below, above, grown = [lower.pop(0)], [], True
+        while grown:
+            more = [piece for piece in upper if any(_shared(piece.bbox, other.bbox) > 0.5 for other in below)]
+            upper = [piece for piece in upper if not any(piece is other for other in more)]
+            above += more
+            joined = [piece for piece in lower if any(_shared(piece.bbox, other.bbox) > 0.5 for other in above)]
+            lower = [piece for piece in lower if not any(piece is other for other in joined)]
+            below += joined
+            grown = bool(more or joined)
+        kept += _better(above, below) if above else below
+    return [*upper, *kept]
+
+
 def merge_tiled(tiles: list[tuple[int, int, list[OcrLine]]]) -> list[OcrLine]:
-    """타일별 결과를 원본 좌표로 옮기고, 타일 경계에서 잘린 행과 겹친 영역의 중복 행을 제거한다."""
-    merged: list[OcrLine] = []
+    """타일별 결과를 원본 좌표로 옮기고, 겹친 영역에서 두 번 읽은 글을 한 번만 남긴다. 경계에서 잘린 줄은 온전히 읽은 쪽이 있으면 그쪽을 쓰고, 어느 쪽도 온전히 읽지
+    못했으면 버리지 않는다(LARGE-CAPTURE-TILES, 외부 감사 검증 IA-13)."""
+    merged: list[Piece] = []
     last = len(tiles) - 1
     for index, (top, bottom, lines) in enumerate(tiles):
+        pieces = []
         for line in lines:
             x1, y1, x2, y2 = line.bbox
-            cut_top = index > 0 and y1 <= 2
-            cut_bottom = index < last and y2 >= (bottom - top) - 2
-            if cut_top or cut_bottom:
-                continue
             moved = OcrLine(line.text, (x1, y1 + top, x2, y2 + top), line.confidence)
-            duplicate = next((i for i, other in enumerate(merged) if _iou(other.bbox, moved.bbox) > 0.5), None)
-            if duplicate is None:
-                merged.append(moved)
-            elif moved.confidence > merged[duplicate].confidence:
-                merged[duplicate] = moved
-    return sort_lines(merged)
+            pieces.append(Piece(moved.bbox, line.confidence, (index > 0 and y1 <= 2) or (index < last and y2 >= (bottom - top) - 2), moved))
+        merged = merge_overlap(merged, pieces)
+    return sort_lines([piece.item for piece in merged])
 
 
 class RapidOcrProvider(OcrProvider):
@@ -135,6 +168,8 @@ class RapidOcrProvider(OcrProvider):
             self._engine = RapidOCR(params={
                 "Global.log_level": "error",
                 "Global.text_score": 0.3,
+                # 엔진은 긴 변이 이 값을 넘는 그림을 줄여서 읽는다(기본 2,000 — 작은 글씨를 놓친다). 큰 캡처는 recognize 가 나눠 주므로 줄이지 않는다(LARGE-CAPTURE-TILES).
+                "Global.max_side_len": config.MAX_IMAGE_PIXELS,
                 # 방향 분류기는 끈다. 중국어로 학습된 분류기가 한글 행을 180도 뒤집힌 것으로 오판해 인식을 망친다.
                 # 화면 캡처는 항상 정방향이고, 사진의 회전은 EXIF로 먼저 바로잡는다.
                 "Global.use_cls": False,
@@ -161,12 +196,14 @@ class RapidOcrProvider(OcrProvider):
         return sort_lines(lines)
 
     def recognize(self, image: np.ndarray) -> list[OcrLine]:
+        """긴 변이 tile_long_side_px 를 넘거나 폭보다 tile_aspect_trigger 배 넘게 길면 위아래로 나눠 원래 크기로 읽는다. 폭은 나누지 않는다(글줄이 세로로 잘린다)."""
         cfg = config.thresholds()["ocr"]
         height, width = image.shape[:2]
         with self._lock:
-            if height <= width * cfg["tile_aspect_trigger"]:
+            if max(height, width) <= cfg["tile_long_side_px"] and height <= width * cfg["tile_aspect_trigger"]:
                 return self._run(image)
-            tiles = [(top, bottom, self._run(image[top:bottom])) for top, bottom in tile_spans(height, cfg["tile_height_px"], cfg["tile_overlap_px"])]
+            tile_height = max(2 * cfg["tile_overlap_px"], min(cfg["tile_height_px"], cfg["tile_max_pixels"] // width))   # 메모리는 조각 넓이에 비례한다
+            tiles = [(top, bottom, self._run(image[top:bottom])) for top, bottom in tile_spans(height, tile_height, cfg["tile_overlap_px"])]
         return merge_tiled(tiles)
 
 
