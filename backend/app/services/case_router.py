@@ -92,16 +92,17 @@ class BlockView:
         moved = {line[0]["id"] for lines in rest.values() for line in lines}
         return [line for first in self.lines if first[0]["id"] not in moved for line in (first, *rest.get(first[0]["id"], []))]
 
-    def find(self, pattern, exclude_header: bool = False, mask=None) -> list[Region]:
+    def find(self, pattern, exclude_header: bool = False, mask=None, texts: dict[int, str] | None = None) -> list[Region]:
         """블록 전체(행을 이어 붙인 압축 텍스트)에서 패턴을 찾아 걸친 영역들을 돌려준다.
 
         mask: 이 패턴들(정규식 목록)이 걸친 범위 안에만 있는 일치는 버린다(예: 보유기간의 법령 보존 단서 속 '법령에 따라 보관', 1.0.25).
-        줄을 이어 붙인 텍스트에서 찾으므로 줄바꿈으로 갈린 단서도 덮는다.
+        줄을 이어 붙인 텍스트에서 찾으므로 줄바꿈으로 갈린 단서도 덮는다. texts: id(영역)마다 대신 쓸 글(부정한 절을 지운 글 등).
         """
         joined, spans = "", []
         for region, text in self.reading_order:
             if exclude_header and region is self.header:
                 continue
+            text = text if texts is None else texts[id(region)]
             spans.append((len(joined), len(joined) + len(text), region))
             joined += text
         masked = [(item.start(), item.end()) for masker in (mask or []) for item in masker.finditer(joined)]

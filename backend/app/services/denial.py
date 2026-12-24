@@ -25,6 +25,7 @@ class Denial:
     start: int
     end: int
     act: str
+    clause: int = 0   # 절의 시작. 목적 밖만 부정한 절이면 clause~start 가 그 목적이다('마케팅 목적' + '외로는 이용하지 않습니다')
 
 
 def _spec() -> dict[str, Any]:
@@ -47,7 +48,7 @@ def denials(text: str) -> list[Denial]:
                 continue
             start = max((item.end() for item in rx(spec["clause_start"]).finditer(before)), default=0)
             outside = [item.start() for item in rx(spec["outside"]).finditer(before) if item.start() >= start]
-            found.append(Denial(sentence + (outside[-1] if outside else start), match.end(), act))
+            found.append(Denial(sentence + (outside[-1] if outside else start), match.end(), act, sentence + start))
     return sorted(found, key=lambda item: (item.start, item.end, item.act))
 
 
@@ -84,10 +85,8 @@ def _continues(upper: Region, lower: Region, lines: Sequence[Line]) -> bool:
     return upper["bbox"][2] + first >= right - height
 
 
-def without_denied(lines: Sequence[Line], area: str, cells: Sequence[Sequence[Line]] = ()) -> list[Line]:
-    """줄(영역, 압축 텍스트)마다 area 를 부정한 절의 글자를 지운다. 줄이 갈린 문장과 표 칸(cells)은 이어서 본다."""
-    if not any(rx(_spec()["quick"]).search(text) for _, text in lines):
-        return list(lines)
+def _joined(lines: Sequence[Line], cells: Sequence[Sequence[Line]]) -> tuple[str, list[tuple[int, int]]]:
+    """줄들을 이은 글(이어지는 문장이 아닌 줄 사이는 BREAK)과 줄마다의 범위."""
     in_cell = {id(region): index for index, cell in enumerate(cells) for region, _ in cell}
     joined, spans, previous = "", [], None
     for region, text in lines:
@@ -95,5 +94,22 @@ def without_denied(lines: Sequence[Line], area: str, cells: Sequence[Sequence[Li
             joined += BREAK
         spans.append((len(joined), len(joined) + len(text)))
         joined, previous = joined + text, region
+    return joined, spans
+
+
+def reserved(lines: Sequence[Line], area: str, cells: Sequence[Sequence[Line]] = ()) -> list[Region]:
+    """'마케팅 목적 외로는 보내지 않습니다'처럼 area 의 목적 밖만 부정한 절이 걸친 줄 — 그 목적으로는 한다는 말이다."""
+    if not any(rx(_spec()["quick"]).search(text) for _, text in lines):
+        return []
+    joined, spans = _joined(lines, cells)
+    kept = [denial for denial in denials(joined) if area in _spec()["acts"][denial.act]["areas"] and rx(_spec()["purpose_words"][area]).search(joined[denial.clause:denial.start])]
+    return [region for (region, _), (start, end) in zip(lines, spans) if any(start < denial.end and end > denial.clause for denial in kept)]
+
+
+def without_denied(lines: Sequence[Line], area: str, cells: Sequence[Sequence[Line]] = ()) -> list[Line]:
+    """줄(영역, 압축 텍스트)마다 area 를 부정한 절의 글자를 지운다. 줄이 갈린 문장과 표 칸(cells)은 이어서 본다."""
+    if not any(rx(_spec()["quick"]).search(text) for _, text in lines):
+        return list(lines)
+    joined, spans = _joined(lines, cells)
     erased = erase(joined, area)
     return [(region, erased[start:end]) for (region, _), (start, end) in zip(lines, spans)]

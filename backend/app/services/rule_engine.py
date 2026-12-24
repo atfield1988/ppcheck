@@ -17,7 +17,7 @@ from typing import Any, Callable, Mapping, Sequence
 from app import config
 from app.services import case_router
 from app.services.case_router import AREA_LABELS, BlockView, coupon_notice_kind, strip_carrier, without_other_consent
-from app.services.denial import without_denied
+from app.services.denial import reserved, without_denied
 from app.services.textnorm import DAYTIME_RANGES, NIGHT_RANGES, compact, marker, night_mention, normalize, original_of, original_span, phrase, rx
 
 Region = dict[str, Any]
@@ -241,10 +241,19 @@ def _important_groups(view: BlockView) -> list[tuple[str, str, list[Region]]]:
     for key in cfg["important_content"]["phrases"]:
         if key == "important_marketing" and transaction_notice_only(view):
             continue   # 거래 알림뿐인 동의의 '광고'는 하지 않는다는 문장에만 있다(TRANSACTION-ONLY)
-        regions = [region for region in view.find(phrase(key), exclude_header=True) if region["id"] not in used]
+        hits = _promotion_contacts(view) if key == "important_marketing" else view.find(phrase(key), exclude_header=True)
+        regions = [region for region in hits if region["id"] not in used]
         if regions:
             groups.append((key, names[key], regions))
     return groups
+
+
+def _promotion_contacts(view: BlockView) -> list[Region]:
+    """홍보·판매 권유 연락을 한다고 적은 줄(DENIED-CONTACT, 2026-12-24 사용자 결정). 하지 않는다는 절은 빼고, '마케팅 목적 외로는 보내지 않습니다'는 넣는다."""
+    texts = {id(region): text for region, text in without_denied(view.lines, "promotion_contact", view.wrapped_cells)}
+    hits = view.find(phrase("important_marketing"), exclude_header=True, texts=texts)
+    kept = [region for region in reserved(view.lines, "promotion_contact", view.wrapped_cells) if region is not view.header]
+    return [region for region, _ in view.lines if any(region is hit for hit in [*hits, *kept])]
 
 
 # 주 문장이 아닌 줄의 머리(CMN-04-01 종류별 주 문장, 2026-12-13 사용자 결정): 단서 '(단'·'단,', 참고 '※', 별표 각주 '*'. 글머리('-'·'·') 뒤도 본다.

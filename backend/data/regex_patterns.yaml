@@ -1,6 +1,7 @@
 # 패턴 사전. 모든 정규식은 "압축 텍스트"(NFC, 기호 통일, 공백 제거)에 적용한다.
 # 증거의 quote 는 정규화 전 원문을 보존한다.
-version: "1.0.121"
+version: "1.0.122"
+# 1.0.122(2026-12-24): 광고를 보내지 않는다는 문장(DENIED-CONTACT, 2026-12-24 사용자 결정, 외부 감사 검증 IA-131의 남은 부분, tests/test_denied_promotion_contact.py) — CMN-04-01 의 '홍보·판매 권유 목적의 연락'에서 하지 않는다는 절을 뺀다(services/denial.py). '마케팅 목적 외로는 보내지 않습니다'는 연락이 있는 것(processing_denial.purpose_words)
 # 1.0.121(2026-12-24): 선이 없는 표의 행 경계(UNRULED-ROWS, 2026-12-24 사용자 결정, 외부 감사 검증 IA-27·133의 남은 부분, tests/test_table_unruled_rows.py) — ① 보유기간 값이 둘 이상이고 이어 읽을 때와 줄마다 볼 때의 판정이 다른데 행 경계를 모르면 CMN-03-01 확인필요(두 값을 적음, unruled_rows, phrases.retention_value_end·retention_value_continues) ② 빈 칸인지 합쳐진 칸인지 모르면 판정은 그대로 두고 사유와 질의만(blank_cell.unseen_reason·unseen_question)
 # 1.0.120(2026-12-24): 민감정보와 고유식별정보를 한 동의로 받는 것(SPECIAL-PAIR-BUNDLE, 2026-12-24 사용자 결정, tests/test_sensitive_identifier_pair.py) — 제목에 두 가지가 모두 있거나 항목 칸에 두 가지가 모두 있고 각각만 가리키는 동의 수단이 없으면 CMN-05-03 미흡(법 제22조제1항제5호·제6호). special_pair_bundle(사유·근거)
 # 1.0.119(2026-12-24): 표 칸은 버튼이 아니다(TABLE-CELL-NOT-BUTTON, 2026-12-24 사용자 지시, 엔진만, tests/test_table_cell_not_button.py) — 머리글 행 표·라벨 열 표의 칸에 든 글자(slot_detector.table_cell_ids)는 블록 맨 아래 가운데에 있어도 버튼이 아니다. 영역 분류·버튼 성격(button_kinds)·[동의] 버튼(agree_button)·조각의 제출 버튼(is_judgment_unit)이 같은 판단을 쓴다. 표 바로 아래의 버튼은 그대로 버튼이다
@@ -311,17 +312,19 @@ sentence_clauses:
 processing_denial:
   quick: '않|없|안(함|합|해|됨|됩)|아니하|못하'
   acts:
-    collect: {verb: '수집|취득|요구|처리', areas: [rrn, sensitive, overseas, third_party, out_of_purpose, additional_use, consignment, marketing, special_media]}
-    use: {verb: '이용|활용|사용|쓰', areas: [rrn, sensitive, overseas, third_party, out_of_purpose, additional_use, consignment, marketing, special_media]}
-    provide: {verb: '제공|공유|이전|위탁|양도|전달|공개', areas: [overseas, third_party, out_of_purpose, additional_use, consignment, marketing]}   # 정보 항목은 제공하지 않을 뿐 처리한다
-    send: {verb: '발송|전송|보내(?:드리)?', areas: [marketing]}
+    collect: {verb: '수집|취득|요구|처리', areas: [rrn, sensitive, overseas, third_party, out_of_purpose, additional_use, consignment, marketing, promotion_contact, special_media]}
+    use: {verb: '이용|활용|사용|쓰', areas: [rrn, sensitive, overseas, third_party, out_of_purpose, additional_use, consignment, marketing, promotion_contact, special_media]}
+    provide: {verb: '제공|공유|이전|위탁|양도|전달|공개', areas: [overseas, third_party, out_of_purpose, additional_use, consignment, marketing, promotion_contact]}   # 정보 항목은 제공하지 않을 뿐 처리한다
+    send: {verb: '발송|전송|보내(?:드리)?', areas: [marketing, promotion_contact]}
     post: {verb: '게시|설치|배포', areas: [special_media]}
+    contact: {verb: '전화|연락|권유|안내', areas: [promotion_contact]}   # '광고 전화를 하지 않습니다'. 홍보 연락(CMN-04-01) 점검에만 쓰고 처리 영역 판정에는 쓰지 않는다(DENIED-CONTACT)
   # 만 14세 미만(child)은 넣지 않는다 — 아동 정보를 받지 않는다는 안내는 B4-01·C7-01 이 해당없음 + 질의로 본다(2026-11-20 결정)
   item_areas: [rrn, sensitive]
   use_named: '목적|용도|마케팅|광고|홍보|판매권유|제3자|국외'   # 무엇에 쓰지 않는지 적은 절 — 그 정보 항목은 처리한다
   predicate: '(?:(?:을|를|은|는|도)?(?:전혀|일절|일체|절대로?)?(?:하|되|이루어지)?지(?:는|도|를)?(?:않|아니하|못하)|(?:을|를)?(?:하는|되는|할|될)?(?:일|경우|계획)?(?:은|는|이|가|도)?(?:전혀|일절|일체)?없)(?=습니다|습니|음|으며|고|는다|아요|어요|겠|기로|지만|으나|으니|으므로|는데|을것|[^가-힣]|$)|(?:을|를)?안(?:함|합니다|해요|됨|됩니다)'
   clause_start: '[,:;()\[\]]?(?:이며|(?:하|되|있|없|않|받)(?:으)?(?:며|면서)|(?:하|되|있|없|않|받|쓰)고(?![객지유시용려발급])|지만|는데|(?:하|되|으)나,)|[:;()\[\]]|(?:수집|이용|활용|사용|제공|처리|동의|입력|기재|작성|제출|등록|신청|가입)(?:하|되|받)?(?:한|하는|하신|된|되는|받은|은)(?=[가-힣])'
   outside: '(?<![국해예교야])(?:이외|외)(?:의|에|에는|로|로는)(?![국부])|(?:을|를)?제외하고|(?:다른|타|그밖의|별도의?)(?:이용|처리|수집)?(?:목적|용도)'
+  purpose_words: {promotion_contact: '마케팅|광고|홍보|판매권유'}   # 목적 밖을 가리키는 말 앞에 있으면 그 목적으로는 처리한다(DENIED-CONTACT)
   listed_exception: '(?:다음|아래)(?:의|각호의?|와같은)*경우(?:를|에|가)?(?:외|이외|제외|아니)'
   condition: '(?:으면|하면|시면|되면|다면|니면)|[을할될한된는실]경우(?!에?도|외|이외|를제외|가아니)|(?:거부|미동의|철회|탈퇴|해지|동의|미입력)(?:하실|할)?(?:시|때)(?!에?도|까지)'
   exception: '[^.!?。\n]{0,40}?(?:[.!?。]?\n?[※*·-]?(?:다만|단|예외적으로|그러나|하지만)[,]?|(?:으나|지만|는데)[,]?)(?P<rest>[^.!?。]{0,120})'
