@@ -690,9 +690,12 @@ def run_full_analysis(analysis_id: str) -> None:
             _store_assessment(session, analysis, clean_regions, block_defs, _project_dict(project))
             session.commit()
         except Exception as exc:  # noqa: BLE001 - 어떤 실패든 상태로 남겨야 한다
-            logger.exception("analysis %s failed", analysis_id)
             session.rollback()
             analysis = session.get(m.Analysis, analysis_id)
+            if analysis is None:   # 분석 도중 지워졌다: 남길 곳도 알릴 일도 없다(IA-10)
+                logger.warning("analysis %s was deleted while running", analysis_id)
+                return
+            logger.exception("analysis %s failed", analysis_id)
             analysis.status = "failed"
             analysis.error_code = str(exc) if isinstance(exc, ValueError) and str(exc).isidentifier() else type(exc).__name__
             analysis.finished_at = m.utcnow()

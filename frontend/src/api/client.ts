@@ -30,7 +30,8 @@ export const api = {
   meta: async () => (await http.get<Meta>('/meta')).data,
   listProjects: () => allPages<Project>('/projects'),
   createProject: async (body: Pick<Project, 'name' | 'service_name' | 'document_type' | 'age_group'>) => (await http.post<Project>('/projects', body)).data,
-  deleteProject: async (projectId: string) => { await http.delete(`/projects/${projectId}`) },
+  /** 지우지 못한 파일 수(모두 지웠으면 0) */
+  deleteProject: async (projectId: string) => (await http.delete<{ remaining_files?: number } | ''>(`/projects/${projectId}`)).data || {},
   listAssets: async (projectId: string) => (await http.get<Asset[]>(`/projects/${projectId}/assets`)).data,
   uploadAsset: async (projectId: string, file: File, sortOrder: number, captureState: CaptureState = 'unknown') => {
     const form = new FormData()

@@ -28,10 +28,12 @@ interface AuditState {
   pageIndex: number
   busy: string | null
   error: string | null
+  notice: string | null
 
   setTab: (tab: Tab) => void
   setPage: (pageIndex: number) => void
   clearError: () => void
+  clearNotice: () => void
   init: () => Promise<void>
   createProject: (body: Pick<Project, 'name' | 'service_name' | 'document_type' | 'age_group'>) => Promise<void>
   openProject: (project: Project) => Promise<void>
@@ -54,7 +56,7 @@ const emptyResults = { regions: [], blocks: [], slots: [], findings: [], summary
 
 export const useAuditStore = create<AuditState>((set, get) => {
   const run = async (label: string, task: () => Promise<void>) => {
-    set({ busy: label, error: null })
+    set({ busy: label, error: null, notice: null })
     try {
       await task()
     } catch (error) {
@@ -65,11 +67,12 @@ export const useAuditStore = create<AuditState>((set, get) => {
   }
 
   return {
-    meta: null, projects: [], project: null, assets: [], analysis: null, ...emptyResults, tab: 'overview', busy: null, error: null,
+    meta: null, projects: [], project: null, assets: [], analysis: null, ...emptyResults, tab: 'overview', busy: null, error: null, notice: null,
 
     setTab: (tab) => set({ tab }),
     setPage: (pageIndex) => set({ pageIndex }),
     clearError: () => set({ error: null }),
+    clearNotice: () => set({ notice: null }),
 
     init: () => run('불러오는 중', async () => {
       const [meta, projects] = await Promise.all([api.meta(), api.listProjects()])
@@ -88,9 +91,9 @@ export const useAuditStore = create<AuditState>((set, get) => {
     }),
 
     deleteProject: (project) => run('프로젝트 삭제', async () => {
-      await api.deleteProject(project.id)
+      const remaining = (await api.deleteProject(project.id)).remaining_files ?? 0
       const current = get().project?.id === project.id
-      set({ projects: get().projects.filter((item) => item.id !== project.id), ...(current ? { project: null, assets: [], analysis: null, ...emptyResults } : {}) })
+      set({ projects: get().projects.filter((item) => item.id !== project.id), notice: remaining ? `프로젝트를 삭제했지만 지우지 못한 파일 ${remaining}개가 남았습니다. 다른 프로그램에서 열려 있으면 닫아 주세요. 도구를 다시 시작하면 다시 지웁니다.` : null, ...(current ? { project: null, assets: [], analysis: null, ...emptyResults } : {}) })
     }),
 
     uploadFiles: (files) => run('업로드 중', async () => {

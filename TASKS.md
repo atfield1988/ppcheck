@@ -185,6 +185,7 @@
 - [x] 합친 안내문 표의 네 칸 폭을 고르게 — 2026-12-24, 템플릿 consent-v5, `tests/test_html_combined_widths.py`
 - [x] 묶음 10-1: 접속 제한 — Host 확인, /docs·/redoc 끔, 경로 계산 전 거르기, 5173은 개발 때만(IA-04·24·41·53) — 2026-12-24, API 0.4.20, `tests/test_local_access.py`
 - [x] 묶음 10-2: 업로드 — PNG·JPEG만 해독, 저장 실패 때 파일 정리, 분석 시작 때 파일 해시 대조(IA-46·49·45) — 2026-12-24, API 0.4.21, `tests/test_upload_integrity.py`
+- [x] 묶음 10-3: 프로젝트 삭제 — 남은 파일 기록과 재시도, 분석 중 삭제 409, 분석 도중 행이 없어질 때(IA-23·10) — 2026-12-24, API 0.4.22, `tests/test_project_deletion.py`
 - [x] 묶음 5-5: 업로드 화면과 안내서(README)에 원본 PNG를 올리라는 한 줄 — 2026-12-24, `tests/test_capture_guidance.py`
 - [x] 묶음 5-4: 못 읽은 것 알리기(IA-29·30) — 2026-12-24, 패턴 1.0.130, 임계값 1.0.21, API 0.4.19, `tests/test_page_reading.py`
 - [x] 묶음 5-3: 투명 배경 캡처(IA-34) — 2026-12-24, 패턴 1.0.129, `tests/test_transparent_png.py`

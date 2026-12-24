@@ -24,7 +24,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app import config
 from app.database import SessionLocal, get_db, init_db
-from app.files import removed_unless_saved
+from app.files import clean_up_at_start, delete_noted, removed_unless_saved
 from app.models import domain as m
 from app.schemas.dto import AnalysisCreate, CaptureState, CorrectionCreate, FindingStatus, HtmlCreate, ProjectCreate, ReviewSave, SlotCreate
 from app.services import html_remediator, html_review, pipeline, report, rule_engine
@@ -41,11 +41,12 @@ async def lifespan(_: FastAPI):
     with SessionLocal() as session:  # 서버가 꺼지며 중단된 분석 정리
         session.execute(update(m.Analysis).where(m.Analysis.status.in_(["queued", "running"])).values(status="failed", error_code="interrupted"))
         session.commit()
+        clean_up_at_start(session)
     yield
 
 
 init_db()
-app = FastAPI(title="Privacy Consent Audit API", version="0.4.21", lifespan=lifespan, docs_url=None, redoc_url=None)   # /docs·/redoc 은 외부 사이트의 스크립트를 부른다(IA-24)
+app = FastAPI(title="Privacy Consent Audit API", version="0.4.22", lifespan=lifespan, docs_url=None, redoc_url=None)   # /docs·/redoc 은 외부 사이트의 스크립트를 부른다(IA-24)
 app.mount("/uploads", StaticFiles(directory=str(config.UPLOAD_DIR)), name="uploads")
 
 
@@ -209,19 +210,28 @@ def list_projects(cursor: str | None = None, limit: int = Query(20, ge=1, le=500
     return paginate([project_out(row) for row in rows], cursor, limit)
 
 
-@app.delete("/api/v1/projects/{project_id}", status_code=204)
+class Explained(HTTPException):
+    """이유를 사람이 읽을 문장(detail)으로 함께 알리는 오류."""
+
+    def __init__(self, status: int, title: str, explanation: str) -> None:
+        super().__init__(status, title)
+        self.explanation = explanation
+
+
+@app.delete("/api/v1/projects/{project_id}", status_code=204, responses={200: {"description": "Deleted, but some files could not be removed"}})
 def delete_project(project_id: UUID, session: Session = Depends(get_db)) -> Response:
-    """프로젝트와 업로드 이미지·생성 HTML 을 모두 지운다(캡처에 실제 개인정보가 찍혀 있을 수 있다)."""
+    """프로젝트와 업로드 이미지·생성 HTML 을 모두 지운다(캡처에 실제 개인정보가 찍혀 있을 수 있다). 지우지 못한 파일이 있으면 200 과 그 수를 돌려주고 다음에 시작할 때 다시 지운다."""
     project = require_project(session, project_id)
-    analysis_ids = session.scalars(select(m.Analysis.id).where(m.Analysis.project_id == project.id)).all()
-    files = [config.UPLOAD_DIR / name for name in session.scalars(select(m.Asset.stored_name).where(m.Asset.project_id == project.id)).all()]
-    if analysis_ids:
-        files += [config.GENERATED_DIR / name for name in session.scalars(select(m.HtmlArtifact.stored_name).where(m.HtmlArtifact.analysis_id.in_(analysis_ids))).all()]
+    analyses = session.execute(select(m.Analysis.id, m.Analysis.status).where(m.Analysis.project_id == project.id)).all()
+    if any(status in ("queued", "running") for _, status in analyses):
+        raise Explained(409, "analysis_running", "분석이 진행 중인 프로젝트는 삭제할 수 없습니다. 분석이 끝난 뒤 다시 삭제하세요.")
+    files = [m.FileToDelete(folder="uploads", stored_name=name) for name in session.scalars(select(m.Asset.stored_name).where(m.Asset.project_id == project.id))]
+    files += [m.FileToDelete(folder="generated", stored_name=name) for name in session.scalars(select(m.HtmlArtifact.stored_name).where(m.HtmlArtifact.analysis_id.in_([item for item, _ in analyses])))]
+    session.add_all(files)   # DB 행을 지우는 저장에 함께 적는다: 파일을 지우다가 꺼져도 무엇이 남았는지 안다
     session.execute(delete(m.Project).where(m.Project.id == project.id))
     session.commit()
-    for path in files:
-        path.unlink(missing_ok=True)
-    return Response(status_code=204)
+    remaining = delete_noted(session, files)
+    return JSONResponse({"remaining_files": remaining}) if remaining else Response(status_code=204)
 
 
 @app.post("/api/v1/projects/{project_id}/assets", status_code=201)
@@ -378,12 +388,11 @@ def save_correction(analysis_id: UUID, payload: CorrectionCreate, session: Sessi
 
 # ---- 양호 HTML ----------------------------------------------------------------------------------
 
-class NothingAssessed(HTTPException):
+class NothingAssessed(Explained):
     """점검한 동의가 없는 분석: 양호 HTML 을 만들지 않고 이유를 알린다(묶음 4-7)."""
 
     def __init__(self) -> None:
-        super().__init__(409, "no_assessed_block")
-        self.explanation = pipeline.NO_ASSESSED_NOTICE + " 그래서 양호 HTML 을 만들지 않습니다."
+        super().__init__(409, "no_assessed_block", pipeline.NO_ASSESSED_NOTICE + " 그래서 양호 HTML 을 만들지 않습니다.")
 
 
 class HtmlTarget(NamedTuple):

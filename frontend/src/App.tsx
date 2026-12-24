@@ -12,7 +12,7 @@ const TABS: [Tab, string][] = [['overview', '프로젝트 개요'], ['editor', '
 const POLL_MS = 1500
 
 function App() {
-  const { meta, project, analysis, tab, setTab, busy, error, clearError, init, refreshAnalysis } = useAuditStore()
+  const { meta, project, analysis, tab, setTab, busy, error, clearError, notice, clearNotice, init, refreshAnalysis } = useAuditStore()
 
   useEffect(() => { void init() }, [init])
 
@@ -51,6 +51,7 @@ function App() {
           {busy && <span className="chip border-blue-200 bg-blue-50 text-blue-700">{busy}…</span>}
         </header>
         {error && <div role="alert" className="mb-4 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-red-800 print:hidden"><span className="flex-1">{error}</span><button aria-label="오류 닫기" onClick={clearError}><X size={15} /></button></div>}
+        {notice && <div role="status" className="mb-4 flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900 print:hidden"><span className="flex-1">{notice}</span><button aria-label="안내 닫기" onClick={clearNotice}><X size={15} /></button></div>}
 
         {tab === 'overview' && <ProjectPanel />}
         {tab === 'editor' && <div className="grid h-[calc(100vh-110px)] gap-4 xl:grid-cols-2"><ImageOverlayCanvas /><BlockInspectorList /></div>}

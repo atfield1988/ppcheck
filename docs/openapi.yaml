@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Privacy Consent Audit API
-  version: 0.4.21
+  version: 0.4.22
   license:
     name: Internal Use
     identifier: internal
@@ -14,6 +14,8 @@ info:
     extra response fields (block/case links on findings, asset url, result_hash); bearerAuth removed; limit max 500.
     0.4.9: POST /analyses/{analysis_id}/html accepts consent_block_ids (combine notice blocks into one type A document).
     0.4.10: GET /analyses/{analysis_id}/report accepts audience=internal|client (client: submission wording, internal columns hidden).
+    0.4.22: DELETE /projects/{project_id} answers 200 with remaining_files when some files could not be removed (they are recorded and removed at the next start),
+    204 when everything is gone, and 409 analysis_running with the reason in detail while an analysis of the project is queued or running.
     0.4.21: Analysis.error_code asset_hash_mismatch — a stored capture no longer has the SHA-256 recorded at upload; nothing is read or judged.
     Uploads are decoded as PNG or JPEG only.
     0.4.20: a request whose Host is not 127.0.0.1 or localhost (any port) is refused with 400 invalid_host on every path. The interactive pages /docs and /redoc
@@ -102,8 +104,18 @@ paths:
       parameters:
         - { $ref: '#/components/parameters/ProjectId' }
       responses:
+        '200':
+          description: 'Deleted, but some files could not be removed (for example, opened by another program). They are removed at the next start. (0.4.22)'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [remaining_files]
+                properties:
+                  remaining_files: { type: integer, minimum: 1 }
         '204': { description: Deleted }
         '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
   /projects/{project_id}/assets:
     get:
       tags: [Assets]

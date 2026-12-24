@@ -145,3 +145,12 @@ class HtmlArtifact(Base):
     placeholders: Mapped[list[str]] = mapped_column(JSON, default=list)
     stored_name: Mapped[str] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class FileToDelete(Base):
+    """지울 파일의 기록. 프로젝트의 DB 행을 지우는 저장에 함께 적고, 파일을 지우면 뺀다. 남은 기록의 파일은 다음에 시작할 때 다시 지운다."""
+    __tablename__ = "files_to_delete"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    folder: Mapped[str] = mapped_column(String(16))  # uploads | generated
+    stored_name: Mapped[str] = mapped_column(String(64))  # 서버가 정한 이름(원본 파일명이 아님)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
