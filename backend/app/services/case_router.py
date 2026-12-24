@@ -208,6 +208,14 @@ def notice_fields(slots: dict[str, dict[str, Any]]) -> set[str]:
     return found if found - {"purpose"} else set()
 
 
+def provision_slots(view: BlockView) -> list[str]:
+    """제3자 제공을 가리키는 칸(제공받는 자·제공 목적). 라벨이 '이전받는 자'인 칸은 뺀다 — 국외 이전(법 제28조의8제2항)과 영업양도(제27조)의 말이라 그것만으로
+    제3자 제공이라고 할 수 없다(OVERSEAS-TRANSFEREE, 2026-12-24 사용자 지시 A-1)."""
+    texts = {region["id"]: compact(region["text"]) for region in view.texts}
+    joined = {name: "".join(texts.get(region_id, "") for region_id in view.slots[name].get("region_ids", [])) for name in ("recipient", "provision_purpose") if name in view.slots}
+    return [name for name, text in joined.items() if "제공받는" in text or not marker("transferee_label").search(text)]
+
+
 def takes_privacy_consent(view: BlockView) -> bool:
     """제외 표지(연령 확인·이용약관)가 있는 블록이 개인정보 처리 동의도 받는가(EXCLUDE-JOINT, 2026-12-23 사용자 지시).
     블록에 고지 칸이 있거나, 제목 줄이 개인정보 처리 사항을 가리키면서 동의를 받는다(동의 수단이 붙었거나 '…동의'·'…동의합니다'로 끝남).
@@ -377,9 +385,9 @@ def route(view: BlockView, project: dict[str, Any] | None = None) -> BlockView:
         if hits:
             matched[name] = hits
     # 제공받는 자·제공 목적 슬롯이 있고 글자로 잡힌 다른 영역(위탁·국외 이전 등)이 없으면 제3자 제공 영역이다(2026-11-25 사용자 승인, 유형 TP-FROM-SLOTS).
-    # 표 머리글이 두 줄로 갈리거나('제공받는'/'자') 라벨 어휘가 영역 글자 패턴보다 넓을 때('제공받는 곳') 슬롯 구조로 정한다. '수탁자'·'이전받는 자'도
-    # recipient 슬롯이므로 다른 영역이 잡힌 블록은 그대로 둔다. 문구 목록이 아니라 슬롯 구조로 판별한다.
-    slot_names = [name for name in ("recipient", "provision_purpose") if name in view.slots]
+    # 표 머리글이 두 줄로 갈리거나('제공받는'/'자') 라벨 어휘가 영역 글자 패턴보다 넓을 때('제공받는 곳') 슬롯 구조로 정한다. '수탁자'도
+    # recipient 슬롯이므로 다른 영역이 잡힌 블록은 그대로 둔다. '이전받는 자' 칸은 제공 칸이 아니다(provision_slots). 문구 목록이 아니라 슬롯 구조로 판별한다.
+    slot_names = provision_slots(view)
     if slot_names and not any(name != "general" for name in matched):
         ids = {region_id for name in slot_names for region_id in view.slots[name].get("region_ids", [])}
         matched["third_party"] = [region for region in view.texts if region["id"] in ids] or ([view.header] if view.header else [])

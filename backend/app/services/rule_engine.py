@@ -398,7 +398,7 @@ def block_context(view: BlockView) -> dict[str, Any]:
     """블록 맥락(구조 개선 3단계, 2026-11-23 회의록 ④ 3번). 라우팅이 끝난 블록마다 evaluate 가 한 번 계산하고, 예외를 가진 규칙은 이 값만 읽는다.
 
     - notice_kind: 'notice'(A형 안내문) | 'convert'(B·C형인데 동의 외 근거로 처리 → 안내문 전환 대상, CMN-01-01 미흡과 같은 기준) | 'consent'
-    - third_party: 제3자 제공 블록(제3자 제공 영역이 제목에 있거나 제공받는 자·제공 목적 슬롯이 있음). 본문의 '제3자에게 제공하지 않습니다'만으로는 아님
+    - third_party: 제3자 제공 블록(제3자 제공 영역이 제목에 있거나 제공받는 자·제공 목적 슬롯이 있음 — '이전받는 자' 칸은 아님). 본문의 '제3자에게 제공하지 않습니다'만으로는 아님
     - identifier_items: 민감정보·고유식별정보·주민등록번호 항목 영역(안내문 전환 대상에서도 강조를 보는 예외)
     - consent_means: 동의 수단(라벨 붙은 컨트롤·글자 선택지·글자 체크 기호)
     - consent_means_exempt: 동의 수단(CMN-05-01·05-02)을 점검하지 않는 블록 — 안내문 전환 대상(동의를 받지 않아야 하므로 거부권·강조 예외와
@@ -410,7 +410,7 @@ def block_context(view: BlockView) -> dict[str, Any]:
     - ad_reception_only: 광고성 정보 수신 동의만 받는 블록(개인정보 처리 동의를 함께 받지 않음) — CMN-04-01 근거 표기(AD-RECEPTION-CITE)
     - marketing_processing: 개인정보를 마케팅에 활용하는 처리 동의인데 고지 칸을 보는 다른 Case 규칙이 없는 블록 — C1-01(MARKETING-NOTICE)
     """
-    third = "third_party" in view.areas and ("third_party" in view.header_areas or any(name in view.slots for name in ("recipient", "provision_purpose")))
+    third = "third_party" in view.areas and ("third_party" in view.header_areas or bool(case_router.provision_slots(view)))
     substantive = config.patterns()["fragments"]["substantive_slots"]
     kind = "notice" if view.type == "A" else "convert" if should_be_notice(view) else "consent"
     identifiers = _identifier_items(view)
@@ -1065,23 +1065,14 @@ def _hits_of(names: Sequence[str], match: Callable[[str, str], bool]) -> Callabl
     return lambda label: {name for name in names if match(name, label)}
 
 
-BODY_SLOT_AREAS = (("third_party", ("recipient", "provision_purpose")), ("overseas", ("overseas_country", "overseas_method")))
-
-
 def _body_slot_areas(view: BlockView) -> list[tuple[str, list[Region]]]:
     """본문 고지 칸(슬롯)으로 드러난 처리 행위와 그 칸의 영역(외부 감사 S2-02, BUNDLE-BODY-SLOTS).
 
     제3자 제공은 제공받는 자·제공 목적 칸(블록 맥락 third_party 와 같은 신호), 국외 이전은 이전 국가·이전 방법 칸. 영역 표지가 블록에
-    있어야 한다. 본문 문장('제3자에게 제공하지 않습니다')은 칸이 아니라서 세지 않는다.
+    있어야 한다. 본문 문장('제3자에게 제공하지 않습니다')과 '이전받는 자' 칸(OVERSEAS-TRANSFEREE)은 제공 칸이 아니라서 세지 않는다.
     """
-    found = []
-    for area, slot_names in BODY_SLOT_AREAS:
-        if area not in view.areas:
-            continue
-        regions = [region for name in slot_names if name in view.slots for region in _slot_regions(view, name)]
-        if any(name in view.slots for name in slot_names):
-            found.append((area, regions))
-    return found
+    slots = {"third_party": case_router.provision_slots(view), "overseas": [name for name in ("overseas_country", "overseas_method") if name in view.slots]}
+    return [(area, [region for name in names for region in _slot_regions(view, name)]) for area, names in slots.items() if area in view.areas and names]
 
 
 def _check_multi_area(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:

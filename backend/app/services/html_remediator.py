@@ -27,6 +27,7 @@ AREA_FIELDS = {
 # 슬롯이 아닌 보완 필드의 라벨(화면에서 탐지하지 않으므로 값이 없으면 [입력 필요] 로 남는다).
 EXTRA_LABELS = {"overseas_contact": "이전받는 자의 연락처(법인인 경우)", "overseas_refusal": "이전을 거부하는 방법, 절차 및 거부의 효과",
                 "ad_media": "전송 매체", "ad_unsubscribe": "수신거부·동의 철회 방법", "recipient_contact": "제공받는 자의 연락처"}
+OVERSEAS_LABELS = {"recipient": "이전받는 자", "provision_purpose": "이전받는 자의 이용 목적"}
 # 근거 법률이 다른 동의는 컨트롤을 나눈다(C5-01: 마케팅 활용 동의와 광고성 정보 수신 동의를 하나로 묶으면 미흡 — 실사용 점검 의견 11, 2026-11-27).
 SPLIT_CONTROLS = {
     "C-5": [
@@ -126,11 +127,14 @@ def case_profile(case_id: str) -> dict[str, Any]:
 
 
 def field_label(profile: dict[str, Any], key: str) -> str:
-    """제3자 제공·국외 이전 문서의 보유기간은 '제공받는(이전받는) 자의' 기간으로 표시한다(법 제17조제2항제4호)."""
+    """제3자 제공·국외 이전 문서의 보유기간은 '제공받는(이전받는) 자의' 기간으로 표시한다(법 제17조제2항제4호). 국외 이전에서 받는 자는 '이전받는 자'다
+    (법 제28조의8제2항제3호·제4호, OVERSEAS-TRANSFEREE — '제공받는 자'로 적으면 제3자 제공이 함께 묶인 동의로 읽힌다)."""
     if key == "retention_period" and profile["area"] == "third_party":
         return "제공받는 자의 보유 및 이용 기간"
     if key == "retention_period" and profile["area"] == "overseas":
         return "이전받는 자의 보유 및 이용 기간"
+    if profile["area"] == "overseas" and key in OVERSEAS_LABELS:
+        return OVERSEAS_LABELS[key]
     if key == "legal_basis":
         return "처리의 법적 근거(조항·구체적 법률명)"
     if key in EXTRA_LABELS:
