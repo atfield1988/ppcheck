@@ -847,6 +847,13 @@ def _check_consent_control(view: BlockView, check: dict[str, Any]) -> list[dict[
                     laws.append((region, match.group(0)))
         if laws:
             return [_issue(basis["status"], basis["reason"].format(law=", ".join(dict.fromkeys(law for _, law in laws))), [region for region, _ in laws], basis.get("question"))]
+    masked = check.get("masked_document")
+    if masked:
+        # 뒷자리를 가린 증명서뿐이면 확인필요(MASKED-RRN-DOCUMENT, 2026-12-23 결정 Q1). 가리지 않은 주민등록번호가 하나라도 있으면 위반 그대로
+        numbers = [re.compile(pattern) for pattern in config.patterns()["areas"]["rrn"]["patterns"]]
+        regions = view.area_regions.get("rrn", [])
+        if regions and not any(_outside_masked(view, region, pattern) for region in regions for pattern in numbers):
+            return [_issue(masked["status"], masked["reason"], regions, masked["question"], code="masked_rrn_document")]
     return [_issue(check["status"], check["reason"], [*view.area_regions.get("rrn", []), *view.controls])]
 
 
