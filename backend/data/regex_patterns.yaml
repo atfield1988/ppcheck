@@ -1,6 +1,7 @@
 # 패턴 사전. 모든 정규식은 "압축 텍스트"(NFC, 기호 통일, 공백 제거)에 적용한다.
 # 증거의 quote 는 정규화 전 원문을 보존한다.
-version: "1.0.101"
+version: "1.0.102"
+# 1.0.102(2026-12-24): 짧은 화면의 강조 기준 색(BASELINE-CANDIDATE-COLOUR, 2026-12-24 사용자 지시 묶음 6 c, 외부 감사 검증 N-07, 엔진만, tests/test_baseline_candidate_colour.py) — 본문 문장 줄이 baseline_prose_min_rows 미만이면 글자색·배경색 기준을 강조 후보를 뺀 보통 줄(본문 문장 줄 + 일반 항목 칸)의 색으로 잡는다(image_features.with_plain_colour). 크기·굵기 기준은 그대로. 새 임계값 없음(soft_color_chroma_min 재사용)
 # 1.0.101(2026-12-24): 좁은 표(NARROW-CELL, 2026-12-24 사용자 지시 묶음 6 b, 외부 감사 검증 N-05·B302-4, 엔진만, tests/test_narrow_table.py) — 머리글 행에서 세 줄 이상이거나 아랫줄이 혼자서도 라벨인 머리글을 합치고(slot_detector.merge_split_labels), 줄 수가 다른 머리글을 한 행으로 맞추며, 줄이 갈린 값은 칸 단위로 이어서 문구를 찾는다(slots.cells). 한 글자만 남은 줄은 색으로만 강조 여부를 본다(크기·굵기·밑줄은 잴 수 없음). 갈린 머리글 열의 값이 모두 옆 칸 글자에 붙어 읽히면 '값을 읽지 못함' 확인필요
 # 1.0.100(2026-12-24): 여러 줄 제목(TITLE-WRAP, 2026-12-24 사용자 지시 묶음 6 a, 외부 감사 검증 N-04, 엔진만, tests/test_wrapped_title.py) — 체크박스가 왼쪽 끝이 맞는 이어진 줄들의 세로 가운데에 있고 이어 읽으면 한 제목이면 한 영역으로 본다(layout_cluster.join_wrapped_titles). 전에는 둘째 줄이 따로 제목이 되어 선택 동의가 필수 동의로 갈렸다
 # 1.0.99(2026-12-24): 표에 행이 여럿인 보유기간(RETENTION-ROWS, 2026-12-24 사용자 지시 묶음 3-3, 외부 감사 검증 IA-133, 엔진만, tests/test_table_retention_rows.py) — CMN-03-01 의 보유기간 점검(law_retention, in_slots 가 보유기간뿐인 forbid)을 행마다 보고 가장 나쁜 결과를 쓴다. 행 경계(표 선 또는 첫 열 값과의 짝)가 확실하지 않으면 전처럼 이어서 본다. 패턴 추가 없음.

@@ -194,7 +194,7 @@ def baseline_prose(view: BlockView) -> list[dict[str, Any]]:
 def refine_emphasis(regions: Sequence[dict[str, Any]], block_defs: Sequence[dict[str, Any]], project: dict[str, Any], total_height: float) -> None:
     """판정 단위(병합 뒤 블록)의 본문 문장 행 기준선으로 강조 속성을 다시 채운다(구조 개선 5단계 A+B). regions 는 계측값(_metrics)·id·
     consent_block_id 가 붙은 원본이고 제자리에서 바뀐다. 판정 단위는 assess 와 같은 build_views 로 정한다(복사본에서 계산).
-    본문 문장 행이 emphasis.baseline_prose_min_rows 미만인 단위는 apply_emphasis 값을 그대로 둔다(B)."""
+    본문 문장 행이 emphasis.baseline_prose_min_rows 미만인 단위는 apply_emphasis 기준선에서 색만 바꾼다(B, BASELINE-CANDIDATE-COLOUR)."""
     copies = []
     for region in regions:
         copy = {key: value for key, value in region.items() if not key.startswith("_")}
@@ -203,7 +203,8 @@ def refine_emphasis(regions: Sequence[dict[str, Any]], block_defs: Sequence[dict
         copy.setdefault("corrected", False)
         copies.append(copy)
     views, _ = build_views(copies, block_defs, [], project, total_height)
-    units = [([region["id"] for region in view.texts], [region["id"] for region in baseline_prose(view)]) for view in views if not view.merged_into]
+    units = [([region["id"] for region in view.texts], [region["id"] for region in baseline_prose(view)], [region["id"] for region in rule_engine.general_items(view)])
+             for view in views if not view.merged_into]
     layout.apply_unit_emphasis(regions, units)
 
 

@@ -192,9 +192,7 @@ def emphasis_features(metrics: LineMetrics, baseline: dict[str, Any], cfg: dict[
     has_underline = bool(metrics.has_underline)
     # 하나하나는 약해도 두 가지 이상이 함께 나타나면(조금 크고 + 조금 굵고 + 조금 진함) 사람 눈에는 강조다.
     # 약한 색 신호는 더 진하거나 채도가 높은 쪽만 센다(연한 회색은 강조가 아님, thresholds 1.0.8).
-    text_chroma = (metrics.text_lab[1] ** 2 + metrics.text_lab[2] ** 2) ** 0.5
-    base_chroma = (baseline["text_lab"][1] ** 2 + baseline["text_lab"][2] ** 2) ** 0.5
-    stronger = metrics.text_lab[0] <= baseline["text_lab"][0] or text_chroma - base_chroma >= cfg.get("soft_color_chroma_min", 0)
+    stronger = metrics.text_lab[0] <= baseline["text_lab"][0] or _chroma(metrics.text_lab) - _chroma(baseline["text_lab"]) >= cfg.get("soft_color_chroma_min", 0)
     soft = [scale >= cfg["soft_scale_min"] and metrics.font_height_px - baseline["font_height"] >= cfg["font_scale_min_delta_px"] - 1, stroke >= cfg["soft_stroke_min"], color >= cfg["soft_color_min"] and stronger]
     combined = sum(soft) >= cfg["soft_min_signals"]
     return {
@@ -221,6 +219,29 @@ def baseline_of(metrics: Sequence[LineMetrics]) -> dict[str, Any]:
         "text_lab": tuple(median(item.text_lab[i] for item in valid) for i in range(3)),
         "background_lab": tuple(median(item.background_lab[i] for item in valid) for i in range(3)),
     }
+
+
+def with_plain_colour(baseline: dict[str, Any], plain: Sequence[LineMetrics], cfg: dict[str, Any]) -> dict[str, Any]:
+    """기준 글자색·배경색을 보통 줄(plain — 강조 후보를 뺀 본문 문장 줄)의 색으로 바꾼 기준선(BASELINE-CANDIDATE-COLOUR, 2026-12-24).
+
+    줄이 적은 화면에서 중요한 내용을 색으로 강조하면 줄 전체의 중앙값이 강조 색 쪽으로 밀린다. 크기·굵기는 줄이 적으면 계측 흔들림이 커서 바꾸지 않는다.
+    보통 줄끼리 색이 다르면 다른 줄들과 가장 가까운 색, 그래도 갈리면 채도가 낮은 쪽을 쓴다. 보통 줄도 강조돼 있을 수 있으므로 고른 색의 채도가
+    기준선보다 soft_color_chroma_min 이상 높으면 바꾸지 않고, 보통 줄이 하나뿐이면 채도가 그만큼 낮을 때만 바꾼다."""
+    gap = cfg["soft_color_chroma_min"]
+    result = dict(baseline)
+    for key in ("text_lab", "background_lab"):
+        colours = [getattr(item, key) for item in plain if item.font_height_px > 0]
+        if not colours:
+            continue
+        chosen = min(colours, key=lambda lab: (r4(sum(delta_e(lab, other) for other in colours)), _chroma(lab) // gap, delta_e(lab, baseline[key])))
+        less = _chroma(baseline[key]) - _chroma(chosen)
+        if less >= gap or (len(colours) > 1 and less > -gap):
+            result[key] = chosen
+    return result
+
+
+def _chroma(lab: Sequence[float]) -> float:
+    return (lab[1] ** 2 + lab[2] ** 2) ** 0.5
 
 
 def edge_bands(image: np.ndarray, cfg: dict[str, Any]) -> tuple[float, float]:

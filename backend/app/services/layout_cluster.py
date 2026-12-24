@@ -1106,25 +1106,28 @@ def apply_emphasis(regions: Sequence[Region], blocks: Sequence[dict[str, Any]]) 
 
 
 def _update_emphasis(region: Region, baseline: dict[str, Any], cfg: dict[str, Any]) -> None:
-    """4대 강조 속성을 채운다. '라벨: 값' 한 줄은 값 부분의 강조 여부를 value_emphasized 로 함께 둔다(2026-11-24 결정 5)."""
+    """기준선(baseline)으로 4대 강조 속성을 채운다. 쓴 기준선은 _baseline 에 남긴다. '라벨: 값' 한 줄은 값 부분의 강조 여부를 value_emphasized 로 함께 둔다(2026-11-24 결정 5)."""
+    region["_baseline"] = baseline
     region["visual_features"].update(features.emphasis_features(region["_metrics"], baseline, cfg))
     if region.get("_value_metrics") is not None:
         region["visual_features"]["value_emphasized"] = features.emphasis_features(region["_value_metrics"], baseline, cfg)["is_emphasized"]
 
 
-def apply_unit_emphasis(regions: Sequence[Region], units: Sequence[tuple[Sequence[str], Sequence[str]]]) -> None:
+def apply_unit_emphasis(regions: Sequence[Region], units: Sequence[tuple[Sequence[str], Sequence[str], Sequence[str]]]) -> None:
     """판정 단위 본문 문장 행 기준선으로 4대 강조 속성을 다시 채운다(구조 개선 5단계 A+B, thresholds 1.0.10).
 
-    units: (단위의 텍스트 영역 id 목록, 기준선 표본 — 본문 문장 행 id 목록). 표본이 emphasis.baseline_prose_min_rows 미만인 단위는
-    apply_emphasis 가 채운 값(레이아웃 블록 본문 기준선)을 그대로 둔다.
+    units: (단위의 텍스트 영역 id 목록, 기준선 표본 — 본문 문장 행 id 목록, 일반 항목 칸의 영역 id 목록). 표본이 emphasis.baseline_prose_min_rows 미만인 단위는
+    apply_emphasis 가 쓴 기준선(레이아웃 블록 본문)에서 색만 보통 줄(표본 + 강조 대상이 아닌
+    일반 항목 칸)의 색으로 바꾼다(features.with_plain_colour).
     """
     cfg = config.thresholds()["emphasis"]
     by_id = {region["id"]: region for region in regions if region["kind"] == "text"}
-    for ids, sample in units:
-        body = _without_tinted_labels([by_id[region_id] for region_id in sample if region_id in by_id], [by_id[region_id] for region_id in ids if region_id in by_id], cfg)
-        if len(body) < cfg["baseline_prose_min_rows"]:
-            continue
-        baseline = features.baseline_of([region["_metrics"] for region in body])
+    for ids, sample, items in units:
+        texts = [by_id[region_id] for region_id in ids if region_id in by_id]
+        body = _without_tinted_labels([by_id[region_id] for region_id in sample if region_id in by_id], texts, cfg)
+        baseline = features.baseline_of([region["_metrics"] for region in body]) if len(body) >= cfg["baseline_prose_min_rows"] else None
+        plain = [region["_metrics"] for region in body] + [by_id[region_id]["_metrics"] for region_id in items if region_id in by_id and region_id not in sample]
         for region_id in ids:
             if region_id in by_id:
-                _update_emphasis(by_id[region_id], baseline, cfg)
+                region = by_id[region_id]
+                _update_emphasis(region, baseline or features.with_plain_colour(region["_baseline"], plain, cfg), cfg)

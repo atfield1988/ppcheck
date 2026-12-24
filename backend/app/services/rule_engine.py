@@ -1809,13 +1809,21 @@ def _bold_beside_items(view: BlockView) -> list[Region]:
     return cells["purpose"] if same_size and bold else []
 
 
+def general_items(view: BlockView) -> list[Region]:
+    """강조 대상이 아닌 일반 항목 칸의 영역. 민감정보·고유식별정보가 적힌 항목 칸은 강조 대상이라 빈 목록이다.
+    과잉 강조 점검과 짧은 화면의 기준 색(layout_cluster.apply_unit_emphasis)이 같은 판단을 쓴다."""
+    items = view.slots.get("items")
+    if not items or phrase("important_identifiers").search(compact(items.get("value", ""))):
+        return []
+    return _slot_value_regions(view, "items")
+
+
 def _check_over_emphasis(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     """강조 대상(시행령 제17조제3항)이 아닌 내용을 강조하면 중요한 내용이 구분되지 않는다."""
     candidates = []
     if not purpose_may_be_emphasized(view):
         candidates.append(("purpose", "수집·이용 목적"))
-    items = view.slots.get("items")
-    if items and not phrase("important_identifiers").search(compact(items.get("value", ""))):
+    if general_items(view):
         candidates.append(("items", "개인정보 항목"))
     flagged = []
     for name, label in candidates:
