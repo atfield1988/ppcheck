@@ -940,7 +940,39 @@ def _check_terms_bundle(view: BlockView, check: dict[str, Any]) -> list[dict[str
         return []
     if any(case_router.privacy_matters(label) and not marker("terms").search(label) for label in _consent_units(view)):
         return []
-    return [_issue(check["status"], check["reason"], [view.header] if view.header else [], check["question"])]
+    regions = [view.header] if view.header else []
+    bundle = _issue(check["status"], check["reason"], regions, check["question"])
+    marketing = check["marketing"]
+    found = _bundled_marketing_words(view, text, marketing["patterns"])
+    if not found or any(issue["status"] == marketing["status"] and not issue.get("note") for issue in [*_same_rule(view, "CMN-05-03", "mandatory_marketing"), *_same_rule(view, "CMN-05-03", "optional_marketing")]):
+        return [bundle]   # 광고가 없거나, 같은 규칙의 다른 점검(필수·선택 동의 목적 칸의 마케팅)이 이미 미흡으로 지적함
+    judged = [rule_id for rule_id, kind in marketing["judged_by"].items() if any(issue["status"] in ("violation", "deficient") for issue in _same_rule(view, rule_id, kind))]
+    if judged:
+        return [bundle, _note(marketing["note"].format(found=found, rules="·".join(judged)))]
+    return [_issue(marketing["status"], marketing["reason"].format(found=found), regions, check["question"])]
+
+
+def _bundled_marketing_words(view: BlockView, line: str, patterns: Sequence[str]) -> str:
+    """동의 줄·제목이나 목적 칸에 적힌 홍보·판매 권유(광고) 표현(원문), 없으면 ''(TERMS-AD-BUNDLE). 맞춤형 추천은 마케팅으로 단정하지 않으므로 지운 뒤 본다.
+    동의 줄의 광고 수신 표지는 C5-01 과 같은 것(_ad_label)을 쓴다."""
+    purposes = [slot["value"] for name in ("purpose", "provision_purpose") for _, slot in _table_slots(view, name)]
+    for original, packed in [(view.header_text, line), *((value, compact(value)) for value in purposes)]:
+        rest = phrase("personalized_recommendation").sub(" ", packed)
+        hit = next((match.group(0) for name in patterns for match in [phrase(name).search(rest)] if match), None)
+        if hit is None and packed is line and _ad_label("ad_reception", rest):
+            hit = next(match.group(0) for name in ("ad_reception", "ad_reception_broad") for match in [phrase(name).search(rest)] if match)
+        if hit is not None:
+            return original_of(original, hit)
+    return ""
+
+
+def _same_rule(view: BlockView, rule_id: str, kind: str) -> list[dict[str, Any]]:
+    """같은 블록에서 규칙 rule_id 의 점검 kind 가 최종으로 내는 결과(목록 항목·낮은 신뢰도·유형 미상으로 낮춘 뒤). 그 규칙을 이 블록에서 평가하지 않으면 빈 목록."""
+    parent = _rule_parent(rule_id)
+    if parent in {case["case_id"] for case in config.catalog()["cases"]} and parent not in view.case_ids:
+        return []
+    checks = [check for check in config.patterns()["rule_checks"][rule_id]["checks"] if check["type"] == kind and (not check.get("types") or view.type in check["types"])]
+    return [_settled(view, rule_id, issue) for check in checks for issue in CHECKS[kind](view, check)]
 
 
 def _outside_masked(view: BlockView, region: Region, pattern: re.Pattern[str]) -> bool:
@@ -2432,6 +2464,11 @@ def _defer_unknown_type(view: BlockView, rule_id: str, issue: dict[str, Any]) ->
     return {**issue, "status": "needs_review", "reason": issue["reason"] + cfg["unknown_reason"], "question": [*as_list(issue.get("question")), cfg["unknown_question"]]}
 
 
+def _settled(view: BlockView, rule_id: str, issue: dict[str, Any]) -> dict[str, Any]:
+    """점검 결과의 최종 상태: 상세가 다른 화면에 있는 목록 항목 → 낮은 OCR 신뢰도 → 유형 미상 순서로 낮춘다."""
+    return _defer_unknown_type(view, rule_id, _downgrade_low_confidence(_defer_to_detail(view, issue)))
+
+
 def controls_for(rule: dict[str, Any], view: BlockView | None) -> list[str]:
     """조건부 ISMS-P 매핑: 위에서부터 처음 맞는 조건의 코드, 없으면(또는 블록이 없으면) 기본 코드(2026-11-21 사용자 결정 Q1·Q2).
     조건은 블록의 영역(모두 있음)·유형(이 중 하나)·정보 유형(모두 있음)만 본다."""
@@ -2574,7 +2611,7 @@ def _evaluate(views: Sequence[BlockView]) -> list[dict[str, Any]]:
                 issues = [_skipped(view, config.patterns()["notice_bound"][skip["reason"]])]
             else:
                 pairs = _table_issues(view, checks) if view.tables and rule["rule_id"] in config.patterns().get("table_rules", []) else [(check, issue) for check in checks for issue in CHECKS[check["type"]](view, check)]
-                issues = [_cited(view, check, _defer_unknown_type(view, rule["rule_id"], _downgrade_low_confidence(_defer_to_detail(view, {**issue, "code": issue.get("code") or check.get("code") or check["type"], **({"type_independent": True} if check.get("type_independent") else {}), **({"fallback": True} if check.get("fallback") else {})}))))
+                issues = [_cited(view, check, _settled(view, rule["rule_id"], {**issue, "code": issue.get("code") or check.get("code") or check["type"], **({"type_independent": True} if check.get("type_independent") else {}), **({"fallback": True} if check.get("fallback") else {})}))
                           for check, issue in pairs]
             # 기본 경로 점검(fallback: true)은 같은 규칙의 다른 점검이 더 높은 판정을 내면 뺀다(앞은 단정, 뒤는 확인 필요로 충돌 — 실사용 점검 의견 1, REASON-FALLBACK).
             decided = [issue["status"] for issue in issues if not issue.get("fallback") and not issue.get("note") and not issue.get("skipped")]

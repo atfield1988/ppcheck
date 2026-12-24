@@ -100,6 +100,33 @@ def test_UNASSESSED_PAGE_is_named_in_reports(client, ocr):
         assert "2장: 읽은 글자가 없" in text and "점검한 동의 없음" not in text
 
 
+def review_all(analysis_id: str) -> None:
+    """검수할 판정을 모두 '동의'로 기록한다(한 번에 저장)."""
+    from uuid import uuid4
+
+    from app.database import SessionLocal
+    from app.models import domain as m
+    with SessionLocal() as session:
+        for finding in session.query(m.Finding).filter_by(analysis_id=analysis_id).all():
+            data = finding.data
+            session.add(m.Review(id=str(uuid4()), analysis_id=analysis_id, rule_id=data["rule_id"], consent_block_id=data["consent_block_id"], tool_status=data["status"], expected_status=None, note=""))
+        session.commit()
+
+
+@pytest.mark.parametrize("blank_at, count, stitch", [(1, 2, True), (0, 2, False), (2, 3, True)])
+def test_UNASSESSED_PAGE_is_named_in_client_report_even_after_review(client, ocr, blank_at, count, stitch):
+    """제출용(HTML·CSV)에는 일부 장을 읽지 못했다는 안내가 검수 전후·장 순서·이어 붙임과 관계없이 나온다(2026-12-24 사용자 지시)."""
+    screens = [blank_screen(210) if index == blank_at else standard_screen(purpose=["도서 대여 예약", "고객 만족도 조사", "강좌 신청"][index]) for index in range(count)]
+    _, analysis_id = analyse(client, ocr, screens, stitch_images=stitch)
+    for reviewed in (False, True):
+        if reviewed:
+            review_all(analysis_id)
+        data = fetch(client, analysis_id)
+        assert (REVIEWED in data["client"]) == reviewed
+        for text in (data["client"], data["client_csv"]):
+            assert f"{blank_at + 1}장: 읽은 글자가 없" in text
+
+
 def test_UNASSESSED_PAGE_single_blank_has_both_notices(client, ocr):
     _, analysis_id = analyse(client, ocr, [blank_screen(230)])
     analysis = client.get(f"/api/v1/analyses/{analysis_id}").json()

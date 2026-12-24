@@ -5,6 +5,8 @@
   판정은 그 표지를 뺀 같은 화면(쌍둥이)과 같다.
 - TERMS-PRIVACY-BUNDLE(Q6): 이용약관과 개인정보 처리(방침)를 묶은 동의는 묶음 자체를 확인필요(CMN-05-03)로 두고, 목적·항목·보유기간이 있으면
   일반 동의와 같은 규칙으로 모두 평가한다.
+- TERMS-AD-BUNDLE(2026-12-24 사용자 결정): 그 묶음에 홍보·판매 권유(광고)까지 섞였으면, 섞인 사실을 C5-08·C5-01 이 위반·미흡으로 지적할 때만
+  CMN-05-03 을 확인필요로 두고 사유에 그 규칙을 적는다. 아무 규칙도 지적하지 않으면(선택 동의, 필수·선택 표시 없음) CMN-05-03 이 미흡이다.
 - TOGGLE-OWN-CONSENT: '모두·전체'가 있어도 처리 사항을 함께 적었고 그 사항을 따로 고르는 동의가 화면에 없으면 전체 동의가 아니라 그 동의 자체다.
   처리 사항을 적지 않은 '모두 동의'도 화면의 유일한 동의 수단이고 고지 칸이 있으면 그 고지에 대한 동의다.
 - RULED-NOTICE-UNIT: 광고 메시지, 수신동의 처리결과·여부 확인 안내, 처리위탁 공개는 동의도 고지 칸도 없지만 전용 규칙이 있으므로 앞머리 조각으로 빼지 않는다.
@@ -135,6 +137,82 @@ def test_TERMS_PRIVACY_BUNDLE_without_fields_is_needs_review(label, analyse):
     finding = next(f for f in result["findings"] if f["rule_id"] == "CMN-05-03" and f["status"] != "not_applicable")
     assert finding["status"] == "needs_review" and "이용약관" in finding["reason"] and any("따로" in question for question in finding["audit_questions"])
     assert not {f["rule_id"] for f in result["findings"] if f["status"] == "violation"}
+
+
+def ad_lines(s: Screen) -> None:
+    for value in ("이용 목적: 강좌 예약 접수, 할인 광고 발송", "이용 항목: 이름, 연락처", "보유 기간: 회원 탈퇴 시까지"):
+        s.text(value, size=22)
+
+
+def plain_table(s: Screen) -> None:
+    row(s, (40, "수집 목적"), (300, "강좌 예약 접수"))
+    row(s, (40, "수집 항목"), (300, "이름, 연락처"))
+    row(s, (40, "보유 기간"), (300, "회원 탈퇴 시까지"))
+
+
+AD_BUNDLES = {   # 광고가 든 곳: 동의 줄(고지 칸 없음), 동의 줄(라벨 열 표 아래), 목적 칸
+    "TERMS-AD-BUNDLE-line": ("이용약관, 개인정보 수집·이용 및 광고성 정보 수신에 동의합니다", None, False),
+    "TERMS-AD-BUNDLE-line-below-table": ("서비스 이용약관·개인정보 처리방침·마케팅 활용 동의", plain_table, True),
+    "TERMS-AD-BUNDLE-purpose": ("회원약관 및 개인정보 수집·이용 동의", ad_lines, False),
+    "TERMS-AD-BUNDLE-all-of": ("개인정보 처리방침, 이용약관, 마케팅 정보 활용에 모두 동의합니다", None, False),
+}
+
+
+def bundle_finding(result) -> dict:
+    """약관을 묶은 동의 줄이 제목인 블록의 CMN-05-03."""
+    block = next(view for view in assessed(result) if "약관" in view.header_text)
+    return next(f for f in result["findings"] if f["rule_id"] == "CMN-05-03" and f["consent_block_id"] == block.id)
+
+
+@pytest.mark.parametrize("tag", ["[선택] ", ""])
+@pytest.mark.parametrize("case", sorted(AD_BUNDLES))
+def test_TERMS_AD_BUNDLE_not_flagged_elsewhere_is_deficient(case, tag, analyse):
+    label, body, below = AD_BUNDLES[case]
+    finding = bundle_finding(analyse(consent(tag + label, body, below)))
+    assert finding["status"] == "deficient" and "이용약관" in finding["reason"] and "홍보·판매 권유" in finding["reason"], finding["reason"]
+    assert "에서 판정" not in finding["reason"], finding["reason"]   # 다른 규칙이 지적한다고 쓰지 않는다
+
+
+@pytest.mark.parametrize("case", sorted(set(AD_BUNDLES) - {"TERMS-AD-BUNDLE-purpose"}))
+def test_TERMS_AD_BUNDLE_mandatory_is_judged_by_C5_08(case, analyse):
+    label, body, below = AD_BUNDLES[case]
+    result = analyse(consent("[필수] " + label, body, below))
+    assert verdicts(result).get("C5-08") == ["violation"]
+    finding = bundle_finding(result)
+    assert finding["status"] == "needs_review" and "C5-08에서" in finding["reason"], finding["reason"]
+
+
+def test_TERMS_AD_BUNDLE_mandatory_purpose_keeps_existing_deficient(analyse):
+    """대조: 광고가 필수 동의의 목적 칸에만 있으면 CMN-05-03 의 기존 점검(필수 동의 속 마케팅)이 미흡으로 지적한다 — 같은 사실을 한 번만 적는다."""
+    label, body, below = AD_BUNDLES["TERMS-AD-BUNDLE-purpose"]
+    finding = bundle_finding(analyse(consent("[필수] " + label, body, below)))
+    assert finding["status"] == "deficient" and finding["reason"].count("홍보·판매 권유") == 1, finding["reason"]
+
+
+@pytest.mark.parametrize("label,body,below", [("[선택] 이용약관, 개인정보 마케팅 활용 및 광고성 정보 수신에 동의합니다", None, False),
+                                              ("서비스약관·개인정보 처리방침·마케팅 활용·광고성 정보 수신 동의", plain_table, False),
+                                              ("(선택) 광고성 정보 수신 및 마케팅 활용, 개인정보 수집·이용, 회원약관 동의", plain_table, True)])
+def test_TERMS_AD_BUNDLE_judged_by_C5_01(label, body, below, analyse):
+    """마케팅 활용과 광고 수신을 한 동의로 받은 사실은 C5-01 이 지적하므로 CMN-05-03 은 확인필요 그대로다."""
+    result = analyse(consent(label, body, below))
+    assert verdicts(result).get("C5-01") == ["deficient"]
+    finding = bundle_finding(result)
+    assert finding["status"] == "needs_review" and "C5-01에서" in finding["reason"], finding["reason"]
+
+
+@pytest.mark.parametrize("label,body", [("[선택] 이용약관 및 개인정보 처리방침 동의", plain_table), ("이용약관, 개인정보 수집·이용 및 맞춤형 추천 서비스에 동의합니다", None),
+                                        ("[선택] 이용약관 및 개인정보 수집·이용 동의 (이벤트 안내)", plain_table)])
+def test_TERMS_AD_BUNDLE_without_marketing_stays_needs_review(label, body, analyse):
+    """대조: 광고가 없거나 맞춤형 추천·'이벤트 안내'뿐이면(홍보·판매 권유로 단정하지 않음) 확인필요 그대로다."""
+    finding = bundle_finding(analyse(consent(label, body)))
+    assert finding["status"] == "needs_review" and "홍보·판매 권유" not in finding["reason"], finding["reason"]
+
+
+def test_TERMS_AD_BUNDLE_separate_ad_consent_stays_needs_review(analyse):
+    """대조: 광고 수신 동의를 같은 화면에서 따로 받으면 약관 묶음에는 광고가 없다."""
+    result = analyse(listing("[필수] 이용약관 및 개인정보 처리방침 동의", "[선택] 광고성 정보 수신 동의"))
+    first = next(f for f in result["findings"] if f["rule_id"] == "CMN-05-03" and f["consent_block_id"] == assessed(result)[0].id)
+    assert first["status"] == "needs_review" and "홍보·판매 권유" not in first["reason"]
 
 
 TOGGLES = {
