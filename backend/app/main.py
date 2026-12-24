@@ -29,20 +29,33 @@ from app.models import domain as m
 from app.schemas.dto import AnalysisCreate, CaptureState, CorrectionCreate, FindingStatus, HtmlCreate, ProjectCreate, ReviewSave, SlotCreate
 from app.services import html_remediator, html_review, pipeline, report, rule_engine
 from app.services.html_remediator import Source
+from app.storage_lock import ALREADY_RUNNING, StorageLock
 
 logger = logging.getLogger(__name__)
 IMAGE_FORMATS = {"PNG": ("image/png", ".png"), "JPEG": ("image/jpeg", ".jpg")}
 STATUS_LABELS = {"violation": "위반", "deficient": "미흡", "needs_review": "확인필요", "conforming": "적합", "not_applicable": "해당없음"}
 
 
+server_lock = StorageLock(config.STORAGE_DIR)
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    if not server_lock.acquire():   # 다른 서버가 쓰는 폴더다. 진행 중인 분석을 건드리기 전에 멈춘다(IA-82)
+        raise RuntimeError(ALREADY_RUNNING)
+    try:
+        prepare_storage()
+        yield
+    finally:
+        server_lock.release()
+
+
+def prepare_storage() -> None:
     init_db()
     with SessionLocal() as session:  # 서버가 꺼지며 중단된 분석 정리
         session.execute(update(m.Analysis).where(m.Analysis.status.in_(["queued", "running"])).values(status="failed", error_code="interrupted"))
         session.commit()
         clean_up_at_start(session)
-    yield
 
 
 init_db()
