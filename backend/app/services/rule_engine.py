@@ -270,8 +270,9 @@ def _promotion_contacts(view: BlockView) -> list[Region]:
     return [region for region, _ in view.lines if any(region is hit for hit in [*hits, *kept])]
 
 
-# 주 문장이 아닌 줄의 머리(CMN-04-01 종류별 주 문장, 2026-12-13 사용자 결정): 단서 '(단'·'단,', 참고 '※', 별표 각주 '*'. 글머리('-'·'·') 뒤도 본다.
-NOT_MAIN_HEAD = re.compile(r"^[-·•]*(\(단|단[,:]|※|\*)")
+# 주 문장이 아닌 줄의 머리(CMN-04-01 종류별 주 문장, 2026-12-13 사용자 결정): 단서 '(단'·'(다만'·'단,', 참고 '※', 별표 각주 '*'. 글머리('-'·'·') 뒤도 본다.
+NOT_MAIN_HEAD = re.compile(r"^[-·•]*(\((단|다만)|단[,:]|※|\*)")
+PROVISO_OPEN = re.compile(r"\((단|다만)")
 FOOTNOTE_MARK = re.compile(r"([①-⑳]|\*{1,3}|\d{1,2}\))$")
 
 
@@ -347,12 +348,12 @@ def _main_sentence(view: BlockView, key: str, regions: list[Region]) -> list[Reg
                 continue
             note = None
         if NOT_MAIN_HEAD.search(text) or footnote(text):
-            open_proviso = text.lstrip("-·•").startswith("(단") and ")" not in text
-            note = None if text.lstrip("-·•").startswith("(단") else region
+            open_proviso = bool(PROVISO_OPEN.match(text.lstrip("-·•"))) and ")" not in text
+            note = None if PROVISO_OPEN.match(text.lstrip("-·•")) else region
             if note is not None and not label_piece(region):
                 notes.append(region)
             continue
-        opened = text.rfind("(단")
+        opened = max((match.start() for match in PROVISO_OPEN.finditer(text)), default=-1)
         open_proviso = opened > 0 and ")" not in text[opened:]   # 줄 가운데서 연 단서는 닫는 괄호까지 다음 줄도 단서
         if label_piece(region):
             continue
