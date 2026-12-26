@@ -631,8 +631,9 @@ def media_child_rows(items: Sequence[tuple[str, float, float, float, float]]) ->
     """수신 동의 줄과 그 아래 매체 하위 줄(CHECK-ICON-MEDIA-CHILD): [(부모 줄 순번, [하위 줄 순번, …])]. items: (글자, x1, y1, x2, y2).
 
     부모 = '…수신 동의'로 끝나는 줄(markers.media_parent). 하위 줄 = 부모 바로 아래로 끊기지 않고 이어지는 줄(간격이 부모 글자 높이의 MEDIA_CHILD_GAP 배 이하,
-    부모보다 왼쪽에서 시작하지 않음) 중 맨 앞 글자 영역이 매체 이름뿐인 줄(markers.media_name). 그렇지 않은 줄이 나오면 멈춘다."""
-    parent, media = marker("media_parent"), marker("media_name")
+    부모보다 왼쪽에서 시작하지 않음) 중 맨 앞 글자 영역이 매체 이름뿐인 줄(markers.media_name). 매체 이름에 '[선택]' 표지나 '수신 동의'가 붙은 줄(markers.media_item)은
+    부모보다 들여 썼을 때만 하위 줄이고, 그 줄의 나머지 매체 칸도 함께 센다(MEDIA-CHILD-NAMED, 2026-12-26 사용자 지시). 그렇지 않은 줄이 나오면 멈춘다."""
+    parent, media, named = marker("media_parent"), marker("media_name"), marker("media_item")
     lines: list[list[int]] = []
     for index in sorted((i for i, item in enumerate(items) if not GLYPH_ONLY.fullmatch(item[0] or " ")), key=lambda i: (items[i][2] + items[i][4], items[i][1])):
         middle = (items[index][2] + items[index][4]) / 2
@@ -641,15 +642,23 @@ def media_child_rows(items: Sequence[tuple[str, float, float, float, float]]) ->
         else:
             lines.append([index])
     heads = [min(line, key=lambda i: items[i][1]) for line in lines]
+    line_of = {head: line for head, line in zip(heads, lines)}
     found: list[tuple[int, list[int]]] = []
     for position, head in enumerate(heads):
         if not parent.search(compact(items[head][0])):
             continue
         height, bottom, children = items[head][4] - items[head][2], items[head][4], []
+        own_medium = bool(named.fullmatch(compact(items[head][0])))   # '이메일 수신 동의'처럼 스스로 한 매체의 동의인 줄은 다른 매체 동의의 부모가 아니다
         for child in heads[position + 1:]:
-            if items[child][2] - bottom > height * MEDIA_CHILD_GAP or items[child][1] < items[head][1] - height * 0.5 or not media.fullmatch(compact(items[child][0])):
+            text, indent = compact(items[child][0]), items[child][1] - items[head][1]
+            if items[child][2] - bottom > height * MEDIA_CHILD_GAP or indent < -height * 0.5:
                 break
-            children.append(child)
+            if media.fullmatch(text):
+                children.append(child)
+            elif named.fullmatch(text) and indent > height * 0.5 and not own_medium:
+                children.extend(cell for cell in line_of[child] if named.fullmatch(compact(items[cell][0])))
+            else:
+                break
             bottom = items[child][4]
         if children:
             found.append((head, children))
@@ -818,7 +827,7 @@ def _flags(region: Region, item: bool = False, media_parent: bool = False, own_c
     has_control = bool(region.get("_controls"))
     # 매체 하위 줄이 딸린 수신 동의 줄의 '모두 동의'는 매체별 일괄 선택이지 화면 전체 동의가 아니다(CHECK-ICON-MEDIA-CHILD b)
     master = bool(marker("master_toggle").search(text)) and not media_parent and not own_consent
-    agree = bool(marker("agree_statement").search(text))
+    agree = bool(marker("agree_statement").search(text)) and not media_parent   # 매체별 선택이 딸린 '…수신에 동의합니다' 뒤에서 동의가 끝나지 않는다
     labelled = (not item and (_edge_marker(text, "mandatory") or _edge_marker(text, "optional"))) or bool(marker("notice_label").search(text))
     # 표 셀 안의 '[필수]'·'[선택]'(항목 구분 표시)만 있는 셀은 동의 블록 제목이 아니다. 제목이 되려면 표시 말고도 내용이 있어야 한다.
     if labelled and len(re.sub(r"[\[\]()<>:\s]|필수|선택|안내|고지|알림", "", text)) < 2:
@@ -1147,13 +1156,15 @@ def build_blocks(regions: list[Region], separators: Sequence[float], total_heigh
     rows = cluster_rows(texts)
     cuts: list[float] = [float(value) for value in separators] + [float(value) for value in page_starts if value > 0]
     items = item_marker_regions(texts, lambda region: bool(region.get("_controls")), cuts)
-    media_parents = {id(texts[parent]) for parent, children in media_child_rows([(text["text"], text["bbox"][0], text["vy1"], text["bbox"][2], text["vy2"]) for text in texts])
-                     if any(texts[child].get("_controls") for child in children)}
+    media = [(parent, children) for parent, children in media_child_rows([(text["text"], text["bbox"][0], text["vy1"], text["bbox"][2], text["vy2"]) for text in texts])
+             if any(texts[child].get("_controls") for child in children)]
+    media_parents, media_children = {id(texts[parent]) for parent, _ in media}, {id(texts[child]) for _, children in media for child in children}
     own_toggles = own_consent_toggles(texts)
     for row in rows:
         row_regions = row + [control for text in row for control in text.get("_controls", [])]
         top, bottom = min(r["vy1"] for r in row_regions), max(r["vy2"] for r in row_regions)
         flags = [_flags(text, id(text) in items, id(text) in media_parents, id(text) in own_toggles) for text in row]
+        flags = [dict.fromkeys(flag, False) if id(text) in media_children else flag for text, flag in zip(row, flags)]   # 매체별 선택 줄은 새 동의의 제목이 아니다
         for text, flag in zip(row, flags):
             for part in text.get("_parts", [text]):   # 합친 제목은 첫 줄만 헤더다(나머지 줄은 아래 anchor 로 첫 줄과 같은 조각에 든다)
                 part["_flags"] = flag if part is text or part is text["_parts"][0] else dict.fromkeys(flag, False)

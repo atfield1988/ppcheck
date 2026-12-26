@@ -399,6 +399,9 @@ def route(view: BlockView, project: dict[str, Any] | None = None) -> BlockView:
         if sending:
             matched["marketing"] = [view.header, *sending]
             view.routing_notes.append("제목이 광고 수신이고 본문에 광고 발송 문장이 있어 마케팅(광고성 정보) 영역으로 심사합니다.")
+        elif _media_child_count(view):   # 아래에 매체별 선택 줄이 딸린 광고 수신 동의(MEDIA-CHILD-NAMED)
+            matched["marketing"] = [view.header]
+            view.routing_notes.append("제목이 광고 수신이고 아래에 전송매체별 선택 줄이 있어 마케팅(광고성 정보) 영역으로 심사합니다.")
     view.header_text_areas = [name for name, hits in matched.items() if view.header is not None and any(region is view.header for region in hits)]
     aged, terms = bool(marker("age_check").search(compact(view.header_text))), not matched and bool(marker("terms").search(compact(view.header_text)))
     joint = (aged or terms) and takes_privacy_consent(view)
