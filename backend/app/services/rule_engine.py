@@ -2393,6 +2393,19 @@ def subject_selected_recipient(value: str) -> bool:
     return bool(phrase("recipient_subject_selected").search(_recipient_stripped(value)))
 
 
+def _unnamed_recipients(value: str, kind: re.Pattern[str]) -> list[str]:
+    """제공받는 자 칸에 나란히 적은 것 가운데 유형(kind)만 적힌 것(RECIPIENT-MIXED, 2026-12-27 사용자 지시).
+    이름 뒤 괄호의 유형('늘봄카드(제휴사)')과 유형 뒤 괄호의 이름('제휴사(늘봄카드)')은 서로를 설명하는 말이라 특정된 것이다. 괄호 안이 주소·연락처뿐이면 이름이 아니다."""
+    split = re.compile(r"(?:[,·/]|및|와|과|또는)(?![^()]*\))")
+    unnamed = []
+    for item in split.split(re.sub(r"\((주|유|재|사)\)", "㈜", value)):
+        head, inner = re.fullmatch(r"(.*?)((?:\([^()]*\)?)*)", item.strip(" .:;)")).groups()
+        names = [part for part in re.split(r"[(),·/]", inner) if part and not kind.search(part) and not phrase("recipient_contact").search(part)]
+        if kind.search(head) and not names:
+            unnamed.append(head)
+    return unnamed
+
+
 def _check_recipient_specificity(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     """제공받는 자 특정(배치 4 Q6) + 외국 법인 표지면 국외 이전 확인 질의(2차 의견 18, 2026-12-01 결정).
     표지(check.foreign.pattern)가 제공받는 자 원문에 있으면: 미흡·위반은 그대로, 확인필요에는 질의를 붙이고, 지적이 없으면(적합) 확인필요로 둔다."""
@@ -2423,9 +2436,11 @@ def _recipient_specificity(view: BlockView, check: dict[str, Any]) -> list[dict[
             return [_issue("needs_review", absent["reason"] + elsewhere,
                            [view.header] if view.header else [], absent.get("question"), code="recipient_absent", searched="block", cause=_detail_cause(view))]
         return [_issue(absent["status"], absent["reason"], [view.header] if view.header else [], absent.get("question"), code="recipient_absent", searched="block")]
-    link = phrase("recipient_link")
+    note = phrase("recipient_note")   # 표 아래의 '제휴사(주소)는 각 홈페이지에서 확인 …' — 표의 어느 칸 값에 붙어 읽혀도 받는 자를 다른 곳에서 확인하라는 안내다(RECIPIENT-MIXED)
+    link, below = phrase("recipient_link"), phrase("recipient_address_below")
+    has_note = bool(note.search("".join(text for _, text in view.lines)))
+    has_link, value = bool(link.search(value)) or has_note, note.sub("", value)
     stripped = _recipient_stripped(value)
-    has_link = bool(link.search(value))
     if subject_selected_recipient(value):
         # 정보주체가 고르는 수령자(문의한 브랜드·신청한 제휴사 등)는 유형과 결정 기준만 적어도 양호(R2-c, 2026-11-22). '등'이 붙으면 범위가 넓어져 확인필요.
         if stripped.rstrip(" .").endswith("등"):
@@ -2435,17 +2450,25 @@ def _recipient_specificity(view: BlockView, check: dict[str, Any]) -> list[dict[
     vague = phrase("vague_recipient").search(stripped)
     parts = [part for part in re.split(r"[,·/()]|및|와|과|또는", stripped) if part]   # 유형 여러 개만 적은 것도 유형만 적은 것이다(RECIPIENT-TYPES, 2026-12-24)
     type_only = phrase("recipient_type_only").search(stripped) or (bool(parts) and all(phrase("recipient_type_only").search(part) for part in parts))
-    if vague or type_only or (has_link and not stripped):
+    unnamed = _unnamed_recipients(stripped, phrase("recipient_kind" if has_link else "recipient_type_only"))
+    if has_link:   # 쉼표 없이 줄로 나눠 적은 것도 본다. 칸에 붙어 읽힌 다른 안내('제휴사 할인은 홈페이지에서 …')는 받는 자를 가리키는 말이 아니다
+        rows = [(line, _recipient_stripped(line)) for line in (note.sub("", compact(region["text"])) for region in regions)]
+        kinds = [kind for _, rest in rows for kind in _unnamed_recipients(rest, phrase("recipient_kind"))]
+        if has_note or below.search(value) or any(link.search(line) and (not rest or rest in kinds) for line, rest in rows):
+            unnamed += kinds
+    if vague or type_only or unnamed or (has_link and not stripped):
         if has_link:
             return [_issue("needs_review", "제공받는 자를 링크·목록으로 안내하고 있습니다(통합 안내서: 제공받는 제3자를 확인할 수 있는 홈페이지 링크 등을 안내하는 것도 가능).",
                            regions, "링크·목록에 제공받는 자가 모두 이름(법인은 명칭)과 연락처로 특정되는지(목록 화면 캡처 첨부)")]
-        reason = check["reason"] if vague else check["type_only_reason"].format(value=original_of(_recipient_original(view), stripped))
+        original = _recipient_original(view)
+        kinds = original_of(original, stripped) if type_only else ", ".join(original_of(original, kind) for kind in unnamed)   # 이름과 섞였으면 유형만 적힌 것
+        reason = check["reason"] if vague else check["type_only_reason"].format(value=kinds)
         return [_issue(check["status"], reason, regions)]
     contact = phrase("recipient_contact")
     # 다른 슬롯(수집·제공 항목 등)의 값으로 쓰인 줄('연락처'·'주소'만 한 줄로 읽힌 항목)은 제공받는 자의 연락처 줄이 아니다(2026-11-25, CONTACT-LINE-ITEMS)
     other = {region_id for name, slot in view.slots.items() if name != "recipient" for region_id in slot.get("region_ids", [])}
     contact_lines = [region for region, text in view.lines if phrase("overseas_contact_line").search(text) and region["id"] not in other]
-    if contact.search(value) or contact_lines:
+    if contact.search(below.sub("", value)) or contact_lines:   # '하단 주소에서 확인'의 '주소'는 연락처가 아니다
         return []
     return [_issue("needs_review", "제공받는 자의 연락처가 표시되지 않았습니다(표준 개인정보 보호지침 제7조제3항: \"그 성명(법인 또는 단체인 경우에는 그 명칭)과 연락처를 함께 알려야 한다\". 통합 안내서는 '바람직'으로 안내).",
                    regions, "제공받는 자의 연락처를 동의 화면 또는 처리방침 등에서 알리는지", searched="block")]
