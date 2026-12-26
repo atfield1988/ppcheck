@@ -1,6 +1,6 @@
 // docs/openapi.yaml (v0.3.0) 의 스키마와 필드명을 맞춘다.
 export type FindingStatus = 'violation' | 'deficient' | 'needs_review' | 'conforming' | 'not_applicable'
-/** 화면·보고서에 보이는 상태(0.4.27). '점검 안 함'은 저장된 상태가 확인필요지만 동의서로 판단할 것이 아니라 건수에서 뺀 판정이다 */
+/** 화면·보고서에 보이는 상태(0.4.27). '점검 안 함'은 저장된 상태가 확인필요(목록 항목의 글자 크기는 적합)지만 동의서로 판단할 것이 아니라 건수에서 뺀 판정이다 */
 export type ShownStatus = FindingStatus | 'not_checked'
 export type NotCheckedKind = 'manual' | 'no_problem_found' | 'detail_screen' | 'outside_document'
 export type AnalysisStatus = 'queued' | 'running' | 'needs_review' | 'completed' | 'failed'

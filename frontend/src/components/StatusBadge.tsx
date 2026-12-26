@@ -15,5 +15,5 @@ export const ANALYSIS_LABEL: Record<AnalysisStatus, string> = { queued: '대기 
 export const shownStatus = (finding: Finding): ShownStatus => (finding.not_checked ? 'not_checked' : finding.status)
 
 export function StatusBadge({ status }: { status: ShownStatus }) {
-  return <span className={`inline-flex shrink-0 items-center rounded border px-2 py-0.5 text-xs font-medium ${TONE[status]}`}>{STATUS_LABEL[status]}</span>
+  return <span className={`inline-flex shrink-0 items-center whitespace-nowrap rounded border px-2 py-0.5 text-xs font-medium ${TONE[status]}`}>{STATUS_LABEL[status]}</span>
 }

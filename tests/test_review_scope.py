@@ -81,6 +81,9 @@ def test_DOCUMENT_ONLY_keeps_what_the_document_can_answer(name, screen, index, r
 def test_DOCUMENT_ONLY_every_open_question_has_a_known_cause(name, screen, index, rule, kind, tmp_path, monkeypatch):
     """확인필요에는 원인 코드가 있고 다른 판정에는 없다. 남는 확인필요의 원인마다 동의서에서 볼 내용이 정해져 있다."""
     for item in analyse(screen, tmp_path, monkeypatch)["findings"]:
+        if item["status"] == "conforming" and "review_causes" in item:   # 목록 항목에서 비교하지 않은 글자 크기(아래 시험)
+            assert item["rule_id"] == "CMN-03-02" and item["review_causes"] == ["detail_screen"]
+            continue
         assert ("review_causes" in item) == (item["status"] == "needs_review"), item["rule_id"]
         if item["status"] == "needs_review":
             assert item["review_causes"] and not review_scope.unknown_causes(item), (item["rule_id"], item["review_causes"])
@@ -102,7 +105,24 @@ def test_DOCUMENT_ONLY_one_visible_question_keeps_the_finding():
 
 @pytest.mark.parametrize("status", ["violation", "deficient", "conforming", "not_applicable"])
 def test_DOCUMENT_ONLY_other_verdicts_are_always_checked(status):
-    assert review_scope.not_checked({"rule_id": "B2-02", "status": status, "reason_codes": ["manual"], "review_causes": ["manual"]}) is None
+    assert review_scope.not_checked({"rule_id": "B2-02", "status": status, "reason_codes": ["manual"]}) is None
+    if status != "conforming":
+        assert review_scope.not_checked({"rule_id": "B2-02", "status": status, "reason_codes": ["manual"], "review_causes": ["manual"]}) is None
+
+
+PLAIN = ["[선택] 관람 후기 정보 수집·이용 동의", "수집 목적: 관람 후기 정리", "수집 항목: 관람 일자, 좌석 번호"]
+SIZES = [("목록 항목", listed(*LIST), "detail_screen"), ("목록 한 줄", listed(LIST[1]), "detail_screen"), ("줄이 짧은 목록", listed("[선택] 전시 소식 수신 동의 >", "[필수] 관람 예약 정보 수집·이용 동의 >"), "detail_screen"),
+         ("중요한 내용이 없는 상세", one(PLAIN), None), ("비교한 상세", one(BODY), None)]
+
+
+@pytest.mark.parametrize("name, screen, kind", SIZES, ids=[case[0] for case in SIZES])
+def test_DOCUMENT_ONLY_list_line_is_not_judged_on_what_it_does_not_show(name, screen, kind, tmp_path, monkeypatch):
+    """목록 항목은 그 줄에 보이는 것만 판정한다. 비교할 내용이 상세 화면에 있는 글자 크기는 적합으로 세지 않는다. 체크박스는 줄에 보이므로 그대로 판정한다."""
+    result = analyse(screen, tmp_path, monkeypatch)
+    for view in units(result):
+        size, box = finding(result, view, "CMN-03-02"), finding(result, view, "CMN-05-01")
+        assert size["status"] == "conforming" and review_scope.not_checked(size) == kind, size
+        assert box["status"] == "conforming" and review_scope.not_checked(box) is None
 
 
 @pytest.mark.parametrize("codes, kind", [(["manual"], "manual"), (["pass_default"], "no_problem_found"), (["list_item_unseen"], "detail_screen"), (["pass_reason"], "outside_document"), (["require_slots"], None), ([], None)])
@@ -130,3 +150,33 @@ def test_DOCUMENT_ONLY_words_name_no_evidence_and_no_operation():
     """남는 확인필요에 적는 말은 동의서에서 볼 내용이다. 증빙이나 실제 운영을 묻지 않는다."""
     words = review_scope.all_look_at()
     assert len(words) > 30 and not [word for word in words if re.search(r"증빙|실제로|운영|처리방침 등에 공개|다른 화면|이전 화면", word)]
+
+
+# 짧은 안내·통지문. 본문이 있으면 그 자체가 문서라 빠진 내용이 상세 화면에 있다고 짐작하지 않는다(동의의 목록 항목과 다르다)
+SHORT = {
+    "처리결과 통지": (["[안내] 광고성 정보 수신동의 처리결과 안내", "광고성 정보 수신 동의가 처리되었습니다.", "처리 일자: 오늘"], "A8-01"),
+    "수신동의 확인 안내": (["[안내] 광고성 정보 수신동의 여부 확인 안내", "보낸 곳: 들꽃미술관", "철회는 고객센터에서 하실 수 있습니다."], "A8-02"),
+    "동의 없는 광고 안내": (["[안내] 광고성 정보 발송 안내", "입장권을 구매하신 분께 별도 동의 없이 새 전시 광고를 보내 드립니다.", "원하지 않으시면 고객센터로 알려 주십시오."], "A7-02"),
+    "짧은 안내문": (["[안내] 개인정보 수집·이용 안내", "단체 관람 접수에 쓰입니다."], "A1-02"),
+}
+
+
+@pytest.mark.parametrize("name", SHORT)
+def test_DOCUMENT_ONLY_short_notice_is_a_document_of_its_own(name, tmp_path, monkeypatch):
+    lines, rule = SHORT[name]
+    result = analyse(draw(lines), tmp_path, monkeypatch)
+    view, = units(result)
+    found = finding(result, view, rule)
+    assert found["status"] == "needs_review" and review_scope.not_checked(found) is None and review_scope.look_at(found), found
+    assert not [item["rule_id"] for item in result["findings"] if review_scope.not_checked(item) == "detail_screen"]
+    assert not [item["reason"] for item in result["findings"] if item["status"] == "needs_review" and "상세" in item["reason"]]
+
+
+@pytest.mark.parametrize("name", SHORT)
+def test_DOCUMENT_ONLY_notice_with_a_detail_mark_is_a_list_line(name, tmp_path, monkeypatch):
+    lines, rule = SHORT[name]
+    for mark in (">", "보기"):   # 제목과 같은 줄 오른쪽 끝에 따로 있는 상세 표시
+        result = analyse(draw([lines[0], (mark, {"x": 900, "gap": -41}), *lines[1:]]), tmp_path, monkeypatch)
+        view, = units(result)
+        found = finding(result, view, rule)
+        assert found["status"] == "needs_review" and review_scope.not_checked(found) == "detail_screen", (mark, found)

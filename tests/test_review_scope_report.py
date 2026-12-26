@@ -19,7 +19,7 @@ from test_agree_button import BODY, THIRD
 from test_api_e2e import all_pages, client, ocr  # noqa: F401 (fixture)
 from test_consent_input import NEWS, NOTICE, TERMS
 from test_consent_input_api import Case
-from test_review_scope import LIST, listed, one
+from test_review_scope import LIST, SHORT, listed, one
 
 ONLY = "동의서에 적힌 내용만 점검했으며 실제 운영은 점검하지 않았습니다"
 NO_DETAIL = "상세 내용은 점검하지 않았습니다"
@@ -57,7 +57,9 @@ def test_DOCUMENT_ONLY_same_count_everywhere(name, client, ocr):  # noqa: F811
     case = Case(client, ocr, SCREENS[name]())
     findings = all_pages(client, f"{case.base}/findings")
     remaining, left_out = count(findings, "needs_review"), count(findings, "not_checked")
-    assert left_out and remaining + left_out == sum(finding["status"] == "needs_review" for finding in findings)   # 저장된 상태는 그대로
+    sizes = [finding for finding in findings if finding["not_checked"] and finding["status"] == "conforming"]   # 목록 항목에서 비교하지 않은 글자 크기
+    assert {finding["rule_id"] for finding in sizes} == ({"CMN-03-02"} if name == "목록" else set())
+    assert left_out and remaining + left_out == sum(finding["status"] == "needs_review" for finding in findings) + len(sizes)   # 저장된 상태는 그대로
     totals = case.analysis()["finding_counts"]
     assert (totals["needs_review"], totals["not_checked"]) == (remaining, left_out)
     assert sum(totals.values()) == len(findings)
@@ -133,7 +135,8 @@ def test_DOCUMENT_ONLY_reports_open_with_the_scope(name, client, ocr):  # noqa: 
 
 
 MIXED = {"목록만": ([lambda: listed(*LIST)], True), "목록 두 장": ([lambda: listed(LIST[0]), lambda: listed(LIST[1])], True), "상세만": ([lambda: one(NEWS)], False),
-         "목록과 상세": ([lambda: listed(LIST[0]), lambda: one(NEWS)], False), "점검한 동의 없음": ([lambda: draw(TERMS)], False)}
+         "목록과 상세": ([lambda: listed(LIST[0]), lambda: one(NEWS)], False), "점검한 동의 없음": ([lambda: draw(TERMS)], False),
+         "짧은 통지문": ([lambda: draw(SHORT["처리결과 통지"][0])], False)}
 
 
 @pytest.mark.parametrize("name", MIXED)

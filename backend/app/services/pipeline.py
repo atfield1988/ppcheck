@@ -91,7 +91,7 @@ def analysis_notices(pages: Sequence[dict[str, Any]], runtime: dict[str, Any] | 
         notices += [at(page, "excluded_notice_fields", EXCLUDED_FIELDS_NOTICE) for page in ordered if page["page_index"] in excluded]
         if not any(is_assessed(block) for block in blocks):
             notices.append({"code": "no_assessed_block", "page_index": None, "asset_id": None, "message": NO_ASSESSED_NOTICE})
-        elif all(block["data"].get("list_item") for block in blocks if is_assessed(block)):
+        elif all(block["data"].get("detail_screen", block["data"].get("list_item")) for block in blocks if is_assessed(block)):
             notices.append({"code": "detail_not_checked", "page_index": None, "asset_id": None, "message": DETAIL_NOT_CHECKED_NOTICE})
     if (runtime or {}).get("model_files") == "mismatch":
         notices.append({"code": "ocr_model_mismatch", "page_index": None, "asset_id": None, "message": MODEL_MISMATCH_NOTICE})
@@ -639,6 +639,7 @@ def block_payload(view: BlockView) -> dict[str, Any]:
         "checkbox_region_ids": [region["id"] for region in view.controls],
         # 목록 항목(상세가 다른 화면): 양호 HTML 이 같은 판단으로 "상세 화면 캡처 필요" 안내를 낸다(의견 17)
         "list_item": bool(rule_engine.context_of(view)["list_item"]),
+        "detail_screen": bool(rule_engine.context_of(view)["list_item"]) and rule_engine.on_detail_screen(view),   # 본문이 있는 짧은 안내·통지문은 빼고(DOCUMENT-ONLY)
     }
 
 

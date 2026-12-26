@@ -976,11 +976,11 @@ components:
         review_causes:
           type: array
           items: { type: string }
-          description: 'Why a needs_review finding is open, as codes (0.4.27). Empty for other statuses and for analyses made before.'
+          description: 'Why a needs_review finding is open, as codes (0.4.27). Empty for other statuses and for analyses made before, except a conforming text-size finding on a list line (detail_screen).'
         not_checked:
           type: [string, 'null']
           enum: [manual, no_problem_found, detail_screen, outside_document, null]
-          description: 'Set when every cause lies outside the document (0.4.27). status stays needs_review; screens, reports and counts show the finding as not checked.'
+          description: 'Set when every cause lies outside the document (0.4.27). The stored status does not change (needs_review, or conforming for text size that a list line does not show); screens, reports and counts show the finding as not checked.'
         not_checked_reason: { type: string, description: 'Sentence for not_checked, else empty (0.4.27)' }
         look_at:
           type: array

@@ -202,7 +202,7 @@ export function BlockInspectorList() {
                 ))}
               </ul>
             )}
-            {leftOut > 0 && <p className="text-xs text-neutral-500">점검 안 함 {leftOut}건은 '판정' 화면의 접힌 목록에 있습니다.</p>}
+            {leftOut > 0 && <p className="text-xs text-neutral-500">점검 안 함 {leftOut}건은 'ISMS-P 결과' 화면의 접힌 목록에 있습니다.</p>}
 
             <ul className="divide-y divide-line rounded-md border border-line">{blockRegions.map((region) => <RegionRow key={region.id} region={region} />)}</ul>
           </div>

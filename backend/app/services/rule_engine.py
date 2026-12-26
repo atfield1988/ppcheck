@@ -16,7 +16,7 @@ from typing import Any, Callable, Mapping, Sequence
 
 from app import config
 from app.services import case_router
-from app.services.case_router import AREA_LABELS, BlockView, coupon_notice_kind, strip_carrier, without_other_consent
+from app.services.case_router import AREA_LABELS, BlockView, coupon_notice_kind, detail_marked, strip_carrier, without_other_consent
 from app.services.denial import erase, reserved, without_denied, without_denied_purpose
 from app.services.textnorm import DAYTIME_RANGES, NIGHT_RANGES, compact, marker, night_mention, normalize, original_of, original_span, phrase, rx
 
@@ -693,7 +693,7 @@ def _check_emphasis(view: BlockView, check: dict[str, Any]) -> list[dict[str, An
         if blank:
             return blank
         return [_issue(check.get("none_status", "needs_review"), "강조 대상인 중요한 내용(보유기간, 제공받는 자 등) 영역을 찾지 못했습니다. 슬롯을 수동으로 지정한 뒤 다시 점검하세요.", [view.header] if view.header else [], missing=True,
-                       cause=DETAIL_SCREEN if view.has_detail_link else "important_absent")]
+                       cause=_detail_cause(view, "important_absent"))]
     # 종류마다 주 문장이 강조돼야 충족 — 단서·설명·각주·다른 칸 재언급·라벨 조각은 판정에 넣지 않는다(2026-12-13 사용자 결정, tests/test_emphasis_main_sentence.py)
     return [*_emphasis_issues(view, check, important_main_groups(view), lambda labels: "중요한 내용이 다른 내용과 구분되도록 강조(크기·색·굵기·밑줄)되어 있지 않습니다: " + labels + ". 이 내용을 글씨 크기·색·굵기·밑줄 등으로 다른 내용과 구분해 표시할 것을 권고합니다."), *blank]
 
@@ -1383,7 +1383,7 @@ def _check_mandatory_type(view: BlockView, check: dict[str, Any]) -> list[dict[s
     if check.get("transaction") and transaction_notice_only(view):
         return [_transaction_issue(view, check)]
     # 목록 항목이면 목적이 상세 화면에 있어 이 화면에서 볼 것이 없다
-    return [_issue(check["status"], check["reason"], [view.header] if view.header else [], cause=DETAIL_SCREEN if context_of(view)["list_item"] else None)]
+    return [_issue(check["status"], check["reason"], [view.header] if view.header else [], cause=_detail_cause(view) if context_of(view)["list_item"] else None)]
 
 
 def _distinct_matters(view: BlockView) -> int:
@@ -1546,7 +1546,7 @@ def _check_night_ad(view: BlockView, check: dict[str, Any]) -> list[dict[str, An
     if check.get("transaction") and transaction_notice_only(view):
         return [_transaction_issue(view, check, hits)]   # 광고 전송이 아니므로 위반·미흡을 내지 않는다
     if view.has_detail_link and not view.slots:
-        return [_issue("needs_review", check["unseen_reason"], hits, cause=DETAIL_SCREEN)]  # 목록 항목: 상세 화면의 별도 동의를 볼 수 없어 위반을 내지 않는다(R2-c 게이트)
+        return [_issue("needs_review", check["unseen_reason"], hits, cause=_detail_cause(view))]  # 목록 항목: 상세 화면의 별도 동의를 볼 수 없어 위반을 내지 않는다(R2-c 게이트)
     titles = [title for title in [view.header_text, *view.context_titles] if title]
     if bundled_labels or (bundled_pattern and any(bundled_pattern.search(compact(title)) for title in titles)):
         quote = (bundled_labels[0] if bundled_labels else next(compact(t) for t in titles if bundled_pattern.search(compact(t))))[:60]
@@ -2400,8 +2400,9 @@ def _recipient_specificity(view: BlockView, check: dict[str, Any]) -> list[dict[
         if not absent:
             return []
         if view.has_detail_link:   # 목록 항목: 상세 화면에 있을 수 있다 — '찾지 못함'은 확인필요(목록 항목 원칙)
-            return [_issue("needs_review", absent["reason"] + " 상세 내용이 별도 화면('>'·'보기')에 있는 것으로 보입니다. 상세 화면 캡처를 함께 올려 점검하세요.",
-                           [view.header] if view.header else [], absent.get("question"), code="recipient_absent", searched="block", cause=DETAIL_SCREEN)]
+            elsewhere = " 상세 내용이 별도 화면('>'·'보기')에 있는 것으로 보입니다. 상세 화면 캡처를 함께 올려 점검하세요." if on_detail_screen(view) else ""
+            return [_issue("needs_review", absent["reason"] + elsewhere,
+                           [view.header] if view.header else [], absent.get("question"), code="recipient_absent", searched="block", cause=_detail_cause(view))]
         return [_issue(absent["status"], absent["reason"], [view.header] if view.header else [], absent.get("question"), code="recipient_absent", searched="block")]
     link = phrase("recipient_link")
     stripped = _recipient_stripped(value)
@@ -2944,6 +2945,16 @@ A8_KIND_REASONS = {
 DETAIL_SCREEN = "detail_screen"   # 확인필요의 원인: 목록 항목이라 내용이 상세 화면에 있음(DOCUMENT-ONLY)
 
 
+def on_detail_screen(view: BlockView) -> bool:
+    """빠진 내용이 상세 화면에 있는 목록 항목인가. '>'·'보기' 표시가 있거나, 제목과 한두 줄뿐인 동의이거나, 제목뿐인 안내다.
+    본문이 있는 짧은 안내·통지문(처리결과 통지 등)은 그 자체가 문서라, 상세 화면이 있다고 짐작하지 않는다(DOCUMENT-ONLY, 2026-12-26 사용자 지시 D-1)."""
+    return view.has_detail_link and (detail_marked(view) or view.type != "A" or len(view.texts) <= 1)
+
+
+def _detail_cause(view: BlockView, other: str | None = None) -> str | None:
+    return DETAIL_SCREEN if on_detail_screen(view) else other
+
+
 def _downgrade_low_confidence(issue: dict[str, Any]) -> dict[str, Any]:
     cfg = config.thresholds()["ocr"]
     texts = [region for region in issue["regions"] if region.get("kind", "text") == "text"]
@@ -2959,6 +2970,8 @@ def _downgrade_low_confidence(issue: dict[str, Any]) -> dict[str, Any]:
 def _defer_to_detail(view: BlockView, issue: dict[str, Any]) -> dict[str, Any]:
     """목록 화면의 항목('>'·'보기'로 상세 화면이 따로 있음)에서 '찾지 못함'은 미흡이 아니라 확인필요다."""
     # 상세 내용이 화면에 없는 목록 항목(슬롯 없음)에서는 강조 여부도 판단할 수 없다.
+    if issue.get("missing") and view.has_detail_link and not on_detail_screen(view):
+        return {**issue, "status": "needs_review"} if issue["status"] in ("violation", "deficient") else issue   # 짧은 안내·통지문: 등급은 전과 같고 상세 화면을 짐작하지 않는다
     if issue.get("emphasis") and view.has_detail_link and not view.slots and issue["status"] in ("violation", "deficient"):
         return {**issue, "status": "needs_review", "cause": DETAIL_SCREEN, "reason": issue["reason"] + " 다만 상세 내용이 별도 화면에 있어 이 화면만으로는 강조 여부를 판단할 수 없습니다. 상세 화면 캡처를 함께 올려 점검하세요."}
     if issue.get("missing") and view.has_detail_link and issue["status"] == "needs_review":
@@ -3238,7 +3251,7 @@ def _evaluate(views: Sequence[BlockView]) -> list[dict[str, Any]]:
                 regions = [region for issue in issues for region in issue["regions"]]
                 searched = list(_screen_views()) if any(issue.get("searched") == "screen" for issue in issues) else [view] if any(issue.get("missing") or issue.get("searched") for issue in issues) else []
                 codes = sorted({issue["code"] for issue in [*found, *(issue for issue in issues if issue.get("skipped"))] if issue.get("code")})
-            elif spec.get("list_item_pass") and context_of(view)["list_item"]:
+            elif spec.get("list_item_pass") and context_of(view)["list_item"] and on_detail_screen(view):
                 # 목록 항목: 점검할 내용이 별도 화면에 있어 적합이 아니라 확인필요(의견 24). 판정표·지표에서 빼는 기본 확인필요(list_item_unseen).
                 unseen = spec["list_item_pass"]
                 status, reason, regions, searched, codes = unseen["status"], unseen["reason"], [view.header] if view.header else [], [], ["list_item_unseen"]
@@ -3262,6 +3275,8 @@ def _evaluate(views: Sequence[BlockView]) -> list[dict[str, Any]]:
                 searched = []
                 codes = [PASS_CODES[rule["rule_id"]] if custom and rule["rule_id"] in PASS_CODES else "pass_reason" if spec.get("pass_reason") else "pass" if status == "conforming" else "pass_default"]
                 causes = note_causes or codes
+                if status == "conforming":   # 목록 항목에서 비교할 내용이 이 줄에 없어 비교하지 않은 적합(DOCUMENT-ONLY). 상태는 그대로 두고 원인만 남긴다
+                    causes = [DETAIL_SCREEN] if rule["rule_id"] in PASS_NEEDS_IMPORTANT and context_of(view)["list_item"] and on_detail_screen(view) and not important_regions(view) else []
             if notes:
                 reason = " ".join(part for part in [reason, *notes] if part)
             unsure = _unsure_letters(view, checks, [issue for issue in issues if issue["status"] == "conforming"]) if status == "conforming" else []
@@ -3277,7 +3292,7 @@ def _evaluate(views: Sequence[BlockView]) -> list[dict[str, Any]]:
             requested = [item for issue in issues for item in issue.get("evidence_required", [])]
             evidence_required = list(dict.fromkeys([*requested, *base["evidence_required"]]))
             findings.append({
-                **base, "isms_p_controls": controls_for(rule, view), "audit_questions": questions, "evidence_required": evidence_required, "status": status, "reason": reason, "reason_codes": codes, **({"review_causes": causes} if status == "needs_review" else {}),
+                **base, "isms_p_controls": controls_for(rule, view), "audit_questions": questions, "evidence_required": evidence_required, "status": status, "reason": reason, "reason_codes": codes, **({"review_causes": causes} if status == "needs_review" or (status == "conforming" and causes) else {}),
                 "recommendation": recommendation if status in ("violation", "deficient", "needs_review") else "",
                 "evidence": evidence_of(regions) + search_areas(searched), "consent_block_id": view.id,
                 "case_id": rule["parent_id"] if rule["parent_id"] in view.case_ids else view.primary_case,
@@ -3330,6 +3345,7 @@ def _pass_consent_input(view: BlockView) -> str | None:
 
 
 PASS_REASONS: dict[str, Callable[[BlockView], str | None]] = {"CMN-05-01": _pass_consent_input, "CMN-05-03": _pass_single_unit, "CMN-03-02": _pass_size_only}
+PASS_NEEDS_IMPORTANT = frozenset({"CMN-03-02"})   # 중요한 내용끼리 비교하는 규칙(없으면 비교하지 않고 적합)
 PASS_CODES = {"CMN-05-01": "input_present"}   # 적합 사유를 따로 적은 규칙의 사유 코드
 
 

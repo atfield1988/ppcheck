@@ -1,6 +1,6 @@
 """확인필요를 '동의서에서 확인할 것'과 '점검 안 함'으로 나눈다(DOCUMENT-ONLY, 2026-12-26 사용자 지시 D).
 
-판정은 바꾸지 않는다. 저장된 상태는 그대로 확인필요이고, 화면·보고서·ISMS-P 표가 결과를 낼 때 모두 이 모듈로 나눈다.
+판정은 바꾸지 않는다. 저장된 상태는 그대로 확인필요(목록 항목에서 비교하지 않은 글자 크기는 적합)이고, 화면·보고서·ISMS-P 표가 결과를 낼 때 모두 이 모듈로 나눈다.
 구분은 엔진이 남긴 원인 코드(finding.review_causes)와 data/review_scope.yaml 의 표로 한다. 사유 문구는 보지 않는다.
 원인 코드가 없는 예전 분석은 사유 코드(reason_codes)로 나누고, 표에 없는 코드는 확인필요로 남긴다.
 """
@@ -28,9 +28,11 @@ def _kind(rule_id: str, cause: str) -> str | None:
 
 def not_checked(finding: Mapping[str, Any]) -> str | None:
     """'점검 안 함'이면 그 종류(kinds 의 열쇠), 확인필요로 남거나 다른 판정이면 None. 원인이 모두 동의서 밖의 것일 때만 '점검 안 함'이다."""
-    if finding.get("status") != "needs_review":
+    status = finding.get("status")
+    if status not in ("needs_review", "conforming"):
         return None
-    kinds = [_kind(finding["rule_id"], cause) for cause in _causes(finding)]
+    # 적합은 엔진이 원인을 남긴 것만 본다(목록 항목에서 비교하지 않은 글자 크기). 사유 코드로는 나누지 않는다
+    kinds = [_kind(finding["rule_id"], cause) for cause in (_causes(finding) if status == "needs_review" else finding.get("review_causes") or [])]
     if not kinds or not all(kinds):
         return None
     return next(kind for kind in config.review_scope()["kinds"] if kind in kinds)   # 종류가 여럿이면 표에 먼저 적힌 것
