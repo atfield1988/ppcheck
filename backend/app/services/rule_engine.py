@@ -2485,15 +2485,16 @@ def _check_ad_display(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
     return issues
 
 
-def _unsubscribe_method(view: BlockView, index: int, text: str) -> bool:
-    """index 번째 줄이 수신거부·철회 방법을 말하는가. '언제든지 철회할 수 있습니다'처럼 할 수 있다는 사실만 말하는 절은 같은 문장에 수단(경로·연락처·버튼)이
-    있을 때만 방법이다(WITHDRAW-FACT, 2026-12-24 사용자 지시). 문장은 고지 칸·라벨이 아닌 앞뒤 두 줄까지 이어 본다."""
+def _unsubscribe_method(view: BlockView, index: int, text: str) -> str:
+    """index 번째 줄이 수신거부·철회 방법을 말하면 그 글(줄 또는 이어진 문장, 압축), 아니면 ''. '언제든지 철회할 수 있습니다'처럼 할 수 있다는 사실만 말하는 절과
+    '수신의 변경'처럼 거부라고 적지 않은 말은 같은 문장에 수단(경로·연락처·버튼)이 있을 때만 방법이다(WITHDRAW-FACT, 2026-12-24 · UNSUB-CHANGE, 2026-12-26
+    사용자 지시). 문장은 고지 칸·라벨이 아닌 앞뒤 두 줄까지 이어 본다."""
     from app.services.slot_detector import _split_inline, label_of
-    fact, unsubscribe = phrase("unsubscribe_fact"), phrase("unsubscribe")
-    if not unsubscribe.search(text):
-        return False
+    fact, unsubscribe, change = phrase("unsubscribe_fact"), phrase("unsubscribe"), phrase("unsubscribe_change")
     if unsubscribe.search(fact.sub("", text)):
-        return True
+        return text
+    if not unsubscribe.search(text) and not change.search(text):
+        return ""
     fields = _notice_value_ids(view)
 
     def prose(position: int) -> bool:
@@ -2510,13 +2511,14 @@ def _unsubscribe_method(view: BlockView, index: int, text: str) -> bool:
     while last - index < 2 and last + 1 < len(view.lines) and prose(last + 1) and not ended.search(compact(view.lines[last][1])):
         last += 1
     joined = "".join(text if position == index else compact(view.lines[position][1]) for position in range(first, last + 1))
-    return any(fact.search(sentence) and phrase("unsubscribe_means").search(sentence) for sentence in re.split(r"(?<!\d)[.?!。]", joined))
+    return next((sentence for sentence in re.split(r"(?<!\d)[.?!。]", joined) if (fact.search(sentence) or change.search(sentence)) and phrase("unsubscribe_means").search(sentence)), "")
 
 
 def _check_unsubscribe_ease(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     """C5-05 기준 2(R2-c): 수신거부·철회 방법이 쉽고 무료인가."""
     # 철회의 결과만 적은 절('동의를 철회하시면 …')은 방법이 아니다 — 그 절을 지우고도 방법 표지가 남는 줄만 본다(UNSUB-FACT, 2026-12-21)
-    lines = [(region, text) for index, (region, text) in enumerate(view.lines) if _unsubscribe_method(view, index, phrase("unsubscribe_result").sub("", compact(text)))]
+    methods = [(region, text, _unsubscribe_method(view, index, phrase("unsubscribe_result").sub("", compact(text)))) for index, (region, text) in enumerate(view.lines)]
+    lines = [(region, text) for region, text, method in methods if method]
     if not lines:
         return [_issue("needs_review", check["missing_reason"], [view.header] if view.header else [], missing=True, code="unsubscribe_missing")]
     issues = []
@@ -2526,7 +2528,9 @@ def _check_unsubscribe_ease(view: BlockView, check: dict[str, Any]) -> list[dict
     if cost_lines and check.get("cost_reason"):   # 수신자 비용 부담(외부 감사 CS-F03, 정보통신망법 제50조제6항)
         quote = " / ".join(normalize(region["text"]) for region, _ in cost_lines)[:60]
         issues.append(_issue("deficient", check["cost_reason"].format(quote=quote), [region for region, _ in cost_lines], code="unsubscribe_cost"))
-    complex_lines = [(region, text) for region, text in lines if phrase("unsubscribe_complex").search(compact(text))]
+    # 로그인·본인인증이 같은 문장의 다른 줄에 있어도 그 방법에 필요한 절차다(UNSUB-CHANGE)
+    sentences = [method for _, text, method in methods if method and phrase("unsubscribe_complex").search(compact(text) + method)]
+    complex_lines = [(region, text) for region, text, method in methods if method in sentences or (phrase("unsubscribe_complex").search(compact(text)) and any(compact(text) in sentence for sentence in sentences))]
     if complex_lines:
         quote = " / ".join(normalize(region["text"]) for region, _ in complex_lines)[:60]
         issues.append(_issue("needs_review", check["complex_reason"].format(quote=quote) + check.get("complex_cite", ""), [region for region, _ in complex_lines], check["complex_question"]))
