@@ -22,6 +22,7 @@ GLYPH_ONLY = re.compile(r"[^0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ]+")  # 글자·숫자
 CHECK_GLYPH = re.compile(r"[√✓✔]")
 CENTERED_NAME_MIN = 8   # 가운데에 있는 '…동의' 줄이 버튼('동의'·'확인 및 동의')이 아니라 제목이라고 볼 최소 글자 수
 CLOSE_TAIL = re.compile(r"\s*([×✕✖╳]|(?<=[가-힣)\]\s])[xX])\s*$")   # 줄 끝에 붙어 읽힌 닫기 단추('…수신 동의 ×')
+TITLE_NOTE = re.compile(r"(?<=.)\([^()]*\)$")   # 제목 뒤의 괄호 설명('…수신 동의(밤 9시~익일 오전 8시)') — 줄이 갈렸으면 이어 읽은 뒤에 본다(POPUP-TITLE-NOTE)
 MEDIA_CHILD_GAP = 2.5  # 수신 동의 줄과 매체 하위 줄, 하위 줄끼리의 최대 간격(부모 글자 높이의 배수)
 MARKER_HEAD = re.compile(r"[\d①-⑳\W_]*")  # 표지 앞에 올 수 있는 것: 번호('1.')·기호('·')·괄호뿐
 MARKER_TAIL = re.compile(r"[\W_]*")  # 표지 뒤에 올 수 있는 것: 문장부호·괄호뿐
@@ -536,7 +537,7 @@ def opens_own_consent(regions: Sequence[Region], page_index: int, width: float =
     개인정보 처리를 가리키는 '…안내' 제목이거나, 처리 이름을 적은 동의 문장이 붙은 체크박스이면 참이다. 두세 줄로 갈린 제목은 이어 읽는다.
     고지 칸 라벨·값, 표 칸의 항목 표지, 거부권 문장, 이름 없는 '동의합니다', 앞의 것을 가리키는 '위 …' 줄은 자기 제목이 아니다.
     팝업의 닫기 단추('×'·'X'·'닫기', 제목 끝에 붙어 읽힌 것 포함)는 제목의 글이 아니라 떼고 보고, 처리 이름을 적은 제목은 가운데에 있어도 제목이다(POPUP-OWN-TITLE,
-    2026-12-26 사용자 지시)."""
+    2026-12-26 사용자 지시). 제목 뒤의 괄호 설명은 다음 줄에서 닫혀도 제목에 딸린 말이다(POPUP-TITLE-NOTE, 2026-12-27 사용자 지시)."""
     from app.services.slot_detector import _split_inline, label_of  # 순환 import 방지
     dismiss = rx(config.patterns()["buttons"]["dismiss"])
     texts = [{**region, "text": CLOSE_TAIL.sub("", region["text"])} if CLOSE_TAIL.search(region["text"]) else region for region in regions
@@ -572,7 +573,8 @@ def opens_own_consent(regions: Sequence[Region], page_index: int, width: float =
         if len(row) > 1 or label_of(row[0]["text"]) or _split_inline(row[0]["text"]) or row[0]["vy1"] - bottom > middle or re.search(r"[.다요]$", text):
             break
         text, bottom = text + line, row[0]["vy2"]
-        if _title_shaped(text) and (_names_processing(text) or (_consent_name(text) and (leading or len(text) >= CENTERED_NAME_MIN))):
+        title = TITLE_NOTE.sub("", text)
+        if _title_shaped(title) and (_names_processing(title) or (_consent_name(title) and (leading or len(title) >= CENTERED_NAME_MIN))):
             return True
     return False
 
