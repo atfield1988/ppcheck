@@ -34,6 +34,7 @@ class BlockView:
     # 블록 안 표가 둘 이상이면 표마다 슬롯(slot_detector.table_units). slots 는 첫 표 기준이고, 목적·항목·보유기간을 보는 판정·사유는 이 목록을 쓴다(2차 의견 1)
     tables: list[dict[str, dict[str, Any]]] = field(default_factory=list)
     shared_slots: dict[str, dict[str, Any]] = field(default_factory=dict)  # 문서 하단의 공통 고지(거부권 등)
+    shared_source: BlockView | None = field(default=None, repr=False, compare=False)  # 그 공통 고지가 적힌 블록
     is_ad_message: bool = False
     info_types: list[str] = field(default_factory=list)  # 정보 유형(sensitive·unique_id): 조건부 ISMS-P 매핑에 쓴다
     skip_reason: str | None = None  # 개인정보 동의가 아닌 블록(이용약관 등): 규칙 평가 제외

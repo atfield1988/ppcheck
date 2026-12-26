@@ -311,6 +311,9 @@ def build_views(regions: Sequence[dict[str, Any]], block_defs: Sequence[dict[str
                 for view in active[:-1]:
                     if name not in view.slots and not _own_refusal(donor, slot, view):
                         view.shared_slots[name] = slot
+    for view in views:
+        shared = {region_id for slot in view.shared_slots.values() for region_id in slot.get("region_ids", [])}
+        view.shared_source = next((other for other in views if other is not view and any(region["id"] in shared for region in other.texts)), None)
     return views, automatic
 
 
