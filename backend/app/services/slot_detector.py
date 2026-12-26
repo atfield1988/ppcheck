@@ -50,8 +50,50 @@ def _decorations() -> str:
 ENUMERATOR = re.compile(r"^(?:(?:\d{1,2}|[가-하])[.)]|[①-⑳])")
 
 
+HANGUL_ORDER = "가나다라마바사아자차카타파하"
+NUMBERED = re.compile(r"(\d{1,2})([.)])|([가-하])([.)])|([①-⑳])")
+QUALIFIED = re.compile(r"(?P<label>[^()\[\]]*[가-힣])[(\[](?P<word>[^()\[\]]+)[)\]]")
+
+
+def _number(text: str) -> tuple[str, int] | None:
+    """줄 앞 번호의 (모양, 차례): '3. …' → ('0.', 3), '나) …' → ('가)', 2), '② …' → ('①', 2). 번호가 없으면 None."""
+    match = NUMBERED.match(compact(text).lstrip(_decorations()))
+    if match is None:
+        return None
+    if match[1]:
+        return "0" + match[2], int(match[1])
+    if match[3]:
+        return ("가" + match[4], HANGUL_ORDER.index(match[3]) + 1) if match[3] in HANGUL_ORDER else None
+    return "①", ord(match[5]) - ord("①") + 1
+
+
+def _next_title(label: Region, line: Region, values: Sequence[Region]) -> bool:
+    """번호 붙은 라벨의 값이 끝나는 다음 번호의 제목인가(LABEL-QUALIFIED). 값 안에 같은 모양의 번호 목록이 이미 있으면 그 목록의 줄이다."""
+    number, found = _number(label["text"]), _number(line["text"])
+    if number is None or found != (number[0], number[1] + 1):
+        return False
+    return not any((_number(value["text"]) or ("", 0))[0] == number[0] for value in values)
+
+
+def _qualifies(name: str, word: str) -> bool:
+    """라벨(슬롯 name) 뒤 괄호 안의 말(압축 텍스트)이 값이 아니라 그 칸을 설명하는 말인가(LABEL-QUALIFIED, 2026-12-26 사용자 지시)."""
+    spec = config.patterns()["label_qualifier"]
+    if len(word) > spec["max_length"]:
+        return False
+    return bool(rx(spec["words"]).fullmatch(word)) or ("retention_period" in slot_names(name) and not rx(spec["period_value"]).search(word))
+
+
 def label_of(text: str) -> str | None:
-    """셀 전체가 슬롯 라벨이면 슬롯 이름. 머리글 앞뒤의 장식 기호('➡ 수집 항목', '▶수집항목')와 앞 번호('2. 수집 항목')는 떼고 본다."""
+    """셀 전체가 슬롯 라벨이면 슬롯 이름. 머리글 앞뒤의 장식 기호('➡ 수집 항목', '▶수집항목')와 앞 번호('2. 수집 항목'), 뒤에 붙은 짧은 괄호('보유기간(근거)')는 떼고 본다."""
+    name = _label_name(text)
+    match = QUALIFIED.fullmatch(compact(text).rstrip(":")) if name is None else None
+    if match is None:
+        return name
+    head = _label_name(match["label"])
+    return head if head and _qualifies(head, match["word"]) else None
+
+
+def _label_name(text: str) -> str | None:
     decorations = _decorations()
     value = compact(text).strip(decorations).rstrip(":").strip(decorations)
     if not value:
@@ -104,7 +146,11 @@ def _split_inline(text: str) -> tuple[str, str] | None:
                     break
                 if not char.isspace():
                     consumed += 1
-            return name, remaining.strip()
+            remaining = remaining.strip()
+            qualifier = re.match(r"[(\[]([^()\[\]]+)[)\]]", remaining)
+            if qualifier and _qualifies(name, compact(qualifier[1])):   # '보유 기간(근거) 회원 탈퇴 시까지'
+                remaining = remaining[qualifier.end():].strip()
+            return (name, remaining) if remaining else None
     return None
 
 
@@ -371,13 +417,13 @@ def detect_slots(texts: Sequence[Region], total_height: float, tables: list[tupl
                 found[slot] = {"slot_type": slot, "value": normalize(value), "region_ids": list(dict.fromkeys(region["id"] for region in regions)), "source": "automatic", **(extra or {})}
         used.update(region["id"] for region in regions)
 
-    def continuation(row_index: int, start_x: float, opened: str = "") -> list[Region]:
+    def continuation(row_index: int, start_x: float, label: Region, values: Sequence[Region] = (), opened: str = "") -> list[Region]:
         extra: list[Region] = []
         text = opened
         for row in rows[row_index + 1: row_index + 1 + MAX_CONTINUATION]:
             unclosed = text.count("(") > text.count(")")  # 괄호가 열린 채 줄이 바뀌면 다음 줄도 같은 값이다
             # 법령 보존 단서 줄('시까지(단, 관계법령에 … 따라 보관)')은 '법령에 따라 보관'이 법적 근거 문장처럼 보여도 앞 값의 이어짐이다(1.0.25)
-            if len(row) != 1 or row[0]["id"] in used or row[0]["id"] in footnotes or row[0]["bbox"][0] < start_x - 6 or (structural(row[0]) and not unclosed and not _proviso_tail(text, row[0])):
+            if len(row) != 1 or row[0]["id"] in used or row[0]["id"] in footnotes or row[0]["bbox"][0] < start_x - 6 or _next_title(label, row[0], [*values, *extra]) or (structural(row[0]) and not unclosed and not _proviso_tail(text, row[0])):
                 break
             extra.append(row[0])
             text += row[0]["text"]
@@ -530,13 +576,13 @@ def detect_slots(texts: Sequence[Region], total_height: float, tables: list[tupl
             cell = {**cell, "text": joined[cell["id"]]} if cell["id"] in joined else cell
             name = label_of(cell["text"])
             if name:
-                if row_index + 1 < len(rows) and not structural(rows[row_index + 1][0]) and rows[row_index + 1][0]["id"] not in used:
+                if row_index + 1 < len(rows) and not structural(rows[row_index + 1][0]) and rows[row_index + 1][0]["id"] not in used and not _next_title(cell, rows[row_index + 1][0], []):
                     first = rows[row_index + 1][0]
-                    add(name, [first, *continuation(row_index + 1, first["bbox"][0])], label=cell)
+                    add(name, [first, *continuation(row_index + 1, first["bbox"][0], cell, [first])], label=cell)
                 continue
             inline = _split_inline(cell["text"])
             if inline:
-                extra = continuation(row_index, cell["bbox"][0], inline[1]) if len(row) == 1 else []
+                extra = continuation(row_index, cell["bbox"][0], cell, opened=inline[1]) if len(row) == 1 else []
                 add(inline[0], extra, label=cell, text=" ".join([inline[1], *(item["text"] for item in extra)]))
 
     structured = set(used)  # 1~3단계(표·라벨)가 값으로 쓴 영역. 5단계 문장 절은 이 영역을 다시 읽지 않는다.

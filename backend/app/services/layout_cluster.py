@@ -863,6 +863,7 @@ def item_marker_regions(texts: Sequence[Region], beside_control=None, cuts: Sequ
       라벨 열 표의 값 칸(왼쪽 라벨 칸 오른쪽, 라벨에서 줄 높이 3.5배 안) — 2단계 보류 뒤 2026-12-13 사용자 결정으로 넣음.
     - ITEM-MARKER-LIST 목록 줄 중간: 줄 앞 표지인데 바로 윗줄(같은 문단)이 쉼표·슬래시로 끝나거나, 윗줄이 값에 표지가 붙은 '라벨: 값' 목록 줄.
       한 줄에 표지가 둘 이상이고 목록 구분자(쉼표·슬래시)가 있는 줄(항목마다 붙은 표지).
+    - LABEL-QUALIFIED 고지 라벨 뒤에 붙은 표지('수집 항목(필수)').
     컨트롤 옆 줄(beside_control)과 동의 이름('…동의')에 붙은 표지는 항목 표지가 아니다. 문구 목록은 쓰지 않는다(위치·구조만).
     """
     from app.services.slot_detector import _is_sentence_slot, label_of  # 순환 import 방지
@@ -876,7 +877,7 @@ def item_marker_regions(texts: Sequence[Region], beside_control=None, cuts: Sequ
     if not any(candidate(region) for region in texts):
         return set()
     rows = cluster_rows(texts)
-    items: set[int] = set()
+    items = {id(region) for region in texts if candidate(region) and label_of(region["text"])}   # 고지 라벨에 붙은 표지('2. 수집 항목(필수)', LABEL-QUALIFIED)
     # ITEM-MARKER-CELL: 머리글 행 표의 본문 칸
     for index, header in enumerate(rows):
         if sum(1 for cell in header if label_of(cell["text"])) < 2:
