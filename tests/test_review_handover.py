@@ -27,7 +27,7 @@ def review(reports: Reports, finding: dict, expected: str | None = None, note: s
 
 
 def countable(findings: list[dict]) -> list[dict]:
-    return [item for item in findings if not (item["automation_level"] == "manual" and item["status"] == "needs_review") and not (item["status"] == "not_applicable" and not item["consent_block_id"])]
+    return [item for item in findings if not item["not_checked"] and not (item["status"] == "not_applicable" and not item["consent_block_id"])]
 
 
 # ---- REVIEW-SUMMARY ----------------------------------------------------------------------------------------

@@ -307,7 +307,7 @@ def test_audit_report_and_csv(client, ocr):
     html = client.get(f"{base}/report")
     assert html.status_code == 200 and html.headers["content-type"].startswith("text/html") and "attachment" in html.headers["content-disposition"] and "UTF-8''" in html.headers["content-disposition"]
     body = html.text
-    for text in ("개인정보 동의문 점검 보고서", "커머스 회원가입", "C3-02", "제공받는 자: 제휴사 등", "3.3.1-2", "현장 확인 질의서", "검토 후 사용", client.get(base).json()["result_hash"]):
+    for text in ("개인정보 동의문 점검 보고서", "커머스 회원가입", "C3-02", "제공받는 자: 제휴사 등", "3.3.1-2", "확인필요 사항", "검토 후 사용", client.get(base).json()["result_hash"]):
         assert text in body, text
     assert "<script" not in body and "http" not in body.replace("http-equiv", "")
     # 2026-11-19 사용자 결정: ISMS-P 요약에 매핑 파일 버전과 코드 상태를 결정한 규칙·블록을 보인다(0.4.3).
@@ -375,7 +375,7 @@ def test_audit_report_and_csv(client, ocr):
     not_applicable = [row for row in judged if row[0] == "해당없음"]
     assert not_applicable and all(row[3] and row[5] for row in not_applicable)
     assert ["해당없음", skipped_reason] == [next(row for row in rows if row[1] == "CMN-04-01" and row[3] == "블록 1")[index] for index in (0, 5)]
-    assert "점검하지 않은 항목 (해당없음, 사유 있음)" in body and skipped_reason in body
+    assert "해당없음으로 둔 항목 (사유 있음)" in body and skipped_reason in body
     # 2026-11-19 사용자 결정: CMN-02-02 도 안내문 대상이라 거부권 점검을 건너뛴 사유를 보고서·판정표에 보인다.
     refusal_reason = config.patterns()["notice_bound"]["skipped_slots"]["refusal_right"]
     assert ["해당없음", refusal_reason] == [next(row for row in rows if row[1] == "CMN-02-02" and row[3] == "블록 1")[index] for index in (0, 5)]

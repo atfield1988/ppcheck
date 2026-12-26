@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Privacy Consent Audit API
-  version: 0.4.26
+  version: 0.4.27
   license:
     name: Internal Use
     identifier: internal
@@ -14,6 +14,10 @@ info:
     extra response fields (block/case links on findings, asset url, result_hash); bearerAuth removed; limit max 500.
     0.4.9: POST /analyses/{analysis_id}/html accepts consent_block_ids (combine notice blocks into one type A document).
     0.4.10: GET /analyses/{analysis_id}/report accepts audience=internal|client (client: submission wording, internal columns hidden).
+    0.4.27: verdicts rest on the document only. A needs_review finding that the document cannot settle (manual rules, nothing found in the text, contents on a detail screen,
+    facts outside the document) keeps its stored status and is shown as not_checked: Finding.not_checked, not_checked_reason, look_at and review_causes; Analysis.finding_counts,
+    the ISMS-P summary, CorrectionChanges, review-summary and the reports count it apart. GET /analyses/{analysis_id}/report accepts include_not_checked (appendix, off by default).
+    Notice code detail_not_checked: only a list screen was uploaded. Analysis.status no longer waits for findings that are not_checked.
     0.4.26: the reviewer states whether a consent checkbox exists and how it starts — consent_control and initial_state on POST /projects/{project_id}/assets (Asset, Analysis.pages[]),
     and per consent with PUT /analyses/{analysis_id}/consent-blocks/{consent_block_id}/consent-input, which goes first and reruns the rules. All unknown gives the same result_hash as before.
     capture_state is still accepted and read, but the screen no longer asks for it.
@@ -535,6 +539,10 @@ paths:
         - name: include_not_applicable
           in: query
           schema: { type: boolean, default: false }
+        - name: include_not_checked
+          in: query
+          description: "Append the list of not_checked findings with their questions and requested evidence (0.4.27). The counts are the same with and without it."
+          schema: { type: boolean, default: false }
         - name: audience
           in: query
           description: "0.4.10: internal (default, unchanged) or client (submission report — tool instructions and internal wording converted by backend/data/report_client.yaml, internal columns hidden, reason sentence references kept)."
@@ -712,12 +720,13 @@ components:
             type: object
             required: [code, page_index, asset_id, message]
             properties:
-              code: { type: string, enum: [dark_mode_unsupported, page_text_garbled, page_join_unconfirmed, page_without_text, excluded_notice_fields, no_assessed_block, ocr_model_mismatch] }
-              page_index: { type: [integer, 'null'], description: 'null for analysis-wide notices (ocr_model_mismatch 0.4.11, no_assessed_block 0.4.14)' }
+              code: { type: string, enum: [dark_mode_unsupported, page_text_garbled, page_join_unconfirmed, page_without_text, excluded_notice_fields, no_assessed_block, detail_not_checked, ocr_model_mismatch] }
+              page_index: { type: [integer, 'null'], description: 'null for analysis-wide notices (ocr_model_mismatch 0.4.11, no_assessed_block 0.4.14, detail_not_checked 0.4.27)' }
               asset_id: { type: [string, 'null'], format: uuid }
               message: { type: string }
         finding_counts:
           type: object
+          description: 'Findings per status. needs_review leaves out those shown as not_checked, which have their own count (0.4.27).'
           additionalProperties: { type: integer }
     CorrectionCreate:
       type: object
@@ -756,8 +765,8 @@ components:
               consent_block_id:
                 type: [string, 'null']
                 format: uuid
-              before: { type: [string, 'null'], enum: [violation, deficient, needs_review, conforming, not_applicable, null] }
-              after: { type: [string, 'null'], enum: [violation, deficient, needs_review, conforming, not_applicable, null] }
+              before: { type: [string, 'null'], enum: [violation, deficient, needs_review, conforming, not_checked, not_applicable, null] }
+              after: { type: [string, 'null'], enum: [violation, deficient, needs_review, conforming, not_checked, not_applicable, null] }
         reason_only: { type: integer, minimum: 0, description: Verdicts with the same status but a different reason }
     Region:
       type: object
@@ -926,8 +935,9 @@ components:
               status_counts: { type: object, additionalProperties: { type: integer } }
               status:
                 type: string
-                enum: [violation, deficient, needs_review, conforming, not_applicable]
-              finding_count: { type: integer, minimum: 0 }
+                enum: [violation, deficient, needs_review, conforming, not_checked, not_applicable]
+                description: 'Worst status of the linked findings. not_checked (0.4.27) only when nothing linked was judged.'
+              finding_count: { type: integer, minimum: 0, description: 'Judged findings (without not_checked and not_applicable)' }
               rule_ids:
                 type: array
                 items: { type: string }
@@ -938,7 +948,7 @@ components:
                   type: object
                   properties:
                     rule_id: { type: string }
-                    status: { type: string, enum: [violation, deficient, needs_review, conforming, not_applicable] }
+                    status: { type: string, enum: [violation, deficient, needs_review, conforming, not_checked, not_applicable] }
                     block_number: { type: integer, nullable: true, description: "사람이 보는 블록 순번(1부터). 블록에 속하지 않은 판정은 null" }
                     block_title: { type: string, description: "블록 제목 요지(24자까지)" }
                     pages: { type: array, items: { type: integer }, description: "근거가 있는 페이지(1부터)" }
@@ -963,6 +973,19 @@ components:
           type: array
           items: { type: string }
           description: "사유 코드(0.4.8). 판정표 제외(기본 확인필요)·안내문 제안 같은 판단은 사람이 읽는 reason 문구가 아니라 이 코드로 한다. 예: pass(기본 적합), pass_default(기본 확인필요), pass_reason(규칙의 기본 질의), manual(수동 확인 규칙), not_selected(적용 대상 없음), notice_skip(안내문 전환 대상이라 건너뜀), notice_conversion(안내문 전환 대상), unsubscribe_missing, refusal_vague, refusal_concrete, refusal_limited, refusal_other_category, 그 밖에는 점검 종류(require_slots·forbid 등)."
+        review_causes:
+          type: array
+          items: { type: string }
+          description: 'Why a needs_review finding is open, as codes (0.4.27). Empty for other statuses and for analyses made before.'
+        not_checked:
+          type: [string, 'null']
+          enum: [manual, no_problem_found, detail_screen, outside_document, null]
+          description: 'Set when every cause lies outside the document (0.4.27). status stays needs_review; screens, reports and counts show the finding as not checked.'
+        not_checked_reason: { type: string, description: 'Sentence for not_checked, else empty (0.4.27)' }
+        look_at:
+          type: array
+          items: { type: string }
+          description: 'What to look at in the document for a needs_review finding that stays open (0.4.27). Used instead of audit_questions and evidence_required.'
         recommendation: { type: string }
         status_label: { type: string }
         title: { type: string }

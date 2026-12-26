@@ -5,6 +5,7 @@ import hashlib
 import io
 import logging
 import re
+from collections import Counter
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, NamedTuple
@@ -27,7 +28,7 @@ from app.database import SessionLocal, empty_wal, get_db, init_db
 from app.files import clean_up_at_start, delete_noted, removed_unless_saved
 from app.models import domain as m
 from app.schemas.dto import AnalysisCreate, CaptureState, ConsentControl, ConsentInputSave, CorrectionCreate, FindingStatus, HtmlCreate, InitialState, ProjectCreate, ReviewSave, SlotCreate, state_needs_a_checkbox
-from app.services import html_remediator, html_review, pipeline, report, rule_engine
+from app.services import html_remediator, html_review, pipeline, report, review_scope, rule_engine
 from app.services.html_remediator import Source
 from app.storage_lock import ALREADY_RUNNING, StorageLock
 
@@ -59,7 +60,7 @@ def prepare_storage() -> None:
 
 
 init_db()
-app = FastAPI(title="Privacy Consent Audit API", version="0.4.26", lifespan=lifespan, docs_url=None, redoc_url=None)   # /docs·/redoc 은 외부 사이트의 스크립트를 부른다(IA-24)
+app = FastAPI(title="Privacy Consent Audit API", version="0.4.27", lifespan=lifespan, docs_url=None, redoc_url=None)   # /docs·/redoc 은 외부 사이트의 스크립트를 부른다(IA-24)
 app.mount("/uploads", StaticFiles(directory=str(config.UPLOAD_DIR)), name="uploads")
 
 
@@ -126,7 +127,8 @@ def asset_out(row: m.Asset) -> dict[str, Any]:
 
 
 def analysis_out(session: Session, row: m.Analysis) -> dict[str, Any]:
-    counts = dict(session.execute(select(m.Finding.status, func.count()).where(m.Finding.analysis_id == row.id).group_by(m.Finding.status)).all())
+    # 확인필요에서 '점검 안 함'을 뺀 수(DOCUMENT-ONLY). 저장된 판정은 그대로다
+    counts = Counter(finding["status"] for finding in review_scope.shown(review_scope.mark(data) for data in session.scalars(select(m.Finding.data).where(m.Finding.analysis_id == row.id))))
     return {
         "id": row.id, "project_id": row.project_id, "status": row.status, "rule_version": row.rule_version, "pattern_version": row.pattern_version,
         "threshold_version": row.threshold_version, "stitch_images": row.stitch_images, "error_code": row.error_code, "created_at": row.created_at,
@@ -134,7 +136,7 @@ def analysis_out(session: Session, row: m.Analysis) -> dict[str, Any]:
         "engine_version": row.engine_version, "runtime_versions": row.runtime_versions,
         "pages": [{**NO_CONSENT_INPUT, **page, "capture_state": page.get("capture_state", "unknown")} for page in row.pages or []],
         "notices": pipeline.load_notices(session, row),
-        "finding_counts": {status: counts.get(status, 0) for status in rule_engine.STATUS_PRIORITY},
+        "finding_counts": {status: counts[status] for status in rule_engine.SHOWN_PRIORITY},
     }
 
 
@@ -157,7 +159,10 @@ def slot_out(row: m.Slot) -> dict[str, Any]:
 
 
 def finding_out(row: m.Finding) -> dict[str, Any]:
-    return {**row.data, "id": row.id, "status_label": STATUS_LABELS[row.status]}
+    """저장된 판정 + '점검 안 함'의 종류·이유(아니면 None·빈 글)와 남는 확인필요에서 동의서의 무엇을 볼지."""
+    kind = review_scope.not_checked(row.data)
+    return {"review_causes": [], **row.data, "id": row.id, "status_label": STATUS_LABELS[row.status], "not_checked": kind, "not_checked_reason": review_scope.kind_reason(kind) if kind else "",
+            "look_at": review_scope.look_at(row.data)}
 
 
 def paginate(items: list[Any], cursor: str | None, limit: int) -> dict[str, Any]:
@@ -419,9 +424,9 @@ LETTERS_NOT_CONFIRMED = "취소할 확인이 없습니다. '읽은 글자가 맞
 
 
 def _judged(session: Session, analysis: m.Analysis) -> dict[tuple[str, str | None], tuple[str, str, str]]:
-    """(규칙, 블록) → (판정, 사유, 규칙 이름). 판정 순서대로."""
+    """(규칙, 블록) → (판정, 사유, 규칙 이름). 판정 순서대로. '점검 안 함'은 not_checked 로 적는다."""
     rows = session.scalars(select(m.Finding).where(m.Finding.analysis_id == analysis.id).order_by(m.Finding.order_index)).all()
-    return {(row.rule_id, row.consent_block_id): (row.status, row.data["reason"], row.data["title"]) for row in rows}
+    return {(row.rule_id, row.consent_block_id): ("not_checked" if review_scope.not_checked(row.data) else row.status, row.data["reason"], row.data["title"]) for row in rows}
 
 
 def _changes(before: dict[tuple[str, str | None], tuple[str, str, str]], after: dict[tuple[str, str | None], tuple[str, str, str]]) -> dict[str, Any]:
@@ -669,17 +674,18 @@ def export_reviews(analysis_id: UUID, session: Session = Depends(get_db)) -> Res
 
 
 @app.get("/api/v1/analyses/{analysis_id}/report")
-def download_report(analysis_id: UUID, format: str = Query("html", pattern="^(html|csv)$"), include_not_applicable: bool = False,
+def download_report(analysis_id: UUID, format: str = Query("html", pattern="^(html|csv)$"), include_not_applicable: bool = False, include_not_checked: bool = False,
                     audience: str = Query("internal", pattern="^(internal|client)$"), session: Session = Depends(get_db)) -> Response:
-    """점검 보고서(html) 또는 규칙별 판정표(csv, 엑셀용 UTF-8 BOM). audience=client 는 고객 제출용(0.4.10, 의견 23)."""
+    """점검 보고서(html) 또는 규칙별 판정표(csv, 엑셀용 UTF-8 BOM). audience=client 는 고객 제출용(0.4.10, 의견 23).
+    include_not_checked: '점검 안 함' 목록을 부록으로 붙인다(0.4.27)."""
     analysis = require_analysis(session, analysis_id)
     require_finished(analysis)
     project = session.get(m.Project, analysis.project_id)
     stem = f"{'점검결과' if audience == 'client' else '점검보고서'}_{project.name}_{analysis.id[:8]}"
     if format == "csv":
-        body, media, suffix = report.render_csv(session, analysis, include_not_applicable, audience), "text/csv; charset=utf-8", "csv"
+        body, media, suffix = report.render_csv(session, analysis, include_not_applicable, audience, include_not_checked), "text/csv; charset=utf-8", "csv"
     else:
-        body, media, suffix = report.render_html(session, analysis, audience).encode("utf-8"), "text/html; charset=utf-8", "html"
+        body, media, suffix = report.render_html(session, analysis, audience, include_not_checked).encode("utf-8"), "text/html; charset=utf-8", "html"
     headers = {"Content-Disposition": f"attachment; filename=\"audit_report_{analysis.id[:8]}.{suffix}\"; filename*=UTF-8''{quote(f'{stem}.{suffix}')}"}
     return Response(content=body, media_type=media, headers=headers)
 

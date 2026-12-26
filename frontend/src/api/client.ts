@@ -61,6 +61,6 @@ export const api = {
   reviewExportUrl: (analysisId: string) => `/api/v1/analyses/${analysisId}/reviews/export`,
   reviewSummary: async (analysisId: string) => (await http.get<ReviewSummary>(`/analyses/${analysisId}/review-summary`)).data,
   /** audience: internal 은 내부 검토용, client 는 제출용 */
-  reportUrl: (analysisId: string, format: 'html' | 'csv', audience: 'internal' | 'client' = 'internal') => `/api/v1/analyses/${analysisId}/report?format=${format}&audience=${audience}`,
+  reportUrl: (analysisId: string, format: 'html' | 'csv', audience: 'internal' | 'client' = 'internal', withNotChecked = false) => `/api/v1/analyses/${analysisId}/report?format=${format}&audience=${audience}${withNotChecked ? '&include_not_checked=true' : ''}`,
   downloadText: async (url: string) => (await axios.get<string>(url, { responseType: 'text' })).data,
 }

@@ -20,7 +20,7 @@ from app import config
 from app.database import SessionLocal
 from app.models import domain as m
 from app.services import layout_cluster as layout
-from app.services import image_features, rule_engine, slot_detector
+from app.services import image_features, review_scope, rule_engine, slot_detector
 from app.services import case_router
 from app.services.case_router import BlockView, route
 from app.services.ocr_provider import get_provider
@@ -35,6 +35,8 @@ DARK_MODE_NOTICE = "지원 범위 밖(다크 모드) — 라이트 테마로 다
 MODEL_MISMATCH_NOTICE = "OCR 모델 파일이 manifest와 다름 — 결정론 보장 안 됨"
 # 점검하지 않은 화면 안내(UNASSESSED-SCREEN, 2026-12-23 사용자 결정 Q4). 안내와 상태는 result_hash 에 들어가지 않는다.
 NO_ASSESSED_NOTICE = "점검한 동의 없음 — 개인정보 동의·고지로 점검한 블록이 없습니다. 적합하다는 뜻이 아닙니다."
+# 목록 화면만 올린 분석(DOCUMENT-ONLY, 2026-12-26 사용자 지시 D-5). 목록과 상세를 자동으로 연결하지 않는다
+DETAIL_NOT_CHECKED_NOTICE = "상세 내용은 점검하지 않았습니다. 목록 화면에 보이는 제목, 필수·선택 표시, '광고' 표시, 체크박스만 점검했습니다."
 NO_TEXT_NOTICE = "읽은 글자가 없어 이 장은 점검하지 못했습니다."
 NO_NEW_TEXT_NOTICE = "읽은 글자가 없어(글자를 인식하지 못했거나 앞 장과 겹치는 내용뿐) 이 장에서 따로 점검한 내용이 없습니다."
 EXCLUDED_FIELDS_NOTICE = "점검에서 제외된 블록에 개인정보 고지 칸(목적·항목·보유기간 등)이 있습니다. 이 장의 동의 내용을 직접 확인하세요."
@@ -89,6 +91,8 @@ def analysis_notices(pages: Sequence[dict[str, Any]], runtime: dict[str, Any] | 
         notices += [at(page, "excluded_notice_fields", EXCLUDED_FIELDS_NOTICE) for page in ordered if page["page_index"] in excluded]
         if not any(is_assessed(block) for block in blocks):
             notices.append({"code": "no_assessed_block", "page_index": None, "asset_id": None, "message": NO_ASSESSED_NOTICE})
+        elif all(block["data"].get("list_item") for block in blocks if is_assessed(block)):
+            notices.append({"code": "detail_not_checked", "page_index": None, "asset_id": None, "message": DETAIL_NOT_CHECKED_NOTICE})
     if (runtime or {}).get("model_files") == "mismatch":
         notices.append({"code": "ocr_model_mismatch", "page_index": None, "asset_id": None, "message": MODEL_MISMATCH_NOTICE})
     return notices
@@ -275,7 +279,7 @@ def _check_unconnected_pages(findings: list[dict[str, Any]], views: Sequence[Blo
         slot_ids = {region_id for slots in (view.slots, view.shared_slots) for slot in slots.values() for region_id in slot.get("region_ids", [])}
         placed = [region for region in regions if region["id"] in slot_ids and region["page_index"] in elsewhere] or [control for control in view.controls if control["page_index"] in elsewhere]
         finding["evidence"] = [*finding["evidence"], *(item for item in rule_engine.evidence_of(placed) if item not in finding["evidence"])]
-        finding.update(status="needs_review", reason_codes=[PAGE_JOIN_CODE], reason=PAGE_JOIN_REASON.format(pages=numbers), recommendation=other["recommendation"],
+        finding.update(status="needs_review", reason_codes=[PAGE_JOIN_CODE], review_causes=[PAGE_JOIN_CODE], reason=PAGE_JOIN_REASON.format(pages=numbers), recommendation=other["recommendation"],
                        audit_questions=[*finding["audit_questions"], PAGE_JOIN_QUESTION.format(own=view.header["page_index"] + 1, pages=numbers)])
 
 
@@ -674,7 +678,8 @@ def _store_assessment(session: Session, analysis: m.Analysis, regions: Sequence[
         session.add(m.Finding(id=new_id(analysis.id, "finding", index), analysis_id=analysis.id, order_index=index, rule_id=finding["rule_id"], status=finding["status"], consent_block_id=finding.get("consent_block_id"), data=finding))
 
     low_confidence = any(region["kind"] == "text" and region["confidence"] < config.thresholds()["ocr"]["minimum_confidence_for_auto_pattern"] and not region.get("text_corrected") for region in regions)
-    open_items = any(finding["status"] in ("violation", "deficient", "needs_review") for finding in findings)
+    # '점검 안 함'은 검수할 것이 남은 확인필요가 아니다(DOCUMENT-ONLY, 2026-12-26 사용자 지시 D)
+    open_items = any(finding["status"] in ("violation", "deficient", "needs_review") and not review_scope.not_checked(finding) for finding in findings)
     # 평가한 블록이 0개면 판정이 없는 것이지 적합이 아니다(UNASSESSED-SCREEN, 2026-12-23 사용자 결정 Q4)
     assessed = any(not view.is_master and not view.skip_reason for view in views)
     garbled = any((page.get("reading") or {}).get("garbled") for page in analysis.pages)   # 글자가 많이 깨진 장(PAGE-READING)

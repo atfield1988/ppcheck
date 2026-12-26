@@ -19,6 +19,7 @@ th { background: #f3f4f6; font-weight: 600; white-space: nowrap; }
 .deficient { color: #c2410c; border-color: #fdba74; background: #fff7ed; }
 .needs_review { color: #92400e; border-color: #fcd34d; background: #fffbeb; }
 .conforming { color: #047857; border-color: #6ee7b7; background: #ecfdf5; }
+.not_checked { color: #4b5563; border-color: #9ca3af; background: #fff; border-style: dashed; }
 .not_applicable { color: #6b7280; border-color: #d1d5db; background: #f9fafb; }
 .mark { display: inline-block; padding: 1px 8px; border: 1px solid #1a1a1a; border-radius: 3px; font-size: 12px; vertical-align: middle; }
 .counts td { text-align: center; font-size: 16px; font-weight: 700; }
@@ -40,7 +41,7 @@ footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-si
 <div>{{ project.name }}{% if project.service_name %} · {{ project.service_name }}{% endif %}</div>
 
 {% if audience == "client" %}<div class="note">{{ client_scope }}</div>
-{% else %}<div class="note">{{ internal_note }} 이 보고서는 화면 캡처를 규칙 기반 도구(OCR·픽셀 계측·정규식)로 분석한 결과입니다. 판정은 검토자의 판단을 돕는 후보이며 최종 판정이 아닙니다. 판정 기준 카탈로그 상태: {{ catalog_status }}{% if mapping_status %} · ISMS-P 매핑: {{ mapping_status }}{% endif %}</div>{% endif %}
+{% else %}<div class="note">{{ internal_note }} {{ document_only }} 이 보고서는 화면 캡처를 규칙 기반 도구(OCR·픽셀 계측·정규식)로 분석한 결과입니다. 판정은 검토자의 판단을 돕는 후보이며 최종 판정이 아닙니다. 판정 기준 카탈로그 상태: {{ catalog_status }}{% if mapping_status %} · ISMS-P 매핑: {{ mapping_status }}{% endif %}</div>{% endif %}
 
 {% for notice in notices %}
 <div class="note">{% if notice.page_index is not none %}{{ notice.page_index + 1 }}장: {% endif %}{{ notice.message }}</div>
@@ -66,14 +67,15 @@ footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-si
 </tbody></table>
 
 <h2>2. 판정 요약</h2>
-<table class="counts"><thead><tr>{% for status in status_order %}<th>{{ labels[status] }}</th>{% endfor %}{% if audience == "client" %}<th>현장 확인</th>{% endif %}</tr></thead>
-<tbody><tr>{% for status in status_order %}<td>{{ counts[status] }}</td>{% endfor %}{% if audience == "client" %}<td>{{ field_checks | length }}</td>{% endif %}</tr>{% if final_counts %}
+<table class="counts"><thead><tr>{% for status in status_order %}<th>{{ labels[status] }}</th>{% endfor %}</tr></thead>
+<tbody><tr>{% for status in status_order %}<td>{{ counts[status] }}</td>{% endfor %}</tr>{% if final_counts %}
 <tr><td colspan="{{ status_order | length }}" style="font-size:12px;font-weight:400;text-align:left">위: 도구 판정 · 아래: 검수 반영(검수 판정이 있는 행은 검수 판정)</td></tr>
 <tr>{% for status in status_order %}<td>{{ final_counts[status] }}</td>{% endfor %}</tr>{% endif %}</tbody></table>
 {% if uncompared %}<p>{{ uncompared }}</p>
 {% endif %}
-{% if audience == "client" %}<p>확인필요는 화면에서 판정한 항목만 셉니다. 화면 캡처만으로 판단할 수 없는 항목은 「현장 확인 항목」(5-1절)으로 따로 적었습니다.</p>
-{% if coverage.pending %}<p>{{ pending_summary }} 해당 판정은 「{{ pending_mark }}」으로 표시했습니다.</p>{% endif %}{% endif %}
+{% if left_out_line %}<p>{{ left_out_line }}</p>
+{% endif %}
+{% if audience == "client" %}{% if coverage.pending %}<p>{{ pending_summary }} 해당 판정은 「{{ pending_mark }}」으로 표시했습니다.</p>{% endif %}{% endif %}
 
 <h3>동의 블록</h3>
 <table><thead><tr><th>#</th><th>제목</th><th>유형</th><th>심사 Case</th><th>가장 높은 판정</th></tr></thead><tbody>
@@ -85,10 +87,10 @@ footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-si
 <h2>3. ISMS-P 세부점검항목별 상태</h2>
 <table><thead><tr><th>항목</th><th>인증기준</th><th>주요 확인사항</th><th>상태</th>{% if final_summary %}<th>검수 반영 상태</th>{% endif %}<th>상태를 결정한 판정</th><th>그 밖의 관련 규칙</th></tr></thead><tbody>
 {% for item in summary %}
-<tr><td class="mono">{{ item.control_id }}</td><td>{{ item.title }}</td><td>{{ item.check_item }}</td><td><span class="s {{ item.status }}">{{ labels[item.status] }}</span>{% if item.status == "conforming" and item.status_counts.get("not_applicable") %}<br><span class="scope-mark">{{ scope_conforming_mark }}</span>{% endif %}{% if item.get("has_pending") %}<br><span class="pending">{{ pending_mark }} 판정 포함</span>{% endif %}</td>{% if final_summary %}<td>{% set fs = final_summary.get(item.control_id, "not_applicable") %}<span class="s {{ fs }}">{{ labels[fs] }}</span></td>{% endif %}<td class="mono">{% if item.status == "conforming" %}적합 판정만 있음: {% endif %}{% for d in item.deciding_findings %}{{ d.rule_id }} ({% if d.block_number %}블록 {{ d.block_number }}{% if d.block_title %} {{ d.block_title }}{% endif %}{% else %}블록 없음{% endif %}{% if d.pages %}, {{ d.pages | join("·") }}장{% endif %}){% if not loop.last %}<br>{% endif %}{% endfor %}</td><td class="mono">{{ item.other_rule_ids | join(", ") }}</td></tr>
+<tr><td class="mono">{{ item.control_id }}</td><td>{{ item.title }}</td><td>{{ item.check_item }}</td><td><span class="s {{ item.status }}">{{ labels[item.status] }}</span>{% if item.status == "conforming" and (item.status_counts.get("not_applicable") or item.status_counts.get("not_checked")) %}<br><span class="scope-mark">{{ scope_conforming_mark }}</span>{% endif %}{% if item.get("has_pending") %}<br><span class="pending">{{ pending_mark }} 판정 포함</span>{% endif %}</td>{% if final_summary %}<td>{% set fs = final_summary.get(item.control_id, "not_applicable") %}<span class="s {{ fs }}">{{ labels[fs] }}</span></td>{% endif %}<td class="mono">{% if item.status == "conforming" %}적합 판정만 있음: {% endif %}{% for d in item.deciding_findings %}{{ d.rule_id }} ({% if d.block_number %}블록 {{ d.block_number }}{% if d.block_title %} {{ d.block_title }}{% endif %}{% else %}블록 없음{% endif %}{% if d.pages %}, {{ d.pages | join("·") }}장{% endif %}){% if not loop.last %}<br>{% endif %}{% endfor %}</td><td class="mono">{{ item.other_rule_ids | join(", ") }}</td></tr>
 {% endfor %}
 </tbody></table>
-<p>ISMS-P 항목 상태는 연결된 판정 중 가장 나쁜 상태입니다. 「{{ scope_conforming_mark }}」은 연결된 규칙 중 일부가 이 화면에 해당하지 않아(해당없음) 나머지 판정만으로 적합인 항목입니다. 「상태를 결정한 판정」은 그 항목의 상태와 같은 상태인 규칙·블록·페이지입니다. 규칙과 항목의 연결은 매핑 {{ mapping_version }} 기준{% if audience != "client" and not mapping_changed %}이며 상태는 {{ mapping_status }}{% endif %}입니다.</p>
+<p>ISMS-P 항목 상태는 연결된 판정 중 가장 나쁜 상태입니다. 「{{ scope_conforming_mark }}」은 연결된 규칙 중 일부가 이 화면에 해당하지 않거나(해당없음) 점검하지 않아(점검 안 함) 나머지 판정만으로 적합인 항목입니다. 「상태를 결정한 판정」은 그 항목의 상태와 같은 상태인 규칙·블록·페이지입니다. 규칙과 항목의 연결은 매핑 {{ mapping_version }} 기준{% if audience != "client" and not mapping_changed %}이며 상태는 {{ mapping_status }}{% endif %}입니다.</p>
 {% if audience != "client" and mapping_changed %}<div class="note">{{ mapping_changed }}</div>{% endif %}
 
 
@@ -146,34 +148,35 @@ footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-si
 <p>글자나 Case를 고친 뒤 그 규칙이 더 적용되지 않아 짝이 되는 판정이 없어진 검수 기록입니다. 판정 요약과 제출용 보고서에는 반영되지 않습니다. 여전히 필요한 지적이면 지금 판정에 다시 기록하세요.</p>
 {% endif %}
 
-<h2>5. 현장 확인 질의서 (확인필요)</h2>
-<table><thead><tr><th>#</th><th>규칙</th><th>질의</th><th>요청 증빙</th><th>사유</th></tr></thead><tbody>
+<h2>5. 확인필요 사항</h2>
+<table><thead><tr><th>#</th><th>규칙</th><th>동의서에서 확인할 내용</th><th>사유</th></tr></thead><tbody>
 {% for row in questionnaire %}
-<tr data-rule="{{ row.rule_id }}" data-blocks="{{ row.blocks | join(',') }}"><td>{{ loop.index }}</td><td>{% if row.rule_id == "detail_request" %}{{ row.title }}<br>(대상 항목: {{ row["items"] | join(", ") }}){% else %}<span class="mono">{{ row.rule_id }}</span><br>{{ row.title }}{% if audience == "client" and row.blocks %}<br>(대상 블록 {% for number in row.blocks %}#{{ number }}{% if not loop.last %}, {% endif %}{% endfor %}){% elif row.block_label %}<br>({{ row.block_label }}){% endif %}{% endif %}</td>
+<tr data-rule="{{ row.rule_id }}" data-blocks="{{ row.blocks | join(',') }}"><td>{{ loop.index }}</td><td><span class="mono">{{ row.rule_id }}</span><br>{{ row.title }}{% if audience == "client" and row.blocks %}<br>(대상 블록 {% for number in row.blocks %}#{{ number }}{% if not loop.last %}, {% endif %}{% endfor %}){% elif row.block_label %}<br>({{ row.block_label }}){% endif %}</td>
 <td><ul>{% for question in row.audit_questions %}<li>{{ question }}</li>{% endfor %}</ul></td>
-<td><ul>{% for item in row.evidence_required %}<li>{{ item }}</li>{% endfor %}</ul></td>
 <td>{{ row.reasons | join(" / ") }}</td></tr>
 {% else %}
-<tr><td colspan="5">{{ "확인필요 사항이 없습니다." if assessed_count else unassessed_reviews }}</td></tr>
+<tr><td colspan="4">{{ "확인필요 사항이 없습니다." if assessed_count else unassessed_reviews }}</td></tr>
 {% endfor %}
 </tbody></table>
 
-{% if audience == "client" and field_checks %}
-<h3>5-1. 현장 확인 항목 (화면 캡처만으로 판단할 수 없는 항목)</h3>
-<table><thead><tr><th>#</th><th>규칙</th><th>질의</th><th>요청 증빙</th></tr></thead><tbody>
-{% for finding in field_checks %}
-<tr data-field-rule="{{ finding.rule_id }}"><td>{{ loop.index }}</td><td><span class="mono">{{ finding.rule_id }}</span><br>{{ finding.title }}{% if finding.block_label %}<br>({{ finding.block_label }}){% endif %}</td>
-<td><ul>{% for question in finding.audit_questions %}<li>{{ question }}</li>{% endfor %}</ul></td>
-<td><ul>{% for item in finding.evidence_required %}<li>{{ item }}</li>{% endfor %}</ul></td></tr>
+{% if skipped %}
+<h2>6. 해당없음으로 둔 항목 (사유 있음)</h2>
+<table><thead><tr><th>규칙</th><th>블록</th><th>사유</th></tr></thead><tbody>
+{% for finding in skipped %}
+<tr><td><span class="mono">{{ finding.rule_id }}</span><br>{{ finding.title }}</td><td>{{ finding.block_label or "-" }}</td><td>{{ finding.reason }}</td></tr>
 {% endfor %}
 </tbody></table>
 {% endif %}
 
-{% if skipped %}
-<h2>6. 점검하지 않은 항목 (해당없음, 사유 있음)</h2>
-<table><thead><tr><th>규칙</th><th>블록</th><th>사유</th></tr></thead><tbody>
-{% for finding in skipped %}
-<tr><td><span class="mono">{{ finding.rule_id }}</span><br>{{ finding.title }}</td><td>{{ finding.block_label or "-" }}</td><td>{{ finding.reason }}</td></tr>
+{% if left_out %}
+<h2>부록. 점검 안 함</h2>
+<p>{{ left_out_line }}</p>
+<table><thead><tr><th>#</th><th>규칙</th><th>점검하지 않은 이유</th><th>실제 운영에서 확인할 내용</th><th>요청 증빙</th></tr></thead><tbody>
+{% for row in left_out %}
+<tr data-left-out="{{ row.rule_id }}"><td>{{ loop.index }}</td><td><span class="mono">{{ row.rule_id }}</span><br>{{ row.title }}{% if audience == "client" and row.blocks %}<br>(대상 블록 {% for number in row.blocks %}#{{ number }}{% if not loop.last %}, {% endif %}{% endfor %}){% elif row.block_label %}<br>({{ row.block_label }}){% endif %}</td>
+<td>{{ row.reasons | join(" / ") }}</td>
+<td><ul>{% for question in row.audit_questions %}<li>{{ question }}</li>{% endfor %}</ul></td>
+<td><ul>{% for item in row.evidence_required %}<li>{{ item }}</li>{% endfor %}</ul></td></tr>
 {% endfor %}
 </tbody></table>
 {% endif %}

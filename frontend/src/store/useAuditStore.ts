@@ -57,7 +57,7 @@ interface AuditState {
   showEvidence: (evidence: Evidence[]) => void
   saveReview: (finding: Finding, expected: FindingStatus | null, note: string, clientReason: string) => Promise<void>
   removeReview: (review: Review) => Promise<void>
-  downloadClientReport: (format: 'html' | 'csv') => Promise<void>
+  downloadClientReport: (format: 'html' | 'csv', withNotChecked: boolean) => Promise<void>
 }
 
 const REPORT_ORDER: FindingStatus[] = ['violation', 'deficient', 'needs_review', 'conforming', 'not_applicable']
@@ -200,7 +200,7 @@ export const useAuditStore = create<AuditState>((set, get) => {
       set({ reviews: get().reviews.filter((item) => item.id !== review.id) })
     }),
 
-    downloadClientReport: (format) => run('제출용 준비', async () => {
+    downloadClientReport: (format, withNotChecked) => run('제출용 준비', async () => {
       const analysis = get().analysis
       if (!analysis) return
       const summary = await api.reviewSummary(analysis.id)
@@ -213,7 +213,7 @@ export const useAuditStore = create<AuditState>((set, get) => {
       if (summary.reason_missing > 0) lines.push(`새로 지적한 판정 ${summary.reason_missing}건에 제출용 사유가 없습니다. 사유 없이 '컨설턴트 검토 결과 …으로 판정했습니다.'만 나갑니다.`)
       if (lines.length > 0 && !window.confirm(`${lines.join('\n')}\n\n그대로 내려받을까요?`)) return
       const link = document.createElement('a')
-      link.href = api.reportUrl(analysis.id, format, 'client')
+      link.href = api.reportUrl(analysis.id, format, 'client', withNotChecked)
       link.download = ''   // 파일 이름은 서버가 정한다
       link.click()
     }),

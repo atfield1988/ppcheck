@@ -1,0 +1,109 @@
+# 확인필요를 '동의서에서 확인할 것'과 '점검 안 함'으로 나누는 표(DOCUMENT-ONLY, 2026-12-26 사용자 지시 D).
+# 판정(저장된 상태)과 result_hash 는 바꾸지 않는다. 화면·보고서·ISMS-P 표를 낼 때만 쓴다(services/review_scope.py).
+# 열쇠는 엔진이 확인필요마다 남긴 원인 코드(finding.review_causes)다. 사유 문구로 나누지 않는다.
+# 확인필요의 원인이 모두 not_checked 에 있으면 '점검 안 함'이고, 하나라도 없으면 확인필요로 남긴다.
+version: "1.0.0"
+kinds:
+  manual: {name: "동의서만으로 판단하지 않는 항목", reason: "동의서만으로 판단하지 않는 항목입니다. 실제 운영이나 증빙을 보아야 합니다."}
+  no_problem_found: {name: "걸리는 문구를 찾지 못한 항목", reason: "동의서에서 이 항목에 걸리는 문구를 찾지 못했습니다. 지켜지는지는 실제 운영을 보아야 알 수 있습니다."}
+  detail_screen: {name: "상세 화면에 있는 내용", reason: "목록에 보이는 항목이라 내용이 상세 화면에 있습니다."}
+  outside_document: {name: "동의서 밖의 사실", reason: "동의서에 적힌 내용이 아니라 동의서 밖의 사실을 보아야 합니다."}
+not_checked:
+  common:
+    manual: manual
+    pass_default: no_problem_found
+    list_item_unseen: detail_screen
+    detail_screen: detail_screen
+    marketing_consent_elsewhere: outside_document   # C5-01: 마케팅 활용 동의를 다른 곳에서 받는지
+  rules:
+    B2-02: {pass_reason: outside_document}          # 제공이 꼭 필요한지
+    B4-03: {forbid: outside_document}               # 법정대리인의 동의를 받기 전에 수집하는지
+    C7-02: {forbid: outside_document}
+# 남는 확인필요에 적는 '동의서에서 볼 내용'. 규칙별(rules)이 공통(common)보다 앞선다.
+look_at:
+  common:
+    letters: "근거로 쓴 글자가 원본과 같은지"
+    unknown_type: "필수 동의인지 선택 동의인지 적혀 있는지"
+    page_join: "앞뒤 장이 빠진 내용 없이 이어진 한 화면인지"
+    blank_cell: "값을 읽지 못한 칸이 비어 있는지, 무엇이 적혀 있는지"
+    unruled_rows: "값마다 표의 어느 행에 적힌 것인지"
+    emphasis: "중요한 내용이 크기·색·굵기·밑줄로 강조되어 있는지"
+    important_absent: "보유기간, 제공받는 자, 민감정보 항목 같은 중요한 내용이 적혀 있는지"
+    transaction_notice: "이 알림에 광고(할인·혜택·이벤트 등)가 들어 있다고 적혀 있는지"
+    no_control: "동의 여부를 표시하는 체크박스가 있는지"
+    require_slots: "빠진 고지 사항이 이 문서에 적혀 있는지"
+    specific_law: "법률 이름과 조항이 적혀 있는지"
+    forbid: "거부하면 제한되는 서비스가 무엇인지 적혀 있는지"
+    recipient_absent: "제공받는 자가 적혀 있는지"
+    recipient_specificity: "제공받는 자의 이름과 연락처가 적혀 있는지"
+    foreign_recipient: "제공받는 자가 국외에 있는 회사인지, 국외 이전 고지(국가·시기·방법 등)가 적혀 있는지"
+    overseas_recipient_link: "이전받는 자의 이름이 이 문서에 적혀 있는지"
+    overseas_country_unnamed: "이전되는 국가의 이름이 적혀 있는지"
+    overseas_contact_corp_unknown: "이전받는 자가 법인인지, 법인이면 연락처가 적혀 있는지"
+    notice_conversion: "목적이 계약 이행이나 법령상 의무로 적혀 있는지, 민감정보·고유식별정보 처리의 법령상 근거가 적혀 있는지"
+    nonconsent_basis: "목적이 계약 이행이나 법령상 의무로 적혀 있는지, 민감정보·고유식별정보 처리의 법령상 근거가 적혀 있는지"
+  rules:
+    CMN-01-01:
+      mandatory_type: "목적이 계약 이행이나 법령상 의무로 적혀 있는지"
+      forbid: "이전받는 자가 위탁·보관을 맡은 곳으로 적혀 있는지, 제3자로 적혀 있는지"
+    CMN-02-02:
+      refusal_vague: "거부하면 받는 불이익의 대상이 무엇인지 적혀 있는지"
+      refusal_marketing_mixed: "필수 동의의 목적에 마케팅이 섞여 있는지"
+      refusal_other_category: "거부하면 받는 불이익이 이 동의로 제공하는 기능에 한정되어 적혀 있는지"
+    CMN-03-01:
+      slots_unseen: "처리 목적·항목·보유기간이 이 문서에 적혀 있는지"
+      forbid: "처리 목적과 보유기간이 구체적으로 적혀 있는지"
+      provision_unclear: "제공받는 자가 적혀 있는지, 없다면 '제공'이라는 표현이 맞는지"
+      items_reference: "가리키는 동의에 항목이 적혀 있는지, 이 동의에서 추가로 받는 항목이 있는지"
+      law_retention: "보유기간이 끝나는 때를 알 수 있게 적혀 있는지"
+      no_sign: "보유기간이 끝나는 때를 알 수 있게 적혀 있는지"
+      document_reference: "보유기간이 이 문서에 직접 적혀 있는지"
+      abstract_period: "보유기간이 끝나는 때를 알 수 있게 적혀 있는지"
+      open_ended: "보유기간이 끝나는 때를 알 수 있게 적혀 있는지"
+    CMN-05-01:
+      forbid: "동의한 것으로 본다는 문구가 계약 이행에 필요한 정보에만 걸리는지, 제3자 제공이나 마케팅이 섞여 있는지"
+      agree_button_shared: "[동의] 단추가 어느 동의의 것인지, 동의를 각각 받는지"
+      input_mismatch: "체크박스로 보이는 것이 이 동의의 것인지"
+    CMN-05-02:
+      checkbox: "동의 체크박스가 처음부터 선택되어 있는지"
+    CMN-05-03:
+      item_choice: "선택 항목만 따로 고르거나 비워 둘 수 있다고 적혀 있는지"
+      terms_bundle: "개인정보 수집·이용 동의를 이용약관 동의와 따로 받는지, 이 동의가 처리방침의 확인인지 수집·이용 동의인지"
+      mandatory_marketing: "맞춤형 추천이 서비스의 기능으로 적혀 있는지, 상품 홍보로 적혀 있는지"
+      promotion_use: "프로모션 참여 이력의 보유기간이 프로모션 종료나 혜택 지급에 묶여 있는지, 다른 곳에 쓴다고 적혀 있는지"
+    A3-02:
+      consent_control: "적힌 법령이 주민등록번호 처리를 요구하거나 허용하는 조항인지, 체크박스가 동의인지 확인인지"
+      masked_rrn_document: "주민등록번호 뒷자리를 가린 증명서만 받는다고 적혀 있는지"
+    A4-02:
+      if_present: "제공받는 자가 업무를 위탁받은 곳으로 적혀 있는지, 제3자로 적혀 있는지"
+    A6-02:
+      consignment_disclosure: "수탁자와 위탁하는 업무의 내용이 적혀 있는지"
+    A7-01:
+      coupon_event: "쿠폰을 받는 사람이 신청해야 주는 것으로 적혀 있는지"
+      coupon_unrequested: "쿠폰·포인트를 받는 사람이 신청해야 주는 것으로 적혀 있는지"
+    A7-02:
+      require: "거래가 끝난 뒤 6개월 안에만 보낸다는 근거가 적혀 있는지"
+    A8-01:
+      require: "처리 결과 통지에 담아야 할 내용(전송자, 처리 날짜 등)이 적혀 있는지"
+    A8-02:
+      require: "수신동의 확인 안내에 담아야 할 내용(동의 날짜, 유지·철회 방법 등)이 적혀 있는지"
+    B4-01:
+      require: "법정대리인의 동의를 받는다고 적혀 있는지"
+    B4-02:
+      require: "법정대리인의 동의를 확인하는 방법이 적혀 있는지"
+    C2-02:
+      require: "민감정보를 주지 않고 이용하는 방법이 적혀 있는지"
+    C5-01:
+      bundled_marketing: "맞춤형 서비스 안내가 상품 홍보로 적혀 있는지"
+      bundled_marketing_items_reception: "목적에 적힌 광고 전송이 이 동의로 받는 것인지, 따로 받는 수신 동의를 설명한 것인지"
+    C5-02:
+      media_missing: "광고를 어떤 전송매체(문자·이메일·앱 푸시 등)로 보내는지 적혀 있는지"
+    C5-03:
+      media_none: "광고를 어떤 전송매체로 보내는지, 매체마다 고를 수 있는지 적혀 있는지"
+      multi_media: "전송매체마다 따로 고를 수 있게 되어 있는지"
+    C5-05:
+      unsubscribe_missing: "수신거부나 동의 철회 방법이 적혀 있는지"
+      unsubscribe_ease: "수신거부에 로그인이나 본인인증이 필요하다고 적혀 있는지"
+    SPAM-OUT-02:
+      ad_message_labels: "전송자의 연락처와 무료 수신거부 방법이 적혀 있는지"
+fallback: "사유에 적은 내용이 이 문서에 어떻게 적혀 있는지"

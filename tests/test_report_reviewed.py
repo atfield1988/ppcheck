@@ -3,7 +3,7 @@
 원리(유형 ID REVIEWED-CLIENT): 제출용 판정은 검수 판정을 따르고, 검수되지 않은 판정은 건수로 공개한다.
 - 검수 판정이 있는 행은 제출용 보고서에 검수 판정으로 싣고, 판정 개수·ISMS-P 요약·블록별 가장 높은 판정도 그 판정으로 계산한다.
 - '동의' 검수(expected_status 없음)는 검수 뒤 도구 판정이 바뀌지 않았을 때만 검수로 센다(바뀌었으면 검수 전).
-- 현장 확인 항목(수동 규칙의 확인필요)과 블록 없는 해당없음(규칙 자체가 적용되지 않음)은 검수 전 건수에서 뺀다.
+- '점검 안 함'(2026-12-26 사용자 지시 D — 전에는 수동 규칙의 확인필요만)과 블록 없는 해당없음(규칙 자체가 적용되지 않음)은 검수 전 건수에서 뺀다.
 - 검수 전 판정이 남아 있으면 머리말이 상태에 맞게 바뀌고 '검수 전 도구 판정 N건'과 상태별 내역을 싣는다. 모두 검수했으면 기존 머리말 그대로.
 - 판정이 바뀐 행의 제출용 사유: 지적 계열(위반·미흡·확인필요)끼리 바뀌면 고정 문장 + 도구 사유, 지적 → 적합·해당없음은 고정 문장만(도구 사유·질의
   빼기), 적합·해당없음 → 지적은 고정 문장만 + 내부 보고서에 '제출용 사유 보완 필요'. 검수 메모는 제출용에 쓰지 않는다.
@@ -22,15 +22,15 @@ from report_screens import SCREENS, section
 
 LABELS = {"violation": "위반", "deficient": "미흡", "needs_review": "확인필요", "conforming": "적합", "not_applicable": "해당없음"}
 ISSUE = ("violation", "deficient", "needs_review")
-FULL_SCOPE = ("본 결과는 자동 점검 도구의 결과를 컨설턴트가 검토하여 작성한 것으로, 화면 캡처에 적힌 내용만 점검했습니다. "
-              "실제 개인정보 처리(수집·제공·위탁·광고 전송 등)가 화면에 적힌 내용과 같은지는 점검하지 않았으며, 이는 「현장 확인 항목」의 질의와 증빙으로 확인해야 합니다.")
+FULL_SCOPE = ("본 결과는 자동 점검 도구의 결과를 컨설턴트가 검토하여 작성한 것으로, 동의서에 적힌 내용만 점검했으며 실제 운영은 점검하지 않았습니다. "
+              "실제 개인정보 처리(수집·제공·위탁·광고 전송 등)가 동의서에 적힌 내용과 같은지는 따로 확인해야 합니다.")
 PARTIAL_HEAD = "본 결과는 자동 점검 도구의 결과에 컨설턴트 검토를 반영한 것으로, 검수 전 도구 판정 {n}건이 포함되어 있습니다."
 NONE_HEAD = "본 결과는 자동 점검 도구의 결과로, 컨설턴트 검토 전입니다(검수 전 도구 판정 {n}건)."
-SCOPE_TAIL = "화면 캡처에 적힌 내용만 점검했습니다."
+SCOPE_TAIL = "동의서에 적힌 내용만 점검했으며 실제 운영은 점검하지 않았습니다."
 
 
 def excluded(finding: dict) -> bool:
-    return (finding.get("automation_level") == "manual" and finding["status"] == "needs_review") or (finding["status"] == "not_applicable" and not finding.get("consent_block_id"))
+    return bool(finding["not_checked"]) or (finding["status"] == "not_applicable" and not finding.get("consent_block_id"))
 
 
 def run(screen: str, plan, stale=None) -> dict:
@@ -104,7 +104,7 @@ def test_REVIEWED_CLIENT_override_to_conforming(screen):
     for finding in tool_issues:
         assert finding["reason"].split(".")[0] not in client
         row = next(row for row in data["client_csv"] if row["규칙ID"] == finding["rule_id"] and row["판정"] == "적합" and row["사유"].startswith("컨설턴트 검토 결과 적합으로"))
-        assert row["사유"] == "컨설턴트 검토 결과 적합으로 판정했습니다." and row["충족 조건"] == "" and row["현장 질의"] == ""
+        assert row["사유"] == "컨설턴트 검토 결과 적합으로 판정했습니다." and row["충족 조건"] == "" and row["확인할 내용"] == ""
     assert "내부 메모" not in client and "내부 메모" not in str(data["client_csv"])
     # 내부용: 도구 판정 그대로(지적 사항·4-1) + 검수 반영 개수 줄
     internal = data["internal_html"]
@@ -115,14 +115,16 @@ def test_REVIEWED_CLIENT_override_to_conforming(screen):
 def test_REVIEWED_CLIENT_issue_to_issue_keeps_tool_reason():
     """REV-02 확인필요 → 미흡: 지적 사항으로 옮겨지고 질의서에서 빠진다. 사유는 고정 문장 + 도구 사유."""
     def plan(fs):
-        target = find(fs, "C3-03", "needs_review")
-        return [("C3-03", target["consent_block_id"], "deficient")]
-    data = run("standard", plan)
+        target = find(fs, "CMN-02-02", "needs_review")
+        assert not target["not_checked"]
+        return [("CMN-02-02", target["consent_block_id"], "deficient")]
+    data = run("two_consents", plan)
     client = data["client_html"]
-    heading = next(h for h in issue_headings(client) if "C3-03" in h)
+    heading = next(h for h in issue_headings(client) if "CMN-02-02" in h)
     assert 'class="s deficient"' in heading
-    assert "C3-03" not in section(client, "<h2>5.", "<h3>5-1.")
-    row = client_row(data, "C3-03")
+    left = re.search(r'<tr data-rule="CMN-02-02" data-blocks="([^"]*)">', section(client, "<h2>5.", "<footer>"))
+    assert left and left.group(1) == "2"   # 다른 블록의 확인필요는 남는다
+    row = client_row(data, "CMN-02-02")
     assert row["판정"] == "미흡" and row["사유"].startswith("컨설턴트 검토 결과 미흡으로 판정했습니다. ") and len(row["사유"]) > len("컨설턴트 검토 결과 미흡으로 판정했습니다. ")
 
 
@@ -157,15 +159,15 @@ def test_REVIEWED_CLIENT_partial_review_discloses_count():
 
 
 def test_REVIEWED_CLIENT_all_reviewed_keeps_header():
-    """REV-05·REV-08 현장 확인 항목·블록 없는 해당없음을 빼고 모두 동의 검수: 기존 머리말 그대로, 검수 전 표시 없음."""
+    """REV-05·REV-08 점검 안 함·블록 없는 해당없음을 빼고 모두 동의 검수: 기존 머리말 그대로, 검수 전 표시 없음."""
     data = run("standard", lambda fs: [(f["rule_id"], f.get("consent_block_id"), None) for f in fs if not excluded(f)])
     client = data["client_html"]
     assert FULL_SCOPE in client and "검수 전" not in client
-    assert {row["검수"] for row in data["client_csv"] if row["판정"] not in ("안내", "구간", "현장 확인")} == {"검수 완료"}
+    assert {row["검수"] for row in data["client_csv"] if row["판정"] not in ("안내", "구간")} == {"검수 완료"}
 
 
 def test_REVIEWED_CLIENT_no_review_header():
-    """REV-06 검수 0건: '컨설턴트 검토 전' 머리말과 검수 전 건수(현장 확인·블록 없는 해당없음 제외)."""
+    """REV-06 검수 0건: '컨설턴트 검토 전' 머리말과 검수 전 건수(점검 안 함·블록 없는 해당없음 제외)."""
     data = run("standard", lambda fs: [])
     pending = [f for f in data["findings"] if not excluded(f)]
     client = data["client_html"]

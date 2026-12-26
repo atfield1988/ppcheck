@@ -45,6 +45,12 @@ def patterns() -> dict[str, Any]:
 
 
 @lru_cache(maxsize=None)
+def review_scope() -> dict[str, Any]:
+    """확인필요를 '동의서에서 확인할 것'과 '점검 안 함'으로 나누는 표(DOCUMENT-ONLY). 표시·집계에만 쓴다(services/review_scope.py)."""
+    return yaml.safe_load((DATA_DIR / "review_scope.yaml").read_text(encoding="utf-8"))
+
+
+@lru_cache(maxsize=None)
 def catalog() -> dict[str, Any]:
     if not CATALOG_PATH.is_file():
         raise RuntimeError(f"{CATALOG_PATH.name} 이 없습니다. 먼저 `python scripts/import_isms_p_xlsx.py` 를 실행하세요.")
@@ -85,6 +91,7 @@ NON_ENGINE_FILES: tuple[str, ...] = (
     "app/services/html_review.py",
     "app/services/offline.py",
     "app/services/report.py",
+    "app/services/review_scope.py",
 )
 RUNTIME_PACKAGES: tuple[str, ...] = ("rapidocr", "onnxruntime", "opencv-python-headless", "numpy", "pillow")
 

@@ -118,7 +118,7 @@ def test_UNCOMPARED_count_is_written_apart(made, name, screens, rules, audience)
     text = visible(reports.html(audience))
     assert f"비교하지 않은 적합 {len(found)}건" in text and all(rule in text.split("비교하지 않은 적합", 1)[1][:200] for rule in rules)
     counted = sum(1 for item in reports.findings() if item["status"] == "conforming")
-    assert re.search(rf"적합 해당없음 (?:현장 확인 )?\d+ \d+ \d+ {counted} ", text)   # 집계는 그대로
+    assert re.search(rf"적합 해당없음 \d+ \d+ \d+ {counted} ", text)   # 집계는 그대로
 
 
 def test_UNCOMPARED_nothing_to_say_when_everything_was_compared(made):

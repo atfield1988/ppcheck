@@ -79,7 +79,7 @@ def section(html: str, start: str, end: str | None = None) -> str:
 
 
 def questionnaire_rows(html: str) -> list[dict]:
-    """현장 질의서(5절)의 행: data-rule(규칙 또는 detail_request)·data-blocks(블록 번호)."""
+    """확인필요 사항(5절)의 행: data-rule(규칙)·data-blocks(블록 번호)."""
     import re
     part = section(html, "<h2>5.", "<h2>6.")
     return [{"rule": rule, "blocks": blocks, "html": body} for rule, blocks, body in re.findall(r'<tr data-rule="([^"]*)" data-blocks="([^"]*)">(.*?)</tr>', part, re.S)]

@@ -18,7 +18,7 @@ const deleteQuestion = (name: string) => `'${name}' 프로젝트와 업로드한
 예전 DB 백업에는 내용이 남을 수 있습니다. 백업까지 지우려면 도구를 끈 뒤 저장소 폴더에서 아래 명령을 실행하세요(먼저 목록을 보이고 확인을 받습니다).
 .venv\\Scripts\\python scripts\\clean_storage.py --delete-backups`
 
-const REANALYSE_QUESTION = `다시 분석하면 새 분석이 만들어집니다. 지금 분석의 검수 판정과 수정, 동의마다 바꾼 체크박스 입력이 새 분석으로 옮겨지지 않습니다.
+const REANALYSE_QUESTION = `다시 분석하면 새 분석이 만들어집니다. 지금 분석의 검수 판정과 수정이 새 분석으로 옮겨지지 않습니다. 동의마다 바꾼 체크박스 입력도 옮겨지지 않습니다.
 
 필요하면 먼저 보고서와 검수 판정을 내려받으세요. 다시 분석할까요?`
 
@@ -129,9 +129,12 @@ export function ProjectPanel() {
                 {analysis.status === 'failed' && <p className="mt-2 text-red-700">분석에 실패했습니다 (오류 코드: {analysis.error_code}). {analysis.error_code === 'OcrModelMissingError' ? 'OCR 모델 파일이 없습니다. `python scripts/fetch_ocr_models.py`를 실행하세요.' : analysis.error_code === 'asset_hash_mismatch' ? '저장된 캡처 파일이 업로드한 때와 다릅니다. 새 프로젝트를 만들어 캡처를 다시 올려 주세요.' : '백엔드 로그를 확인하세요.'}</p>}
                 {finished && <p className="mt-3 text-xs text-neutral-500">도구 판정 기준입니다. 검수 판정은 반영하지 않았습니다.</p>}
                 {finished && (
+                  <>
                   <dl className="mt-1 grid grid-cols-5 gap-2 text-center">
                     {(meta?.status_priority ?? []).map((status) => <div key={status} className="rounded border border-line py-2"><dt className="text-xs text-neutral-500">{STATUS_LABEL[status]}</dt><dd className="text-lg font-semibold">{analysis.finding_counts[status] ?? 0}</dd></div>)}
                   </dl>
+                  {analysis.finding_counts.not_checked > 0 && <p className="mt-1 text-xs text-neutral-500" data-testid="not-checked-count">점검 안 함 {analysis.finding_counts.not_checked}건은 위 건수에 넣지 않았습니다. 적합하다는 뜻이 아닙니다.</p>}
+                  </>
                 )}
                 {analysis.result_hash && <p className="mt-2 break-all font-mono text-[11px] text-neutral-500">result_hash {analysis.result_hash} · OCR {analysis.ocr_model_version} · mapping {analysis.mapping_version ?? '기록 없음'}</p>}
               </div>

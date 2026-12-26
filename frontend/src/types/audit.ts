@@ -1,5 +1,8 @@
 // docs/openapi.yaml (v0.3.0) 의 스키마와 필드명을 맞춘다.
 export type FindingStatus = 'violation' | 'deficient' | 'needs_review' | 'conforming' | 'not_applicable'
+/** 화면·보고서에 보이는 상태(0.4.27). '점검 안 함'은 저장된 상태가 확인필요지만 동의서로 판단할 것이 아니라 건수에서 뺀 판정이다 */
+export type ShownStatus = FindingStatus | 'not_checked'
+export type NotCheckedKind = 'manual' | 'no_problem_found' | 'detail_screen' | 'outside_document'
 export type AnalysisStatus = 'queued' | 'running' | 'needs_review' | 'completed' | 'failed'
 export type SlotType = 'purpose' | 'items' | 'retention_period' | 'recipient' | 'provision_purpose' | 'refusal_right' | 'disadvantage' | 'legal_basis' | 'overseas_country' | 'overseas_method' | 'consent_scope'
 export type DocumentType = 'collection_use' | 'third_party' | 'marketing' | 'sensitive' | 'child' | 'notice' | 'overseas' | 'consignment' | 'auto'
@@ -66,7 +69,7 @@ export interface AnalysisPage extends ConsentInput {
 }
 
 export interface AnalysisNotice {
-  code: string  // dark_mode_unsupported | page_text_garbled (0.4.19) | page_join_unconfirmed (0.4.18) | page_without_text | excluded_notice_fields | no_assessed_block | ocr_model_mismatch (0.4.14)
+  code: string  // dark_mode_unsupported | page_text_garbled (0.4.19) | page_join_unconfirmed (0.4.18) | page_without_text | excluded_notice_fields | no_assessed_block | detail_not_checked (0.4.27) | ocr_model_mismatch (0.4.14)
   page_index: number | null  // null: 분석 전체 안내(ocr_model_mismatch 0.4.11, no_assessed_block 0.4.14)
   asset_id: string | null
   message: string
@@ -87,7 +90,8 @@ export interface Analysis {
   mapping_version?: string | null
   pages: AnalysisPage[]
   notices?: AnalysisNotice[]
-  finding_counts: Record<FindingStatus, number>
+  /** 확인필요에는 '점검 안 함'이 들어 있지 않다 */
+  finding_counts: Record<ShownStatus, number>
 }
 
 export interface VisualFeatures {
@@ -178,6 +182,13 @@ export interface Finding {
   recommendation: string
   isms_p_controls: string[]
   evidence: Evidence[]
+  /** 확인필요의 원인 코드. '점검 안 함'인지 나누는 데 쓴다 */
+  review_causes: string[]
+  /** '점검 안 함'의 종류와 이유. 아니면 null 과 빈 글 */
+  not_checked: NotCheckedKind | null
+  not_checked_reason: string
+  /** 남는 확인필요에서 동의서의 무엇을 볼지 */
+  look_at: string[]
   audit_questions: string[]
   evidence_required: string[]
   consent_block_id: string | null
@@ -211,10 +222,10 @@ export interface IsmsItem {
   control_id: string
   title: string
   check_item: string
-  status: FindingStatus
+  status: ShownStatus
   finding_count: number
   rule_ids: string[]
-  status_counts: Partial<Record<FindingStatus, number>>
+  status_counts: Partial<Record<ShownStatus, number>>
   deciding_findings?: DecidingFinding[]
   other_rule_ids?: string[]
 }
@@ -222,7 +233,7 @@ export interface IsmsItem {
 /** ISMS-P 코드의 최종 상태와 같은 상태인 판정(규칙·블록·페이지). */
 export interface DecidingFinding {
   rule_id: string
-  status: FindingStatus
+  status: ShownStatus
   block_number: number | null
   block_title: string
   pages: number[]
@@ -300,7 +311,7 @@ export interface Page<T> {
 
 /** 다시 평가해서 달라진 것: 판정이 바뀐 것(전·후)과 사유만 바뀐 건수 */
 export interface CorrectionChanges {
-  findings: { rule_id: string; title: string; consent_block_id: string | null; before: FindingStatus | null; after: FindingStatus | null }[]
+  findings: { rule_id: string; title: string; consent_block_id: string | null; before: ShownStatus | null; after: ShownStatus | null }[]
   reason_only: number
 }
 

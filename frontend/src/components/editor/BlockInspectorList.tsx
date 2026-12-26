@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Flag, Layers3 } from 'lucide-react'
 import { useAuditStore } from '../../store/useAuditStore'
-import type { ConsentBlock, CorrectionChanges, EmphasisFlag, FindingStatus, Region, SlotType } from '../../types/audit'
+import type { ConsentBlock, CorrectionChanges, EmphasisFlag, Region, ShownStatus, SlotType } from '../../types/audit'
 import { ConsentInputFields, inputLabel } from '../ConsentInputFields'
-import { STATUS_LABEL, StatusBadge } from '../StatusBadge'
+import { STATUS_LABEL, StatusBadge, shownStatus } from '../StatusBadge'
 
 const FLAGS: [EmphasisFlag, string][] = [['is_larger', '크게'], ['is_bold', '굵게'], ['color_highlight', '색'], ['has_underline', '밑줄']]
 const SLOT_ORDER: SlotType[] = ['purpose', 'items', 'retention_period', 'recipient', 'provision_purpose', 'refusal_right', 'disadvantage', 'legal_basis', 'overseas_country', 'overseas_method']
-const ORDER: FindingStatus[] = ['violation', 'deficient', 'needs_review', 'conforming', 'not_applicable']
+const ORDER: ShownStatus[] = ['violation', 'deficient', 'needs_review', 'conforming', 'not_checked', 'not_applicable']
+const OPEN: ShownStatus[] = ['violation', 'deficient', 'needs_review']
 
 /** 원본 캡처에서 그 줄의 자리만 잘라 보여 준다. 읽은 글자와 바로 견줄 수 있게 위아래로 여유를 둔다. */
 function LineCapture({ region }: { region: Region }) {
@@ -34,7 +35,7 @@ function LineCapture({ region }: { region: Region }) {
 function ChangeResult({ title, changes, testId }: { title: string; changes: CorrectionChanges; testId: string }) {
   const { blocks } = useAuditStore()
   const place = (blockId: string | null) => { const block = blocks.find((item) => item.id === blockId); return block ? `블록 ${block.order_index + 1} · ` : '' }
-  const label = (status: FindingStatus | null) => (status ? STATUS_LABEL[status] : '없음')
+  const label = (status: ShownStatus | null) => (status ? STATUS_LABEL[status] : '없음')
   return (
     <div role="status" data-testid={testId} className="rounded border border-blue-200 bg-blue-50 p-2 text-xs text-blue-900">
       <strong>{title}</strong>{' '}
@@ -143,9 +144,10 @@ export function BlockInspectorList() {
   const block = blocks.find((item) => item.id === selectedBlockId) ?? null
   const blockRegions = block ? block.region_ids.map((id) => regions.find((region) => region.id === id)).filter((region): region is Region => !!region) : []
   const blockSlots = slots.filter((slot) => slot.consent_block_id === selectedBlockId)
-  const blockFindings = findings.filter((finding) => finding.consent_block_id === selectedBlockId && finding.status !== 'conforming' && finding.status !== 'not_applicable')
+  const blockFindings = findings.filter((finding) => finding.consent_block_id === selectedBlockId && OPEN.includes(shownStatus(finding)))
+  const leftOut = findings.filter((finding) => finding.consent_block_id === selectedBlockId && finding.not_checked).length
   const selectedOutside = selectedRegionIds.filter((id) => regions.find((region) => region.id === id)?.consent_block_id !== selectedBlockId)
-  const worst = (blockId: string): FindingStatus | null => findings.filter((finding) => finding.consent_block_id === blockId).map((finding) => finding.status).sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b))[0] ?? null
+  const worst = (blockId: string): ShownStatus | null => findings.filter((finding) => finding.consent_block_id === blockId).map(shownStatus).sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b))[0] ?? null
 
   return (
     <section className="panel flex min-h-0 flex-col">
@@ -200,6 +202,7 @@ export function BlockInspectorList() {
                 ))}
               </ul>
             )}
+            {leftOut > 0 && <p className="text-xs text-neutral-500">점검 안 함 {leftOut}건은 '판정' 화면의 접힌 목록에 있습니다.</p>}
 
             <ul className="divide-y divide-line rounded-md border border-line">{blockRegions.map((region) => <RegionRow key={region.id} region={region} />)}</ul>
           </div>

@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from typing import Any, Hashable, Iterable, Mapping, Sequence
 
 from app import config
-from app.services import html_remediator, rule_engine, slot_detector
+from app.services import html_remediator, review_scope, rule_engine, slot_detector
 from app.services.case_router import BlockView
 from app.services.html_remediator import FLAGGED, Reason, Review, Source
 from app.services.layout_cluster import cluster_rows
@@ -18,7 +18,7 @@ from app.services.slot_detector import _center_x, _center_y, _height, _paired_ro
 from app.services.textnorm import compact, normalize, phrase
 
 # 값의 문제가 아니라 양식이 정하는 것의 지적이라 값을 비우거나 표시하지 않는다: 강조·글자 크기·체크박스·라벨·매체별 선택은 양식이 그리고, 이용약관과의 묶음은 문서를 나누면 없어진다.
-SOLVED = frozenset({"emphasis", "over_emphasis", "small_text", "checkbox", "no_control", "agree_button_shared", "recipient_retention_label", "terms_bundle", "multi_media", "media_none", "media_separate"})
+SOLVED = frozenset({"emphasis", "over_emphasis", "small_text", "checkbox", "no_control", "input_absent", "input_mismatch", "input_on", "agree_button_shared", "recipient_retention_label", "terms_bundle", "multi_media", "media_none", "media_separate"})
 # 컨트롤을 마케팅 활용과 광고 수신으로 나누고 전송 매체·수신거부 방법 행을 두는 양식(html_remediator.SPLIT_CONTROLS)이 해결하는 지적
 SOLVED_BY_SPLIT = frozenset({"bundled_marketing", "bundled_marketing_purpose", "bundled_marketing_items_reception", "ad_display", "ad_display_purpose", "media_missing", "unsubscribe_missing"})
 # 값의 문제가 아닌 기본 확인필요(판정표에서도 뺀다)
@@ -162,12 +162,12 @@ def _unruled(columns: Sequence[list[dict[str, Any]]]) -> list[dict[int, list[dic
 # ----- 판정과 값 ------------------------------------------------------------------------------------
 
 def block_issues(view: BlockView, saved: Iterable[Mapping[str, Any]], fresh: Iterable[Mapping[str, Any]]) -> list[tuple[str, dict[str, Any]]]:
-    """이 블록의 위반·미흡·확인필요 사유 [(규칙, 사유)]. 저장된 판정에 있는 것만 낸다."""
+    """이 블록의 위반·미흡·확인필요 사유 [(규칙, 사유)]. 저장된 판정에 있는 것만 낸다. '점검 안 함'은 확인필요로 적지 않는다(보고서·화면과 같은 기준)."""
     again = {finding["rule_id"]: finding for finding in fresh if finding.get("consent_block_id") == view.id}
     out: list[tuple[str, dict[str, Any]]] = []
     for finding in saved:
         codes = set(finding.get("reason_codes") or [])
-        if finding.get("consent_block_id") != view.id or finding["status"] not in (*FLAGGED, "needs_review") or (codes and codes <= DEFAULT_CODES):
+        if finding.get("consent_block_id") != view.id or finding["status"] not in (*FLAGGED, "needs_review") or (codes and codes <= DEFAULT_CODES) or review_scope.not_checked(finding):
             continue
         other = again.get(finding["rule_id"])
         if other is not None and (other["status"], other["reason"]) == (finding["status"], finding["reason"]) and view.issues.get(finding["rule_id"]):
