@@ -2866,6 +2866,11 @@ def _refusal_clause(view: BlockView) -> tuple[str, str, str, int, int] | None:
         only = phrase("refusal_only_if").search(sentence)
         if only:
             return only["result"], only["target"], original_span(originals[index], only.start(), len(sentence)), index, only.start("result")
+    # '거부하셔도 서비스를 이용하실 수 있는 것은 아닙니다' — 거부하면 제한된다는 말이다(NOT-THE-CASE)
+    for index, sentence in enumerate(sentences):
+        limited = phrase("refusal_not_so").search(sentence)
+        if limited:
+            return limited["result"], limited["target"], original_span(originals[index], limited.start("result"), len(sentence)), index, limited.start("result")
     return None
 
 

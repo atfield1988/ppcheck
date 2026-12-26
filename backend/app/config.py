@@ -36,11 +36,12 @@ def thresholds() -> dict[str, Any]:
 
 @lru_cache(maxsize=None)
 def patterns() -> dict[str, Any]:
-    """regex_patterns.yaml. phrases 안의 <<이름>> 은 phrase_parts 의 조각으로 바꾼다(없는 이름이면 KeyError). <<special_info>> 는 민감정보·고유식별정보·주민등록번호
+    """regex_patterns.yaml. phrases·refusal_disadvantage 안의 <<이름>> 은 phrase_parts 의 조각으로 바꾼다(없는 이름이면 KeyError). <<special_info>> 는 민감정보·고유식별정보·주민등록번호
     영역(areas)의 어휘다 — 영역 판정과 강조 대상 판정이 같은 어휘를 쓴다(SENSITIVE-VOCABULARY)."""
     data = yaml.safe_load((DATA_DIR / "regex_patterns.yaml").read_text(encoding="utf-8"))
     parts = {**data["phrase_parts"], "special_info": "|".join(pattern for name in ("rrn", "sensitive") for pattern in data["areas"][name]["patterns"])}
-    data["phrases"] = {name: re.sub(r"<<(\w+)>>", lambda match: parts[match[1]], value) if isinstance(value, str) else value for name, value in data["phrases"].items()}
+    for group in ("phrases", "refusal_disadvantage"):
+        data[group] = {name: re.sub(r"<<(\w+)>>", lambda match: parts[match[1]], value) if isinstance(value, str) else value for name, value in data[group].items()}
     return data
 
 
