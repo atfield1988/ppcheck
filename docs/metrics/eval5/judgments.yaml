@@ -1222,14 +1222,16 @@ captures:
       memo: '검수 결정: 앱푸시·문자/카카오톡·이메일이 각각 ✓로 따로 있음(매체별 선택 수단) (초안: Claude 적합, ChatGPT 미흡, 제미나이 미흡) [검수 결정]'
     - block: 5
       rule: CMN-02-02
-      status: needs_review
+      status: conforming
       basis: 검수 결정
+      adjudicated: true
+      blind_status: needs_review
       draft_agreement: 2
       drafts:
         Claude: needs_review
         ChatGPT: conforming
         제미나이: conforming
-      memo: '검수 결정: 거부권 문장 없음(2026-11-24 결정 8 — 거부권 문장이 있어야 화면 기준 적합) (초안: Claude 확인필요, ChatGPT 적합, 제미나이 적합) [검수 결정]'
+      memo: '2026-12-27 사용자 결정(거부하는 경우를 직접 말하는 고지)으로 확인필요 → 적합: ''미동의 시에도 서비스 이용은 가능합니다''는 거부할 수 있다는 사실을 알린 것이다. 처음 메모: 검수 결정: 거부권 문장 없음(2026-11-24 결정 8 — 거부권 문장이 있어야 화면 기준 적합) (초안: Claude 확인필요, ChatGPT 적합, 제미나이 적합) [검수 결정]'
     - block: 5
       rule: CMN-03-01
       status: needs_review

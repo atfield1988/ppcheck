@@ -1,6 +1,7 @@
 # 패턴 사전. 모든 정규식은 "압축 텍스트"(NFC, 기호 통일, 공백 제거)에 적용한다.
 # 증거의 quote 는 정규화 전 원문을 보존한다.
-version: "1.0.156"
+version: "1.0.157"
+# 1.0.157(2026-12-27): 고지 칸이 없는 짧은 동의의 거부 고지(REFUSAL-CASE-STATED, 2026-12-27 사용자 결정, 엔진 rule_engine._check_refusal_disadvantage, tests/test_refusal_case_stated.py) — '미동의 시에도 서비스 이용은 가능합니다'만 적은 짧은 동의나 목록 줄을 상세 화면에 있는 것으로 넘기지 않고 CMN-02-02 적합으로 본다(1.0.152 의 빈틈). 패턴은 바뀌지 않았다
 # 1.0.156(2026-12-27): 광고 수신을 받지 않는 처리 동의의 수신거부 방법(SCOPE-UNSUB, 2026-12-27 사용자 지시 시범 적용 C-2, phrases.ad_sent, 엔진 rule_engine._may_bring_ads, data/review_scope.yaml 1.2.0, tests/test_scope_processing_unsubscribe.py) — 방법이 없다는 C5-05 확인필요의 원인 코드를 unsubscribe_not_needed 로 나눠 '점검 안 함'으로 보인다. 광고 수신 동의와 광고를 보낸다고 적은 처리 동의는 그대로 보인다. 저장된 상태와 사유 코드는 바뀌지 않았다
 # 1.0.155(2026-12-27): 광고 수신만 받는 동의의 고지 칸(SCOPE-AD-FIELDS, 2026-12-27 사용자 지시 시범 적용 C-1, 엔진 rule_engine, data/review_scope.yaml 1.1.0, tests/test_scope_ad_reception_fields.py) — 목적·항목·보유기간 칸이 하나도 없다는 CMN-03-01 확인필요의 원인 코드를 reception_fields 로 나눠 '점검 안 함'으로 보인다. 저장된 상태와 사유 코드, 패턴은 바뀌지 않았다
 # 1.0.154(2026-12-27): 이름과 유형이 섞인 제공받는 자, 화면 아래 주소를 가리키는 안내(RECIPIENT-MIXED, 2026-12-27 사용자 지시 시범 적용 B-3, phrase_parts.recipient_kinds·address_below, phrases.recipient_note·recipient_kind·recipient_address_below, 엔진 rule_engine._unnamed_recipients, tests/test_recipient_mixed.py) — 이름이 적힌 받는 자와 유형만 적힌 받는 자가 섞이면 유형만 적힌 쪽을 기준으로 한다(미흡, 다른 곳을 가리키는 안내가 있으면 확인필요). '(하단 주소에서 … 확인)'과 표 아래 '제휴사(주소)는 각 홈페이지에서 확인'도 그런 안내이고, 그 '주소'는 연락처가 아니다

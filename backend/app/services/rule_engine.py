@@ -2705,8 +2705,8 @@ def _check_refusal_disadvantage(view: BlockView, check: dict[str, Any]) -> list[
     cfg = config.patterns()["refusal_disadvantage"]
     if not has_slot(view, "refusal_right") or context_of(view)["notice_kind"] == "convert":
         return []
-    if view.has_detail_link and not any(has_slot(view, name) for name in config.patterns()["fragments"]["substantive_slots"]):
-        return []  # 목록 항목: 상세가 다른 화면에 있다
+    if view.has_detail_link and not _refusal_case_stated(view) and not any(has_slot(view, name) for name in config.patterns()["fragments"]["substantive_slots"]):
+        return []  # 목록 항목: 상세가 다른 화면에 있다. 거부하는 경우를 직접 말한 고지가 이 자리에 적혀 있으면 그 문장으로 본다(REFUSAL-CASE-STATED)
     if view.type == "C" and any(_find_restriction(view, name) for name in ("coercion_hard", "coercion_soft_core")):
         return []  # 본래 서비스 제한(강제 문구)은 C1-02·C5-08 등 Case 규칙과 CMN-02-01 이 본다
     regions = [*_slot_regions(view, "refusal_right"), *_slot_regions(view, "disadvantage")] or ([view.header] if view.header else [])

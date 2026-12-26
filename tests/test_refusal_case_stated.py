@@ -110,3 +110,29 @@ def test_REFUSAL_CASE_STATED_shared_notice_applies_to_the_optional_consent_only(
             (BODY["marketing"][0], {"box": "unchecked", "line": True, "gap": 20}), *BODY["marketing"][1], "위 각 동의에 대해 거부하셔도 불이익은 없습니다."]
     result = analyse(draw(rows), tmp_path, monkeypatch)
     assert [(view.type, finding(result, view, "CMN-02-02")["status"]) for view in units(result)] == [("B", "deficient"), ("C", "conforming")]
+
+
+SHORT = {
+    "case_noun": ["미동의 시에도 서비스 이용은 가능합니다."],
+    "case_noun_open": ["미동의 시에도 회원가입을 하실 수 있습니다."],
+    "after_benefit": ["동의하시면 강연 할인 정보를 받아보실 수 있으며,", "미동의 시에도 서비스 이용에는 제한이 없습니다."],
+    "not_agreeing": ["동의를 하지 않으셔도 불이익은 없습니다."],
+    "refusing": ["거부하셔도 서비스를 이용하실 수 있습니다."],
+}
+
+
+@pytest.mark.parametrize("mark", ["", " >"])
+@pytest.mark.parametrize("name", sorted(SHORT))
+def test_REFUSAL_CASE_STATED_short_consent_is_judged_on_the_sentence_it_shows(name, mark, tmp_path, monkeypatch):
+    """고지 칸이 하나도 없는 짧은 동의나 목록 줄이라도, 고지가 그 자리에 적혀 있으면 그 문장으로 판정한다. 상세 화면에 있는 것으로 넘기지 않는다."""
+    result = analyse(draw([("[선택] 강연 소식 마케팅 정보 수신 동의" + mark, {"box": "unchecked"}), *SHORT[name]]), tmp_path, monkeypatch)
+    view, = units(result)
+    found = finding(result, view, "CMN-02-02")
+    assert found["status"] == "conforming" and review_scope.not_checked(found) is None, (found["status"], found["reason_codes"])
+
+
+@pytest.mark.parametrize("lines", [[], ["강연 할인 정보를 보내 드립니다."]], ids=["title", "other"])
+def test_REFUSAL_CASE_STATED_list_line_without_the_notice_stays_on_the_detail_screen(lines, tmp_path, monkeypatch):
+    result = analyse(draw([("[선택] 강연 소식 마케팅 정보 수신 동의 >", {"box": "unchecked"}), *lines]), tmp_path, monkeypatch)
+    found = finding(result, units(result)[0], "CMN-02-02")
+    assert found["status"] == "needs_review" and review_scope.not_checked(found) == "detail_screen", (found["status"], found["reason_codes"])
