@@ -2683,6 +2683,8 @@ def _check_refusal_disadvantage(view: BlockView, check: dict[str, Any]) -> list[
                "service_open": _no_disadvantage_clause(view, phrase("refusal_service_open")), "unrestricted": _unrestricted_service(view)}
     limit = next((added for _, added in notices.values() if added), None)
     for name, (stated, _) in notices.items():
+        if stated and limit is None and not _refusal_right_written(view):   # 거부권을 직접 적지 않음(REFUSAL-RIGHT-MISSING, 2026-12-27 사용자 결정)
+            return [_issue("needs_review", reasons["right_missing"].format(target=stated), regions, reasons["right_missing_question"], code="refusal_right_missing", searched="block")]
         if stated and limit is None:
             return [_issue("conforming", reasons[name].format(target=stated), regions, cfg["question"], code=f"refusal_{name}")]
     found = limit or _refusal_clause(view)
@@ -2742,6 +2744,15 @@ def _negated_spans(text: str) -> list[tuple[int, int]]:
 def _unnegated(pattern: re.Pattern[str], text: str, start: int, end: int, negated: Sequence[tuple[int, int]]) -> re.Match[str] | None:
     """text[start:end] 에서 부정된 자리(_negated_spans) 밖의 첫 일치."""
     return next((item for item in pattern.finditer(text, start, end) if not any(first <= item.start() < last for first, last in negated)), None)
+
+
+def _refusal_right_written(view: BlockView) -> bool:
+    """거부해도 괜찮다는 고지와 따로, 동의를 거부할 수 있다는 문장이 있는가(REFUSAL-RIGHT-MISSING, 2026-12-27 사용자 결정). '동의를 거부하셔도 …'의 '동의를 거부'와
+    '동의하지 않으셔도 … 이용하실 수 있습니다'는 고지 자체다. '동의는 선택이며 거부하셔도 …'는 거부할 수 있다는 말이다(REFUSAL-MEANING)."""
+    source = view if any(name in view.slots for name in ("refusal_right", "disadvantage")) else view.shared_source or view
+    text = ".".join(["".join(line for _, line in source.lines), *_refusal_sentences(view)[0]])
+    return bool(phrase("refusal_right_named").search(text)) or any(
+        not phrase("refusal_notice_itself").fullmatch(match.group()) for match in rx(config.patterns()["slots"]["refusal_right"]["sentence"]).finditer(text))
 
 
 Limit = tuple[str, str, str]   # 거부해도 괜찮다는 고지 뒤에 덧붙인 제한: (결과 절, 서술어 앞 대상, 원문)
@@ -2823,22 +2834,23 @@ def _added_limit(view: BlockView, original: str, text: str, start: int) -> Limit
 def _unrestricted_service(view: BlockView) -> tuple[str | None, Limit | None]:
     """(선택 동의의 '거부해도 서비스 이용에 제한이 없습니다' 고지 원문, 그 뒤에 덧붙인 다른 제한) — 둘 중 하나만(REFUSAL-UNRESTRICTED, 2026-12-26 사용자 결정).
 
-    거부권 문장이 이 고지와 따로 있어야 한다. 앞에 거부의 불이익이 적혀 있으면 이 고지로 판정하지 않는다(기존 결과 절 점검이 본다)."""
-    if view.type != "C":
+    앞에 거부의 불이익이 적혀 있으면 이 고지로 판정하지 않는다(기존 결과 절 점검이 본다). 거부권 문장이 따로 없으면 필수 동의에서도 고지로 읽어 확인필요로 알린다
+    (REFUSAL-RIGHT-MISSING) — 그때 뒤의 불이익이 이 동의의 기능뿐이면 기본 판정 그대로다."""
+    written = _refusal_right_written(view)
+    if view.type != "C" and written:
         return None, None
     cfg = config.patterns()["refusal_disadvantage"]
     original = _refusal_passage(view)
     text = compact(original)
     notice = phrase("refusal_unrestricted").search(text)
-    right = rx(config.patterns()["slots"]["refusal_right"]["sentence"])
-    if notice is None or (notice["condition"] and not (right.search(text[: notice.start()]) or right.search(text[notice.end():]))):
+    if notice is None:
         return None, None
     negated = _negated_spans(text)
     if any(_unnegated(rx(cfg["consequence"]), text, item.end() + 1, notice.start(), negated) for item in rx(cfg["condition"]).finditer(text, 0, notice.start())):
         return None, None
     limit = _added_limit(view, original, text, notice.end())
     if limit:
-        return None, limit
+        return None, limit if view.type == "C" and (written or not _limited_areas(view, limit[0])[1]) else None
     end = notice.end() if text[: notice.end()].endswith("니다") else notice.end() + re.match(r"[^.]*?(니다|(?=[.])|$)", text[notice.end():]).end()   # 인용은 그 문장 끝까지
     return original_span(original, notice.start(), end).rstrip(". ")[:50], None
 
