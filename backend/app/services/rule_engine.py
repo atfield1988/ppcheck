@@ -2637,13 +2637,24 @@ def _unsubscribe_method(view: BlockView, index: int, text: str) -> str:
     return next((sentence for sentence in re.split(r"(?<!\d)[.?!。]", joined) if (fact.search(sentence) or change.search(sentence)) and phrase("unsubscribe_means").search(sentence)), "")
 
 
+def _may_bring_ads(view: BlockView) -> bool:
+    """광고를 받게 되는 동의인가, 또는 그럴 수 있는가(SCOPE-UNSUB, 2026-12-27 사용자 지시). 광고 수신 동의이거나, 알림·정보의 수신 동의라고 적었거나,
+    목적 칸이나 본문에 광고를 보낸다고 적은 처리 동의이면 참이다. 항목 칸의 '문자'·'이메일'과 보내지 않는다고 적은 절은 세지 않는다."""
+    if is_ad_reception(view) or phrase("ad_reception").search(_statement_text(view)) or _purpose_ad_transmission(view):
+        return True
+    items = {region_id for region_id in view.slots.get("items", {}).get("region_ids", [])}
+    lines = [(region, compact(text)) for region, text in view.lines if region["id"] not in items]
+    texts = [*(text for _, text in without_denied(lines, "marketing", view.wrapped_cells)), compact(view.slots.get("purpose", {}).get("value", ""))]
+    return any(phrase(name).search(text) for text in texts for name in ("ad_sent", "ad_transmission"))
+
+
 def _check_unsubscribe_ease(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     """C5-05 기준 2(R2-c): 수신거부·철회 방법이 쉽고 무료인가."""
     # 철회의 결과만 적은 절('동의를 철회하시면 …')은 방법이 아니다 — 그 절을 지우고도 방법 표지가 남는 줄만 본다(UNSUB-FACT, 2026-12-21)
     methods = [(region, text, _unsubscribe_method(view, index, phrase("unsubscribe_result").sub("", compact(text)))) for index, (region, text) in enumerate(view.lines)]
     lines = [(region, text) for region, text, method in methods if method]
     if not lines:
-        return [_issue("needs_review", check["missing_reason"], [view.header] if view.header else [], missing=True, code="unsubscribe_missing")]
+        return [_issue("needs_review", check["missing_reason"], [view.header] if view.header else [], missing=True, code="unsubscribe_missing", cause=None if on_detail_screen(view) or _may_bring_ads(view) else "unsubscribe_not_needed")]
     issues = []
     cost_lines = [(region, text) for region, text in lines if phrase("unsubscribe_cost").search(compact(text))]
     if check.get("transaction") and transaction_notice_only(view) and any(phrase(name).search(compact(text)) for name in ("unsubscribe_cost", "unsubscribe_complex") for _, text in lines):

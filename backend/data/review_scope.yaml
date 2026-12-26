@@ -2,7 +2,7 @@
 # 판정(저장된 상태)과 result_hash 는 바꾸지 않는다. 화면·보고서·ISMS-P 표를 낼 때만 쓴다(services/review_scope.py).
 # 열쇠는 엔진이 확인필요마다 남긴 원인 코드(finding.review_causes)다. 사유 문구로 나누지 않는다.
 # 확인필요의 원인이 모두 not_checked 에 있으면 '점검 안 함'이고, 하나라도 없으면 확인필요로 남긴다.
-version: "1.1.0"
+version: "1.2.0"
 kinds:
   manual: {name: "동의서만으로 판단하지 않는 항목", reason: "동의서만으로 판단하지 않는 항목입니다. 실제 운영이나 증빙을 보아야 합니다."}
   no_problem_found: {name: "걸리는 문구를 찾지 못한 항목", reason: "동의서에서 이 항목에 걸리는 문구를 찾지 못했습니다. 지켜지는지는 실제 운영을 보아야 알 수 있습니다."}
@@ -21,6 +21,7 @@ not_checked:
     B4-03: {forbid: outside_document}               # 법정대리인의 동의를 받기 전에 수집하는지
     C7-02: {forbid: outside_document}
     CMN-03-01: {reception_fields: not_this_consent}  # 광고 수신만 받는 동의의 목적·항목·보유기간 칸
+    C5-05: {unsubscribe_not_needed: not_this_consent}  # 광고 수신을 받지 않는 처리 동의의 수신거부 방법
 # 남는 확인필요에 적는 '동의서에서 볼 내용'. 규칙별(rules)이 공통(common)보다 앞선다.
 look_at:
   common:
