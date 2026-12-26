@@ -219,7 +219,25 @@
 - [ ] 법무·CPO 승인을 받는다. 승인 전에는 제출용 첫머리에 초안이라고 나온다. 승인되면 seed 카탈로그의 `status`를 '법무·CPO 승인 완료'로 바꾸고 카탈로그 버전을 올린다
 - [ ] ISMS-P 매핑의 인증심사원 검토를 받는다(묶음 12)
 
-- [ ] 안내서대로 시범 적용을 하고 기록표를 채운다. 끝날 때까지 규칙·패턴·임계값을 바꾸지 않는다
+- [ ] 안내서대로 시범 적용을 하고 기록표를 채운다. 끝날 때까지 규칙·패턴·임계값을 바꾸지 않는다. **P04부터 새 버전(pattern 1.0.143)**
+
+## 시범 적용 P01~P03에서 나온 수정 (사용자 지시 2026-12-26)
+
+- [x] A-1 라벨 뒤 짧은 괄호('보유기간(근거)') — 패턴 1.0.132, `tests/test_label_qualified.py`
+- [x] A-2 보유기간의 괄호 안 '다만' 단서 — 패턴 1.0.133, `tests/test_retention_proviso_daman.py`
+- [x] A-3 앞뒤 낱말이 붙어 생긴 민감정보 낱말('제휴사 상품') — 패턴 1.0.134, `tests/test_sensitive_glued_words.py`
+- [x] A-4 광고 수신 동의 아래의 매체별 항목 — 패턴 1.0.135, `tests/test_media_children_named.py`
+- [x] B-1 이름이 같고 (필수)/(선택)만 다른 두 동의 — 패턴 1.0.136, `tests/test_same_name_choice.py`
+- [x] B-2 거부의 결과를 적은 여러 표현 — 패턴 1.0.137, `tests/test_refusal_result_forms.py`
+- [x] B-3 아동에게 서비스를 제공하지 않는다는 안내 — 패턴 1.0.138, `tests/test_child_service_closed.py`
+- [x] B-4 수신 여부를 바꾸는 방법 — 패턴 1.0.139, `tests/test_unsubscribe_change.py`
+- [x] B-5 제공받는 자 '홈페이지에서 확인' — 패턴 1.0.140, `tests/test_recipient_elsewhere.py`
+- [x] B-6 자기 제목으로 시작하는 팝업 — 패턴 1.0.141, `tests/test_popup_own_title.py`
+- [x] C 동의 체크박스 입력(캡처마다, 동의마다) — API 0.4.26, `tests/test_consent_input.py`·`test_consent_input_api.py`
+- [x] D 동의서 안에서만 판정, '점검 안 함' — 패턴 1.0.142·1.0.143, API 0.4.27, `tests/test_review_scope.py`·`test_review_scope_report.py`
+- [ ] P01~P03을 새 버전으로 다시 분석해 고치기 전후의 건수를 적는다. 캡처 폴더(`ppcheck_pilot\captures`)가 없어 아직 재지 못했다
+- [ ] (B-2에서 남은 질문) '거부하셔도 서비스를 이용하실 수 있습니다'는 불이익이 없다는 고지로 보아 `CMN-02-02` 적합이고, '서비스 이용에 제한이 없습니다'만 있는 문구는 기존 기준대로 기본 확인필요('점검 안 함')다. 같게 볼지 사용자가 정한다
+- (하지 않음, 사용자 지시) 목록과 상세 화면의 자동 연결
 
 ## 새 화면이 생기면 확인할 것 (사용자 결정 2026-12-22, 세트 6은 모으지 않기로 함)
 번호는 `docs/meetings/decisions.md` 2026-12-22 확정 12건의 번호다.
