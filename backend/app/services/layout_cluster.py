@@ -847,6 +847,12 @@ def _title_key(text: str) -> str:
     return re.sub(r"[\d①-⑳\W_]", "", TITLE_MARKER.sub("", compact(text)))
 
 
+def _opposite_choice(first: str, second: str) -> bool:
+    """한쪽 제목은 '필수', 다른 쪽은 '선택'인가 — 이름이 같아도 따로 받는 두 동의다(SAME-NAME-CHOICE, 2026-12-26 사용자 지시)."""
+    kinds = [{name for name in ("mandatory", "optional") if marks(name, compact(text))} for text in (first, second)]
+    return all(kinds) and not kinds[0] & kinds[1]
+
+
 def _marker_matches(text: str) -> list[re.Match[str]]:
     return sorted([*marks("mandatory", text), *marks("optional", text)], key=lambda match: match.start())
 
@@ -1221,8 +1227,8 @@ def build_blocks(regions: list[Region], separators: Sequence[float], total_heigh
     def repeats_title(previous: dict[str, Any], segment: dict[str, Any]) -> bool:
         if segment["header"] is None or previous["row_count"] > 1:
             return False
-        key = _title_key(previous["header"]["text"])
-        return bool(key) and key == _title_key(segment["header"]["text"])
+        first, second = (title_of.get(id(item["header"]), item["header"])["text"] for item in (previous, segment))   # 줄이 갈린 제목은 제목 전체로 견준다
+        return bool(_title_key(first)) and _title_key(first) == _title_key(second) and not _opposite_choice(first, second)
 
     ordered = [segment for part in sorted({segment["part"] for segment in ordered}) for segment in _attach_fragments([item for item in ordered if item["part"] == part], has_slot_text, cfg)]
     merged: list[dict[str, Any]] = []
