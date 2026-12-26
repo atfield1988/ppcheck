@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Flag, Layers3 } from 'lucide-react'
 import { useAuditStore } from '../../store/useAuditStore'
-import type { EmphasisFlag, FindingStatus, Region, SlotType } from '../../types/audit'
+import type { ConsentBlock, CorrectionChanges, EmphasisFlag, FindingStatus, Region, SlotType } from '../../types/audit'
+import { ConsentInputFields, inputLabel } from '../ConsentInputFields'
 import { STATUS_LABEL, StatusBadge } from '../StatusBadge'
 
 const FLAGS: [EmphasisFlag, string][] = [['is_larger', '크게'], ['is_bold', '굵게'], ['color_highlight', '색'], ['has_underline', '밑줄']]
@@ -29,13 +30,45 @@ function LineCapture({ region }: { region: Region }) {
   )
 }
 
-/** 신뢰도가 낮은 줄의 '읽은 글자가 맞음' 단추와 그 취소, 그래서 달라진 판정. 한 줄씩만 확인한다. */
-function LetterCheck({ region }: { region: Region }) {
-  const { confirmLetters, letterResult, blocks, busy } = useAuditStore()
-  const result = letterResult?.regionId === region.id ? letterResult : null
-  if (region.letters !== 'unsure' && region.letters !== 'confirmed') return null
+/** 다시 평가해서 달라진 판정 */
+function ChangeResult({ title, changes, testId }: { title: string; changes: CorrectionChanges; testId: string }) {
+  const { blocks } = useAuditStore()
   const place = (blockId: string | null) => { const block = blocks.find((item) => item.id === blockId); return block ? `블록 ${block.order_index + 1} · ` : '' }
   const label = (status: FindingStatus | null) => (status ? STATUS_LABEL[status] : '없음')
+  return (
+    <div role="status" data-testid={testId} className="rounded border border-blue-200 bg-blue-50 p-2 text-xs text-blue-900">
+      <strong>{title}</strong>{' '}
+      {changes.findings.length ? `바뀐 판정 ${changes.findings.length}건:` : '바뀐 판정은 없습니다.'}
+      {changes.findings.length > 0 && <ul className="mt-1 list-disc pl-4">{changes.findings.map((item) => <li key={`${item.rule_id}-${item.consent_block_id}`}>{place(item.consent_block_id)}<span className="font-mono">{item.rule_id}</span> {item.title}: {label(item.before)} → <strong>{label(item.after)}</strong></li>)}</ul>}
+      {changes.reason_only > 0 && <p className="mt-1">판정은 그대로이고 사유만 바뀐 것 {changes.reason_only}건</p>}
+    </div>
+  )
+}
+
+/** 동의마다 바꾸는 동의 체크박스 입력. 바꾸면 규칙만 다시 평가한다. */
+function BlockConsentInput({ block, pages }: { block: ConsentBlock; pages: number[] }) {
+  const { analysis, busy, inputResult, saveConsentInput } = useAuditStore()
+  if (!block.takes_consent_input) return null
+  const given = (analysis?.pages ?? []).filter((page) => pages.includes(page.page_index))
+  const capture = given.map((page) => (given.length > 1 ? `${page.page_index + 1}장 ` : '') + inputLabel(page)).join(', ')
+  const own = block.consent_control ? { consent_control: block.consent_control, initial_state: block.initial_state ?? 'unknown' as const } : null
+  return (
+    <div className="space-y-1.5" data-testid="block-consent-input">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs text-neutral-600">동의 체크박스</span>
+        <ConsentInputFields value={own} onChange={(value) => void saveConsentInput(block.id, value)} label="이 동의의" follow={`캡처 입력 따름(${capture || '모름'})`} disabled={busy !== null} />
+        {own && <span className="chip border-blue-200 bg-blue-50 text-blue-700">이 동의만 바꿈</span>}
+      </div>
+      {inputResult?.blockId === block.id && <ChangeResult title="입력을 저장하고 다시 평가했습니다." changes={inputResult.changes} testId="input-result" />}
+    </div>
+  )
+}
+
+/** 신뢰도가 낮은 줄의 '읽은 글자가 맞음' 단추와 그 취소, 그래서 달라진 판정. 한 줄씩만 확인한다. */
+function LetterCheck({ region }: { region: Region }) {
+  const { confirmLetters, letterResult, busy } = useAuditStore()
+  const result = letterResult?.regionId === region.id ? letterResult : null
+  if (region.letters !== 'unsure' && region.letters !== 'confirmed') return null
   return (
     <div className="mt-1.5 space-y-1.5 pl-6 text-xs">
       {region.letters === 'unsure' && (
@@ -53,14 +86,7 @@ function LetterCheck({ region }: { region: Region }) {
           <button type="button" className="text-accent underline disabled:opacity-50" disabled={busy !== null} onClick={() => void confirmLetters(region.id, false)}>확인 취소</button>
         </div>
       )}
-      {result && (
-        <div role="status" data-testid="letter-result" className="rounded border border-blue-200 bg-blue-50 p-2 text-blue-900">
-          <strong>{result.confirmed ? '글자를 확인하고 다시 평가했습니다.' : '확인을 취소하고 다시 평가했습니다.'}</strong>{' '}
-          {result.changes.findings.length ? `바뀐 판정 ${result.changes.findings.length}건:` : '바뀐 판정은 없습니다.'}
-          {result.changes.findings.length > 0 && <ul className="mt-1 list-disc pl-4">{result.changes.findings.map((item) => <li key={`${item.rule_id}-${item.consent_block_id}`}>{place(item.consent_block_id)}<span className="font-mono">{item.rule_id}</span> {item.title}: {label(item.before)} → <strong>{label(item.after)}</strong></li>)}</ul>}
-          {result.changes.reason_only > 0 && <p className="mt-1">판정은 그대로이고 사유만 바뀐 것 {result.changes.reason_only}건</p>}
-        </div>
-      )}
+      {result && <ChangeResult title={result.confirmed ? '글자를 확인하고 다시 평가했습니다.' : '확인을 취소하고 다시 평가했습니다.'} changes={result.changes} testId="letter-result" />}
     </div>
   )
 }
@@ -149,6 +175,7 @@ export function BlockInspectorList() {
                 {(meta?.cases ?? []).map((item) => <option key={item.case_id} value={item.case_id}>{item.case_id} · {item.title}</option>)}
               </select>
             </div>
+            <BlockConsentInput block={block} pages={[...new Set(blockRegions.map((region) => region.page_index))]} />
             {block.routing_notes.map((note) => <p key={note} className="rounded border border-amber-200 bg-amber-50 px-2 py-1 text-xs text-amber-900">{note}</p>)}
 
             <div className="rounded-md border border-line">

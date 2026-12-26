@@ -376,11 +376,26 @@ def _collect(session: Session, analysis: m.Analysis, audience: str = "internal")
         "review_count": len(reviews),
         "unmatched": [{"rule_id": row.rule_id, "title": titles.get(row.rule_id, ""), "block_label": block_label.get(row.consent_block_id) or "-", "tool": row.tool_status, "expected": row.expected_status or row.tool_status, "note": row.note}
                       for row in unmatched_reviews(findings, saved_reviews)] if audience != "client" else [],
-        # '맞음' 확인과 그 취소는 고친 것이 아니라 따로 센다(LETTERS-BUTTON)
-        "correction_count": sum("text_confirmed" not in patch for patch in session.scalars(select(m.Correction.patch).where(m.Correction.analysis_id == analysis.id))),
+        # '맞음' 확인과 그 취소(LETTERS-BUTTON), 동의 수단 입력(CONSENT-INPUT)은 고친 것이 아니라 따로 적는다
+        "correction_count": sum("text_confirmed" not in patch for patch in session.scalars(select(m.Correction.patch).where(m.Correction.analysis_id == analysis.id, m.Correction.consent_block_id.is_(None)))),
+        "consent_input": consent_input_text(analysis.pages or [], list(blocks)),
         "confirmed_letters": confirmed_letters_text(list(pipeline.letters_states(session, analysis).values())),
         "manual_slot_count": session.scalar(select(func.count()).select_from(m.Slot).where(m.Slot.analysis_id == analysis.id, m.Slot.source == "manual")) or 0,
     }
+
+
+CONTROL_LABELS = {"present": "있음", "absent": "없음", "unknown": "모름"}
+STATE_LABELS = {"on": "처음 켜짐", "off": "처음 꺼짐", "as_shown": "처음 상태는 화면에 보이는 그대로"}
+
+
+def consent_input_text(pages: list[dict[str, Any]], blocks: list[m.ConsentBlock]) -> str:
+    """사용자가 입력한 동의 체크박스: 모름이 아닌 장과, 따로 입력한 동의(내부용에만, CONSENT-INPUT)."""
+    def said(control: str, state: str | None) -> str:
+        return CONTROL_LABELS[control] + (f"({STATE_LABELS[state]})" if state in STATE_LABELS else "")
+
+    parts = [f"{page['page_index'] + 1}장 {said(page['consent_control'], page.get('initial_state'))}" for page in pages if page.get("consent_control")]
+    parts += [f"블록 {block.order_index + 1} {said(block.consent_control, block.initial_state)}" for block in blocks if block.consent_control is not None]
+    return " · ".join(parts) or "모두 모름"
 
 
 def confirmed_letters_text(states: list[str | None]) -> str:

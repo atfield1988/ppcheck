@@ -19,7 +19,7 @@ THIRD = ["[필수] 개인정보 제3자 제공 동의", "제공받는 자: 주�
          "제공받는 자의 보유·이용 기간: 숙박 종료일로부터 3개월", "동의를 거부할 권리가 있으며, 거부하시면 숙소 배정을 받으실 수 없습니다."]
 
 
-def assess(blocks, gap=90.0, buttons=1):
+def assess(blocks, gap=90.0, buttons=1, **options):
     """마지막 블록의 끝 buttons 줄(버튼 줄)을 본문에서 gap 만큼 내린다."""
     regions, defs, height = screen(blocks)
     tops = sorted({region["vy1"] for region in regions if region["consent_block_id"] == defs[-1]["id"]})
@@ -28,7 +28,7 @@ def assess(blocks, gap=90.0, buttons=1):
             for key in ("vy1", "vy2"):
                 region[key] += gap
             region["bbox"] = [region["bbox"][0], region["bbox"][1] + gap, region["bbox"][2], region["bbox"][3] + gap]
-    views, _, findings = pipeline.assess(regions, defs, [], {"document_type": "auto"}, height + gap)
+    views, _, findings = pipeline.assess(regions, defs, [], {"document_type": "auto"}, height + gap, **options)
     return views, findings
 
 

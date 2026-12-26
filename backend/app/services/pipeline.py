@@ -8,7 +8,7 @@ import logging
 import re
 import threading
 from bisect import bisect_right
-from typing import Any, Sequence
+from typing import Any, Callable, Mapping, Sequence
 from uuid import NAMESPACE_URL, uuid5
 
 import numpy as np
@@ -155,6 +155,8 @@ def _corrected_keys(session: Session, analysis: m.Analysis) -> dict[str, set[str
     order = {new_id(analysis.id, "correction", index): index for index in range(len(rows))}
     keys: dict[str, set[str]] = {}
     for row_id in sorted(rows, key=lambda item: (order.get(item, -1), item)):
+        if rows[row_id].consent_block_id:
+            continue   # 동의 수단 입력은 영역을 고친 것이 아니다(CONSENT-INPUT)
         found = keys.setdefault(rows[row_id].region_id, set())
         for key, value in rows[row_id].patch.items():
             if key == "text_confirmed" and not value:
@@ -187,28 +189,63 @@ def page_capture_states(pages: Sequence[dict[str, Any]]) -> dict[int, str]:
     return {int(page["page_index"]): page.get("capture_state", "unknown") for page in pages}
 
 
+INPUT_KEYS = ("consent_control", "initial_state")
+
+
+def given_input(control: str | None, state: str | None) -> dict[str, str]:
+    """동의 수단 입력에서 모름이 아닌 것만. 모두 모름이면 빈 것이라 분석 결과(pages)에 아무 키도 더하지 않는다(CONSENT-INPUT)."""
+    return {key: value for key, value in zip(INPUT_KEYS, (control, state)) if value and value != "unknown"}
+
+
+def page_consent_inputs(pages: Sequence[dict[str, Any]]) -> dict[int, dict[str, str]]:
+    """분석 pages 의 page_index → 캡처에 입력한 동의 수단(모름이 아닌 것만)."""
+    return {int(page["page_index"]): {key: page[key] for key in INPUT_KEYS if page.get(key)} for page in pages}
+
+
+def consent_inputs(views: Sequence[BlockView], page_inputs: Mapping[int, Mapping[str, str]] | None, block_inputs: Mapping[str, Mapping[str, str]] | None) -> dict[str, rule_engine.ConsentInput]:
+    """블록 id → 그 동의에 쓰는 입력. 동의에 직접 입력한 값이 캡처 입력보다 앞선다(합친 조각에 입력한 것도 그 동의의 것).
+
+    캡처 입력은 동의가 놓인 장들의 것을 합친다: 한 장이라도 '있음'이면 있고, 모든 장이 '없음'이어야 없다. 처음 상태는 장마다의 입력이 하나로 모일 때만 쓴다."""
+    out = {}
+    for view in views:
+        pages = sorted({region["page_index"] for region in [*view.texts, *view.controls]})
+        own = next((block_inputs[key] for key in (view.id, *view.merged_ids) if key in block_inputs), None) if block_inputs else None
+        given = [own] if own is not None else [(page_inputs or {}).get(page, {}) for page in pages]
+        controls = [item.get("consent_control", "unknown") for item in given]
+        states = {state for item in given if item.get("consent_control") == "present" and (state := item.get("initial_state", "unknown")) != "unknown"}
+        control = "present" if "present" in controls else "absent" if controls and set(controls) == {"absent"} else "unknown"
+        shown = pages if own is not None else [page for page, item in zip(pages, given) if item.get("initial_state") == "as_shown"]
+        made = rule_engine.ConsentInput(control=control, initial=next(iter(states)) if len(states) == 1 and not states & {"as_shown"} else "unknown",
+                                        shown_pages=frozenset(shown) if "as_shown" in states else frozenset(), own=own is not None)
+        if made != rule_engine.NO_INPUT:
+            out[view.id] = made
+    return out
+
+
 def page_joins(pages: Sequence[dict[str, Any]]) -> dict[int, str]:
     """분석 pages 의 page_index → 앞 장과 겹치지 않은 장의 이음 상태(separate|continued, layout.JoinedPages). 겹친 장·첫 장·이 키가 생기기 전의 분석에는 없다."""
     return {int(page["page_index"]): page["join"] for page in pages if page.get("join")}
 
 
 def assess(regions: Sequence[dict[str, Any]], block_defs: Sequence[dict[str, Any]], manual_slots: Sequence[dict[str, Any]], project: dict[str, Any], total_height: float, capture_states: dict[int, str] | None = None,
-           joins: dict[int, str] | None = None) -> tuple[list[BlockView], list[dict[str, Any]], list[dict[str, Any]]]:
+           joins: dict[int, str] | None = None, page_inputs: Mapping[int, Mapping[str, str]] | None = None, block_inputs: Mapping[str, Mapping[str, str]] | None = None) -> tuple[list[BlockView], list[dict[str, Any]], list[dict[str, Any]]]:
     """영역·블록 구성에서 슬롯, Case, 규칙 판정을 계산한다. DB·이미지에 접근하지 않는 순수 함수다.
 
     capture_states: page_index → 업로드 시 표시한 캡처 상태(unknown|initial|after_interaction). 없으면 모두 unknown.
     joins: 앞 장과 겹치지 않은 장(page_joins). 그 장의 값으로만 채워진 적합은 확인필요로 둔다.
+    page_inputs·block_inputs: 사용자가 입력한 동의 수단(캡처마다·블록마다, INPUT_KEYS). 없으면 화면에서 본 것으로만 판정한다.
     """
     joins = joins or {}
     views, automatic = build_views(regions, block_defs, manual_slots, project, total_height, joins)
-    findings = rule_engine.evaluate(views, capture_states)
+    judge = lambda items: rule_engine.evaluate(items, capture_states, consent_inputs(items, page_inputs, block_inputs))
+    findings = judge(views)
     if joins:
-        _check_unconnected_pages(findings, views, regions, block_defs, manual_slots, project, total_height, capture_states, joins)
+        _check_unconnected_pages(findings, views, regions, block_defs, manual_slots, project, total_height, judge, joins)
     return views, automatic, findings
 
 
 def _check_unconnected_pages(findings: list[dict[str, Any]], views: Sequence[BlockView], regions: Sequence[dict[str, Any]], block_defs: Sequence[dict[str, Any]], manual_slots: Sequence[dict[str, Any]],
-                             project: dict[str, Any], total_height: float, capture_states: dict[int, str] | None, joins: dict[int, str]) -> None:
+                             project: dict[str, Any], total_height: float, judge: Callable[[Sequence[BlockView]], list[dict[str, Any]]], joins: dict[int, str]) -> None:
     """겹치지 않은 다른 장의 값으로만 누락이 채워진 적합을 확인필요로 낮춘다(PAGE-JOIN, 2026-12-24 사용자 지시 묶음 5-2, 외부 감사 검증 IA-31). findings 를 제자리에서 바꾼다.
 
     동의 제목이 있는 장(과 그 장에 겹쳐 이어진 장)만으로 같은 규칙을 다시 평가해, 거기서 적합이 아닌 판정이 다른 장까지 이으면 적합이 되는 것이 그 경우다.
@@ -225,7 +262,7 @@ def _check_unconnected_pages(findings: list[dict[str, Any]], views: Sequence[Blo
         if part not in alone:
             own = [{**region, "visual_features": dict(region["visual_features"])} for region in regions if bisect_right(starts, region["page_index"]) == part]
             own_views, _ = build_views(own, block_defs, manual_slots, project, total_height, joins)
-            alone[part] = {(item["rule_id"], item.get("consent_block_id")): item for item in rule_engine.evaluate(own_views, capture_states)}
+            alone[part] = {(item["rule_id"], item.get("consent_block_id")): item for item in judge(own_views)}
         other = alone[part].get((finding["rule_id"], block_id))
         if other is None or other["status"] in ("conforming", "not_applicable"):
             continue
@@ -622,7 +659,11 @@ def _store_assessment(session: Session, analysis: m.Analysis, regions: Sequence[
 
     analysis.pages = with_unassigned_lines(analysis.pages or [], regions)
     payloads = {view.id: block_payload(view) for view in views}
-    for row in session.scalars(select(m.ConsentBlock).where(m.ConsentBlock.analysis_id == analysis.id)).all():
+    block_rows = session.scalars(select(m.ConsentBlock).where(m.ConsentBlock.analysis_id == analysis.id)).all()
+    for row in block_rows:
+        if row.consent_control is not None and row.id in payloads:
+            payloads[row.id]["consent_input"] = {"consent_control": row.consent_control, "initial_state": row.initial_state}
+    for row in block_rows:
         row.data = payloads.get(row.id, {**row.data, "region_ids": [], "checkbox_region_ids": [], "case_ids": [], "areas": []})
 
     session.execute(delete(m.Slot).where(m.Slot.analysis_id == analysis.id, m.Slot.source == "automatic"))
@@ -715,7 +756,7 @@ def run_full_analysis(analysis_id: str) -> None:
             # 실제 설치 패키지 버전과 모델 파일 대조(기록만, S6-02). 재평가에서는 바꾸지 않는다(OCR·픽셀 계측 환경).
             analysis.runtime_versions = {**config.runtime_versions(), "model_files": provider.model_files_status()}
             # 캡처 상태는 분석 시작 시점의 Asset 표시를 페이지에 복사한다(끝난 분석은 자기 복사본을 쓴다, result_hash 에 포함).
-            analysis.pages = [{"asset_id": asset.id, "page_index": index, "width": int(image.shape[1]), "height": int(image.shape[0]), **joined.page_info(index), "capture_state": asset.capture_state or "unknown",
+            analysis.pages = [{"asset_id": asset.id, "page_index": index, "width": int(image.shape[1]), "height": int(image.shape[0]), **joined.page_info(index), "capture_state": asset.capture_state or "unknown", **given_input(asset.consent_control, asset.initial_state),
                                "reading": page_reading(lines[index])} for index, (asset, image) in enumerate(zip(assets, images))]
             # 다크 모드는 지원 범위 밖: 어두운 배경 페이지에만 표시를 붙인다(라이트 페이지의 결과·해시 구조는 그대로).
             theme_cfg = config.thresholds()["page_theme"]
@@ -771,7 +812,10 @@ def _assess_stored(session: Session, analysis: m.Analysis, regions: Sequence[dic
     manual_rows = session.scalars(select(m.Slot).where(m.Slot.analysis_id == analysis.id, m.Slot.source == "manual").order_by(m.Slot.order_index)).all()
     manual = [{"slot_type": row.slot_type, "value": row.value, "region_ids": list(row.region_ids), "source": "manual", "consent_block_id": row.consent_block_id} for row in manual_rows]
     total_height = max((region["vy2"] for region in regions), default=0.0)
-    return (*assess(regions, block_defs, manual, project, total_height, page_capture_states(analysis.pages or []), page_joins(analysis.pages or [])), manual)
+    pages = analysis.pages or []
+    given = {row.id: given_input(row.consent_control, row.initial_state)
+             for row in session.scalars(select(m.ConsentBlock).where(m.ConsentBlock.analysis_id == analysis.id, m.ConsentBlock.consent_control.is_not(None)))}
+    return (*assess(regions, block_defs, manual, project, total_height, page_capture_states(pages), page_joins(pages), page_consent_inputs(pages), given), manual)
 
 
 def reassess(session: Session, analysis: m.Analysis) -> tuple[list[BlockView], list[dict[str, Any]]]:
@@ -808,5 +852,23 @@ def apply_correction(session: Session, analysis: m.Analysis, region: m.Region, p
         region.consent_block_id = patch["consent_block_id"]
     region.visual_features = features
     region.corrected = region.corrected or any(key in CONTENT_KEYS and (value is not None or key == "checked") for key, value in patch.items())
+    _keep_history(session, analysis, region_id=region.id, patch=patch, previous=previous)
+
+
+def _keep_history(session: Session, analysis: m.Analysis, **values: Any) -> None:
     count = len(session.scalars(select(m.Correction.id).where(m.Correction.analysis_id == analysis.id)).all())
-    session.add(m.Correction(id=new_id(analysis.id, "correction", count), analysis_id=analysis.id, region_id=region.id, patch=patch, previous=previous))
+    session.add(m.Correction(id=new_id(analysis.id, "correction", count), analysis_id=analysis.id, **values))
+
+
+def apply_consent_input(session: Session, analysis: m.Analysis, block: m.ConsentBlock, control: str | None, state: str | None) -> None:
+    """동의 하나의 동의 수단 입력을 바꾸고 이력을 남긴다. control 이 None 이면 캡처 입력을 다시 따른다(CONSENT-INPUT)."""
+    previous = {"consent_control": block.consent_control, "initial_state": block.initial_state}
+    block.consent_control, block.initial_state = control, state if control is not None else None
+    title = block.header_region_id or next(iter((block.data or {}).get("region_ids") or [""]))
+    _keep_history(session, analysis, region_id=title, consent_block_id=block.id, patch={"consent_control": block.consent_control, "initial_state": block.initial_state}, previous=previous)
+
+
+def takes_consent_input(session: Session, analysis: m.Analysis) -> set[str]:
+    """동의 수단을 점검한 블록(CMN-05-01 의 판정이 있고 안내문 전환 대상이라 건너뛴 것이 아님). 동의 수단 입력은 이 블록에만 쓰인다."""
+    rows = session.scalars(select(m.Finding).where(m.Finding.analysis_id == analysis.id, m.Finding.rule_id == "CMN-05-01", m.Finding.consent_block_id.is_not(None)))
+    return {row.consent_block_id for row in rows if row.data.get("reason_codes") != ["notice_skip"]}

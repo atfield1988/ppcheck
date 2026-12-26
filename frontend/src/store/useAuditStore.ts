@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { api, errorMessage } from '../api/client'
 import { STATUS_LABEL } from '../components/StatusBadge'
-import type { Analysis, Asset, CaptureState, ConsentBlock, CorrectionChanges, CorrectionPatch, Evidence, Finding, FindingStatus, IsmsItem, IsmsUncheckedItem, IsmsUnmappedRule, Meta, Project, Region, Review, SemanticSlot, SlotType } from '../types/audit'
+import type { Analysis, Asset, ConsentBlock, ConsentInput, CorrectionChanges, CorrectionPatch, Evidence, Finding, FindingStatus, IsmsItem, IsmsUncheckedItem, IsmsUnmappedRule, Meta, Project, Region, Review, SemanticSlot, SlotType } from '../types/audit'
 
 export type Tab = 'overview' | 'editor' | 'results' | 'html'
 
@@ -32,6 +32,8 @@ interface AuditState {
   notice: string | null
   /** '읽은 글자가 맞음'을 누르거나 취소한 줄과 그래서 달라진 판정. 다른 일을 하면 지운다 */
   letterResult: { regionId: string; confirmed: boolean; changes: CorrectionChanges } | null
+  /** 동의 수단 입력을 바꾼 동의와 그래서 달라진 판정. 다른 일을 하면 지운다 */
+  inputResult: { blockId: string; changes: CorrectionChanges } | null
 
   setTab: (tab: Tab) => void
   setPage: (pageIndex: number) => void
@@ -41,7 +43,7 @@ interface AuditState {
   createProject: (body: Pick<Project, 'name' | 'service_name' | 'document_type' | 'age_group'>) => Promise<void>
   openProject: (project: Project) => Promise<void>
   deleteProject: (project: Project) => Promise<void>
-  uploadFiles: (files: { file: File; captureState: CaptureState }[]) => Promise<void>
+  uploadFiles: (files: { file: File; input: ConsentInput }[]) => Promise<void>
   startAnalysis: () => Promise<void>
   refreshAnalysis: () => Promise<void>
   loadResults: () => Promise<void>
@@ -50,6 +52,7 @@ interface AuditState {
   clearSelection: () => void
   saveCorrection: (regionId: string, patch: CorrectionPatch) => Promise<void>
   confirmLetters: (regionId: string, confirmed: boolean) => Promise<void>
+  saveConsentInput: (blockId: string, input: ConsentInput | null) => Promise<void>
   tagSlot: (slotType: SlotType) => Promise<void>
   showEvidence: (evidence: Evidence[]) => void
   saveReview: (finding: Finding, expected: FindingStatus | null, note: string, clientReason: string) => Promise<void>
@@ -63,7 +66,7 @@ const emptyResults = { regions: [], blocks: [], slots: [], findings: [], summary
 
 export const useAuditStore = create<AuditState>((set, get) => {
   const run = async (label: string, task: () => Promise<void>) => {
-    set({ busy: label, error: null, notice: null, letterResult: null })
+    set({ busy: label, error: null, notice: null, letterResult: null, inputResult: null })
     try {
       await task()
     } catch (error) {
@@ -74,7 +77,7 @@ export const useAuditStore = create<AuditState>((set, get) => {
   }
 
   return {
-    meta: null, projects: [], project: null, assets: [], analysis: null, ...emptyResults, tab: 'overview', busy: null, error: null, notice: null, letterResult: null,
+    meta: null, projects: [], project: null, assets: [], analysis: null, ...emptyResults, tab: 'overview', busy: null, error: null, notice: null, letterResult: null, inputResult: null,
 
     setTab: (tab) => set({ tab }),
     setPage: (pageIndex) => set({ pageIndex }),
@@ -107,8 +110,8 @@ export const useAuditStore = create<AuditState>((set, get) => {
       const project = get().project
       if (!project) return
       let order = get().assets.reduce((max, asset) => Math.max(max, asset.sort_order + 1), 0)
-      for (const { file, captureState } of files) {
-        const asset = await api.uploadAsset(project.id, file, order++, captureState)
+      for (const { file, input } of files) {
+        const asset = await api.uploadAsset(project.id, file, order++, input)
         set({ assets: [...get().assets, asset] })
       }
     }),
@@ -166,6 +169,14 @@ export const useAuditStore = create<AuditState>((set, get) => {
       const { changes } = await api.saveCorrection(analysis.id, regionId, { text_confirmed: confirmed })
       await get().loadResults()
       set({ letterResult: { regionId, confirmed, changes } })
+    }),
+
+    saveConsentInput: (blockId, input) => run('동의 체크박스 입력 저장 및 재점검', async () => {
+      const analysis = get().analysis
+      if (!analysis) return
+      const { changes } = await api.saveConsentInput(analysis.id, blockId, input)
+      await get().loadResults()
+      set({ inputResult: { blockId, changes } })
     }),
 
     tagSlot: (slotType) => run('슬롯 지정 및 재점검', async () => {

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Privacy Consent Audit API
-  version: 0.4.25
+  version: 0.4.26
   license:
     name: Internal Use
     identifier: internal
@@ -14,6 +14,9 @@ info:
     extra response fields (block/case links on findings, asset url, result_hash); bearerAuth removed; limit max 500.
     0.4.9: POST /analyses/{analysis_id}/html accepts consent_block_ids (combine notice blocks into one type A document).
     0.4.10: GET /analyses/{analysis_id}/report accepts audience=internal|client (client: submission wording, internal columns hidden).
+    0.4.26: the reviewer states whether a consent checkbox exists and how it starts — consent_control and initial_state on POST /projects/{project_id}/assets (Asset, Analysis.pages[]),
+    and per consent with PUT /analyses/{analysis_id}/consent-blocks/{consent_block_id}/consent-input, which goes first and reruns the rules. All unknown gives the same result_hash as before.
+    capture_state is still accepted and read, but the screen no longer asks for it.
     0.4.25: CorrectionPatch.text_confirmed — a person confirms (true) that a low-confidence line was read correctly, or takes that back (false). The letters do not change and
     emphasis and checked state are not confirmed. It must be the only key (422), and is refused with 409 letters_not_unsure / letters_not_confirmed where there is nothing to
     confirm or take back. Region.letters (clear, unsure, confirmed, edited). The answer to POST /corrections has changes: the verdicts that differ after the rules ran again.
@@ -156,6 +159,8 @@ paths:
                 file: { type: string, format: binary }
                 sort_order: { type: integer, minimum: 0 }
                 capture_state: { $ref: '#/components/schemas/CaptureState' }
+                consent_control: { $ref: '#/components/schemas/ConsentControl' }
+                initial_state: { $ref: '#/components/schemas/InitialState' }
       responses:
         '201':
           description: Asset created
@@ -325,6 +330,39 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/PageFindings' }
         '400': { $ref: '#/components/responses/Problem' }
+  /analyses/{analysis_id}/consent-blocks/{consent_block_id}/consent-input:
+    put:
+      tags: [Findings]
+      summary: Set whether this consent has a checkbox and how it starts, and rerun the rules
+      description: 'Goes before the input of the capture. Kept in the correction history. (0.4.26)'
+      operationId: saveConsentInput
+      parameters:
+        - { $ref: '#/components/parameters/AnalysisId' }
+        - { name: consent_block_id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConsentInputSave' }
+      responses:
+        '200':
+          description: Input saved and the verdicts re-evaluated; changes says what differs.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Analysis'
+                  - type: object
+                    required: [changes]
+                    properties:
+                      changes: { $ref: '#/components/schemas/CorrectionChanges' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409':
+          description: 'consent_input_not_used: consent means are not checked on this block; or the analysis is not finished'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
   /analyses/{analysis_id}/corrections:
     post:
       tags: [Findings]
@@ -592,6 +630,29 @@ components:
         filename: { type: string }
         url: { type: string, format: uri-reference, description: 'Image URL served from /uploads' }
         capture_state: { $ref: '#/components/schemas/CaptureState' }
+        consent_control: { $ref: '#/components/schemas/ConsentControl' }
+        initial_state: { $ref: '#/components/schemas/InitialState' }
+    ConsentControl:
+      type: string
+      enum: [unknown, present, absent]
+      default: unknown
+      description: 'Whether a consent checkbox exists for the consents of this capture, on this screen or on another (0.4.26). present: CMN-05-01 conforms. absent: CMN-05-01 is deficient where consent means are checked, or needs_review when a checkbox was found on the screen. unknown: judged from the screen.'
+    InitialState:
+      type: string
+      enum: [unknown, 'off', 'on', as_shown]
+      default: unknown
+      description: 'First state of that checkbox (0.4.26), only with consent_control present. on: CMN-05-02 violation. off: conforming. as_shown: the state on the screen is the first state. unknown: judged from the screen.'
+    ConsentInputSave:
+      type: object
+      additionalProperties: false
+      required: [consent_control]
+      properties:
+        consent_control:
+          description: 'null: follow the input of the capture again.'
+          oneOf:
+            - { $ref: '#/components/schemas/ConsentControl' }
+            - { type: 'null' }
+        initial_state: { $ref: '#/components/schemas/InitialState' }
     CaptureState:
       type: string
       enum: [unknown, initial, after_interaction]
@@ -642,6 +703,8 @@ components:
                   garbled: { type: boolean, description: 'Present (true) only when mean_confidence is below ocr.garbled_mean_confidence.' }
               dark_background: { type: boolean, description: 'Present (true) only when the page background is dark. Dark mode is outside the supported scope; judgement logic is unchanged.' }
               capture_state: { $ref: '#/components/schemas/CaptureState' }
+              consent_control: { $ref: '#/components/schemas/ConsentControl' }
+              initial_state: { $ref: '#/components/schemas/InitialState' }
         notices:
           type: array
           description: 'Analysis-level notices (not findings). Empty when every page was read, at least one block was assessed and the captures are light-theme. (0.4.14)'
@@ -773,6 +836,16 @@ components:
         case_ids: { type: array, items: { type: string } }
         primary_case: { type: [string, 'null'] }
         routing_notes: { type: array, items: { type: string } }
+        consent_control:
+          description: 'Input given to this consent itself (0.4.26). null: the input of the capture is used.'
+          oneOf:
+            - { $ref: '#/components/schemas/ConsentControl' }
+            - { type: 'null' }
+        initial_state:
+          oneOf:
+            - { $ref: '#/components/schemas/InitialState' }
+            - { type: 'null' }
+        takes_consent_input: { type: boolean, description: 'Consent means are checked on this block, so the input is used. false for notices, consents that should be notices, terms of service, agree-to-all rows and advertising messages. (0.4.26)' }
     PageRegions:
       type: object
       required: [data, pagination]

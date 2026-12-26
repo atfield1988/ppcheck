@@ -8,7 +8,9 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 SlotType = Literal["purpose", "items", "retention_period", "recipient", "provision_purpose", "refusal_right", "disadvantage", "legal_basis", "overseas_country", "overseas_method", "consent_scope"]
 FindingStatus = Literal["violation", "deficient", "needs_review", "conforming", "not_applicable"]
-CaptureState = Literal["unknown", "initial", "after_interaction"]  # rule_engine.CAPTURE_STATES 와 같아야 한다(테스트가 대조)
+CaptureState = Literal["unknown", "initial", "after_interaction"]  # rule_engine.CAPTURE_STATES 와 같아야 한다(테스트가 대조). 예전 입력(0.4.26 부터 화면에서 받지 않는다)
+ConsentControl = Literal["unknown", "present", "absent"]  # 동의 체크박스 있음·없음·모름(rule_engine.CONSENT_CONTROLS)
+InitialState = Literal["unknown", "off", "on", "as_shown"]  # 처음 상태: 꺼짐·켜짐·화면에 보이는 그대로·모름(rule_engine.INITIAL_STATES)
 
 
 class Strict(BaseModel):
@@ -29,6 +31,23 @@ class AnalysisCreate(Strict):
     threshold_version: str
     mapping_version: str | None = None  # 주면 서버 값과 같아야 한다. 분석에는 항상 서버의 매핑 버전을 기록한다(0.4.6)
     stitch_images: bool = True
+
+
+def state_needs_a_checkbox(control: str | None, state: str) -> None:
+    """처음 상태는 동의 체크박스가 '있음'일 때만 적는다."""
+    if state != "unknown" and control != "present":
+        raise ValueError("initial_state 는 consent_control 이 present 일 때만 적습니다.")
+
+
+class ConsentInputSave(Strict):
+    """동의 하나에 입력한 동의 수단(0.4.26). consent_control 이 null 이면 캡처 입력을 다시 따른다."""
+    consent_control: ConsentControl | None
+    initial_state: InitialState = "unknown"
+
+    @model_validator(mode="after")
+    def state_fits(self) -> "ConsentInputSave":
+        state_needs_a_checkbox(self.consent_control, self.initial_state)
+        return self
 
 
 class CorrectionPatch(Strict):

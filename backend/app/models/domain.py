@@ -37,6 +37,9 @@ class Asset(Base):
     height: Mapped[int] = mapped_column(Integer)
     # 업로드 시 검수자 표시: unknown(기본) | initial(최초 진입 화면) | after_interaction(조작 후 화면)
     capture_state: Mapped[str] = mapped_column(String(24), default="unknown", server_default="unknown")
+    # 업로드 시 입력한 동의 수단(CONSENT-INPUT): 체크박스 있음·없음·모름, 처음 상태 꺼짐·켜짐·화면에 보이는 그대로·모름
+    consent_control: Mapped[str] = mapped_column(String(8), default="unknown", server_default="unknown")
+    initial_state: Mapped[str] = mapped_column(String(12), default="unknown", server_default="unknown")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
@@ -88,6 +91,9 @@ class ConsentBlock(Base):
     header_region_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     is_master: Mapped[bool] = mapped_column(Boolean, default=False)
     data: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)  # 재평가 때마다 다시 계산되는 값(유형·영역·Case 등)
+    # 이 동의에 직접 입력한 동의 수단. None 이면 캡처 입력을 따른다(CONSENT-INPUT)
+    consent_control: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    initial_state: Mapped[str | None] = mapped_column(String(12), nullable=True)
 
 
 class Slot(Base):
@@ -118,6 +124,7 @@ class Correction(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     analysis_id: Mapped[str] = mapped_column(ForeignKey("analyses.id", ondelete="CASCADE"), index=True)
     region_id: Mapped[str] = mapped_column(String(36))
+    consent_block_id: Mapped[str | None] = mapped_column(String(36), nullable=True)   # 동의의 입력을 바꾼 이력이면 그 블록(region_id 는 그 블록의 제목)
     patch: Mapped[dict[str, Any]] = mapped_column(JSON)
     previous: Mapped[dict[str, Any]] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

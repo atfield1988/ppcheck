@@ -26,7 +26,7 @@ from app import config
 from app.database import SessionLocal, empty_wal, get_db, init_db
 from app.files import clean_up_at_start, delete_noted, removed_unless_saved
 from app.models import domain as m
-from app.schemas.dto import AnalysisCreate, CaptureState, CorrectionCreate, FindingStatus, HtmlCreate, ProjectCreate, ReviewSave, SlotCreate
+from app.schemas.dto import AnalysisCreate, CaptureState, ConsentControl, ConsentInputSave, CorrectionCreate, FindingStatus, HtmlCreate, InitialState, ProjectCreate, ReviewSave, SlotCreate, state_needs_a_checkbox
 from app.services import html_remediator, html_review, pipeline, report, rule_engine
 from app.services.html_remediator import Source
 from app.storage_lock import ALREADY_RUNNING, StorageLock
@@ -59,7 +59,7 @@ def prepare_storage() -> None:
 
 
 init_db()
-app = FastAPI(title="Privacy Consent Audit API", version="0.4.25", lifespan=lifespan, docs_url=None, redoc_url=None)   # /docs·/redoc 은 외부 사이트의 스크립트를 부른다(IA-24)
+app = FastAPI(title="Privacy Consent Audit API", version="0.4.26", lifespan=lifespan, docs_url=None, redoc_url=None)   # /docs·/redoc 은 외부 사이트의 스크립트를 부른다(IA-24)
 app.mount("/uploads", StaticFiles(directory=str(config.UPLOAD_DIR)), name="uploads")
 
 
@@ -118,8 +118,11 @@ def project_out(row: m.Project) -> dict[str, Any]:
     return {"id": row.id, "name": row.name, "service_name": row.service_name, "document_type": row.document_type, "actor_role": row.actor_role, "age_group": row.age_group, "created_at": row.created_at}
 
 
+NO_CONSENT_INPUT = {"consent_control": "unknown", "initial_state": "unknown"}
+
+
 def asset_out(row: m.Asset) -> dict[str, Any]:
-    return {"id": row.id, "project_id": row.project_id, "filename": row.filename, "sha256": row.sha256, "mime_type": row.mime_type, "sort_order": row.sort_order, "width": row.width, "height": row.height, "url": f"/uploads/{row.stored_name}", "capture_state": row.capture_state or "unknown"}
+    return {"id": row.id, "project_id": row.project_id, "filename": row.filename, "sha256": row.sha256, "mime_type": row.mime_type, "sort_order": row.sort_order, "width": row.width, "height": row.height, "url": f"/uploads/{row.stored_name}", "capture_state": row.capture_state or "unknown", **NO_CONSENT_INPUT, **pipeline.given_input(row.consent_control, row.initial_state)}
 
 
 def analysis_out(session: Session, row: m.Analysis) -> dict[str, Any]:
@@ -129,7 +132,7 @@ def analysis_out(session: Session, row: m.Analysis) -> dict[str, Any]:
         "threshold_version": row.threshold_version, "stitch_images": row.stitch_images, "error_code": row.error_code, "created_at": row.created_at,
         "finished_at": row.finished_at, "result_hash": row.result_hash, "ocr_model_version": row.ocr_model_version, "mapping_version": row.mapping_version,
         "engine_version": row.engine_version, "runtime_versions": row.runtime_versions,
-        "pages": [{**page, "capture_state": page.get("capture_state", "unknown")} for page in row.pages or []],
+        "pages": [{**NO_CONSENT_INPUT, **page, "capture_state": page.get("capture_state", "unknown")} for page in row.pages or []],
         "notices": pipeline.load_notices(session, row),
         "finding_counts": {status: counts.get(status, 0) for status in rule_engine.STATUS_PRIORITY},
     }
@@ -139,12 +142,13 @@ def region_out(row: m.Region, letters: str | None) -> dict[str, Any]:
     return {"id": row.id, "asset_id": row.asset_id, "consent_block_id": row.consent_block_id, "page_index": row.page_index, "kind": row.kind, "bbox": row.bbox, "text": row.text, "original_text": row.original_text, "confidence": row.confidence, "visual_features": row.visual_features, "corrected": row.corrected, "letters": letters}
 
 
-def block_out(row: m.ConsentBlock) -> dict[str, Any]:
+def block_out(row: m.ConsentBlock, takes_input: bool) -> dict[str, Any]:
     data = row.data or {}
     return {
         "id": row.id, "analysis_id": row.analysis_id, "order_index": row.order_index, "is_master": row.is_master, "region_ids": data.get("region_ids", []),
         "document_type": data.get("document_type", "auto"), "block_type": data.get("block_type"), "type_source": data.get("type_source"), "header_text": data.get("header_text", ""),
         "checkbox_region_ids": data.get("checkbox_region_ids", []), "areas": data.get("areas", []), "case_ids": data.get("case_ids", []), "primary_case": data.get("primary_case"), "routing_notes": data.get("routing_notes", []),
+        "consent_control": row.consent_control, "initial_state": row.initial_state, "takes_consent_input": takes_input,
     }
 
 
@@ -249,8 +253,13 @@ def delete_project(project_id: UUID, session: Session = Depends(get_db)) -> Resp
 
 
 @app.post("/api/v1/projects/{project_id}/assets", status_code=201)
-async def upload_asset(project_id: UUID, file: UploadFile = File(...), sort_order: int = Form(..., ge=0), capture_state: CaptureState = Form("unknown"), session: Session = Depends(get_db)) -> dict[str, Any]:
+async def upload_asset(project_id: UUID, file: UploadFile = File(...), sort_order: int = Form(..., ge=0), capture_state: CaptureState = Form("unknown"),
+                       consent_control: ConsentControl = Form("unknown"), initial_state: InitialState = Form("unknown"), session: Session = Depends(get_db)) -> dict[str, Any]:
     project = require_project(session, project_id)
+    try:
+        state_needs_a_checkbox(consent_control, initial_state)
+    except ValueError as exc:
+        raise Explained(422, "initial_state_without_checkbox", str(exc)) from None
     data = await file.read(config.MAX_UPLOAD_BYTES + 1)
     if len(data) > config.MAX_UPLOAD_BYTES:
         raise HTTPException(413, "file_too_large")
@@ -270,7 +279,7 @@ async def upload_asset(project_id: UUID, file: UploadFile = File(...), sort_orde
     mime_type, suffix = IMAGE_FORMATS[image_format]
     asset_id = str(uuid4())
     stored_name = f"{asset_id}{suffix}"  # 저장 이름은 서버가 정한다(원본 파일명으로 경로를 만들지 않는다)
-    row = m.Asset(id=asset_id, project_id=project.id, filename=Path(file.filename or "upload").name[:255], stored_name=stored_name, sha256=hashlib.sha256(data).hexdigest(), mime_type=mime_type, sort_order=sort_order, width=width, height=height, capture_state=capture_state)
+    row = m.Asset(id=asset_id, project_id=project.id, filename=Path(file.filename or "upload").name[:255], stored_name=stored_name, sha256=hashlib.sha256(data).hexdigest(), mime_type=mime_type, sort_order=sort_order, width=width, height=height, capture_state=capture_state, consent_control=consent_control, initial_state=initial_state)
     path = config.UPLOAD_DIR / stored_name
     with removed_unless_saved(path):
         path.write_bytes(data)
@@ -328,7 +337,31 @@ def list_regions(analysis_id: UUID, cursor: str | None = None, limit: int = Quer
 def list_consent_blocks(analysis_id: UUID, session: Session = Depends(get_db)) -> list[dict[str, Any]]:
     analysis = require_analysis(session, analysis_id)
     rows = session.scalars(select(m.ConsentBlock).where(m.ConsentBlock.analysis_id == analysis.id).order_by(m.ConsentBlock.order_index)).all()
-    return [block_out(row) for row in rows]
+    taking = pipeline.takes_consent_input(session, analysis)
+    return [block_out(row, row.id in taking) for row in rows]
+
+
+CONSENT_INPUT_NOT_USED = "이 블록에서는 동의 수단을 점검하지 않아 입력을 쓰지 않습니다. 안내문, 안내문으로 바꿔야 하는 동의, 이용약관, 전체 동의, 광고 메시지가 그렇습니다."
+
+
+@app.put("/api/v1/analyses/{analysis_id}/consent-blocks/{consent_block_id}/consent-input")
+def save_consent_input(analysis_id: UUID, consent_block_id: UUID, payload: ConsentInputSave, session: Session = Depends(get_db)) -> dict[str, Any]:
+    """동의 하나의 동의 수단 입력(체크박스 있음·없음, 처음 상태)을 바꾸고 규칙만 다시 평가한다."""
+    analysis = require_analysis(session, analysis_id)
+    require_finished(analysis)
+    block = session.scalar(select(m.ConsentBlock).where(m.ConsentBlock.id == str(consent_block_id), m.ConsentBlock.analysis_id == analysis.id))
+    if block is None:
+        raise HTTPException(404, "consent_block_not_found")
+    if payload.consent_control is not None and block.id not in pipeline.takes_consent_input(session, analysis):
+        raise Explained(409, "consent_input_not_used", CONSENT_INPUT_NOT_USED)
+    before = _judged(session, analysis)
+    pipeline.apply_consent_input(session, analysis, block, payload.consent_control, payload.initial_state)
+    session.flush()
+    pipeline.rerun_rules_only(session, analysis)
+    session.flush()
+    changes = _changes(before, _judged(session, analysis))
+    session.commit()
+    return {**analysis_out(session, analysis), "changes": changes}
 
 
 @app.get("/api/v1/analyses/{analysis_id}/slots")

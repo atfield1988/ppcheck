@@ -29,9 +29,17 @@ export interface Project {
   created_at: string
 }
 
-export type CaptureState = 'unknown' | 'initial' | 'after_interaction'
+export type CaptureState = 'unknown' | 'initial' | 'after_interaction'  // 예전 입력. 0.4.26 부터 화면에서 받지 않는다
+export type ConsentControl = 'unknown' | 'present' | 'absent'
+export type InitialState = 'unknown' | 'off' | 'on' | 'as_shown'
 
-export interface Asset {
+/** 사용자가 입력한 동의 수단(0.4.26). 처음 상태는 '있음'일 때만 적는다 */
+export interface ConsentInput {
+  consent_control: ConsentControl
+  initial_state: InitialState
+}
+
+export interface Asset extends ConsentInput {
   id: string
   project_id: string
   filename: string
@@ -44,7 +52,7 @@ export interface Asset {
   capture_state?: CaptureState
 }
 
-export interface AnalysisPage {
+export interface AnalysisPage extends ConsentInput {
   asset_id: string
   page_index: number
   width: number
@@ -129,6 +137,11 @@ export interface ConsentBlock {
   case_ids: string[]
   primary_case: string | null
   routing_notes: string[]
+  /** 이 동의에 직접 입력한 동의 수단. null 이면 캡처 입력을 따른다 */
+  consent_control: ConsentControl | null
+  initial_state: InitialState | null
+  /** 동의 수단을 점검하는 블록인가(안내문·이용약관·전체 동의 등은 아니다) */
+  takes_consent_input: boolean
 }
 
 export interface SemanticSlot {

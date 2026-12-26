@@ -32,17 +32,40 @@ ACTIVITY_AREAS = {"general", "third_party", "overseas", "marketing"}  # 따로 �
 CAPTURE_STATES = ("unknown", "initial", "after_interaction")  # 업로드 시 검수자가 표시한 캡처 상태(기본 unknown)
 
 
+CONSENT_CONTROLS = ("unknown", "present", "absent")
+INITIAL_STATES = ("unknown", "off", "on", "as_shown")
+
+
+@dataclass(frozen=True)
+class ConsentInput:
+    """동의 하나에 쓰는 사용자 입력(CONSENT-INPUT, 2026-12-26 사용자 지시 C). pipeline.consent_inputs 가 캡처 입력과 동의 입력에서 만든다.
+
+    - control: 동의 체크박스가 있는가(unknown|present|absent)
+    - initial: 처음 상태(unknown|off|on). '화면에 보이는 그대로'는 shown_pages 로 나타낸다
+    - shown_pages: 보이는 상태가 최초 진입 상태인 장
+    - own: 이 동의에 직접 입력한 값인가(캡처 입력과 예전 capture_state 보다 앞선다)"""
+    control: str = "unknown"
+    initial: str = "unknown"
+    shown_pages: frozenset[int] = frozenset()
+    own: bool = False
+
+
+NO_INPUT = ConsentInput()
+
+
 @dataclass(frozen=True)
 class EvalContext:
     """평가 중인 화면 하나의 맥락(외부 감사 S6-01, 2026-12-06). evaluate 가 요청(분석)마다 만들고 끝나면 되돌린다.
 
     - screen: 그 화면의 전체 블록(같은 화면의 다른 블록을 보는 점검용 — C5-01·C5-02·C5-04·CMN-05-03 등)
     - capture_states: page_index → capture_state(CMN-05-02)
+    - consent_inputs: 블록 id → 사용자가 입력한 동의 수단(CMN-05-01·05-02, ConsentInput). 입력이 없는 블록은 들어 있지 않다
     모듈 전역 변수에 두면 같은 프로세스에서 동시에 도는 두 분석(BackgroundTasks, 수정 뒤 재평가)이 서로의 화면을 덮어쓴다.
     ContextVar 는 스레드·작업마다 따로라 평가끼리 섞이지 않는다(tests/test_eval_isolation.py, 유형 ID EVAL-ISOLATION).
     """
     screen: tuple[BlockView, ...]
     capture_states: Mapping[int, str]
+    consent_inputs: Mapping[str, ConsentInput]
 
 
 _EVAL: ContextVar[EvalContext] = ContextVar("rule_engine_eval")   # 기본값 없음: evaluate 밖에서 읽으면 오류(조용히 빈 화면으로 판정하지 않는다)
@@ -749,6 +772,21 @@ def _check_small_text(view: BlockView, check: dict[str, Any]) -> list[dict[str, 
     return [_issue(check["status"], "중요한 내용이 본문보다 작은 글씨로 표시되어 있습니다: " + ", ".join(label for label, _ in small) + ". 중요한 내용을 본문보다 작지 않은 글씨로 표시할 것을 권고합니다.", [region for _, regions in small for region in regions])]
 
 
+def consent_input_of(view: BlockView) -> ConsentInput:
+    """이 동의에 쓰는 사용자 입력. 동의 수단을 보지 않는 블록(안내문, 안내문 전환 대상)에는 쓰지 않는다. 전체 동의·이용약관·광고 메시지는 규칙 적용 대상이 아니다."""
+    if view.type not in ("B", "C") or context_of(view)["consent_means_exempt"]:
+        return NO_INPUT
+    return _eval_context().consent_inputs.get(view.id, NO_INPUT)
+
+
+def _shown_state(view: BlockView, control: Region) -> str:
+    """이 컨트롤의 상태를 어떤 캡처의 것으로 보는가(CAPTURE_STATES). '화면에 보이는 그대로'라고 입력한 장은 최초 진입 화면이다."""
+    given = consent_input_of(view)
+    if control["page_index"] in given.shown_pages:
+        return "initial"
+    return "unknown" if given.own else capture_state_of(control)
+
+
 def capture_state_of(region: Region) -> str:
     """컨트롤이 있는 캡처(page_index)의 capture_state. 표시가 없거나 알 수 없는 값이면 unknown."""
     state = _capture_state(region["page_index"])
@@ -823,6 +861,11 @@ def _consent_choices(view: BlockView) -> tuple[list[tuple[list[Region], bool | N
 def _check_checkbox(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
     """컨트롤별로 (체크 상태 × 캡처 상태) 칸을 골라, 같은 칸의 컨트롤을 한 issue 로 묶는다. 블록 상태는 evaluate 가 가장 나쁜 것으로 정한다."""
     issues = []
+    given = consent_input_of(view)
+    if given.control == "present" and given.initial in ("on", "off"):
+        where = list(view.controls) or ([view.header] if view.header else [])
+        status = "violation" if given.initial == "on" else "conforming"
+        return [_issue(status, CONSENT_INPUT_REASONS[given.initial], where, code=f"input_{given.initial}")]
     settled, unclear = _consent_choices(view)
     chosen = {id(control): value for group, value in settled for control in group}
     judged = [control for control in view.controls if id(control) in chosen]
@@ -830,7 +873,7 @@ def _check_checkbox(view: BlockView, check: dict[str, Any]) -> list[dict[str, An
         cells = check.get("by_capture_state", {}).get(state, {})
         for key, value in (("checked", True), ("unchecked", False)):
             cell = cells.get(key)
-            controls = [control for control in judged if chosen[id(control)] is value and capture_state_of(control) == state]
+            controls = [control for control in judged if chosen[id(control)] is value and _shown_state(view, control) == state]
             if cell and controls:
                 issues.append(_issue(cell["status"], cell["reason"], controls, cell.get("question"), evidence_required=as_list(cell.get("evidence_required"))))
     if unclear:
@@ -929,7 +972,37 @@ def _own_agree_button(view: BlockView) -> bool:
     return agree_button(view) is not None and not _agree_button_shared(view)
 
 
+CONSENT_INPUT_REASONS = {
+    "present": "명시적인 동의 수단(체크박스)이 있습니다(사용자 입력).",
+    "absent": "동의를 받으면서 정보주체가 동의 여부를 직접 표시할 수단(체크박스)을 두지 않았습니다(사용자 입력). 동의 여부를 명확하게 표시할 수 있는 수단(처음에 선택되지 않은 체크박스 등)을 둘 것을 권고합니다(시행령 제17조제1항제4호).",
+    "third_party": "제3자 제공은 계약 이행 예외가 없어 정보주체의 동의가 필요합니다(법 제17조제1항).",
+    "mismatch": "동의 체크박스가 없다고 입력되어 있으나 화면에서 체크박스로 보이는 것을 찾았습니다. 입력과 화면이 다릅니다. 이 동의의 체크박스가 맞는지 확인하세요.",
+    "on": "동의 체크박스가 처음부터 선택되어 있습니다(사용자 입력). 동의 체크박스는 처음에 선택되지 않은 상태로 둘 것을 권고합니다.",
+    "off": "동의 체크박스가 처음에 선택되어 있지 않습니다(사용자 입력).",
+}
+
+
+def _consent_control_given(view: BlockView) -> list[dict[str, Any]] | None:
+    """동의 체크박스가 있는지 사용자가 입력했을 때의 결과(CONSENT-INPUT). None 이면 입력으로 정하지 않고 화면에서 본다.
+    '없음'이어도 글자 선택지('예 / 아니오')와 [동의] 버튼은 동의 수단이고, 동의 간주 문구는 그 점검이 판정한다."""
+    given = consent_input_of(view)
+    if given.control == "present":
+        return []
+    if given.control != "absent":
+        return None
+    seen = [control for control in view.controls if control["visual_features"].get("control_type") != "glyph_choice"]
+    if seen:
+        return [_issue("needs_review", CONSENT_INPUT_REASONS["mismatch"], seen, code="input_mismatch")]
+    if view.controls or _own_agree_button(view) or _agree_button_shared(view) or _find_restriction(view, "deemed_consent"):
+        return None
+    reason = " ".join([CONSENT_INPUT_REASONS["absent"], *([CONSENT_INPUT_REASONS["third_party"]] if context_of(view)["third_party"] else [])])
+    return [{**_issue("deficient", reason, [view.header] if view.header else [], code="input_absent"), "type_independent": True, "given": True}]
+
+
 def _check_no_control(view: BlockView, check: dict[str, Any]) -> list[dict[str, Any]]:
+    given = _consent_control_given(view)
+    if given is not None:
+        return given
     if view.controls or _blocked(view, check) or _own_agree_button(view):
         return []
     if _agree_button_shared(view):
@@ -2843,7 +2916,7 @@ def _applicable(rule: dict[str, Any], spec: dict[str, Any] | None, views: Sequen
     if when.get("unless_context"):
         narrow([view for view in selected if not _context_matches(view, when["unless_context"])], "적용 조건에 해당하는 블록이 화면에 없습니다(제3자 제공 블록에는 적용하지 않음).")
     if when.get("requires_control"):
-        narrow([view for view in selected if view.controls], "체크박스 등 동의 컨트롤이 화면에서 탐지되지 않았습니다.")
+        narrow([view for view in selected if view.controls or consent_input_of(view).initial in ("on", "off")], "체크박스 등 동의 컨트롤이 화면에서 탐지되지 않았습니다.")
     if when.get("fragment"):
         # 블록 줄에 표지가 있어야 적용(A6-04 영업양도·합병 — 외부 감사 S3-01, A6-BIZ-TRANSFER)
         mark = re.compile(config.patterns()["fragments"][when["fragment"]])
@@ -2866,6 +2939,8 @@ A8_KIND_REASONS = {
 def _downgrade_low_confidence(issue: dict[str, Any]) -> dict[str, Any]:
     cfg = config.thresholds()["ocr"]
     texts = [region for region in issue["regions"] if region.get("kind", "text") == "text"]
+    if issue.get("given"):
+        return issue   # 근거가 읽은 글자가 아니라 사용자 입력이다(CONSENT-INPUT)
     if not cfg["low_confidence_requires_review"] or issue["status"] not in ("violation", "deficient") or not texts:
         return issue
     if all(region.get("confidence", 1.0) < cfg["minimum_confidence_for_auto_pattern"] and not region.get("text_corrected") for region in texts):   # 사람이 고친 글자만 확인된 것이다(LETTERS-CONFIRMED)
@@ -3065,13 +3140,14 @@ def _table_issues(view: BlockView, checks: Sequence[dict[str, Any]]) -> list[tup
     return out
 
 
-def evaluate(views: Sequence[BlockView], capture_states: Mapping[int, str] | None = None) -> list[dict[str, Any]]:
+def evaluate(views: Sequence[BlockView], capture_states: Mapping[int, str] | None = None, consent_inputs: Mapping[str, ConsentInput] | None = None) -> list[dict[str, Any]]:
     """모든 규칙을 평가한다. 자동 규칙은 (규칙, 블록)마다, manual 규칙과 미적용 규칙은 규칙마다 finding 하나를 만든다.
 
     capture_states: page_index → 캡처 상태(unknown|initial|after_interaction). 없는 페이지는 unknown.
+    consent_inputs: 블록 id → 사용자가 입력한 동의 수단. 없는 블록은 화면에서 본 것으로 판정한다.
     """
     states = MappingProxyType({int(page): str(state) for page, state in (capture_states or {}).items()})
-    token = _EVAL.set(EvalContext(tuple(views), states))   # 이 평가의 화면만 보게 한다(S6-01)
+    token = _EVAL.set(EvalContext(tuple(views), states, MappingProxyType(dict(consent_inputs or {}))))   # 이 평가의 화면만 보게 한다(S6-01)
     try:
         return _evaluate(views)
     finally:
@@ -3170,7 +3246,7 @@ def _evaluate(views: Sequence[BlockView]) -> list[dict[str, Any]]:
                     reason += " " + spec["list_item_note"]  # 목록 항목: 적합 유지 + 상세 확인 덧붙임(의견 24)
                 regions = [view.header] if view.header else []
                 searched = []
-                codes = ["pass_reason" if spec.get("pass_reason") else "pass" if status == "conforming" else "pass_default"]
+                codes = [PASS_CODES[rule["rule_id"]] if custom and rule["rule_id"] in PASS_CODES else "pass_reason" if spec.get("pass_reason") else "pass" if status == "conforming" else "pass_default"]
             if notes:
                 reason = " ".join(part for part in [reason, *notes] if part)
             unsure = _unsure_letters(view, checks, [issue for issue in issues if issue["status"] == "conforming"]) if status == "conforming" else []
@@ -3233,7 +3309,13 @@ def _pass_size_only(view: BlockView) -> str | None:
     return " ".join([*facts, "글자 대비·배치는 점검하지 않습니다(화면 기준 판정)."])
 
 
-PASS_REASONS: dict[str, Callable[[BlockView], str | None]] = {"CMN-05-03": _pass_single_unit, "CMN-03-02": _pass_size_only}
+def _pass_consent_input(view: BlockView) -> str | None:
+    """CMN-05-01 적합 사유: 사용자가 동의 체크박스가 있다고 입력함(CONSENT-INPUT)."""
+    return CONSENT_INPUT_REASONS["present"] if consent_input_of(view).control == "present" else None
+
+
+PASS_REASONS: dict[str, Callable[[BlockView], str | None]] = {"CMN-05-01": _pass_consent_input, "CMN-05-03": _pass_single_unit, "CMN-03-02": _pass_size_only}
+PASS_CODES = {"CMN-05-01": "input_present"}   # 적합 사유를 따로 적은 규칙의 사유 코드
 
 
 def _deciding(finding: dict[str, Any], blocks: Mapping[str, Mapping[str, Any]]) -> dict[str, Any]:

@@ -9,10 +9,12 @@ from app.services import pipeline
 from app.services.ocr_provider import get_provider
 
 
-def analyse_files(paths: Sequence[Path], project: dict[str, Any] | None = None, capture_states: Sequence[str] | None = None) -> dict[str, Any]:
+def analyse_files(paths: Sequence[Path], project: dict[str, Any] | None = None, capture_states: Sequence[str] | None = None,
+                  page_inputs: Sequence[dict[str, str]] | None = None, block_inputs: dict[str, dict[str, str]] | None = None) -> dict[str, Any]:
     """여러 장을 한 화면으로 이어 분석한다. 반환: blocks(BlockView 목록)·findings·regions·pages(장마다 이어 붙인 자리·이음 상태·읽은 결과).
 
     capture_states: 캡처(paths)마다의 capture_state(unknown|initial|after_interaction). 없으면 모두 unknown.
+    page_inputs·block_inputs: 사용자가 입력한 동의 수단(캡처마다·블록 id 마다, pipeline.INPUT_KEYS).
     """
     states = list(capture_states) if capture_states is not None else ["unknown"] * len(paths)
     if len(states) != len(paths):
@@ -44,5 +46,5 @@ def analyse_files(paths: Sequence[Path], project: dict[str, Any] | None = None, 
     for region in clean:
         region.setdefault("consent_block_id", None)
         region.setdefault("corrected", False)
-    views, _, findings = pipeline.assess(clean, definitions, [], project or {"document_type": "auto"}, total, dict(enumerate(states)), joined.joins)
+    views, _, findings = pipeline.assess(clean, definitions, [], project or {"document_type": "auto"}, total, dict(enumerate(states)), joined.joins, dict(enumerate(page_inputs or [])), block_inputs)
     return {"blocks": views, "findings": findings, "regions": clean, "pages": pipeline.with_unassigned_lines([{"page_index": index, **joined.page_info(index), "reading": readings[index]} for index in range(len(images))], clean)}

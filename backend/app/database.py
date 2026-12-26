@@ -62,6 +62,12 @@ COLUMN_MIGRATIONS: list[tuple[str, str, str]] = [
     ("analyses", "engine_version", "VARCHAR(16)"),  # 2026-12-12: S6-02 엔진 소스 해시(기록만, 이전 분석은 NULL)
     ("analyses", "runtime_versions", "JSON"),  # 2026-12-12: S6-02 실제 설치 패키지 버전·모델 파일 대조(기록만)
     ("reviews", "client_reason", "TEXT NOT NULL DEFAULT ''"),  # 2026-12-24: 검수자가 새로 지적한 행의 제출용 사유(IA-66)
+    # 2026-12-26: 사용자가 입력한 동의 수단(CONSENT-INPUT) — 캡처마다, 동의마다(NULL 이면 캡처 입력을 따름), 동의 입력을 바꾼 이력의 블록
+    ("assets", "consent_control", "VARCHAR(8) NOT NULL DEFAULT 'unknown'"),
+    ("assets", "initial_state", "VARCHAR(12) NOT NULL DEFAULT 'unknown'"),
+    ("consent_blocks", "consent_control", "VARCHAR(8)"),
+    ("consent_blocks", "initial_state", "VARCHAR(12)"),
+    ("corrections", "consent_block_id", "VARCHAR(36)"),
 ]
 
 
@@ -142,7 +148,8 @@ def migrate_database(db_path: Path, backup_dir: Path) -> Path | None:
         pending = pending_migrations(connection)
         if not pending:
             return None
-        label = "before-" + "-".join(f"{table}.{column}" for table, column, _ in pending)
+        names = [f"{table}.{column}" for table, column, _ in pending]
+        label = "before-" + ("-".join(names) if len(names) <= 2 else f"{names[0]}-and-{len(names) - 1}-more")   # 칸이 많으면 파일 이름이 Windows 의 길이 한도를 넘는다
         try:
             backup = backup_database(connection, backup_dir, label)
         except DatabaseMigrationError:
