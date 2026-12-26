@@ -2286,7 +2286,9 @@ def _recipient_original(view: BlockView) -> str:
 
 
 def _recipient_stripped(value: str) -> str:
-    return phrase("recipient_link").sub("", compact(value)).strip(" .,:;·/()[]")
+    packed = compact(value)
+    stripped = phrase("recipient_link").sub("", packed).strip(" .,:;·/()[]")
+    return stripped if stripped == packed else re.sub(r"(?<=[가-힣]{2})(은|는)$", "", stripped)   # '제휴사는 홈페이지에서 확인'의 '제휴사는' → 유형만 적은 것(RECIPIENT-ELSEWHERE)
 
 
 def subject_selected_recipient(value: str) -> bool:
