@@ -259,7 +259,11 @@ def _special_items(view: BlockView) -> list[Region]:
     excludes = config.patterns()["areas"]["sensitive"].get("exclude", [])
     texts = {id(region): case_router._strip_excluded(text, excludes) for region, text in without_denied(view.lines, "sensitive", view.wrapped_cells)}
     purposes = {region["id"] for region in _slot_regions(view, "purpose")} - {region["id"] for region in _slot_regions(view, "items")}
-    return [region for region in view.find(phrase("important_identifiers"), exclude_header=True, texts=texts) if region["id"] not in purposes]
+    pattern = phrase("important_identifiers")
+    hits = view.find(pattern, exclude_header=True, texts=texts)
+    # 줄을 이어 붙이면 앞 줄 끝 글자 때문에 낱말의 처음이 아닌 것처럼 보일 수 있어 줄마다도 본다(SENSITIVE-GLUED)
+    hits += [region for region, _ in view.lines if region is not view.header and pattern.search(texts[id(region)]) and not any(region is hit for hit in hits)]
+    return [region for region in hits if region["id"] not in purposes]
 
 
 def _promotion_contacts(view: BlockView) -> list[Region]:
