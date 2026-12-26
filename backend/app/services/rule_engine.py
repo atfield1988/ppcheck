@@ -12,7 +12,7 @@ import unicodedata
 from contextvars import ContextVar
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import Any, Callable, Mapping, Sequence
+from typing import Any, Callable, Mapping, NamedTuple, Sequence
 
 from app import config
 from app.services import case_router
@@ -202,6 +202,36 @@ def _note(reason: str, cause: str | None = None) -> dict[str, Any]:
     return {**_issue("not_applicable", reason, cause=cause), "note": True}
 
 
+class _Found(NamedTuple):
+    """원문에서 [first, last) 자리의 일치(re.Match 처럼 start()·end() 로 쓴다)."""
+    first: int
+    last: int
+
+    def start(self) -> int:
+        return self.first
+
+    def end(self) -> int:
+        return self.last
+
+
+def _without_denied_limits(text: str, negated: Sequence[tuple[int, int]]) -> tuple[str, list[int]]:
+    """(거부 조건 없이 적은 '서비스 이용에는 제한이 없습니다' 절을 지운 글, 남은 글자마다 원문의 자리) — BARE-DENIED-LIMIT, 2026-12-27 사용자 지시.
+
+    그 절을 지워 거부권 문장이 뒤의 실제 제한('다만 일부 서비스 이용이 제한될 수 있습니다')에 이어지게 한다. negated(거부 조건부터 부정까지의 절) 안의 것은 그대로 둔다.
+    제한이 없다는 대상과 함께 지우되, 그 앞에 부정하지 않은 제한이 이어져 있으면('회원가입은 하실 수 없지만 …') '제한이 없습니다'만 지운다."""
+    kept, position = [], 0
+    for item in phrase("restriction_denied").finditer(text):
+        if any(start <= item.start() < end for start, end in negated):
+            continue
+        begin = max((edge.end() for edge in phrase("clause_edge").finditer(text, position, item.start())), default=item.start())
+        if phrase("refusal_limits").search(text, begin, item.start()):
+            begin = item.start()
+        kept.extend(range(position, begin))
+        position = item.end()
+    kept.extend(range(position, len(text)))
+    return "".join(text[index] for index in kept), kept
+
+
 class _Unnegated:
     """강제·제한 문구 일치 중 끝(제한·불가 서술어)이 부정 절('동의하지 않아도 … 제한이 없습니다') 안에 있는 것을 버린다(4단계 NEG-RESTRICT,
     2026-12-13 사용자 지시). 강제 문구 정규식은 앞 문장의 '동의를 거부'부터 시작해 마침표를 넘어 일치할 수 있어 시작이 아니라 서술어로 본다."""
@@ -213,6 +243,7 @@ class _Unnegated:
     def finditer(self, text: str):
         """버린 일치 다음 글자부터 다시 찾는다 — 겹치지 않게 찾으면 앞 문장('동의를 거부할 권리가 있습니다.')에서 시작해 부정 절에서 끝난 일치가
         뒤의 실제 제한 문구('…제한이 없으나, 일부 서비스 이용이 제한될 수 있습니다')를 가린다(REFUSAL-CORE-GUARANTEED 반례, 2026-12-14)."""
+        text, kept = _without_denied_limits(text, [item.span() for item in phrase("restriction_negated").finditer(text)])
         negated = [(item.start(), item.end()) for span in (phrase("restriction_negated"), phrase("mandatory_scope"), self.also) if span is not None for item in span.finditer(text)]
         position = 0
         while position <= len(text):
@@ -222,7 +253,7 @@ class _Unnegated:
             if any(start < match.end() <= end for start, end in negated):
                 position = match.start() + 1
                 continue
-            yield match
+            yield _Found(kept[match.start()], kept[match.end() - 1] + 1)
             position = max(match.end(), match.start() + 1)
 
     def search(self, text: str):
