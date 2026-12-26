@@ -60,7 +60,7 @@ def prepare_storage() -> None:
 
 
 init_db()
-app = FastAPI(title="Privacy Consent Audit API", version="0.4.27", lifespan=lifespan, docs_url=None, redoc_url=None)   # /docs·/redoc 은 외부 사이트의 스크립트를 부른다(IA-24)
+app = FastAPI(title="Privacy Consent Audit API", version="0.4.28", lifespan=lifespan, docs_url=None, redoc_url=None)   # /docs·/redoc 은 외부 사이트의 스크립트를 부른다(IA-24)
 app.mount("/uploads", StaticFiles(directory=str(config.UPLOAD_DIR)), name="uploads")
 
 

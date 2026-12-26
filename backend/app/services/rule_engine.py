@@ -3429,7 +3429,7 @@ def _evaluate(views: Sequence[BlockView]) -> list[dict[str, Any]]:
                 # 고지 칸이 하나도 없으면 볼 대상이 없어 적합이 아니라 확인필요(외부 감사 S2-03, NO-SLOTS-REVIEW). 목록 항목은 위 list_item_pass
                 unseen = spec["no_slots_pass"]
                 status, reason, regions, searched, codes = unseen["status"], unseen["reason"], [view.header] if view.header else [], [view], ["slots_unseen"]
-                causes = codes
+                causes = ["reception_fields"] if view.type != "A" and _ad_reception_only(view) else codes   # 광고 수신만 받는 동의에는 이 칸이 없어도 된다 — 상태는 그대로 두고 '점검 안 함'으로 보인다(SCOPE-AD-FIELDS)
                 issues = [_issue(status, reason, regions, unseen.get("question"))]
             else:
                 status = spec.get("pass", "needs_review")
