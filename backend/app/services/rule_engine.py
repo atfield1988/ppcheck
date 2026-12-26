@@ -233,28 +233,16 @@ def _without_denied_limits(text: str, negated: Sequence[tuple[int, int]]) -> tup
 
 
 class _Unnegated:
-    """강제·제한 문구 일치 중 끝(제한·불가 서술어)이 부정 절('동의하지 않아도 … 제한이 없습니다') 안에 있는 것을 버린다(4단계 NEG-RESTRICT,
-    2026-12-13 사용자 지시). 강제 문구 정규식은 앞 문장의 '동의를 거부'부터 시작해 마침표를 넘어 일치할 수 있어 시작이 아니라 서술어로 본다."""
+    """강제·제한 문구 일치 중 부정된 것을 버린다(case_router.standing_limits)."""
 
     def __init__(self, pattern: re.Pattern[str], also: re.Pattern[str] | None = None):
         """also: 부정 절처럼, 끝이 그 안에 있는 일치를 함께 버릴 범위(이 동의의 목적으로 한정한 제한 절, REFUSAL-OWN-PURPOSE)."""
         self.pattern, self.also = pattern, also
 
     def finditer(self, text: str):
-        """버린 일치 다음 글자부터 다시 찾는다 — 겹치지 않게 찾으면 앞 문장('동의를 거부할 권리가 있습니다.')에서 시작해 부정 절에서 끝난 일치가
-        뒤의 실제 제한 문구('…제한이 없으나, 일부 서비스 이용이 제한될 수 있습니다')를 가린다(REFUSAL-CORE-GUARANTEED 반례, 2026-12-14)."""
         text, kept = _without_denied_limits(text, [item.span() for item in phrase("restriction_negated").finditer(text)])
-        negated = [(item.start(), item.end()) for span in (phrase("restriction_negated"), phrase("mandatory_scope"), self.also) if span is not None for item in span.finditer(text)]
-        position = 0
-        while position <= len(text):
-            match = self.pattern.search(text, position)
-            if match is None:
-                return
-            if any(start < match.end() <= end for start, end in negated):
-                position = match.start() + 1
-                continue
+        for match in case_router.standing_limits(self.pattern, text, [mask for mask in (phrase("mandatory_scope"), self.also) if mask is not None]):
             yield _Found(kept[match.start()], kept[match.end() - 1] + 1)
-            position = max(match.end(), match.start() + 1)
 
     def search(self, text: str):
         return next(iter(self.finditer(text)), None)

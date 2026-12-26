@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from typing import Any, Sequence
+from typing import Any, Iterator, Sequence
 
 from app import config
 from app.services.denial import erase, without_denied
@@ -239,10 +239,43 @@ def item_marker_ids(view: BlockView) -> set[int]:
     return layout.item_marker_regions(view.texts, lambda region: id(region) in labelled)
 
 
-def _names_core_service(joined: str, negated: Sequence[tuple[int, int]]) -> bool:
+def standing_limits(pattern: re.Pattern[str], text: str, masks: Sequence[re.Pattern[str]] = ()) -> Iterator[re.Match[str]]:
+    """강제·제한 문구(phrases.coercion_*)의 일치 중 부정되지 않은 것. 유형 판정과 규칙 점검(rule_engine._Unnegated)이 함께 쓴다.
+
+    - 끝(제한·불가 서술어)이 부정 절('동의하지 않아도 … 제한이 없습니다') 안에 있으면 부정된 것이다(4단계 NEG-RESTRICT, 2026-12-13 사용자 지시). 강제 문구 정규식은
+      앞 문장의 '동의를 거부'부터 시작해 마침표를 넘어 일치할 수 있어 시작이 아니라 서술어로 본다.
+    - 부정된 서술어보다 앞에서 끝난 제한이 '하실 수 없으나'·'제한되며'로 맺어졌으면 뒤의 부정은 다른 것에 관한 말이고 앞의 제한은 그대로다(LIMIT-BEFORE-DENIAL,
+      2026-12-27 사용자 지시). '제한되거나 불이익이 없습니다'처럼 부정에 함께 걸린 것은 제한이 아니다.
+    - 버린 일치 다음 글자부터 다시 찾는다 — 겹치지 않게 찾으면 앞 문장에서 시작해 부정 절에서 끝난 일치가 뒤의 실제 제한 문구를 가린다(REFUSAL-CORE-GUARANTEED 반례).
+    masks: 부정 절처럼, 끝이 그 안에 있는 일치를 함께 버릴 범위."""
+    phrases = config.patterns()["phrases"]
+    denials = [(item.start(), item.start("denied"), item.end()) for item in rx(phrases["restriction_negated"]).finditer(text)]
+    hidden = [item.span() for mask in masks for item in mask.finditer(text)]
+    closed = rx(phrases["limit_closed"])
+
+    def denied(last: int) -> bool:
+        return any(start < last <= end for start, end in hidden) or any(
+            start < last <= end and not (last <= predicate and closed.match(text, last, predicate)) for start, predicate, end in denials)
+
+    position = 0
+    while position <= len(text):
+        match = pattern.search(text, position)
+        if match is None:
+            return
+        if denied(match.end()):
+            # 뒤의 부정된 서술어까지 길게 잡힌 일치('가입은 제한되나 구매에는 제한')면 그 앞에서 끝나는 제한을 본다
+            shorter = [pattern.match(text, match.start(), predicate) for start, predicate, end in denials if start < match.end() <= end and match.start() < predicate]
+            match, begin = next((found for found in shorter if found and not denied(found.end())), None), match.start()
+            if match is None:
+                position = begin + 1
+                continue
+        yield match
+        position = max(match.end(), match.start() + 1)
+
+
+def _names_core_service(joined: str) -> bool:
     """거부하면 제한되는 대상으로 본래 서비스(회원가입·구매 등)를 적었는가(RESTRICTED-OBJECT)."""
-    return any(not any(start < match.end() <= end for start, end in negated)
-               for name in ("coercion_hard", "coercion_soft_core") for match in rx(config.patterns()["phrases"][name]).finditer(joined))
+    return any(any(standing_limits(rx(config.patterns()["phrases"][name]), joined)) for name in ("coercion_hard", "coercion_soft_core"))
 
 
 def _marketing_consent(view: BlockView) -> bool:
@@ -305,13 +338,12 @@ def detect_type(view: BlockView) -> tuple[str, str]:
     if view.find(marker("not_mandatory")):
         return "C", "body"   # 필수 동의가 아니라고 적은 동의 = 선택 동의
     # 거부 시 이용 불가 문구는 대상(본래 서비스·해당 서비스)과 관계없이 사실상 필수로 본다(coercion_other 는 대상을 가리지 않는 문구, 1.0.17 의 coercion_hard 와 같음).
-    # 부정 절('동의하지 않아도 … 거절하지 않습니다') 안에서 끝나는 일치는 강제 문구가 아니다(4단계 NEG-RESTRICT, rule_engine._Unnegated 와 같은 판단)
+    # 부정된 것('동의하지 않아도 … 거절하지 않습니다')은 강제 문구가 아니다(4단계 NEG-RESTRICT, 규칙 점검과 같은 판단)
     joined = "".join(text for _, text in view.lines)
-    negated = [(item.start(), item.end()) for item in rx(config.patterns()["phrases"]["restriction_negated"]).finditer(joined)]
-    coerced = any(not any(start < match.end() <= end for start, end in negated) for match in rx(config.patterns()["phrases"]["coercion_other"]).finditer(joined))
+    coerced = any(standing_limits(rx(config.patterns()["phrases"]["coercion_other"]), joined))
     demanded = coerced or view.find(rx(config.patterns()["phrases"]["consent_demand"]))
     # 표시 없는 마케팅 동의는 대상이 불분명한 이용 불가 문구('해당 서비스 이용 불가')만으로 필수 동의로 보지 않는다(UNMARKED-VAGUE, 2026-12-23 결정 Q5 ①)
-    if demanded and (_names_core_service(joined, negated) or not _marketing_consent(view)):
+    if demanded and (_names_core_service(joined) or not _marketing_consent(view)):
         return "B", "inferred"  # 동의하지 않으면 이용 불가 = 사실상 필수
     if view.find(rx(config.patterns()["phrases"]["optional_refusal"])):
         return "C", "inferred"  # 거부해도 서비스 이용 가능 / 거부 시 마케팅·혜택 안내만 받지 못함 = 선택
