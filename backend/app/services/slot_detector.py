@@ -597,6 +597,8 @@ def detect_slots(texts: Sequence[Region], total_height: float, tables: list[tupl
         # 보유기간의 법령 보존 단서(앞 줄에서 이어진 것 포함) 속 '법령에 따라 보관'도 처리의 법적 근거가 아니다(1.0.25, #24). 광고 수신 동의 줄의 조항도 아니다(AD-CONSENT-CITATION).
         hit = next((region for index, region in enumerate(texts) if pattern.search(compact(region["text"])) and not (name == "legal_basis" and (
             region["id"] in used or _ad_consent_line(texts, index) or not pattern.search(_outside_proviso(previous_text[region["id"]], region["text"]))))), None)
+        if hit is None and spec.get("sentence_span"):   # 찾는 말이 줄 사이에서 갈린 문장('이용하실 수' / '있습니다')은 이어서 본다(REFUSAL-RESULT-FORMS)
+            hit = next((region for region in texts if region["id"] not in structured and pattern.search(compact("".join(line["text"] for line in sentence_lines(region, structured, pattern))))), None)
         if hit is not None:
             if spec.get("sentence_span"):
                 lines = sentence_lines(hit, structured, pattern)

@@ -2572,9 +2572,10 @@ def _check_refusal_disadvantage(view: BlockView, check: dict[str, Any]) -> list[
         return []  # 본래 서비스 제한(강제 문구)은 C1-02·C5-08 등 Case 규칙과 CMN-02-01 이 본다
     regions = [*_slot_regions(view, "refusal_right"), *_slot_regions(view, "disadvantage")] or ([view.header] if view.header else [])
     reasons = cfg["reasons"]
-    no_disadvantage = _no_disadvantage_clause(view)
-    if no_disadvantage:   # 거부권 + '거부해도 불이익이 없다'(NO-DISADVANTAGE, 2026-12-19 사용자 결정)
-        return [_issue("conforming", reasons["no_disadvantage"].format(target=no_disadvantage), regions, cfg["question"], code="refusal_no_disadvantage")]
+    for name, notice in (("no_disadvantage", rx(cfg["no_disadvantage"])), ("service_open", phrase("refusal_service_open"))):
+        stated = _no_disadvantage_clause(view, notice)
+        if stated:   # 거부권 + '거부해도 불이익이 없다'(NO-DISADVANTAGE, 2026-12-19 사용자 결정), '거부하셔도 서비스를 이용하실 수 있습니다'(2026-12-26 사용자 지시)
+            return [_issue("conforming", reasons[name].format(target=stated), regions, cfg["question"], code=f"refusal_{name}")]
     found = _refusal_clause(view)
     if found is None:
         return []
@@ -2605,7 +2606,7 @@ def _limited_areas(view: BlockView, result: str) -> tuple[list[str], list[str]]:
     """(블록의 처리 영역(general 제외), 그중 불이익 결과 절의 어휘가 걸리는 영역) — C형 불이익이 그 동의 기능에 한정되는지(2026-11-24 결정 8)."""
     areas = config.patterns()["areas"]
     own = [name for name in view.areas if name != "general"]
-    return own, [name for name in own if any(re.search(pattern, result) for pattern in areas[name]["patterns"])]
+    return own, [name for name in own if any(re.search(pattern, result) for pattern in areas[name]["patterns"]) or (name == "marketing" and phrase("promotion_received").search(result))]
 
 
 def _refusal_sentences(view: BlockView) -> tuple[list[str], list[str]]:
@@ -2620,10 +2621,11 @@ def _refusal_sentences(view: BlockView) -> tuple[list[str], list[str]]:
     return sentences, originals
 
 
-def _no_disadvantage_clause(view: BlockView) -> str | None:
-    """거부권 문장 + '거부해도 불이익이 없다' 고지의 원문 인용(NO-DISADVANTAGE, 2026-12-19 사용자 결정). 아니면 None.
+def _no_disadvantage_clause(view: BlockView, notice: re.Pattern[str]) -> str | None:
+    """거부권 문장 + '거부해도 불이익이 없다' 고지의 원문 인용(NO-DISADVANTAGE, 2026-12-19 사용자 결정). 아니면 None. notice: 불이익이 없다는 고지
+    (refusal_disadvantage.no_disadvantage) 또는 거부해도 서비스를 이용할 수 있다는 고지(phrases.refusal_service_open, 2026-12-26 사용자 지시).
 
-    거부권·불이익 문장(이어 붙임)에 거부권 문장(slots.refusal_right.sentence)이 있고, refusal_disadvantage.no_disadvantage(거부 조건 + 부정된 불이익)가 있으며,
+    거부권·불이익 문장(이어 붙임)에 거부권 문장(slots.refusal_right.sentence)이 있고, notice 가 있으며,
     그 뒤에 부정되지 않은 불이익 서술어가 없고, 그 앞에 거부 조건 뒤 대상이 있는 불이익('거부하시면 사은품을 받으실 수 없으며')이 없을 때.
     '거부 시 불이익:' 같은 라벨(조건 바로 뒤 '불이익', 대상 없음)은 불이익 문장이 아니다."""
     cfg = config.patterns()["refusal_disadvantage"]
@@ -2631,7 +2633,7 @@ def _no_disadvantage_clause(view: BlockView) -> str | None:
     text, original = ".".join(sentences), " ".join(originals)
     if not text or not rx(config.patterns()["slots"]["refusal_right"]["sentence"]).search(text):
         return None
-    found = rx(cfg["no_disadvantage"]).search(text)
+    found = notice.search(text)
     if found is None:
         return None
     # 부정 범위는 부정 서술어('없'·'않') 뒤 어미까지만 — 'negation' 의 [가-힣]* 꼬리가 '없으나 … 받으실 수 없습니다'의 뒤 불이익까지 삼키지 않게
@@ -2672,6 +2674,11 @@ def _refusal_clause(view: BlockView) -> tuple[str, str, str, int, int] | None:
                 start = max([end for _, end in negated if end <= predicate.start()], default=0)
                 start += joint.match(rest[start:]).end()
                 return rest[start:], rest[start: predicate.start()], original_span(originals[index], offset + start, len(sentence)), index, offset + start
+    # '동의하셔야 가입이 가능합니다' — 동의하지 않으면 할 수 없다는 말이다(REFUSAL-RESULT-FORMS)
+    for index, sentence in enumerate(sentences):
+        only = phrase("refusal_only_if").search(sentence)
+        if only:
+            return only["result"], only["target"], original_span(originals[index], only.start(), len(sentence)), index, only.start("result")
     return None
 
 
@@ -2692,7 +2699,7 @@ def _own_purpose_clause(view: BlockView) -> str | None:
     result, target, quoted = found[:3]
     consequence = rx(cfg["consequence"])
     predicate = consequence.match(result, len(target))
-    if not rx(cfg["own_purpose"]).fullmatch(target) or consequence.search(result, predicate.end()):
+    if predicate is None or not rx(cfg["own_purpose"]).fullmatch(target) or consequence.search(result, predicate.end()):
         return None
     own = rx(f"(?:{cfg['condition']}),?(?:{cfg['own_purpose']})(?:{cfg['consequence']})")
     if any(view.find(_Unnegated(phrase(name), own)) for name in cfg["negatable"]):
