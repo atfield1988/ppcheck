@@ -33,7 +33,7 @@ CODE_SLOTS: dict[str, tuple[str, ...]] = {
     **dict.fromkeys(("item_choice", "items_reference", "masked_rrn_document", "multi_area"), ("items",)),
     **dict.fromkeys(("nonconsent_basis", "notice_conversion", "promotion_use", "mandatory_marketing", "optional_marketing", "provision_unclear", "mandatory_type"), PURPOSES),
     "specific_law": ("legal_basis",),
-    **dict.fromkeys(("both", "refusal_disadvantage", "refusal_right_missing", "refusal_vague", "refusal_other_category", "refusal_limited", "refusal_concrete", "refusal_no_disadvantage", "refusal_unrestricted", "refusal_own_purpose",
+    **dict.fromkeys(("both", "refusal_disadvantage", "refusal_vague", "refusal_other_category", "refusal_limited", "refusal_concrete", "refusal_no_disadvantage", "refusal_unrestricted", "refusal_own_purpose",
                      "refusal_core_guaranteed", "core_guaranteed", "own_purpose_limited"), REFUSALS),
 }
 # 근거 영역이 놓인 칸으로 정하는 점검 종류(값이 아닌 곳의 지적은 어느 칸에도 걸리지 않는다). 새 점검을 만들면 위 목록이나 여기에 넣는다(tests/test_html_flagged_values.py)

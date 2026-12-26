@@ -8,6 +8,7 @@ from typing import Any, Callable, Mapping, Sequence
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
 
 from app import config
+from app.services import rule_engine
 
 TEMPLATES = {"A": "type_a_notice.html", "B": "type_b_mandatory.html", "C": "type_c_optional.html"}
 NOTICE_FIELDS = ["items", "purpose", "retention_period", "legal_basis"]
@@ -410,9 +411,10 @@ def _cell(case_id: str, key: str, source: Source, fields: Mapping[str, str], num
     return {"key": name, "label": label, "name": f"{prefix}{label}", "value": value, "offered": offered, "detected": found, "review": review, "emphasis": key in profile["emphasized"], "checks": checks}
 
 
-def _refusal(source: Source, fields: Mapping[str, str], default: str = "") -> dict[str, Any]:
+def _refusal(source: Source, fields: Mapping[str, str], default: str = "", optional: bool = False) -> dict[str, Any]:
     """동의 거부권 문장. 화면의 거부권과 불이익을 한 글로 보여 주고, 지적된 부분만 비운다. 사용자가 거부권 칸을 보내면 그 글이 전부다(불이익을 다시 붙이지 않는다).
-    text 가 비었을 때 open 이면 [입력 필요] 만, 아니면 양식의 기본 문장을 쓴다. default: 화면에서 읽은 것이 없을 때 쓰는 문장(야간 수신 동의)."""
+    text 가 비었을 때 open 이면 [입력 필요] 만, 아니면 양식의 기본 문장을 쓴다. default: 화면에서 읽은 것이 없을 때 쓰는 문장(야간 수신 동의).
+    optional: 선택 동의 문서 — '거부하셔도 불이익은 없습니다'가 거부권 고지를 겸한다(REFUSAL-CASE-STATED)."""
     labels = config.patterns()["slot_labels"]
     parts: list[tuple[tuple[str, ...], str]] = []
     # 거부권과 불이익이 한 문장이면 두 슬롯 값이 같은 문장이다(문장 범위, 1.0.31). 다른 값에 이미 들어 있는 값은 다시 붙이지 않는다.
@@ -438,7 +440,7 @@ def _refusal(source: Source, fields: Mapping[str, str], default: str = "") -> di
         else:
             offered.append(text)
             kept = True
-    if kept and not any("refusal_right" in names for names, _ in parts):
+    if kept and not any("refusal_right" in names for names, _ in parts) and not (optional and rule_engine.states_refusal_case(original)):
         offered.insert(0, f"[입력 필요: {labels['refusal_right']}]")   # 화면에 불이익만 있고 거부권 문장이 없다(HTML-REFUSAL-MISSING)
     suggestion = " ".join(offered) if kept else ""
     given, extra = _given(fields, "refusal_right", "refusal_right"), _given(fields, "disadvantage", "disadvantage")
@@ -469,7 +471,7 @@ def _layout(case_id: str, source: Source, fields: Mapping[str, str], header_text
     cells = {key: _cell(case_id, key, source, fields) for key in keys}
     omitted = omitted_fields(lambda key: cells[key]["value"] if key in cells else "")
     rows = [cell for key, cell in cells.items() if key not in omitted]
-    refusal = _refusal(source, fields, NIGHT_REFUSAL if night else "") if profile["type"] != "A" else None
+    refusal = _refusal(source, fields, NIGHT_REFUSAL if night else "", profile["type"] == "C") if profile["type"] != "A" else None
     return {"profile": profile, "night": night, "groups": groups, "rows": rows, "refusal": refusal}
 
 

@@ -47,7 +47,6 @@ look_at:
       mandatory_type: "목적이 계약 이행이나 법령상 의무로 적혀 있는지"
       forbid: "이전받는 자가 위탁·보관을 맡은 곳으로 적혀 있는지, 제3자로 적혀 있는지"
     CMN-02-02:
-      refusal_right_missing: "동의를 거부할 수 있다는 문장이 적혀 있는지"
       refusal_vague: "거부하면 받는 불이익의 대상이 무엇인지 적혀 있는지"
       refusal_marketing_mixed: "필수 동의의 목적에 마케팅이 섞여 있는지"
       refusal_other_category: "거부하면 받는 불이익이 이 동의로 제공하는 기능에 한정되어 적혀 있는지"

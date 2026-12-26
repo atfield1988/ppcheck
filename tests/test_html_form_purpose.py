@@ -79,6 +79,15 @@ def test_HTML_REFUSAL_MISSING_is_shown_before_the_disadvantage(line, maker):  # 
     assert line in document.body and "[입력 필요: 동의 거부권]" not in document.body   # 사용자가 고친 글에는 붙이지 않는다
 
 
+@pytest.mark.parametrize("mark, form, missing", [("[선택]", "C-1", False), ("[필수]", "B-1", True)])
+def test_HTML_REFUSAL_MISSING_refusal_case_is_the_notice_of_an_optional_consent(mark, form, missing, maker):  # noqa: F811
+    """선택 동의의 '거부하셔도 불이익은 없습니다'는 거부권 고지를 겸한다(REFUSAL-CASE-STATED, 2026-12-27 사용자 결정). 필수 동의는 그대로다."""
+    line = "거부하셔도 불이익은 없습니다."
+    maker.start(consent(f"{mark} 도자기 교실 행사 정보 수집·이용 동의", "수집 목적: 행사 일정 안내", "수집 항목: 이름, 연락처", "보유 기간: 행사 종료일로부터 1개월", line))
+    body = maker.make(target_case_id=form).body
+    assert line in body and ("[입력 필요: 동의 거부권]" in body) == missing, body
+
+
 def test_HTML_REFUSAL_MISSING_not_added_when_the_right_is_stated(maker):  # noqa: F811
     maker.start(collection("행사 일정 안내", "[선택] "))
     assert "[입력 필요: 동의 거부권]" not in maker.make().body
